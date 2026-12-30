@@ -6,6 +6,7 @@
 
 ## 下一版本
 
+- 你可以隐藏待机画面的时钟和日期、显示秒数或放大时钟。
 - Muse 可以根据 iPhone 的信号判断你是否在 Echo Show 附近。告诉 Muse 之前，屏幕会先问你。 <!-- phone.nearby -->
 - Muse 在交谈中，以及主动说话或呼叫你之前，可以以此为参考。如果希望它只在你附近时说话，告诉 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
 - Echo Show 会每 10 分钟记录一次周围和屏幕的亮度，以及你是否在附近，并保存 24 小时。在屏幕上允许后，Muse 可以查看记录或当前的数值。可以在设置的“记录亮度和距离”中关闭。 <!-- light.now, light.log, phone.nearby_log -->

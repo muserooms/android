@@ -9,7 +9,7 @@ The standby screen has 3 positions. To move between them, swipe sideways or tap 
 | Position | What it shows |
 | --- | --- |
 | Left | Widgets. Muse moves to the right. |
-| Center | Only Muse. No widgets. |
+| Center | Muse with the optional clock and date. No widgets. |
 | Right | The talk card. Muse moves to the left, and you can see the last part of the previous conversation. Tap the card to start a conversation right away. |
 
 While the screen moves, the clock and widgets are hidden. After 1 minute without a touch, the screen goes back to its usual position.

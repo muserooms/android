@@ -311,6 +311,11 @@
     <string name="settings_section_device">系统</string>
     <string name="settings_auto_sleep_off">关闭</string>
     <string name="settings_action_open">打开</string>
+    <string name="settings_row_clock">显示时钟和日期</string>
+    <string name="settings_row_seconds">显示秒数</string>
+    <string name="settings_row_clock_size">时钟大小</string>
+    <string name="settings_clock_standard">标准</string>
+    <string name="settings_clock_large">大</string>
     <string name="settings_row_scene_size">房间视频大小</string>
     <string name="settings_scene_full">原始大小</string>
     <string name="settings_scene_half">½（放大显示）</string>

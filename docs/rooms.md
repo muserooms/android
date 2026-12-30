@@ -12,7 +12,7 @@ The room is one wide picture, 1440x480 (3:1). The Echo Show 5 screen is 960x480,
 
 | Where | What you see |
 | --- | --- |
-| Center | The avatar in the middle, with the clock at the top left. |
+| Center | The avatar in the middle, with the optional clock and date at the top left. |
 | Left (swipe or tap beside the avatar) | The room slides and the avatar moves to the right, beside the widgets. |
 | Right | The avatar moves to the left, beside a card with the last conversation. Tap the card to talk. |
 | In a conversation | The avatar stands on the left, and the captions show on the right. |

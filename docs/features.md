@@ -30,6 +30,8 @@ More: [Talking to Muse](user-guide.md#talking-to-muse)
 
 ![Standby screen with the avatar's room](images/home.jpg)
 
+You can hide the standby clock and date, show seconds or make the clock larger.
+
 On the standby screen your avatar lives in a room. The room is a video that Muse makes: ask it to "make a room for MuseRooms" and decide on it together. The avatar moves differently while it listens, thinks and speaks.
 
 More: [The avatar's room](rooms.md)

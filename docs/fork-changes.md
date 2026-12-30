@@ -22,6 +22,7 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
+| You can hide the standby clock and date, show seconds or make the clock larger. | `ui/StandbyClock.kt`, `ui/MainActivity.kt` |
 | The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `service/RoomControls.kt` |
 | The app uses the generated video as it is. It does not cut the character out and composite it onto a background. The instructions given to Muse also state this rule | `service/RoomControls.kt` |
 | The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `service/RoomControls.kt` |

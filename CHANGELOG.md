@@ -8,6 +8,7 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+- Added standby clock and date visibility, optional seconds and Standard (60) or Large (96) clock sizes under Screen.
 - Muse can find out whether the owner is nearby, going by their iPhone (`phone.nearby`): beside, near, farther, away or unknown, with a rough
   distance and the strength of the BLE link's signal, which it comes from (`Nearness`). The owner is asked first, with an "Always allow" of its own (`MuseReads.NEARBY`).
   `ACTION_PHONE --es op signal` logs the readings.

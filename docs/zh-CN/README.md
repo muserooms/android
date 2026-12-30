@@ -7,7 +7,7 @@ MuseRooms 把带屏幕的智能音箱变成 Muse 专用的智能显示屏。说�
 | | |
 | --- | --- |
 | ![虚拟形象在房间里的待机画面](images/home.jpg) | ![播放手机音乐时的卡片](../images/music.jpg) |
-| 待机：虚拟形象的房间和时钟 | 播放手机里的音乐，并显示虚拟形象的音乐视频 |
+| 待机：虚拟形象的房间和时钟（可在设置中调整大小和秒数显示） | 播放手机里的音乐，并显示虚拟形象的音乐视频 |
 | ![带字幕的对话](images/call.jpg) | ![Muse 旁边显示上次的对话](../images/talk.jpg) |
 | 对话实时显示字幕 | 上次的对话，轻点即可交谈 |
 | ![显示在时钟上方的 iPhone 通知](images/notices.jpg) | ![iPhone 来电](../images/incoming-call.jpg) |

@@ -76,6 +76,8 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `ACTION_MIC_TAP`, `ACTION_WAKE_TEST` | Debug builds only. Writes the last 8 seconds of audio given to the wake word detector to a WAV file. Runs the detector on a WAV file and returns the score |
 | `ACTION_BROWSER`, `ACTION_OPEN_MUSE` | Try browser actions without going through Muse (`ACTION_BROWSER` is debug builds only) |
 
+For the default standby screenshot, leave the clock on, seconds off and the size at Standard. `StandbyClock` uses 60 or 96 design units. Its timer runs on minute or second boundaries and stops when the clock is off. Room effects and playback keep their own one-second updates.
+
 The README screenshots are taken with a sample time and content, using `clock`, `now_playing` and `conversation` of `ACTION_PREVIEW_UI`, and `ACTION_PREVIEW_LOCALE`.
 
 ## Making a release

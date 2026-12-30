@@ -74,6 +74,8 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `ACTION_MIC_TAP`、`ACTION_WAKE_TEST` | デバッグビルドだけ。ウェイクワードの検出器に入力した直前8秒の音声をWAVファイルに書き出す。WAVファイルを検出器に入力してスコアを返す |
 | `ACTION_BROWSER`、`ACTION_OPEN_MUSE` | ブラウザの操作を、Museを通さずに試す（`ACTION_BROWSER`はデバッグビルドだけ） |
 
+通常の待機画面を撮るときは、時計をオン、秒の表示をオフ、サイズを「標準」にします。`StandbyClock`の文字サイズは設計上の単位で60または96です。毎分または毎秒、時刻が変わるときに更新します。時計をオフにするとタイマーが止まります。部屋の演出と再生表示は別に毎秒更新します。
+
 READMEのスクリーンショットは、`ACTION_PREVIEW_UI`の`clock`、`now_playing`、`conversation`と`ACTION_PREVIEW_LOCALE`を使って、見本の時刻と内容で撮っています。
 
 ## リリースの出し方

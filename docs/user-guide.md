@@ -74,12 +74,14 @@ While the mic is off, you cannot use "Hey Muse" or tap to talk. If you try to ta
 
 ## Standby screen
 
+In Settings → Screen, “Show clock and date” is on by default. Turn it off to hide both. Turn on “Show seconds” to see 09:05:07 instead of 09:05. Under “Clock size”, choose Standard (the default) or Large. A full-height widget hides the clock and date.
+
 The standby screen has three positions. Swipe sideways or tap beside Muse to move between them.
 
 | Position | What shows |
 | --- | --- |
 | Left | Widgets. Muse moves to the right. |
-| Center | Muse only |
+| Center | Muse with the optional clock and date |
 | Right | The talk card. It shows the end of the last conversation. |
 
 After one minute with no use, the screen goes back to its usual position. If there is no use for the time set in "Auto sleep" in the settings, the screen sleeps. In this case it still listens for "Hey Muse" while it sleeps.

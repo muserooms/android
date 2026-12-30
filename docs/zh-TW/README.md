@@ -7,7 +7,7 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 | | |
 | --- | --- |
 | ![虛擬角色在房間裡的待機畫面](images/home.jpg) | ![播放手機音樂時的卡片](../images/music.jpg) |
-| 待機：虛擬角色的房間和時鐘 | 播放手機裡的音樂，並顯示虛擬角色的音樂影片 |
+| 待機：虛擬角色的房間和時鐘（可在設定中調整大小和秒數顯示） | 播放手機裡的音樂，並顯示虛擬角色的音樂影片 |
 | ![帶字幕的對話](images/call.jpg) | ![Muse 旁邊顯示上次的對話](../images/talk.jpg) |
 | 對話即時顯示字幕 | 上次的對話，點一下即可交談 |
 | ![顯示在時鐘上方的 iPhone 通知](images/notices.jpg) | ![iPhone 來電](../images/incoming-call.jpg) |

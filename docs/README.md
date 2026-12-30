@@ -7,7 +7,7 @@ MuseRooms is an app that turns a smart speaker with a screen into a Muse smart d
 | | |
 | --- | --- |
 | ![Standby screen with the avatar's room](images/home.jpg) | ![Now-playing card for music from a phone](images/music.jpg) |
-| Standby screen: the avatar's room and the clock | Playing music from a phone. The avatar switches to a music video |
+| Standby screen: the avatar's room and the clock (size and seconds in Settings) | Playing music from a phone. The avatar switches to a music video |
 | ![A conversation with captions](images/call.jpg) | ![The last conversation beside Muse](images/talk.jpg) |
 | A conversation. What is said shows as captions | The last conversation. Tap it to talk |
 | ![iPhone notifications over the clock](images/notices.jpg) | ![An incoming call on the iPhone](images/incoming-call.jpg) |

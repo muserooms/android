@@ -434,7 +434,16 @@ class MainActivity : Activity() {
         micState.gravity = trail or Gravity.CENTER_VERTICAL
         // The Muse mark always holds the top left, so on the left the clock starts after it.
         val inset = if (right) 0 else ScreenGeometry.MARK_ROOM + CLOCK_AFTER_MARK
-        clockTextView.at(30 + inset, 16, 300, 70)
+        val start = 30 + inset
+        val width = clock.width(geo, start, widgetCardShown)
+        clockTextView.apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, clock.size.toFloat())
+            textScaleX = 1f
+            // Reserve the widest digits so the time never wraps or changes width as it ticks.
+            val sample = if (clock.seconds) "88:88:88" else "88:88"
+            textScaleX = minOf(1f, (width - 4) / paint.measureText(sample))
+            at(start, clock.top, width, clock.height)
+        }
         dateInline = null
         placeDate(animate = false)
         // At the trailing side, measured from the far edge (600 at 960).
@@ -446,25 +455,23 @@ class MainActivity : Activity() {
         applyClockVisibility()
     }
 
-    /** The date sits beside the time while a widget is up (the column is busy), under it otherwise. */
+    /** Only the standard minute clock leaves room for the date beside it above a widget. */
     private var dateInline: Boolean? = null
 
     private fun placeDate(animate: Boolean = true) {
         if (!::dateTextView.isInitialized) return
-        val inline = widgetCardShown
-        val clockText = clockTextView.text.toString()
-        val key = if (inline) "inline" else ""
-        if (dateInline == inline && (dateTag == key)) return
+        val inline = widgetCardShown && !clock.large && !clock.seconds
+        if (dateInline == inline) return
         val moved = dateInline != null && dateInline != inline
         dateInline = inline
-        dateTag = key
         val right = chromeRight
         val inset = if (right) 0 else ScreenGeometry.MARK_ROOM + CLOCK_AFTER_MARK
         fun apply() {
             val lp = dateTextView.layoutParams as FrameLayout.LayoutParams
             if (!inline) {
-                lp.leftMargin = if (right) geo.designW - (34 + inset) - 300 else 34 + inset
-                lp.topMargin = 84; lp.width = 300; lp.height = DATE_H
+                lp.width = clock.width(geo, 34 + inset, widgetCardShown)
+                lp.leftMargin = if (right) geo.designW - (34 + inset) - lp.width else 34 + inset
+                lp.topMargin = clock.dateTop; lp.height = DATE_H
                 dateTextView.gravity = (if (right) Gravity.END else Gravity.START) or Gravity.CENTER_VERTICAL
             } else {
                 // On the time's baseline, its end on the widget card's inner edge.
@@ -479,8 +486,10 @@ class MainActivity : Activity() {
                 val dateBase = clockBase + cb.bottom - db.bottom
                 val h = DATE_H
                 val dateTop = dateBase - ((h - (dm.descent - dm.ascent)) / 2f - dm.ascent)
-                lp.leftMargin = if (right) geo.designW - geo.leftPaneX - geo.paneW else geo.leftPaneX + geo.paneW - 300
-                lp.topMargin = kotlin.math.round(dateTop).toInt(); lp.width = 300; lp.height = h
+                val edge = geo.leftPaneX + geo.paneW
+                lp.width = edge - (30 + inset) - kotlin.math.ceil(clockTextView.paint.measureText("88:88")).toInt() - 12
+                lp.leftMargin = if (right) geo.designW - edge else edge - lp.width
+                lp.topMargin = kotlin.math.round(dateTop).toInt(); lp.height = h
                 dateTextView.gravity = (if (right) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
                 // Then, once both are laid out, close whatever is left between the drawn lines.
                 val dip = cb.bottom - db.bottom
@@ -494,6 +503,7 @@ class MainActivity : Activity() {
                 }
             }
             dateTextView.layoutParams = lp
+            fitDate()
         }
         // While the clock is away (a drag, the talk card, a move) the date only changes place, once it
         // has faded out: moved while still fading, it would show at the new place for a moment.
@@ -506,15 +516,14 @@ class MainActivity : Activity() {
         val pair = listOf(clockTextView, dateTextView)
         pair.forEach { it.animate().cancel(); it.animate().alpha(0f).setDuration(140L).setStartDelay(0L).withEndAction(null).start() }
         clockTextView.postDelayed({
-            apply()
+            if (dateInline == inline) apply()
             if (!homeDragging && !talkLook) pair.forEach { it.animate().alpha(1f).setDuration(260L).setStartDelay(0L).start() }
         }, 150L)
     }
-    private var dateTag = ""
 
     /** The clock steps aside for a full widget, for the talk card where Muse stands under it, and for notices. */
     private fun applyClockVisibility() {
-        val clockShown = if (chromeFull || talkLook || noticesUp || ringShown) View.INVISIBLE else View.VISIBLE
+        val clockShown = if (!clock.enabled || chromeFull || talkLook || noticesUp || ringShown) View.INVISIBLE else View.VISIBLE
         clockTextView.visibility = clockShown
         dateTextView.visibility = clockShown
     }
@@ -545,7 +554,7 @@ class MainActivity : Activity() {
      * lock screen. Re-read every few seconds, with a margin so it does not flicker.
      */
     private fun updateChromeInk() {
-        if (callEngaged) return
+        if (!clock.enabled || callEngaged) return
         if (!chromeLaidOut || standbyContainer.visibility != View.VISIBLE) return
         // A new room behind: decide afresh every second for a few seconds (its first frames may
         // still be coming), from that room alone, not from the colour the last room left.
@@ -846,7 +855,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         private const val MIC_BUTTON_X = 305
         private const val MIC_HINT_W = 260
         private val MIC_HINT_BG = 0xE61C1F26.toInt()
-        private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
+        private const val PREF_CLOCK = "clock"
+        private const val PREF_SECONDS = "clock_seconds"
+        private const val PREF_LARGE = "clock_large"
         private const val REQ_PERMISSIONS = 2001
         private val AUTO_DIM_CHOICES = listOf(5, 10, 30, 60)
         /** In the order of the settings row. */
@@ -862,6 +873,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        clock = readClock()
         geo = readScreenGeometry(this)
         ensureScreenUnlockedAndAwake()
 
@@ -1055,9 +1067,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 }
             }
         }
-        clockJob = uiScope.launch {
+        restartClock()
+        // Room effects, controls and playback still need their own one-second tick.
+        uiScope.launch {
             while (isActive) {
-                updateClockText()
                 autoDimTick()
                 driftChrome()
                 updateChromeInk()
@@ -1066,7 +1079,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
                 updateCallWidget(callEngaged && MuseRoomsRuntime.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled })
                 if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
                 refreshGlasses(force = true)
-                // Wake on the next whole second, so the clock never runs late and the % checks hit.
+                // Wake on the next whole second, so the % checks hit.
                 delay(1000L - System.currentTimeMillis() % 1000L)
             }
         }
@@ -1683,8 +1696,8 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     // The room (RoomView) sits behind this; standby only adds the clock and a few quiet controls.
     private fun buildStandbyLayout() = FrameLayout(this).apply {
         fun TextView.soften() = setShadowLayer(8f, 0f, 1f, CLOCK_SHADOW)
-        // Always the small clock at the top left: there is always a room behind it.
-        clockTextView = label("", 60).apply {
+        clockTextView = label("", clock.size).apply {
+            maxLines = 1
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             letterSpacing = -0.03f
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
@@ -1692,6 +1705,7 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         }
         place(clockTextView, 40, 22, 520, 140)
         dateTextView = label("", DATE_SIZE).apply {
+            maxLines = 1
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             soften()
         }
@@ -2854,7 +2868,10 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
     private fun showWidgetCard(show: Boolean) {
         if (show == widgetCardShown) return
         widgetCardShown = show
-        placeDate()
+        if (clock.large || clock.seconds) {
+            chromeLaidOut = false
+            layoutChrome()
+        } else placeDate()
         placeNotice()
         if (show) widgetOut = widgetOutward()
         val shift = SIDE_CARD_SHIFT_PX * widgetOut
@@ -3846,6 +3863,20 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             io.github.muserooms.service.SceneSize.set(this@MainActivity, it == 1)
             renderSettings(MuseRoomsRuntime.state.value)
         }
+
+        fun clockSwitch(title: Int, key: String, checked: Boolean) {
+            val name = getString(title)
+            val toggle = museSwitch(name) { saveClock(key, it) }
+            toggle.isChecked = checked
+            row(name).addView(toggle, 90, 60)
+        }
+        clockSwitch(R.string.settings_row_clock, PREF_CLOCK, clock.enabled)
+        clockSwitch(R.string.settings_row_seconds, PREF_SECONDS, clock.seconds)
+        val sizes = listOf(R.string.settings_clock_standard, R.string.settings_clock_large).map(::getString)
+        clockSizeChoice = row(getString(R.string.settings_row_clock_size)).choice(sizes) {
+            saveClock(PREF_LARGE, it == 1)
+        }
+        clockSizeChoice.choose(if (clock.large) 1 else 0)
 
         section(getString(R.string.settings_section_muse), R.drawable.ic_bluetooth)
         val pairing = row(getString(R.string.settings_row_pairing))
@@ -4989,16 +5020,53 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             .show()
     }
 
+    private lateinit var clockSizeChoice: SegmentedChoice
+    private lateinit var clock: StandbyClock
+
+    private fun readClock() = StandbyClock(
+        enabled = displayPrefs.getBoolean(PREF_CLOCK, true),
+        seconds = displayPrefs.getBoolean(PREF_SECONDS, false),
+        large = displayPrefs.getBoolean(PREF_LARGE, false),
+    )
+
+    private fun saveClock(key: String, value: Boolean) {
+        displayPrefs.edit().putBoolean(key, value).apply()
+        clock = readClock()
+        clockSizeChoice.choose(if (clock.large) 1 else 0)
+        chromeLaidOut = false
+        layoutChrome()
+        restartClock()
+    }
+
+    private fun restartClock() {
+        clockJob?.cancel()
+        if (!clock.enabled) return
+        clockJob = uiScope.launch {
+            while (isActive) {
+                updateClockText()
+                delay(clock.delayMillis(System.currentTimeMillis()))
+            }
+        }
+    }
+
+    private fun fitDate() {
+        dateTextView.apply {
+            textScaleX = 1f
+            if (text.isNotEmpty()) textScaleX = minOf(1f, (layoutParams.width - 4) / paint.measureText(text.toString()))
+        }
+    }
+
     private fun updateClockText() {
-        if (!::clockTextView.isInitialized) return
+        if (!::clockTextView.isInitialized || !clock.enabled) return
         val now = MuseRoomsRuntime.state.value.previewTime ?: LocalDateTime.now()
-        val timeText = TIME_FMT.format(now)
+        val timeText = clock.time(now)
         val dateText = dateFormat.format(now)
         if (clockTextView.text.toString() != timeText) {
             clockTextView.text = timeText
         }
         if (dateTextView.text.toString() != dateText) {
             dateTextView.text = dateText
+            fitDate()
         }
     }
 

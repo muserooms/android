@@ -100,6 +100,8 @@ While the kiosk is on, nobody can reset the device to factory settings, start in
 
 ## Settings passcode
 
+The clock, seconds and size settings are stored locally with the display preferences. They need no additional permissions.
+
 The app's settings include Android's settings, the SDK token, pairing and the "Allow conversations only while connected" switch. So the app checks that you are the owner before it opens the settings.
 
 - If the device you set is connected, the settings open right away.

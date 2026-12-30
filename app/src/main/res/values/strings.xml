@@ -318,6 +318,11 @@
     <string name="settings_section_device">System</string>
     <string name="settings_auto_sleep_off">Off</string>
     <string name="settings_action_open">Open</string>
+    <string name="settings_row_clock">Show clock and date</string>
+    <string name="settings_row_seconds">Show seconds</string>
+    <string name="settings_row_clock_size">Clock size</string>
+    <string name="settings_clock_standard">Standard</string>
+    <string name="settings_clock_large">Large</string>
     <string name="settings_row_scene_size">Room video size</string>
     <string name="settings_scene_full">Full</string>
     <string name="settings_scene_half">½ (scaled up)</string>
