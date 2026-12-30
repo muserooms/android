@@ -39,8 +39,9 @@ internal class AncsBluetooth(private val context: Context, private val main: Han
 
         override fun subscriptions(): List<AncsGatt.Subscription>? {
             val service = g.getService(SERVICE) ?: return null
-            return listOf(DATA_SOURCE, NOTIFICATION_SOURCE).mapNotNull { uuid ->
-                service.getCharacteristic(uuid)?.getDescriptor(CCCD)?.let(::subscription)
+            // With one of them missing the table is not whole yet, and no notice would ever come.
+            return listOf(DATA_SOURCE, NOTIFICATION_SOURCE).map { uuid ->
+                service.getCharacteristic(uuid)?.getDescriptor(CCCD)?.let(::subscription) ?: return null
             }
         }
 

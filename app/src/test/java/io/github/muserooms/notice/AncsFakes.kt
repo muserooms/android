@@ -54,7 +54,7 @@ internal class FakeAncsGatt(val overLe: Boolean, val whenSeen: Boolean, val even
     override fun refresh(): Boolean { done += "refresh"; return true }
     override fun subscriptions(): List<AncsGatt.Subscription>? = if (phone.offers(overLe)) sources else null
     override fun controlPoint() = AncsGatt.ControlPoint { command ->
-        if (phone.busyFor > 0) { phone.busyFor--; false } else { commands += command; true }
+        if (phone.busy) false else if (phone.busyFor > 0) { phone.busyFor--; false } else { commands += command; true }
     }
     override fun close() { closed = true }
 
@@ -82,11 +82,15 @@ internal class FakePhone : AncsPhone {
     var offers: (overLe: Boolean) -> Boolean = { true }
     var takesMtu = true
     var readsServices = true
+    /** So many connections Bluetooth does not take. */
+    var refusesFor = 0
     /** So many writes of a command the stack will not take. */
     var busyFor = 0
+    /** It takes none for now. */
+    var busy = false
 
     override fun connect(overLe: Boolean, whenSeen: Boolean, events: AncsEvents) =
-        FakeAncsGatt(overLe, whenSeen, events, this).also { links += it }
+        if (refusesFor > 0) { refusesFor--; null } else FakeAncsGatt(overLe, whenSeen, events, this).also { links += it }
 }
 
 /** [AncsLink] with a made-up phone, and what the rest of the app gets from it. */

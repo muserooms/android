@@ -103,6 +103,11 @@ internal class AncsLink(
         note(if (radio.overLe) "connecting over LE" else "connecting"); phase = Phase.CONNECTING
         gatt = phone.connect(radio.overLe, radio.whenSeen, events)
         clock.cancel(noAnswer)
+        if (gatt == null) {
+            note("Bluetooth did not take the connection")
+            dropped()
+            return
+        }
         clock.after(radio.answerMs, noAnswer)
     }
 

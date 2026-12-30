@@ -138,6 +138,26 @@ class AncsLinkTest {
         assertEquals(listOf("mtu 185", "discover", "subscribe data", "subscribe data", "subscribe notifications"), g.done)
     }
 
+    @Test fun aConnectionThatBluetoothDoesNotTakeIsTriedAgain() {
+        phone.refusesFor = 2
+        bench.phoneComes()
+        assertEquals(0, phone.links.size)
+        clock.pass(60_000)
+        phone.link.becomesReady()
+        assertEquals(AncsLink.Phase.READING, bench.link.phase)
+    }
+
+    @Test fun aSecondReadOfTheServicesThatIsNotTakenStartsOver() {
+        phone.offers = { false }
+        bench.phoneComes()
+        val first = phone.link
+        first.connects(); first.givesMtu(); first.givesServices()
+        phone.readsServices = false
+        clock.pass(600)
+        assertTrue(first.closed)
+        assertEquals(AncsLink.Phase.RETRY, bench.link.phase)
+    }
+
     @Test fun aLostLinkIsTriedAgainLessAndLessOften() {
         bench.phoneComes()
         for (seconds in listOf(10, 20, 40, 80, 160, 300, 300)) {

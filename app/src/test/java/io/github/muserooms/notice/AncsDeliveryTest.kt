@@ -140,6 +140,33 @@ class AncsDeliveryTest {
         assertEquals("佐藤", bench.news.single().title)
     }
 
+    @Test fun moreNoticesWhileTheStackIsBusyDoNotCostTheFirstItsTries() {
+        val g = readyWithName()
+        phone.busy = true
+        // An incoming call, and two messages right behind it.
+        g.notifies(0, 2, 1, 1, 1, 0, 0, 0)
+        g.notifies(0, 0, 4, 1, 2, 0, 0, 0)
+        g.notifies(0, 0, 4, 2, 3, 0, 0, 0)
+        clock.pass(400)
+        phone.busy = false
+        clock.pass(100)
+        g.confirmsCommand()
+        g.confirmsCommand()
+        assertEquals(listOf(1, 2, 3), g.commands.map { it[1].toInt() })
+    }
+
+    @Test fun whatWaitedForTheOldLinkIsNotWrittenToTheNew() {
+        val g = readyWithName()
+        phone.busyFor = 1
+        g.tellsOfMessage()
+        g.breaks()
+        clock.pass(60_000)
+        phone.link.becomesReady()
+        assertEquals(0, phone.link.commands.size)
+        phone.link.tellsOfMessage()
+        assertEquals(1, phone.link.commands.size)
+    }
+
     @Test fun aCommandThatIsNeverTakenIsSkippedForTheNext() {
         val g = readyWithName()
         phone.busyFor = 3
