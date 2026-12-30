@@ -10,10 +10,10 @@ import io.github.muserooms.command.MuseReads
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallSummary
 import io.github.muserooms.phone.ContactList
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.phone.PhoneControls
 
 /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
-internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards) {
+internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards, private val phone: PhoneControls) {
     fun show() {
         val card = cards.card(680)
         card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
@@ -37,7 +37,7 @@ internal class MuseAccessCard(private val activity: Activity, private val cards:
         if (ContactList(activity).allowed) access(MuseReads.CONTACTS, R.string.dialog_muse_access_contacts)
         access(MuseReads.NEARBY, R.string.dialog_muse_access_nearby)
         access(MuseReads.LIGHT, R.string.dialog_muse_access_light)
-        if (MuseRoomsRuntime.echoPhone != null) access(MuseReads.RECORDINGS, R.string.dialog_muse_access_recordings)
+        if (phone.echo != null) access(MuseReads.RECORDINGS, R.string.dialog_muse_access_recordings)
 
         cl.heading(activity.getString(R.string.dialog_muse_access_heading_kept))
         // Clearing asks twice, in place: the button itself turns into the question.
@@ -63,7 +63,7 @@ internal class MuseAccessCard(private val activity: Activity, private val cards:
             state = cl.entry(activity.getString(title), words(count), forget, WRAP_CONTENT)
         }
         kept(R.string.dialog_muse_access_kept, R.plurals.dialog_muse_access_kept_count, PhoneNotices.logSize(), PhoneNotices::forgetLog)
-        if (MuseRoomsRuntime.echoPhone != null) CallSummary.recordings(activity).let { r ->
+        if (phone.echo != null) CallSummary.recordings(activity).let { r ->
             kept(R.string.dialog_muse_access_recordings, R.plurals.dialog_muse_access_recordings_count, r.list().size, r::clear)
         }
 

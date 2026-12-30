@@ -50,6 +50,7 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.service.runtimeControls
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
@@ -140,6 +141,8 @@ class MainActivity : Activity() {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var clockJob: Job? = null
     private var resumed = false
+    /** What the screen shows of the features, and what it can ask of them. */
+    private val app = runtimeControls()
 
     /**
      * This screen's sizes. Everything but the scene and muse.ai is laid out in design units
@@ -207,7 +210,7 @@ class MainActivity : Activity() {
 
     // Rest, and what the owner does to the screen.
     private val restHost: RestHost = object : RestHost {
-        override val state get() = MuseRoomsRuntime.state.value
+        override val state get() = app.state.value
         override val callAsked get() = CallOut.card.value != null
         override val covered get() = settingsOverlay.visibility == View.VISIBLE || pinPad.isOpen || cards.anyShowing
         override val pageOpen get() = musePanel.isOpen
@@ -247,12 +250,12 @@ class MainActivity : Activity() {
         // The mic level changes 25 times a second in a call; only the visualizer needs it,
         // so the rest of the screen renders only when something else changes.
         uiScope.launch {
-            MuseRoomsRuntime.state.map { it.copy(micRms = 0) }.distinctUntilChanged().collect { st ->
+            app.state.map { it.copy(micRms = 0) }.distinctUntilChanged().collect { st ->
                 renderState(st)
             }
         }
         uiScope.launch {
-            MuseRoomsRuntime.state.map { it.micRms }.distinctUntilChanged().collect { rms ->
+            app.state.map { it.micRms }.distinctUntilChanged().collect { rms ->
                 callScreen.setLevel(rms)
                 mark.setLevel(rms)
             }
@@ -270,7 +273,7 @@ class MainActivity : Activity() {
         uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
         uiScope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
         uiScope.launch { CallOut.card.collect { askCallOut(it) } }
-        uiScope.launch { CallFailureCard(this@MainActivity, cards, rest::wakeForQuestion).follow() }
+        uiScope.launch { CallFailureCard(this@MainActivity, cards, app.state, app.talk, rest::wakeForQuestion).follow() }
         uiScope.launch { WakeWords.state.collect { settings.renderWakeWord(it); renderNow() } }
         uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
@@ -285,7 +288,7 @@ class MainActivity : Activity() {
         uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
         // A request that came during a call is asked about once the call is over.
         uiScope.launch {
-            MuseRoomsRuntime.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) questions.askWidgetHosts() }
+            app.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) questions.askWidgetHosts() }
         }
         uiScope.launch { MuseBusy.at.collect { mark.refresh() } }
         uiScope.launch {
@@ -419,7 +422,7 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        when (BackStep.of(MuseRoomsRuntime.state.value, pinPad.isOpen, settingsOverlay.visibility == View.VISIBLE, musePanel.visibility == View.VISIBLE)) {
+        when (BackStep.of(app.state.value, pinPad.isOpen, settingsOverlay.visibility == View.VISIBLE, musePanel.visibility == View.VISIBLE)) {
             BackStep.CLOSE_PIN -> return pinPad.close()
             BackStep.CLOSE_SETTINGS -> return setSettingsShown(false)
             BackStep.PAGE_BACK -> {
@@ -430,7 +433,7 @@ class MainActivity : Activity() {
                 MuseRoomsRuntime.hangupCall("back_button")
                 return
             }
-            BackStep.LEAVE_SETUP -> return MuseRoomsRuntime.openSetupStep(null)
+            BackStep.LEAVE_SETUP -> return app.pairing.openSetupStep(null)
             BackStep.STAY -> return
             BackStep.SYSTEM -> Unit
         }
@@ -517,8 +520,8 @@ class MainActivity : Activity() {
         // Tapping anywhere on the scene (outside the buttons) starts a call.
         room = RoomView(this, geo).apply {
             setOnClickListener {
-                when (TalkTap.of(MuseRoomsRuntime.state.value)) {
-                    TalkTap.START -> MuseRoomsRuntime.startVoiceCall()
+                when (TalkTap.of(app.state.value)) {
+                    TalkTap.START -> app.talk.start()
                     TalkTap.MIC_HINT -> micHint.flash()
                     TalkTap.NOTHING -> Unit
                 }
@@ -541,23 +544,23 @@ class MainActivity : Activity() {
             drag.snapped()
             updateWidget()
         }
-        room.onDrag = { on -> if (!on || MuseRoomsRuntime.state.value.effectiveStage == ScreenStage.STANDBY) hideHomeForDrag(on) }
+        room.onDrag = { on -> if (!on || app.state.value.effectiveStage == ScreenStage.STANDBY) hideHomeForDrag(on) }
         rootFrame.addView(room, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
         glass = LiveGlass(room, room.scene)
         standbyContainer = buildStandbyLayout()
         callWidget = CallWidget(this, geo, glass, fades, widgetPages, widgetCard, nowPlaying, music,
-            conversing = { opening.open && MuseRoomsRuntime.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled } },
+            conversing = { opening.open && app.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled } },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
-        callScreen = CallScreen(this, geo, uiScope, fades, callWidget, onTap = ::interruptIfSpeaking)
-        setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost)
+        callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
+        setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)
         suspended = SuspendedScreen(this, geo)
         settingsOverlay = settings.build()
 
         perimeterView = PerimeterFrameView(this).apply {
             voiceLevel = { m ->
                 if (m == PerimeterFrameView.SignalMode.SPEAKING) io.github.muserooms.talk.VoiceLevel.current()
-                else (MuseRoomsRuntime.state.value.micRms / 1800f).coerceIn(0f, 1f)
+                else (app.state.value.micRms / 1800f).coerceIn(0f, 1f)
             }
         }
         dim = RestDim(this, window, fades)
@@ -587,16 +590,16 @@ class MainActivity : Activity() {
         io.github.muserooms.room.BrowserControls.bridge = PageBridge(musePanel, rest::used)
         rootFrame.addView(musePanel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // Muse's mark, top left on every screen; its colour tells online, offline or suspended.
-        mark = MuseMark(this, markArt) { MuseRoomsRuntime.state.value }
+        mark = MuseMark(this, markArt) { app.state.value }
         geo.mark.let { rootFrame.placeScaled(geo, mark.view, it.x, it.y, it.w, it.h) }
-        micHint = MicHint(this, fades) { MuseRoomsRuntime.state.value }
+        micHint = MicHint(this, fades) { app.state.value }
         // Centred under the button: the pill is up to MIC_HINT_W wide.
         rootFrame.placeScaled(geo, micHint.view, MIC_BUTTON_X - MIC_HINT_W / 2, 2, MIC_HINT_W, 46)
         val volumeHud = VolumeHud(this)
-        volume = VolumeKeys(this, volumeHud)
+        volume = VolumeKeys(this, volumeHud, app.phone)
         rootFrame.placeScaled(geo, volumeHud.view, (geo.designW - VOLUME_HUD_W) / 2, 20, VOLUME_HUD_W, 48)
         mark.view.setOnClickListener {
-            if (MuseRoomsRuntime.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener
+            if (app.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener
             rest.used()
             openSettings()
         }
@@ -624,7 +627,7 @@ class MainActivity : Activity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_F12) {
-            if (topButton.shortPress(event.action, event.repeatCount, event.eventTime) { MuseRoomsRuntime.state.value.hardwareMicMuted }) rest.toggle()
+            if (topButton.shortPress(event.action, event.repeatCount, event.eventTime) { app.state.value.hardwareMicMuted }) rest.toggle()
             return true
         }
         // The hardware keys change the media volume without Android's panel.
@@ -650,7 +653,7 @@ class MainActivity : Activity() {
         talkCard = TalkCard(context, ::talkFromCard)
         place(talkCard.view, window.x, window.y, window.w, window.h)
         // A call, in the same window; over the talk card.
-        ringCard = RingCard(this@MainActivity, window, uiScope, markArt.plain(Color.WHITE, false), ringHost) { still.bitmap }
+        ringCard = RingCard(this@MainActivity, window, uiScope, markArt.plain(Color.WHITE, false), ringHost, app.state, app.talk, app.phone) { still.bitmap }
         place(ringCard.view, window.x, window.y, window.w, window.h)
         geo.widgetBox(full = false).let { place(widgetCard.dots, it.right + 4, it.y, 12, it.h) }
         clock.addMicTo(this)
@@ -660,7 +663,7 @@ class MainActivity : Activity() {
 
     /** A tap on the talk card: a call starts, straight to the captions, as after a tap in a call. */
     private fun talkFromCard() {
-        when (TalkTap.of(MuseRoomsRuntime.state.value)) {
+        when (TalkTap.of(app.state.value)) {
             TalkTap.START -> {
                 val wasOpen = opening.open
                 val wasCalled = talkCard.calledAt
@@ -668,7 +671,7 @@ class MainActivity : Activity() {
                 // The card is already where the call's card goes: it becomes that card in place.
                 talkCard.calledAt = SystemClock.elapsedRealtime()
                 // Refused (just hung up, or the phone is away): nothing changes, so neither does the card.
-                if (!MuseRoomsRuntime.startVoiceCall()) {
+                if (!app.talk.start()) {
                     opening.open = wasOpen
                     talkCard.calledAt = wasCalled
                 }
@@ -683,7 +686,7 @@ class MainActivity : Activity() {
         widgetPages = WidgetPages(this, uiScope, geo.paneW, onGone = ::replaceWidgetPage, onBroken = WidgetControls::refresh)
         nowPlaying = NowPlayingCard(this, geo.widgetBox(full = false), PhoneMusic, uiScope, { rest.lastUsedMs }, rest::used)
         music = MusicFront(PhoneMusic, MuseWidgets, home, look, nowPlaying, cacheDir, uiScope, SystemClock::elapsedRealtime)
-        val own = OwnWidgets(cacheDir, { MuseRoomsRuntime.state.value.pinnedNotice }) { getString(it) }
+        val own = OwnWidgets(cacheDir, { app.state.value.pinnedNotice }) { getString(it) }
         widgetStack = WidgetStack(MuseWidgets, music::entry, own::memo, own::howTo)
         widgetCard = WidgetCard(this, glass, widgetPages, nowPlaying,
             onTap = { x -> onRoomTap(x * geo.scale) },
@@ -694,7 +697,7 @@ class MainActivity : Activity() {
 
     /** What the cards see of this screen and ask of it. */
     private val home = object : HomeScreen {
-        override val state get() = MuseRoomsRuntime.state.value
+        override val state get() = app.state.value
         override val callEngaged get() = opening.open
         override val ringShown get() = ringCard.shown
         override val talkLook get() = talkCard.open
@@ -770,7 +773,7 @@ class MainActivity : Activity() {
     /** The owner slid Muse left to the talk card: the last conversation, and a tap talks. */
     private fun setTalkLook(on: Boolean) {
         if (talkCard.open == on) return
-        if (on) talkCard.show(callScreen.lastTalk, MuseRoomsRuntime.state.value.museName.ifBlank { getString(R.string.ring_muse_name) })
+        if (on) talkCard.show(callScreen.lastTalk, app.state.value.museName.ifBlank { getString(R.string.ring_muse_name) })
         else {
             talkCard.hide()
             // The clock faded out for the talk card; bring it back, or it stays invisible until the next move.
@@ -783,7 +786,7 @@ class MainActivity : Activity() {
     /** Shows [PhoneNotices.shown] where it is [noticesAllowed]. */
     private fun renderNotices() {
         if (!::notices.isInitialized) return
-        val allowed = noticesAllowed(MuseRoomsRuntime.state.value.effectiveStage, homeBusy = talkCard.open || ringCard.shown || drag.on,
+        val allowed = noticesAllowed(app.state.value.effectiveStage, homeBusy = talkCard.open || ringCard.shown || drag.on,
             settingsOpen = settingsOverlay.visibility == View.VISIBLE, pageOpen = musePanel.isOpen)
         notices.show(if (allowed) PhoneNotices.shown.value else emptyList(), PhoneNotices.icons.value,
             right = clock.right, columnFree = widgetCard.shown == null)
@@ -826,17 +829,17 @@ class MainActivity : Activity() {
     }
 
     /** On the home screen a swipe moves the scene from place to place. */
-    private fun swipes() = MuseRoomsRuntime.state.value.effectiveStage == ScreenStage.STANDBY && !musePanel.isOpen && !ringCard.holdsRoom()
+    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !musePanel.isOpen && !ringCard.holdsRoom()
 
     /** The microphone is off while Muse speaks, so a tap on the screen is how to cut in. */
     private fun interruptIfSpeaking() {
-        if (MuseRoomsRuntime.state.value.callPhase == CallPhase.SPEAKING) MuseRoomsRuntime.bargeInCall()
+        if (app.state.value.callPhase == CallPhase.SPEAKING) MuseRoomsRuntime.bargeInCall()
     }
 
     /** A tap on the room at [x] px. */
     private fun onRoomTap(x: Float) {
         rest.used()
-        val st = MuseRoomsRuntime.state.value
+        val st = app.state.value
         val tap = RoomTap.of(st, opening.open, x, room::characterSpan, ringCard::holdsRoom, talkCard.open, look.side) { right ->
             val now = System.currentTimeMillis()
             val time = java.time.LocalTime.now()
@@ -885,19 +888,19 @@ class MainActivity : Activity() {
         PinPad(this, rootFrame, geo, uiScope, { markArt.plain(MUSE_BLUE, false) }, rest::used) { questions.askWidgetHosts() }
     }
     private val owner by lazy {
-        OwnerGate(this, ownerPin, pinPad, { MuseRoomsRuntime.state.value }) {
-            if (settingsOverlay.visibility == View.VISIBLE) settings.render(MuseRoomsRuntime.state.value)
+        OwnerGate(this, ownerPin, pinPad, { app.state.value }) {
+            if (settingsOverlay.visibility == View.VISIBLE) settings.render(app.state.value)
         }
     }
-    private val pickers by lazy { SettingsPickers(this, uiScope) }
+    private val pickers by lazy { SettingsPickers(this, uiScope, app) }
     private val questions: OwnerQuestions by lazy {
-        OwnerQuestions(this, cards, owner, pinPad, uiScope, { pickers.isShowing }, rest::wakeForQuestion)
+        OwnerQuestions(this, cards, owner, pinPad, uiScope, app.state, { pickers.isShowing }, rest::wakeForQuestion)
     }
-    private val consents by lazy { ConsentCards(this, cards, owner, rest::wakeForQuestion) }
+    private val consents by lazy { ConsentCards(this, cards, owner, app.phone, rest::wakeForQuestion) }
     private val voiceCard by lazy { VoiceCard(this, cards, uiScope) }
-    private val tokenDialog by lazy { TokenDialog(this) }
+    private val tokenDialog by lazy { TokenDialog(this, app.pairing) }
     private val settings: SettingsScreen by lazy {
-        SettingsScreen(this, geo, uiScope, settingsHost, cards, pickers, tokenDialog, owner, ownerPin, restTime, appBadges)
+        SettingsScreen(this, geo, uiScope, settingsHost, app, cards, pickers, tokenDialog, owner, ownerPin, restTime, appBadges)
     }
     private val settingsHost = object : SettingsHost {
         override fun touched() = rest.used()
@@ -916,7 +919,7 @@ class MainActivity : Activity() {
     /** Opens the settings for the owner; [then] turns to what they came for. */
     private fun openSettings(then: () -> Unit = {}) = owner.withOwner {
         owner.unlocked = true
-        settings.render(MuseRoomsRuntime.state.value)
+        settings.render(app.state.value)
         setSettingsShown(true)
         then()
     }
@@ -940,7 +943,7 @@ class MainActivity : Activity() {
         AppUpdater.available.value?.let { getString(R.string.standby_update_available, it.version) } ?: ""
 
     private fun updateClockText() {
-        clock.setTime(MuseRoomsRuntime.state.value.previewTime ?: LocalDateTime.now())
+        clock.setTime(app.state.value.previewTime ?: LocalDateTime.now())
     }
 
     /** The clock's ink follows the room behind it, while it shows. */
@@ -952,7 +955,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun renderNow() = renderState(MuseRoomsRuntime.state.value)
+    private fun renderNow() = renderState(app.state.value)
 
     /** Puts [st] on the screen: [ScreenPlan] and the small rules beside it say what shows, and this shows it. */
     private fun renderState(st: MuseRoomsUiState) {
@@ -1076,9 +1079,9 @@ class MainActivity : Activity() {
             StandbyNotice.Tap.UPDATE -> openSettings { settings.showUpdate() }
             // The settings, where the wake word is chosen.
             StandbyNotice.Tap.WAKE_WORD -> openSettings { settings.showWakeWord() }
-            StandbyNotice.Tap.PAIR_AGAIN -> MuseRoomsRuntime.openSetupStep(2)
+            StandbyNotice.Tap.PAIR_AGAIN -> app.pairing.openSetupStep(2)
             StandbyNotice.Tap.RECONNECT -> MuseRoomsRuntime.reconnectNow()
-            StandbyNotice.Tap.TALK -> MuseRoomsRuntime.startVoiceCall()
+            StandbyNotice.Tap.TALK -> app.talk.start()
             StandbyNotice.Tap.MIC_HINT -> micHint.flash()
         }
     }

@@ -13,7 +13,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.talk.ChatAction
 import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.ui.mint
@@ -23,7 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The lists the settings' buttons open: the chat, the wake word, the phone and when updates install. */
-internal class SettingsPickers(private val activity: Activity, private val scope: CoroutineScope) {
+internal class SettingsPickers(private val activity: Activity, private val scope: CoroutineScope, private val app: ScreenControls) {
     private var open: AlertDialog? = null
     val isShowing get() = open?.isShowing == true
 
@@ -43,15 +43,15 @@ internal class SettingsPickers(private val activity: Activity, private val scope
     /** Chats deleted in Muse go off the list; the row in the settings follows by itself, the open list is made again. */
     fun dropGoneChats(list: AlertDialog? = null, listed: ChatTargets? = null) {
         scope.launch {
-            MuseRoomsRuntime.dropGoneChats()
-            if (list == null || open !== list || MuseRoomsRuntime.state.value.chats == listed) return@launch
+            app.talk.dropGoneChats()
+            if (list == null || open !== list || app.state.value.chats == listed) return@launch
             list.dismiss()
             showChat()
         }
     }
 
     fun showChat() {
-        val state = MuseRoomsRuntime.state.value
+        val state = app.state.value
         val chats = state.chats ?: return
         val keys = listOf(ChatTargets.MAIN) + chats.threads.keys
         val mainLabel = activity.getString(R.string.chat_main)
@@ -78,7 +78,7 @@ internal class SettingsPickers(private val activity: Activity, private val scope
             .setTitle(activity.getString(R.string.settings_row_wake_word))
             .setSingleChoiceItems(labels, if (words.useOwn) 1 else 0) { dialog, index ->
                 dialog.dismiss()
-                MuseRoomsRuntime.useOwnWakeWord(index == 1)
+                app.wake.useOwn(index == 1)
             }
             .setNegativeButton(activity.getString(R.string.dialog_cancel), null)
             .showPicker()
@@ -116,8 +116,8 @@ internal class SettingsPickers(private val activity: Activity, private val scope
 
     /** Picks the device the switch waits for; [turnOn] also turns the switch on once one is picked. */
     fun showPhone(turnOn: Boolean) {
-        val phones = MuseRoomsRuntime.bondedPhones()
-        val current = MuseRoomsRuntime.phoneAddress()
+        val phones = app.phone.bonded()
+        val current = app.phone.address
         val labels = phones.map { it.name }.toTypedArray()
         val checked = phones.indexOfFirst { it.address.equals(current, ignoreCase = true) }
         AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -125,8 +125,8 @@ internal class SettingsPickers(private val activity: Activity, private val scope
             .apply { if (phones.isEmpty()) setMessage(activity.getString(R.string.dialog_phone_empty)) }
             .setSingleChoiceItems(labels, checked) { dialog, index ->
                 dialog.dismiss()
-                MuseRoomsRuntime.setPhone(phones[index])
-                if (turnOn) MuseRoomsRuntime.setPhoneRequired(true)
+                app.phone.choose(phones[index])
+                if (turnOn) app.phone.setRequired(true)
             }
             // Pair a phone first in the Bluetooth settings; it then shows in this list.
             .setNeutralButton(activity.getString(R.string.dialog_phone_bluetooth_settings)) { _, _ ->
@@ -156,7 +156,7 @@ internal class SettingsPickers(private val activity: Activity, private val scope
     private fun applyChat(owner: String, name: String, action: ChatAction = ChatAction.SELECT) {
         scope.launch {
             try {
-                MuseRoomsRuntime.changeChat(owner, name, action)
+                app.talk.changeChat(owner, name, action)
             } catch (e: CommandFailure) {
                 Toast.makeText(activity, e.message, Toast.LENGTH_LONG).show()
             }

@@ -6,7 +6,6 @@ import android.view.View
 import android.widget.TextView
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.R
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +15,7 @@ import kotlinx.coroutines.withContext
 /** The settings' rows about newer versions of the app. [onMessage] tells the owner how it went. */
 internal class UpdateRows(
     private val activity: Activity, private val scope: CoroutineScope, private val pickers: SettingsPickers,
-    private val whatsNew: WhatsNewCard, private val onMessage: (String) -> Unit,
+    private val whatsNew: WhatsNewCard, private val updateApp: () -> Unit, private val onMessage: (String) -> Unit,
 ) {
     private lateinit var updateStatus: TextView
     private lateinit var updateButton: TextView
@@ -80,7 +79,7 @@ internal class UpdateRows(
         val found = AppUpdater.available.value ?: return
         if (!AppUpdater.canUpdate()) { onMessage(activity.getString(R.string.settings_update_cannot)); return }
         onMessage(activity.getString(R.string.settings_update_started, found.version))
-        MuseRoomsRuntime.updateAppAsync()
+        updateApp()
     }
 
     private fun onCheckButton() {

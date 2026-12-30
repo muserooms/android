@@ -12,11 +12,12 @@ import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.Callee
 import io.github.muserooms.phone.ContactPhotos
 import io.github.muserooms.phone.PhoneCaller
+import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.screen.Box
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.CallAction
 import io.github.muserooms.ui.CallArrival
 import io.github.muserooms.ui.CallCard
@@ -28,6 +29,7 @@ import io.github.muserooms.ui.standby.SIDE_CARD_IN_MS
 import io.github.muserooms.ui.standby.SIDE_CARD_OUT_MS
 import io.github.muserooms.ui.standby.SIDE_CARD_SHIFT_PX
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 
 private const val RING_GONE_MS = 800L
 
@@ -59,6 +61,9 @@ internal class RingCard(
     scope: CoroutineScope,
     museMark: Bitmap,
     private val host: RingHost,
+    private val state: StateFlow<MuseRoomsUiState>,
+    private val talk: TalkControls,
+    private val phone: PhoneControls,
     private val still: () -> Bitmap?,
 ) {
     /** The call card is up (or on its way out): the clock, widgets and notices stay away meanwhile. */
@@ -68,17 +73,17 @@ internal class RingCard(
     /** The owner closed the call card: it stays away until this call stops ringing. */
     private var dismissed = false
     /** Counts the length of the call on the card. */
-    private val tick = Runnable { render(MuseRoomsRuntime.state.value) }
+    private val tick = Runnable { render(state.value) }
     /** A call wakes the screen once, when it comes; resting again during it is the owner's choice. */
     private val arrival = CallArrival()
-    private val photo by lazy { CallerPhoto(scope, ContactPhotos(context)::of) { render(MuseRoomsRuntime.state.value) } }
+    private val photo by lazy { CallerPhoto(scope, ContactPhotos(context)::of) { render(state.value) } }
     /** With its bold words. Read once: each reading makes a new text, which would look like a change. */
     private val unclearText by lazy { context.getText(R.string.ring_muse_unclear) }
 
     val view: CallCard = run {
         val close = context.roundButton(R.drawable.ic_close, context.getString(R.string.cd_close)) {
             dismissed = true
-            render(MuseRoomsRuntime.state.value)
+            render(state.value)
         }
         CallCard(context, box.w, box.h, museMark, close, ::act).apply { visibility = View.GONE }
     }
@@ -168,30 +173,30 @@ internal class RingCard(
     }
 
     private fun act(action: CallAction) {
-        val st = MuseRoomsRuntime.state.value
+        val st = state.value
         host.touched()
         if (st.callFace == null) {
             CallOut.card.value?.let { card ->
                 if (action == CallAction.CALL) host.withOwner(card) { CallOut.answer(card, true) }
                 if (action == CallAction.CANCEL) CallOut.answer(card, false)
             }
-            if (action == CallAction.ANSWER) MuseRoomsRuntime.answerMuseCall()
-            if (action == CallAction.DECLINE) MuseRoomsRuntime.declineMuseCall()
+            if (action == CallAction.ANSWER) talk.answerMuse()
+            if (action == CallAction.DECLINE) talk.declineMuse()
             return
         }
-        val phone = MuseRoomsRuntime.echoPhone ?: return
+        val echo = phone.echo ?: return
         when (action) {
-            CallAction.ANSWER -> phone.line.answer()
-            CallAction.DECLINE -> phone.line.decline()
+            CallAction.ANSWER -> echo.line.answer()
+            CallAction.DECLINE -> echo.line.decline()
             CallAction.HANG_UP -> {
-                phone.line.hangUp()
-                if (st.phoneHeld) MuseRoomsRuntime.hangupCall()
+                echo.line.hangUp()
+                if (st.phoneHeld) talk.hangUp()
             }
-            CallAction.BACK -> MuseRoomsRuntime.hangupCall()
-            CallAction.TO_PHONE -> phone.line.moveToPhone()
-            CallAction.MUTE -> phone.muted = !phone.muted
-            CallAction.RECORD -> phone.recording = !phone.recording
-            CallAction.MUSE -> MuseRoomsRuntime.talkInPhoneCall()
+            CallAction.BACK -> talk.hangUp()
+            CallAction.TO_PHONE -> echo.line.moveToPhone()
+            CallAction.MUTE -> echo.muted = !echo.muted
+            CallAction.RECORD -> echo.recording = !echo.recording
+            CallAction.MUSE -> phone.talkToMuse()
             CallAction.CALL, CallAction.CANCEL -> Unit  // only before a call
         }
     }

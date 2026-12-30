@@ -6,10 +6,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import io.github.muserooms.music.CallVolume
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.phone.PhoneControls
 
 /** The volume keys and changes of the volume from elsewhere, shown on [hud] without Android's panel. */
-internal class VolumeKeys(private val context: Context, private val hud: VolumeHud) {
+internal class VolumeKeys(private val context: Context, private val hud: VolumeHud, private val phone: PhoneControls) {
     private val changed = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return
@@ -28,10 +28,10 @@ internal class VolumeKeys(private val context: Context, private val hud: VolumeH
     /** A volume key: [up] or down. */
     fun press(up: Boolean) {
         // On the phone the keys are the caller's volume.
-        val phone = phoneOnCall()
-        phone?.loudness?.step(up)
+        val onCall = phoneOnCall()
+        onCall?.loudness?.step(up)
         // While a call has the music down, the key moves the level it comes back to.
-        if (phone == null && !CallVolume.step(context, up)) {
+        if (onCall == null && !CallVolume.step(context, up)) {
             context.getSystemService(AudioManager::class.java)?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                 if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
             CallVolume.syncVoice(context)
@@ -44,5 +44,5 @@ internal class VolumeKeys(private val context: Context, private val hud: VolumeH
         hud.show(phoneOnCall()?.loudness?.level ?: (CallVolume.musicIndex(audio).toFloat() / CallVolume.top(audio)))
     }
 
-    private fun phoneOnCall() = MuseRoomsRuntime.echoPhone?.takeIf { it.talking }
+    private fun phoneOnCall() = phone.echo?.takeIf { it.talking }
 }

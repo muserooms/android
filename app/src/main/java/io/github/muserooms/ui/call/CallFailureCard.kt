@@ -3,28 +3,33 @@ package io.github.muserooms.ui.call
 import android.app.Activity
 import android.app.Dialog
 import io.github.muserooms.R
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.talk.CallFailure
 import io.github.muserooms.talk.CallFailure.Why
+import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.PerimeterFrameView.SignalMode
 import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Says why a conversation did not open or broke off, and starts it again with one press. [onShown]: the card came up. */
-internal class CallFailureCard(private val activity: Activity, private val cards: MuseCards, private val onShown: () -> Unit) {
+internal class CallFailureCard(
+    private val activity: Activity, private val cards: MuseCards,
+    private val state: StateFlow<MuseRoomsUiState>, private val talk: TalkControls, private val onShown: () -> Unit,
+) {
     private var dialog: Dialog? = null
 
     /** Shows the card while there is a failure to tell of; it goes by itself after a while. */
     suspend fun follow() = try {
-        MuseRoomsRuntime.state.map { it.callFailure }.distinctUntilChanged().collectLatest { failure ->
+        state.map { it.callFailure }.distinctUntilChanged().collectLatest { failure ->
             takeAway()
             if (failure != null) {
                 show(failure)
                 delay(SHOWN_MS)
-                MuseRoomsRuntime.closeCallFailure()
+                talk.closeFailure()
             }
         }
     } finally {
@@ -50,9 +55,9 @@ internal class CallFailureCard(private val activity: Activity, private val cards
         card.buttons(card.button(activity.getString(R.string.cd_close), false) { card.dialog.dismiss() },
             card.button(activity.getString(if (failure.why == Why.CHAT_GONE) R.string.call_failed_talk_main else R.string.call_failed_again), true) {
                 card.dialog.dismiss()
-                MuseRoomsRuntime.startVoiceCall()
+                talk.start()
             })
-        card.dialog.setOnDismissListener { MuseRoomsRuntime.closeCallFailure() }
+        card.dialog.setOnDismissListener { talk.closeFailure() }
         // The yellow light at the screen's edge ([SignalMode.FAILED]) darkens the room itself, to stay bright.
         dialog = card.show(cancelable = true, dim = 0f)
         onShown()

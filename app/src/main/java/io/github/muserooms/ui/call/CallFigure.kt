@@ -13,12 +13,13 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.Fades
 import io.github.muserooms.ui.StageVisualizerView
 import io.github.muserooms.ui.place
 import io.github.muserooms.ui.standby.roundedOutline
+import kotlinx.coroutines.flow.StateFlow
 
 /** How much to scale each side of a view so that a video stretched to fill it keeps its shape; null while a size is unknown. */
 internal data class FitScale(val x: Float, val y: Float)
@@ -34,7 +35,12 @@ internal fun aspectFit(viewW: Float, viewH: Float, videoW: Int, videoH: Int): Fi
  * Muse in a round frame beside the conversation: the live video, else the still picture, else an orb
  * that moves with the voice. Only for a video call, or when there is no figure in the room.
  */
-internal class CallFigure(context: Context, private val fades: Fades) {
+internal class CallFigure(
+    context: Context,
+    private val fades: Fades,
+    private val state: StateFlow<MuseRoomsUiState>,
+    private val talk: TalkControls,
+) {
     val view = FrameLayout(context).apply {
         outlineProvider = roundedOutline(210f)
         clipToOutline = true
@@ -51,7 +57,7 @@ internal class CallFigure(context: Context, private val fades: Fades) {
                 surface?.release()
                 val surf = Surface(st)
                 surface = surf
-                MuseRoomsRuntime.attachVideoSurface(surf)
+                talk.showVideoOn(surf)
                 fitVideo()
             }
 
@@ -117,16 +123,16 @@ internal class CallFigure(context: Context, private val fades: Fades) {
         picture.visibility = if (showStill) View.VISIBLE else View.GONE
         val visualize = !inRoom && !live && !showStill
         orb.visibility = if (visualize) View.VISIBLE else View.GONE
-        if (visualize) orb.updateState(st.callPhase, MuseRoomsRuntime.state.value.micRms)
+        if (visualize) orb.updateState(st.callPhase, state.value.micRms)
     }
 
     /** The microphone's level, 25 times a second in a call: only the orb needs it. */
     fun setLevel(rms: Int) {
-        if (orb.visibility == View.VISIBLE) orb.updateState(MuseRoomsRuntime.state.value.callPhase, rms)
+        if (orb.visibility == View.VISIBLE) orb.updateState(state.value.callPhase, rms)
     }
 
     fun release() {
-        MuseRoomsRuntime.attachVideoSurface(null)
+        talk.showVideoOn(null)
         surface?.release()
         surface = null
     }
