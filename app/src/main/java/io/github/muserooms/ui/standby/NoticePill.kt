@@ -41,6 +41,8 @@ internal class NoticePill(context: Context, private val geo: ScreenGeometry, pri
         visibility = View.GONE
     }
     private var last: StandbyNotice? = null
+    /** The one whose words and colours the pill has. */
+    private var dressed: StandbyNotice? = null
 
     /** A notice that needs attention is on the screen: the widgets stay away. */
     val holdsWidgets: Boolean get() = view.visibility == View.VISIBLE && last?.real == true
@@ -55,10 +57,11 @@ internal class NoticePill(context: Context, private val geo: ScreenGeometry, pri
 
     /** Shows [notice], or goes when it has nothing to say; [outward] as in [noticeMargins]. */
     fun show(notice: StandbyNotice, outward: Float?, onTap: () -> Unit, onHold: () -> Unit) {
+        val was = dressed
         last = notice
         // Going away, the pill keeps its words and colours while it fades: emptied, it would shrink
         // to a white dot first.
-        if (notice.text.isNotEmpty() && view.text != notice.text) dress(notice)
+        if (notice.text.isNotEmpty() && (was == null || was.text != notice.text || was.calm != notice.calm || was.icon != notice.icon)) dress(notice)
         place(outward)
         fades.fade(view, notice.text.isNotEmpty(), rise = 8f)
         view.setOnClickListener { onTap() }
@@ -69,6 +72,7 @@ internal class NoticePill(context: Context, private val geo: ScreenGeometry, pri
     fun hide() = fades.fade(view, false, rise = 8f)
 
     private fun dress(notice: StandbyNotice) {
+        dressed = notice
         val calm = notice.calm
         view.text = notice.text
         view.setPadding(24, 0, 24, 0)

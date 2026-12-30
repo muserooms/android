@@ -73,6 +73,8 @@ class StandbyNoticeTest {
         assertEquals(Kind.WAKE_WORD, notice(facts = NoticeFacts(wakeUnreadable = true)).kind)
         val hints = NoticeFacts(avatarWaited = true, roomless = true, wakeUnreadable = true, track = "Song", update = "New", talkCard = true)
         assertEquals("", notice(facts = hints).text)
+        val bare = homeState.copy(avatarAssets = AvatarAssets())
+        assertEquals("without an avatar too", "", notice(bare, hints).text)
         assertEquals("one that matters stays", Kind.PHONE_AWAY, notice(phoneAway, hints).kind)
     }
 
@@ -92,6 +94,8 @@ class StandbyNoticeTest {
         val bare = homeState.copy(avatarAssets = AvatarAssets())
         assertEquals(StandbyNotice(Kind.TAP_TO_TALK, words(R.string.standby_action_tap_to_talk), calm = false, Icon.MIC, Tap.TALK, wifiOnHold = false),
             notice(bare))
+        val unreadable = notice(bare, NoticeFacts(wakeUnreadable = true))
+        assertEquals("no dark icon on the dark line", Kind.WAKE_WORD to null, unreadable.kind to unreadable.icon)
         val muted = notice(bare.copy(hardwareMicMuted = true))
         assertEquals(Triple(true, null, Tap.MIC_HINT), Triple(muted.calm, muted.icon, muted.tap))
     }

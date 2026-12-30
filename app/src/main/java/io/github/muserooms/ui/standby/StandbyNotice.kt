@@ -74,6 +74,7 @@ internal data class StandbyNotice(
                 icon = when {
                     kind == Kind.TRACK -> Icon.TRACK
                     kind == Kind.UPDATE -> Icon.UPDATE
+                    kind == Kind.WAKE_WORD -> null
                     !hasAvatar && !facts.avatarWaited && st.errorSeverity == ErrorSeverity.NONE && !blocked && !phoneAway -> Icon.MIC
                     else -> null
                 },
@@ -107,8 +108,8 @@ internal data class StandbyNotice(
             facts.roomless && !facts.talkCard -> Kind.NO_ROOM
             phoneAway -> Kind.PHONE_AWAY
             facts.wakeUnreadable && !facts.talkCard -> Kind.WAKE_WORD
-            !hasAvatar -> Kind.TAP_TO_TALK
-            // The last two would lie over the talk card's hint; they come back when it goes.
+            !hasAvatar && !facts.talkCard -> Kind.TAP_TO_TALK
+            // The last three would lie over the talk card's hint; they come back when it goes.
             facts.talkCard -> Kind.NONE
             // The track playing comes first; a newer version waits behind it.
             facts.track.isNotEmpty() -> Kind.TRACK
