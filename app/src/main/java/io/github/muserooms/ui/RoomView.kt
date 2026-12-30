@@ -281,14 +281,21 @@ class RoomView @JvmOverloads constructor(
 
         override fun onFailed(file: File, what: Int, extra: Int) {
             Log.w(TAG, "Clip error $what/$extra (${file.name}); retrying")
-            clips.actionOver()
             player.stop()
-            held.release()
-            val wait = retry.failed(SystemClock.uptimeMillis())
-            postDelayed({ if (!player.present) refresh() }, wait)
+            goOnAfterFailure()
         }
 
-        override fun onUnplayable() = held.release()
+        override fun onUnplayable() {
+            Log.w(TAG, "Clip cannot be opened")
+            goOnAfterFailure()
+        }
+
+        /** The room's own loop is next at once after a one-shot; a loop that failed is tried again after a wait. */
+        private fun goOnAfterFailure() {
+            held.release()
+            val wait = if (clips.actionOver()) 0L else retry.failed(SystemClock.uptimeMillis())
+            postDelayed({ if (!player.present) refresh() }, wait)
+        }
     }
 
     private fun checkPlayback() {
@@ -315,7 +322,9 @@ class RoomView @JvmOverloads constructor(
         }
     }
 
+    /** A one-shot that stands still is given up: played again it would stand still again, and the room with it. */
     private fun startAnew() {
+        clips.actionOver()
         player.stopForNewStart()
         refresh()
     }
