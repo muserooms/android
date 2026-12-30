@@ -1,7 +1,7 @@
 package io.github.muserooms.music
 
 import android.media.session.PlaybackState
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 
 /**
  * What to believe of the phone's word on its playing. It comes seconds late, and can stay at an old one for good, so

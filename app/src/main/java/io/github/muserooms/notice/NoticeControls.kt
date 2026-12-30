@@ -1,6 +1,7 @@
 package io.github.muserooms.notice
 
 import android.content.Context
+import io.github.muserooms.base.replaceWith
 import io.github.muserooms.command.CommandArgs
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -8,7 +9,6 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.replaceWith
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate

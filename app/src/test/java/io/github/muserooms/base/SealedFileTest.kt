@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.base
 
 import io.github.muserooms.muse.protocol.SecretSealer
 import org.junit.Assert.assertEquals

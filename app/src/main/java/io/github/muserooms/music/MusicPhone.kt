@@ -9,7 +9,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 
 /** Whether a phone is connected as an audio source, and its name when known. */
 internal data class AudioPhone(val connected: Boolean, val name: String? = null)

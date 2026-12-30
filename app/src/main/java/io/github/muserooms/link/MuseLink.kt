@@ -2,6 +2,7 @@ package io.github.muserooms.link
 
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.command.matchesPairing
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -12,7 +13,6 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState

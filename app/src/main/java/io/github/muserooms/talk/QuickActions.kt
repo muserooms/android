@@ -1,13 +1,13 @@
 package io.github.muserooms.talk
 
 import android.content.Context
+import io.github.muserooms.base.replaceWith
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.QuickMusic
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.service.replaceWith
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -181,7 +181,7 @@ object QuickActions {
 
     /** The phrase as compared: letters and digits only, no polite tail. */
     internal fun key(text: String): String {
-        var t = QuickMusic.stripWake(EndWords.normalise(text))
+        var t = SpokenWords.asked(text)
         for (tail in tails) if (t.length > tail.length && t.endsWith(tail)) { t = t.removeSuffix(tail); break }
         return t
     }

@@ -1,8 +1,8 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard

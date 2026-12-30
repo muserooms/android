@@ -2,7 +2,7 @@ package io.github.muserooms.notice
 
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.command.oneRound
+import io.github.muserooms.base.oneRound
 import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing

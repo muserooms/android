@@ -1,12 +1,12 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.R
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.flow.StateFlow

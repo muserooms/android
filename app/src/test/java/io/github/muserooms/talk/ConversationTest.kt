@@ -1,11 +1,11 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.HttpStatusException
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard

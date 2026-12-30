@@ -3,7 +3,7 @@ package io.github.muserooms.music
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 
 /** The main thread with a clock of its own: steps run in [pass], when their time has come. */
 internal class FakeSteps : MainSteps {

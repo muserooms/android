@@ -1,6 +1,6 @@
 package io.github.muserooms.music
 
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 
 /**
  * When the phone's music is connected anew ([MusicLink]): once the phone's word on its playing is stuck at an old one.

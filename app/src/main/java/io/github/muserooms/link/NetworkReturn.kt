@@ -6,8 +6,8 @@ import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.WaitReason
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState

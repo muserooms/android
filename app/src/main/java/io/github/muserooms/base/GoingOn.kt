@@ -1,4 +1,4 @@
-package io.github.muserooms.command
+package io.github.muserooms.base
 
 import android.util.Log
 import kotlinx.coroutines.CancellationException

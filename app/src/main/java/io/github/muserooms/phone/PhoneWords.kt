@@ -1,7 +1,7 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.music.QuickMusic
 import io.github.muserooms.talk.EndWords
+import io.github.muserooms.talk.SpokenWords
 
 /** Words that, said to Muse in a phone call, end that call: 電話切って, 切って, 終了, 挂断电话, hang up. */
 internal object PhoneWords {
@@ -27,7 +27,7 @@ internal object PhoneWords {
      * the talk just begun. Later on only words that name the call count: 切って or 終了 alone may mean either.
      */
     fun endCall(said: String, first: Boolean = true): Boolean {
-        val t = QuickMusic.stripWake(EndWords.normalise(said))
+        val t = SpokenWords.asked(said)
         val kana = hiragana(t)
         return japanese.matches(kana) || english.matches(t) || chinese.matches(t) ||
             first && (EndWords.mayMeanCall(t) || japaneseShort.matches(kana) || englishShort.matches(t) || chineseShort.matches(t))

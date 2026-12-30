@@ -1,7 +1,7 @@
 package io.github.muserooms.music
 
 import android.util.Log
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 
 /**
  * Keeps the app connected to the Bluetooth app's media service, and tries again, less and less often, while it is not

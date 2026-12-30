@@ -1,6 +1,6 @@
 package io.github.muserooms.link
 
-import io.github.muserooms.service.AppTexts
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.Pauses
 import kotlinx.coroutines.CoroutineScope
