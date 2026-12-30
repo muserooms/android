@@ -66,7 +66,11 @@ internal class MuseSpeech(
             throw CommandFailure("not_mp3", "Give an MP3 that plays (11 kHz or more)")
         }
         // It rang in the moment the voice took to start.
-        if (ownerOnPhone()) stop()
+        if (ownerOnPhone()) {
+            stop()
+            if (onlyIf != null) return JSONObject().put("queued", false)
+            throw CommandFailure("interrupted", "The owner's phone rang, so the message was not heard. Write it in the chat")
+        }
         return JSONObject().put("queued", true).put("bytes", bytes.size)
             .put("duration_ms", minOf(duration, SPEAK_MAX_MS)).put("truncated", duration > SPEAK_MAX_MS)
     }

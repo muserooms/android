@@ -82,6 +82,7 @@ class MuseCommandsTest {
             "scene.list" to emptyMap(), "widget.list" to emptyMap(), "notice.list" to emptyMap(), "quick.list" to emptyMap(),
             "phone.notifications" to emptyMap(), "phone.calls" to emptyMap(), "phone.recording" to emptyMap(), "light.now" to emptyMap(),
             "phone.call" to mapOf("to" to "Hanako"), "wakeword.status" to emptyMap(), "browser.read" to emptyMap(),
+            "muserooms.guide" to mapOf("topic" to "scene"), "muserooms.update" to mapOf("install" to true), "muserooms.history" to emptyMap(),
         )
         for ((name, params) in calls) assertRefused("unpaired") { hanakos.run(name, *params.toList().toTypedArray()) }
         assertEquals(emptyList<String>(), steps)

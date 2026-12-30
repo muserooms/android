@@ -83,6 +83,7 @@ internal class MuseCommands(
                 description = "Read the detailed guide for one Echo Show feature: scene, widgets, notices, browser, phone or wakeword.",
                 required = mapOf("topic" to Parameter(JsonType.STRING, "scene, widgets, notices, browser, phone or wakeword.")),
             ) { params ->
+                stillPaired()
                 val topic = params.optString("topic", "").trim().lowercase()
                 val text = Features.guide(topic) ?: throw CommandFailure("invalid_params", "topic is one of ${Features.topics.joinToString()}")
                 JSONObject().put("topic", topic).put("guide", text.trim())
@@ -97,6 +98,7 @@ internal class MuseCommands(
                 optional = mapOf("install" to Parameter(JsonType.BOOLEAN, "true to update now (the owner asked).")),
                 timeoutMs = 60_000L,
             ) { params ->
+                stillPaired()
                 val found = AppUpdater.check()
                 val result = JSONObject()
                     .put("current", BuildConfig.VERSION_NAME).put("current_date", BuildConfig.BUILD_DATE)
@@ -118,6 +120,7 @@ internal class MuseCommands(
                     "since" to Parameter(JsonType.STRING, "Only the versions after this one, e.g. the one you knew before."),
                 ),
             ) { params ->
+                stillPaired()
                 val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
                 WhatsNew.json(WhatsNew.read(ctx), BuildConfig.VERSION_NAME, params.optString("version").trim(), params.optString("since").trim(), takesCalls = room.takesCalls)
             },

@@ -145,6 +145,8 @@ All notable changes to this fork are recorded here. The format follows
 - The passcode pad goes when a conversation with Muse begins, as it does for a phone call. It stayed over the conversation, and the passcode then opened the settings over it.
 - A one-shot clip in the room that cannot be opened, never starts or stands still is given up, and the room's own loop goes on. It was tried again and again, and the room stood
   still meanwhile (`RoomView`).
+- Muse is told the truth in three cases: `sound.speak` fails with `interrupted` when a ringing phone stopped the voice, `quick.add`, `quick.remove`, `notice.schedule` and
+  `notice.remove` fail when the change could not be saved, and `muserooms.guide`, `muserooms.update` and `muserooms.history` are refused to a Muse that is not paired any more.
 
 ## [0.5.0] - 2026-12-30
 

@@ -90,9 +90,11 @@ class MuseSpeechTest {
 
     @Test fun aPhoneThatRingsAsTheVoiceStartsStopsIt() {
         voice.onStart = { onPhone = true }
-        speak()
+        assertRefused("interrupted") { speak() }
         assertEquals(listOf("stop", "music up"), steps.takeLast(2))
         assertFalse(state.value.museSpeaking)
+        onPhone = false
+        assertFalse("Muse's own call goes on without the message", speak { true }.getBoolean("queued"))
     }
 
     @Test fun aConversationThatOpenedMeanwhileComesFirst() {

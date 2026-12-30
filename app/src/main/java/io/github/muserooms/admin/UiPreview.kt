@@ -175,6 +175,8 @@ internal class UiPreview(
                         errorMessage = "",
                         callFailure = null,
                         phoneConnected = room.phoneConnected,
+                        suspendedVmId = it.suspendedVmId.takeIf { vm -> vm != "preview" },
+                        pinnedNotice = notes.saved(it.pairedOwnerKey),
                     )
                 }
                 room.showSaved()
