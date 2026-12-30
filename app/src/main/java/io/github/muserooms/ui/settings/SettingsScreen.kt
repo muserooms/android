@@ -12,9 +12,9 @@ import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.OwnerPin
+import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.ui.SegmentedChoice
@@ -35,16 +35,16 @@ internal interface SettingsHost {
 
 /** The settings over the home screen: [build] makes them once, [render] shows the state. */
 internal class SettingsScreen(
-    private val activity: Activity, private val geo: ScreenGeometry, scope: CoroutineScope, private val host: SettingsHost,
+    private val activity: Activity, private val geo: ScreenGeometry, scope: CoroutineScope, private val host: SettingsHost, private val app: ScreenControls,
     cards: MuseCards, private val pickers: SettingsPickers, private val tokenDialog: TokenDialog,
     private val owner: OwnerGate, private val pin: OwnerPin, private val restTime: RestTime, badges: AppBadges,
 ) {
     private val pane = SettingsPane(activity, host::touched)
     private val quickActions = QuickActionsCard(activity, cards)
     private val phoneNotices = PhoneNoticesCard(activity, cards, scope, badges)
-    private val museAccess = MuseAccessCard(activity, cards)
+    private val museAccess = MuseAccessCard(activity, cards, app.phone)
     private val widgetHosts = WidgetHostsCard(activity, cards, scope)
-    private val updates = UpdateRows(activity, scope, pickers, WhatsNewCard(activity, cards), host::message)
+    private val updates = UpdateRows(activity, scope, pickers, WhatsNewCard(activity, cards), app.updateApp, host::message)
 
     private lateinit var wordRow: LinearLayout
     private lateinit var word: TextView
@@ -104,16 +104,16 @@ internal class SettingsScreen(
         sensitivity = pane.row(activity.getString(R.string.settings_row_sensitivity, WakeWords.HEY_MUSE))
         renderWakeWord(WakeWords.state.value)
         sensitivityChoice = sensitivity.choice(listOf(R.string.settings_sensitivity_low, R.string.settings_sensitivity_default, R.string.settings_sensitivity_high).map(activity::getString)) {
-            MuseRoomsRuntime.setWakeSensitivity(SENSITIVITIES[it])
+            app.wake.setSensitivity(SENSITIVITIES[it])
         }
         val modes = pane.row(activity.getString(R.string.settings_row_call_mode))
         modeChoice = modes.choice(listOf(R.string.settings_mode_voice, R.string.settings_mode_video).map(activity::getString)) {
-            if (MuseRoomsRuntime.state.value.videoCallEnabled != (it == 1)) MuseRoomsRuntime.toggleVideoCallMode()
+            if (app.state.value.videoCallEnabled != (it == 1)) app.talk.toggleVideo()
         }
         // How long a call waits through silence before it hangs up.
         val silence = pane.row(activity.getString(R.string.settings_row_silence))
         silenceChoice = silence.choice(listOf(R.string.settings_silence_short, R.string.settings_silence_standard, R.string.settings_silence_long).map(activity::getString)) {
-            MuseRoomsRuntime.setSilenceLength(it)
+            app.talk.setSilenceLength(it)
         }
         chatButton = pane.row(activity.getString(R.string.settings_row_chat)).picker { pickers.showChat() }
     }
@@ -147,26 +147,26 @@ internal class SettingsScreen(
         // The Echo Show asks the set device to connect while it is away (a system install only).
         phoneAutoSwitch = activity.museSwitch(activity.getString(R.string.settings_row_phone_auto)) { on ->
             when {
-                on && !MuseRoomsRuntime.canReachPhone() -> {
+                on && !app.phone.canReach() -> {
                     phoneAutoSwitch.isChecked = false
                     host.message(activity.getString(R.string.settings_phone_auto_unavailable))
                 }
-                on && MuseRoomsRuntime.phoneAddress() == null -> {
+                on && app.phone.address == null -> {
                     phoneAutoSwitch.isChecked = false
                     pickers.showPhone(turnOn = false)
                 }
-                else -> MuseRoomsRuntime.setPhoneAutoConnect(on)
+                else -> app.phone.setAutoConnect(on)
             }
         }
         pane.row(activity.getString(R.string.settings_row_phone_auto)).addView(phoneAutoSwitch, 90, 60)
         // Talk only while the device the owner set is connected over Bluetooth.
         phoneRequiredSwitch = activity.museSwitch(activity.getString(R.string.settings_row_phone_required)) { on ->
             // Turning it on with no device set asks for one; cancelling leaves it off.
-            if (on && MuseRoomsRuntime.phoneAddress() == null) {
+            if (on && app.phone.address == null) {
                 phoneRequiredSwitch.isChecked = false
                 pickers.showPhone(turnOn = true)
             } else {
-                MuseRoomsRuntime.setPhoneRequired(on)
+                app.phone.setRequired(on)
             }
         }
         pane.row(activity.getString(R.string.settings_row_phone_required)).addView(phoneRequiredSwitch, 90, 60)
@@ -175,9 +175,9 @@ internal class SettingsScreen(
             if (on) {
                 recordCallsSwitch.isChecked = false
                 host.askRecordCalls()
-            } else MuseRoomsRuntime.setRecordCalls(false)
+            } else app.phone.setRecordCalls(false)
         }
-        if (MuseRoomsRuntime.echoPhone != null) pane.row(activity.getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
+        if (app.phone.echo != null) pane.row(activity.getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
         // Which of the iPhone's apps may show their notifications here.
         pane.row(activity.getString(R.string.settings_row_phone_notices)).option(activity.getString(R.string.settings_action_change)) { phoneNotices.show() }
         // Kept on this device; Muse gets it only with the owner's yes.
@@ -195,7 +195,7 @@ internal class SettingsScreen(
         autoDimChoice = sleep.choice(listOf(activity.getString(R.string.settings_auto_sleep_off)) + RestTime.CHOICES.map { activity.getString(R.string.settings_minutes, it) }) { index ->
             restTime.choose(index)
             host.touched()
-            render(MuseRoomsRuntime.state.value)
+            render(app.state.value)
         }
     }
 
@@ -205,7 +205,7 @@ internal class SettingsScreen(
         pairStatus = pairing.status()
         pairing.option(activity.getString(R.string.settings_action_repair)) {
             host.close()
-            MuseRoomsRuntime.openSetupStep(2)
+            app.pairing.openSetupStep(2)
         }
         val token = pane.row(activity.getString(R.string.settings_row_token))
         tokenStatus = token.status()
@@ -222,7 +222,7 @@ internal class SettingsScreen(
         pinButton = pinRow.option(activity.getString(R.string.settings_action_change)) { owner.setNewPin() }
         pinClearButton = pinRow.option(activity.getString(R.string.settings_action_pin_clear)) {
             pin.clear()
-            render(MuseRoomsRuntime.state.value)
+            render(app.state.value)
         }
         updateRow = updates.addTo(pane)
         pane.row(activity.getString(R.string.settings_action_system_settings)).option(activity.getString(R.string.settings_action_open)) {
@@ -233,7 +233,7 @@ internal class SettingsScreen(
 
     fun renderWakeWord(words: WakeWords.State) {
         // The owner's own word is private: the sample screens show the usual one.
-        val phrase = if (MuseRoomsRuntime.state.value.previewTime != null) WakeWords.HEY_MUSE else words.phrase
+        val phrase = if (app.state.value.previewTime != null) WakeWords.HEY_MUSE else words.phrase
         wordRow.visibility = if (words.own == null) View.GONE else View.VISIBLE
         word.text = activity.dropdown(activity.getString(R.string.settings_wake_quoted, phrase))
         (sensitivity.getChildAt(0) as TextView).text = activity.getString(R.string.settings_row_sensitivity, phrase)

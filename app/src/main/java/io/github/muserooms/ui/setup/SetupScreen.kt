@@ -15,8 +15,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.muserooms.R
+import io.github.muserooms.link.PairingControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.ui.MUSE_BLUE
 import io.github.muserooms.ui.StillPicture
@@ -24,6 +24,7 @@ import io.github.muserooms.ui.label
 import io.github.muserooms.ui.place
 import io.github.muserooms.ui.roundButton
 import io.github.muserooms.ui.roundedBg
+import kotlinx.coroutines.flow.StateFlow
 
 /** What the setup needs of the screen it covers. */
 internal interface SetupHost {
@@ -47,13 +48,15 @@ internal class SetupScreen(
     museMark: Bitmap,
     private val still: StillPicture,
     private val host: SetupHost,
+    private val state: StateFlow<MuseRoomsUiState>,
+    private val pairing: PairingControls,
 ) {
-    private val progress = SetupProgress(context)
+    private val progress = SetupProgress(context, pairing)
 
     private val bar = LinearLayout(context).apply { gravity = Gravity.CENTER }
     private val closeButton = context.roundButton(R.drawable.ic_close, context.getString(R.string.cd_back_to_standby)) {
         // Closing what an update added counts as seen: it is not offered again.
-        if (progress.forUpdate) progress.finish() else MuseRoomsRuntime.openSetupStep(null)
+        if (progress.forUpdate) progress.finish() else pairing.openSetupStep(null)
     }
     private val header = text(17, 0xFF8FA3CC.toInt(), bold = true)
     private val title = text(32, Color.WHITE, bold = true)
@@ -148,7 +151,7 @@ internal class SetupScreen(
         title.text = context.getString(R.string.setup_token_title)
         if (st.hasSdkToken) {
             status.text = context.getString(R.string.setup_token_done, st.sdkTokenMasked)
-            primary(R.string.setup_next) { MuseRoomsRuntime.openSetupStep(2) }
+            primary(R.string.setup_next) { pairing.openSetupStep(2) }
             secondary(R.string.setup_token_again) { host.enterToken() }
         } else {
             status.text = context.getString(R.string.setup_token_lead)
@@ -164,16 +167,16 @@ internal class SetupScreen(
         if (st.pairingWindowOpen) {
             status.text = context.getString(R.string.setup_pair_open, st.pairingRemainingSec / 60, st.pairingRemainingSec % 60) +
                 st.pairingStatusText.takeIf { it.isNotBlank() }?.let { "\n$it" }.orEmpty()
-            primary(R.string.setup_pair_stop, filled = false) { MuseRoomsRuntime.stopBlePairing() }
+            primary(R.string.setup_pair_stop, filled = false) { pairing.stop() }
         } else {
             status.text = st.pairingStatusText.ifEmpty {
                 context.getText(if (st.needsPairingRepair) R.string.setup_pair_repair else R.string.setup_pair_lead)
             }
-            primary(R.string.setup_pair_start) { MuseRoomsRuntime.startBlePairing(force = st.isPaired) }
+            primary(R.string.setup_pair_start) { pairing.start(force = st.isPaired) }
         }
         secondary(R.string.setup_back) {
-            MuseRoomsRuntime.stopBlePairing()
-            MuseRoomsRuntime.openSetupStep(1)
+            pairing.stop()
+            pairing.openSetupStep(1)
         }
         helpTitle.text = context.getString(R.string.setup_pair_help_title)
         help.text = context.getString(R.string.setup_pair_help, st.bleName)
@@ -183,12 +186,12 @@ internal class SetupScreen(
         title.text = context.getString(R.string.setup_pin_title)
         if (host.pinIsSet) {
             status.text = context.getString(R.string.setup_pin_done)
-            primary(R.string.setup_next) { MuseRoomsRuntime.openSetupStep(4) }
-            secondary(R.string.setup_pin_again) { host.setNewPin { render(MuseRoomsRuntime.state.value) } }
+            primary(R.string.setup_next) { pairing.openSetupStep(4) }
+            secondary(R.string.setup_pin_again) { host.setNewPin { render(state.value) } }
         } else {
             status.text = context.getString(R.string.setup_pin_lead)
-            primary(R.string.setup_pin_set) { host.setNewPin { MuseRoomsRuntime.openSetupStep(4) } }
-            secondary(R.string.setup_later) { MuseRoomsRuntime.openSetupStep(4) }
+            primary(R.string.setup_pin_set) { host.setNewPin { pairing.openSetupStep(4) } }
+            secondary(R.string.setup_later) { pairing.openSetupStep(4) }
         }
         helpTitle.text = context.getString(R.string.setup_pin_help_title)
         help.text = context.getString(R.string.setup_pin_help)

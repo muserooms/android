@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.setup
 
 import android.content.Context
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.link.PairingControls
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.ScreenStage
 
@@ -20,7 +20,7 @@ internal fun firstNewStep(done: Int, since: IntArray = SETUP_STEP_SINCE): Int? =
     since.indexOfFirst { it > done }.takeIf { it >= 0 }?.plus(1)
 
 /** Remembers which setup this device has been through, and offers what an update added since. */
-internal class SetupProgress(context: Context) {
+internal class SetupProgress(context: Context, private val pairing: PairingControls) {
     private val prefs by lazy { context.getSharedPreferences("setup", Context.MODE_PRIVATE) }
     private var checked = false
     /** True while the setup shows only what an update added. */
@@ -30,7 +30,7 @@ internal class SetupProgress(context: Context) {
     fun finish() {
         prefs.edit().putInt("done", SETUP_VERSION).apply()
         forUpdate = false
-        MuseRoomsRuntime.openSetupStep(null)
+        pairing.openSetupStep(null)
     }
 
     /** Once per start, on standby: shows the setup screens an update added since this device was set up. */
@@ -40,6 +40,6 @@ internal class SetupProgress(context: Context) {
         // A device set up before versions were kept is 1.
         val first = firstNewStep(prefs.getInt("done", 1)) ?: return
         forUpdate = true
-        MuseRoomsRuntime.openSetupStep(first)
+        pairing.openSetupStep(first)
     }
 }

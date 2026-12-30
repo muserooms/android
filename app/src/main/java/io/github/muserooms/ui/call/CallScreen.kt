@@ -11,12 +11,13 @@ import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.Fades
 import io.github.muserooms.ui.mint
 import io.github.muserooms.ui.place
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The conversation with Muse, over the room: Muse stays clear on the left, and the captions float in a
@@ -28,10 +29,12 @@ internal class CallScreen(
     scope: CoroutineScope,
     private val fades: Fades,
     beside: CallWidget,
+    state: StateFlow<MuseRoomsUiState>,
+    talk: TalkControls,
     onTap: () -> Unit,
 ) {
     val window = ConversationWindow(context, geo.glass, scope, fades, onTap)
-    private val figure = CallFigure(context, fades)
+    private val figure = CallFigure(context, fades, state, talk)
 
     val view = FrameLayout(context).apply {
         visibility = View.GONE
@@ -56,7 +59,7 @@ internal class CallScreen(
         contentDescription = context.getString(R.string.call_hangup)
         val handset = context.getDrawable(R.drawable.ic_hangup)!!.mutate().apply { setTint(Color.WHITE) }
         foreground = InsetDrawable(handset, 9)
-        setOnClickListener { MuseRoomsRuntime.hangupCall() }
+        setOnClickListener { talk.hangUp() }
         visibility = View.GONE
     }
 

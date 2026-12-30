@@ -12,11 +12,11 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
+import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.service.MuseRoomsRuntime
 
 /** Asks for the SDK token and saves it; one that is refused can be entered again. */
-internal class TokenDialog(private val activity: Activity) {
+internal class TokenDialog(private val activity: Activity, private val pairing: PairingControls) {
     fun show() {
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -35,7 +35,7 @@ internal class TokenDialog(private val activity: Activity) {
             .setTitle(activity.getString(R.string.dialog_token_title))
             .setView(container)
             .setPositiveButton(activity.getString(R.string.dialog_save)) { _, _ ->
-                val res = MuseRoomsRuntime.setSdkToken(input.text.toString())
+                val res = pairing.setToken(input.text.toString())
                 if (res.isFailure) showError(res.exceptionOrNull())
             }
             .setNegativeButton(activity.getString(R.string.dialog_cancel), null)

@@ -14,10 +14,11 @@ import io.github.muserooms.command.OwnerAsk
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.ui.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
  */
 internal class OwnerQuestions(
     private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate, private val pad: PinPad,
-    private val scope: CoroutineScope, private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
+    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
 ) {
     private var readsDialog: Dialog? = null
     private var hostsDialog: Dialog? = null
@@ -102,7 +103,7 @@ internal class OwnerQuestions(
      * The answer holds for that widget only.
      */
     fun askWidgetHosts() {
-        val st = MuseRoomsRuntime.state.value
+        val st = state.value
         // It has time: not into a rest that the owner chose, but once they are back.
         if (st.callFace != null || st.resting && !st.restListens) return
         if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return

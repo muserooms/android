@@ -3,13 +3,14 @@ package io.github.muserooms.ui.settings
 import android.app.Activity
 import android.app.Dialog
 import io.github.muserooms.R
+import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.RecordAsk
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.wake.WakeAsk
 
 /** What starts only with a press on the screen: the owner's own wake word, and recording calls. [onAsked]: a question came up. */
 internal class ConsentCards(
-    private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate, private val onAsked: () -> Unit,
+    private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate,
+    private val phone: PhoneControls, private val onAsked: () -> Unit,
 ) {
     private var wakeAskDialog: Dialog? = null
 
@@ -55,7 +56,7 @@ internal class ConsentCards(
                 pressed = true
                 card.dialog.dismiss()
                 owner.withOwner(question, onCancel = { question?.let { RecordAsk.answer(it, false) } }) {
-                    if (question != null) RecordAsk.answer(question, true) else MuseRoomsRuntime.setRecordCalls(true)
+                    if (question != null) RecordAsk.answer(question, true) else phone.setRecordCalls(true)
                 }
             })
         card.show(cancelable = true)
