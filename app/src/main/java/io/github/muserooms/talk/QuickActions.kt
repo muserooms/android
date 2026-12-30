@@ -7,6 +7,7 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.QuickMusic
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.service.replaceWith
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,24 +99,20 @@ object QuickActions {
         val key = key(phrase)
         val before = _actions.value
         val after = before.filterNot { key(it.phrase) == key }
-        if (after.size == before.size) return false
-        save(after)
-        return true
+        return after.size != before.size && save(after)
     }
 
-    private fun save(list: List<Action>) {
-        _actions.value = list
+    /** False when [list] could not be saved: then the old one stays, as it would come back at the next start anyway. */
+    private fun save(list: List<Action>): Boolean {
         val json = JSONArray()
         list.forEach { a ->
             json.put(JSONObject().put("phrase", a.phrase).put("steps", JSONArray().apply {
                 a.steps.forEach { put(JSONObject().put("command", it.command).put("params", it.params)) }
             }))
         }
-        // In one step: a power cut in the middle of writing would lose them all.
-        file?.let { f ->
-            val tmp = java.io.File(f.parentFile, ".${f.name}.tmp")
-            runCatching { tmp.writeText(json.toString()); tmp.renameTo(f) }
-        }
+        if (file?.replaceWith(json.toString()) == false) return false
+        _actions.value = list
+        return true
     }
 
     internal fun parse(json: JSONArray): List<Action> = (0 until json.length()).mapNotNull { i ->
@@ -262,7 +259,7 @@ object QuickActions {
             val k = key(phrase)
             val rest = _actions.value.filterNot { key(it.phrase) == k }
             if (rest.size >= MAX_ACTIONS) throw CommandFailure("invalid_params", "up to $MAX_ACTIONS quick actions; remove one first")
-            save(rest + Action(phrase, steps))
+            if (!save(rest + Action(phrase, steps))) throw CommandFailure("failed", "Could not save the quick action")
             JSONObject().put("saved", phrase).put("steps", steps.size).put("enabled", _enabled.value)
         },
         Command(
@@ -285,7 +282,8 @@ object QuickActions {
         ) { params ->
             guard()
             val phrase = params.optString("phrase").trim()
-            if (!remove(phrase)) throw CommandFailure("not_found", "No quick action for $phrase")
+            if (_actions.value.none { key(it.phrase) == key(phrase) }) throw CommandFailure("not_found", "No quick action for $phrase")
+            if (!remove(phrase)) throw CommandFailure("failed", "Could not remove the quick action")
             JSONObject().put("removed", phrase)
         },
     )

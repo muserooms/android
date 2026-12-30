@@ -8,6 +8,7 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.service.replaceWith
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -179,8 +180,7 @@ object NoticeControls {
                 // Set up after today's ask time: start tomorrow rather than at once.
                 val now = LocalDateTime.now()
                 val fresh = if (isDue(notice, now)) notice.copy(lastRun = showDay(notice, now)) else notice
-                notices = notices.filter { it.name != name } + fresh
-                save()
+                keep(notices.filter { it.name != name } + fresh)
             }
             JSONObject().put("saved", name).put("asks_at", at.minusMinutes(LEAD_MINUTES).toString())
                 .put("shows", "$at-$until").put("days", if (days.isEmpty()) "every day" else days.joinToString(",") { it.name.take(3).lowercase() })
@@ -199,8 +199,7 @@ object NoticeControls {
             val name = checkName(params.optString("name", ""))
             synchronized(this) {
                 if (notices.none { it.name == name }) throw CommandFailure("not_found", "No notice named $name")
-                notices = notices.filter { it.name != name }
-                save()
+                keep(notices.filter { it.name != name })
             }
             JSONObject().put("removed", name)
         },
@@ -210,11 +209,19 @@ object NoticeControls {
     @Synchronized
     fun forTest(name: String): Notice? = notices.firstOrNull { it.name == name }
 
-    private fun save() {
-        val f = file ?: return
+    /** Muse changed the list to [list]. Muse is told when it could not be saved, and the old one stays. */
+    private fun keep(list: List<Notice>) {
+        val before = notices
+        notices = list
+        if (save()) return
+        notices = before
+        throw CommandFailure("failed", "Could not save the notices")
+    }
+
+    private fun save(): Boolean {
+        val f = file ?: return true
         val root = JSONObject().put("chat", chatId).put("notices", JSONArray(notices.map(::toJson)))
-        val tmp = File(f.parentFile, ".notices.tmp")
-        runCatching { tmp.writeText(root.toString()); tmp.renameTo(f) }
+        return f.replaceWith(root.toString())
     }
 
     private fun toJson(n: Notice) = JSONObject().put("name", n.name).put("time", n.at.toString()).put("until", n.until.toString())

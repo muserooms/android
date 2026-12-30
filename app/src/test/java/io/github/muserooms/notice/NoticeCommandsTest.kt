@@ -64,6 +64,16 @@ class NoticeCommandsTest {
         assertEquals((2..9).map { "n$it" }.toSet(), NoticeControls.all().map { it.name }.toSet())
     }
 
+    @Test fun whatCannotBeSavedIsNotCalledSaved() {
+        schedule("news")
+        file.delete()
+        File(file, "in the way").mkdirs()
+        assertRefused("failed") { schedule("weather") }
+        assertRefused("failed") { commands.run("notice.remove", "name" to "news") }
+        assertEquals("the list stays as it was", listOf("news"), NoticeControls.all().map { it.name })
+        file.deleteRecursively()
+    }
+
     @Test fun anotherOwnersMuseCannotSetSeeOrStopThem() {
         schedule("news")
         paired = false

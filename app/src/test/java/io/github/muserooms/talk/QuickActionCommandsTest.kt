@@ -57,6 +57,18 @@ class QuickActionCommandsTest {
         assertRefused("not_found") { commands.run("quick.remove", "phrase" to "おやすみ") }
     }
 
+    @Test fun whatCannotBeSavedIsNotCalledSaved() {
+        add("おやすみ", step("media.pause"))
+        // Nothing can take the file's place now.
+        val file = File(temp.root, QuickActions.FILE)
+        file.delete()
+        File(file, "in the way").mkdirs()
+        assertRefused("failed") { add("おはよう", step("media.play")) }
+        assertRefused("failed") { commands.run("quick.remove", "phrase" to "おやすみ") }
+        assertEquals("the list stays as it was", listOf("おやすみ"), actions.map { it.phrase })
+        file.deleteRecursively()
+    }
+
     @Test fun aStepThatCouldDoHarmRefusesTheWholeAction() {
         val bad = mapOf(
             "invalid_params" to listOf(step("phone.call", "number" to "0"), step("quick.add"), step("audio.set_volume", "percent" to 101), step("display.set_brightness")),
