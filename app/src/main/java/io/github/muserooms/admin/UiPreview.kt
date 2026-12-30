@@ -43,6 +43,7 @@ internal class UiPreview(
     private var previewFace: CallFace? = null
     private var previewMuseName: String? = null
     private var previewVideo: Boolean? = null
+    private var previewLink: Boolean? = null
 
     private fun previewSamples() = PreviewSamples.of(context()?.resources?.configuration?.locales?.get(0) ?: Locale.ENGLISH)
 
@@ -92,8 +93,11 @@ internal class UiPreview(
             // close button leaves it. Nothing is started: pairing waits for its button.
             "setup1", "setup2", "setup3", "setup4" -> _state.update { it.copy(setupOverrideStep = mode.last().digitToInt()) }
             "suspended" -> _state.update { it.copy(suspendedVmId = "preview") }
-            // For a look at the offline mark; the next link event or a restart puts the real state back.
-            "offline" -> _state.update { it.copy(linkConnected = false) }
+            // For a look at the offline mark; the next link event or "reset" puts the real state back.
+            "offline" -> {
+                if (previewLink == null) previewLink = _state.value.linkConnected
+                _state.update { it.copy(linkConnected = false) }
+            }
             "warning" -> _state.update { it.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "preview") }
             // The card shows only with no standby notice, as it does while a phone plays music; the
             // gate itself is untouched, and "reset" shows the real connection again.
@@ -157,6 +161,7 @@ internal class UiPreview(
                 val face = previewFace.also { previewFace = null }
                 val name = previewMuseName.also { previewMuseName = null }
                 val video = previewVideo.also { previewVideo = null }
+                val link = previewLink.also { previewLink = null }
                 _state.update {
                     it.copy(
                         callFace = it.callFace.takeIf { now -> now !== face },
@@ -175,6 +180,8 @@ internal class UiPreview(
                         errorMessage = "",
                         callFailure = null,
                         phoneConnected = room.phoneConnected,
+                        // A link lost meanwhile does not come back with it: showSaved looks at the real one.
+                        linkConnected = it.linkConnected || link == true,
                         suspendedVmId = it.suspendedVmId.takeIf { vm -> vm != "preview" },
                         pinnedNotice = notes.saved(it.pairedOwnerKey),
                     )

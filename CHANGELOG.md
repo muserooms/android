@@ -151,6 +151,10 @@ All notable changes to this fork are recorded here. The format follows
   three times at most.
 - The line at the bottom of the home screen: its colours and icon follow at once when the microphone goes off, "tap to talk" no longer lies over the talk card, and the line
   about an unreadable wake word has no dark microphone on its dark ground.
+- Settings, a passcode pad or a question left open over a web page that plays sound close by themselves too, after the same time as elsewhere (`IdleScreen`).
+  The page goes on. Before, the sound kept them open.
+- A scheduled notice whose wake-up of Muse's VM fails says so in the log, and stopping it while it wakes really stops it (`NoticeSender`). The token dialog goes
+  with its screen, and `reset` of `ACTION_PREVIEW_UI` ends the `offline` sample too.
 
 ## [0.5.0] - 2026-12-30
 

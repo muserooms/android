@@ -49,6 +49,16 @@ class UiPreviewTest {
         assertEquals(1, shown)
     }
 
+    @Test fun resetEndsTheOfflineSampleOnlyIfTheLinkWasThere() {
+        for (was in listOf(true, false)) {
+            state.value = state.value.copy(linkConnected = was)
+            repeat(2) { preview.show("offline") }
+            assertFalse(state.value.linkConnected)
+            preview.show("reset")
+            assertEquals(was, state.value.linkConnected)
+        }
+    }
+
     @Test fun aRealCallIsNotCoveredByASampleNorTakenAwayWithIt() {
         val real = CallFace.Ringing(PhoneCaller("Real caller"), canAnswer = true)
         preview.show("phone_calling")

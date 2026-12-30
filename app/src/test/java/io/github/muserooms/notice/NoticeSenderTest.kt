@@ -9,6 +9,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.service.MuseRoomsUiState
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -31,8 +33,13 @@ class NoticeSenderTest {
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true))
     private val link = FakeControlLink()
     private var now = 0L
+    private val woken = mutableListOf<String>()
+    private var wakeFails: Exception? = null
     private val sender by lazy {
-        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }) { now += it }
+        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it }) { _, _, vm ->
+            woken += vm
+            wakeFails?.let { throw it }
+        }
     }
     private val today = LocalDate.of(2030, 1, 7)
     private val asked = NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
@@ -72,6 +79,29 @@ class NoticeSenderTest {
         state.value = MuseRoomsUiState(isPaired = true, linkResting = true)
         sender.send(asked)
         assertEquals(16, link.retries)
+    }
+
+    @Test fun aWakeThatFailsStillLeavesTheLinkItsFourMinutes() = runBlocking {
+        store.saveNewPairing(testPairing("owner"))
+        state.value = MuseRoomsUiState(isPaired = true, suspendedVmId = "vm")
+        wakeFails = java.io.IOException("no answer")
+        sender.send(asked)
+        assertEquals(listOf("vm"), woken)
+        assertEquals(1, link.retries)
+        assertEquals(240_000L, now)
+    }
+
+    @Test fun beingStoppedWhileWakingSendsNothingMore() = runBlocking {
+        store.saveNewPairing(testPairing("owner"))
+        state.value = MuseRoomsUiState(isPaired = true, suspendedVmId = "vm")
+        wakeFails = CancellationException("stopped")
+        try {
+            sender.send(asked)
+            fail("went on")
+        } catch (_: CancellationException) {
+        }
+        assertEquals(0, link.retries)
+        assertEquals(0L, now)
     }
 
     @Test fun aLinkOfAnotherOwnerOrAClosedOneIsNotUsed() = runBlocking {

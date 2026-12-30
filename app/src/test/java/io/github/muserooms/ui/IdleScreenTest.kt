@@ -35,4 +35,10 @@ class IdleScreenTest {
     @Test fun aVideoIsNotCutOff() {
         assertEquals(Step.NONE, step(90, page = true, playing = true))
     }
+
+    @Test fun settingsLeftOpenOverAVideoCloseAndTheVideoGoesOn() {
+        assertEquals(Step.NONE, step(9, page = true, playing = true, covered = true))
+        assertEquals(Step.CLOSE_COVERS, step(10, page = true, playing = true, covered = true))
+        assertEquals(Step.CLOSE_COVERS, step(15, rest = null, page = true, playing = true, covered = true))
+    }
 }
