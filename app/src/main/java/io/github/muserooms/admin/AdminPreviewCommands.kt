@@ -1,8 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.muserooms.service.MuseRoomsRuntime
 
 /** Sample screens and the display language from ADB. */
 internal val PREVIEW_ADMIN: Map<String, AdminCommand> = mapOf(

@@ -1,7 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Intent
+import io.github.muserooms.service.AdminCommandReceiver
+import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

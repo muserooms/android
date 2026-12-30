@@ -1,7 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Intent
+import io.github.muserooms.service.AdminCommandReceiver
+import io.github.muserooms.service.MuseRoomsRuntime
 
 /** The SDK token, pairing, and starting and ending a conversation from ADB. */
 internal val CONVERSATION_ADMIN: Map<String, AdminCommand> = mapOf(

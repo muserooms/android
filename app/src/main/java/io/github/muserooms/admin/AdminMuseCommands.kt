@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -7,6 +7,7 @@ import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 

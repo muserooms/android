@@ -1,8 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.muserooms.service.AdminCommandReceiver
 
 /** What one action from ADB does. [run] works on the receiver, where its answer goes: resultCode (0 is fine) and resultData. */
 internal class AdminCommand(

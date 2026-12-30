@@ -227,7 +227,7 @@ class MainActivity : Activity() {
     private val drag = HomeDrag()
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(io.github.muserooms.service.PreviewLocale.wrap(newBase))
+        super.attachBaseContext(io.github.muserooms.admin.PreviewLocale.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

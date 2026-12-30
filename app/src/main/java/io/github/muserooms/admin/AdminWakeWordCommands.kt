@@ -1,8 +1,9 @@
-package io.github.muserooms.service
+package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.WakeWish
 import io.github.muserooms.wake.MicTap
 import io.github.muserooms.wake.VoiceRecorder
