@@ -467,6 +467,7 @@ class MainActivity : Activity() {
         callScreen.release()
         clockJob?.cancel()
         pickers.dismiss()
+        tokenDialog.dismiss()
         uiScope.cancel()
         super.onDestroy()
     }

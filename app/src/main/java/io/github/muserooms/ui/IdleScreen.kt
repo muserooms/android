@@ -17,11 +17,11 @@ internal object IdleScreen {
 
     /**
      * [idleMs]: untouched for so long. [restMs]: when the owner lets it rest, or null for never.
-     * [playing]: the open page plays something, so someone is watching without touching it.
+     * [playing]: the open page plays something, so someone is watching without touching it. What lies over the page closes all the same.
      */
     fun step(idleMs: Long, restMs: Long?, page: Boolean, playing: Boolean, covered: Boolean): Step = when {
-        page && playing -> Step.NONE
         covered && idleMs >= minOf(restMs ?: CLOSE_MS, CLOSE_MS) -> Step.CLOSE_COVERS
+        page && playing -> Step.NONE
         page && idleMs >= CLOSE_MS -> Step.CLOSE_PAGE
         restMs != null && idleMs >= restMs -> Step.REST
         else -> Step.NONE

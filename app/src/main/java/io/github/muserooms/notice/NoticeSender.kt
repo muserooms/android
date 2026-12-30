@@ -5,6 +5,7 @@ import android.util.Log
 import io.github.muserooms.command.oneRound
 import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.CancellationException
@@ -23,6 +24,7 @@ internal class NoticeSender(
     private val link: ControlLink,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    private val wake: suspend (GadgetStateStore, SavedPairing, String) -> Unit = { st, pairing, vm -> st.wake(pairing, vm) },
 ) {
     private var loopJob: Job? = null
 
@@ -57,7 +59,14 @@ internal class NoticeSender(
             val sleeping = state.value.suspendedVmId ?: link.lastVm?.takeIf { it.first == pairing.pairingId && state.value.linkResting }?.second
             if (sleeping != null) {
                 Log.i(TAG, "Waking the VM for notice ${n.name}")
-                runCatching { st.wake(pairing, sleeping) }
+                try {
+                    wake(st, pairing, sleeping)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The link may still come up by itself, so the notice waits for it all the same.
+                    Log.w(TAG, "Waking for notice ${n.name} failed: ${e.javaClass.simpleName}: ${e.message}")
+                }
                 link.retryNow()
             }
         }
