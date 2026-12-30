@@ -149,6 +149,8 @@ All notable changes to this fork are recorded here. The format follows
   `notice.remove` fail when the change could not be saved, and `muserooms.guide`, `muserooms.update` and `muserooms.history` are refused to a Muse that is not paired any more.
 - The phone's music: the track's name no longer blinks between two tracks, and the player stays its two minutes from the pause on. A cover that could not be read is tried again,
   three times at most.
+- The line at the bottom of the home screen: its colours and icon follow at once when the microphone goes off, "tap to talk" no longer lies over the talk card, and the line
+  about an unreadable wake word has no dark microphone on its dark ground.
 
 ## [0.5.0] - 2026-12-30
 
