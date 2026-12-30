@@ -17,6 +17,8 @@ internal class MusicArt(
 ) {
     /** The art now shown or being loaded: a bitmap from the metadata, or the URI it is read from. */
     private var key: Any? = null
+    /** The URI that could not be read last, and how often. */
+    private var failed: Pair<String, Int>? = null
 
     fun follow(track: MusicTrack?) {
         val bitmap = track?.picture(MediaMetadata.METADATA_KEY_ALBUM_ART)
@@ -38,13 +40,21 @@ internal class MusicArt(
         key = uri
         show(null)
         // Another track may have come meanwhile.
-        load(uri) { decoded -> if (key == uri) show(decoded) }
+        load(uri) { decoded ->
+            if (key != uri) return@load
+            if (decoded != null) return@load show(decoded)
+            // The phone may still be sending it: read again when it next says something, a few times.
+            val times = (failed?.takeIf { it.first == uri }?.second ?: 0) + 1
+            failed = uri to times
+            if (times < MOST_TRIES) key = null
+        }
     }
 
     /** The next track's art is read again, also when it is the same. */
     fun forget() { key = null }
 
     companion object {
+        const val MOST_TRIES = 3
         private const val TAG = "MuseRoomsBtMusic"
         /** Cover art is decoded down to about this size: the card shows it at well under 200 px. */
         private const val ART_PX = 400

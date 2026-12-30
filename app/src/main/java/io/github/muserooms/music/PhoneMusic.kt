@@ -95,6 +95,8 @@ internal class PhoneMusic(
     }
 
     private fun setArt(bitmap: Bitmap?) {
+        // A cover that was still on its way when a preview began: read again after it.
+        if (previewing) return
         _art.value = bitmap
         _state.update { it.copy(hasArt = bitmap != null) }
     }

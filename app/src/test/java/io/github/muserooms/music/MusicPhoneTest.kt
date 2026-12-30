@@ -40,6 +40,6 @@ class MusicPhoneTest {
     @Test fun whenBluetoothCannotTellTheMusicDoes() {
         phone.listener.onServiceConnected(11, Sink { throw SecurityException() })
         steps.pass()
-        assertEquals(listOf("playing", "paused"), counts("playing", "paused", "stopped"))
+        assertEquals(listOf("playing", "paused", "buffering"), counts("playing", "paused", "buffering", "stopped"))
     }
 }
