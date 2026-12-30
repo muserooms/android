@@ -31,6 +31,9 @@ import org.json.JSONObject
 object Sensors {
     /** With the question on the screen: Muse wants the log, not the values of the moment. */
     const val LOG = "log"
+    const val LOG_FILE = "sensors.sealed"
+    /** From before it was encrypted. */
+    const val PLAIN_LOG_FILE = "sensors.txt"
     private const val TAG = "MuseRoomsSensors"
     private const val PREFS = "sensors"
     private const val EVERY_MS = 10 * 60_000L
@@ -56,7 +59,7 @@ object Sensors {
         context = ctx.applicationContext
         this.scope = scope
         _logging.value = prefs()?.getBoolean("log", true) ?: true
-        file = SealedFile(File(ctx.filesDir, "sensors.sealed"), File(ctx.filesDir, "sensors.txt"), AndroidKeystoreSealer("muserooms-sensors"))
+        file = SealedFile(File(ctx.filesDir, LOG_FILE), File(ctx.filesDir, PLAIN_LOG_FILE), AndroidKeystoreSealer("muserooms-sensors"))
         scope.launch(Dispatchers.IO) {
             gate.withLock {
                 runCatching { file?.read() }.recoverCatching { file?.read() }

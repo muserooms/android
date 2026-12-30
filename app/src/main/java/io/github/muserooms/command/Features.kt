@@ -1,8 +1,6 @@
 package io.github.muserooms.command
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.github.muserooms.muse.protocol.Command
@@ -26,6 +24,12 @@ import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
  * One thing the room can do for Muse, with all that belongs to it: what it loads, its commands, its guide and what it
@@ -38,8 +42,23 @@ internal interface Feature {
     /** Reads what the feature keeps on the device; when the app starts. */
     fun load(context: Context) = Unit
     fun commands(scope: FeatureScope): List<Command>
-    /** The owner is gone: deletes what was theirs. It has no default, so that nobody forgets it: say so when there is nothing. */
-    fun forgetOwner(context: Context)
+    /** The owner is gone: deletes what was theirs. It has no default, so that nobody forgets it: say so when there is nothing. It is called again when it throws. */
+    suspend fun forgetOwner(context: Context)
+}
+
+/** Does every step, also when one before it fails; then throws the first failure. */
+internal suspend fun forgetEach(vararg steps: suspend () -> Unit) {
+    var failed: Exception? = null
+    for (step in steps) {
+        try {
+            step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (failed == null) failed = e
+        }
+    }
+    failed?.let { throw it }
 }
 
 /** What the commands of one connection to Muse need from the app. */
@@ -67,7 +86,7 @@ private object SceneFeature : Feature {
     override fun load(context: Context) = RoomControls.load(context)
     override fun commands(scope: FeatureScope) = RoomControls.commands(scope.session, guard = scope.checkPaired)
     // The store has wiped the files: loading again empties what is shown.
-    override fun forgetOwner(context: Context) = RoomControls.load(context)
+    override suspend fun forgetOwner(context: Context) = RoomControls.load(context)
 }
 
 private object WidgetFeature : Feature {
@@ -76,10 +95,7 @@ private object WidgetFeature : Feature {
     override fun load(context: Context) = WidgetControls.load(context)
     override fun commands(scope: FeatureScope) =
         WidgetControls.commands(scope.session, ran = MuseRoomsRuntime::museRanQuick, guard = scope.checkPaired)
-    override fun forgetOwner(context: Context) {
-        WidgetControls.load(context)
-        WidgetControls.hideShown()
-    }
+    override suspend fun forgetOwner(context: Context) = forgetEach({ WidgetControls.load(context) }, { WidgetControls.hideShown() })
 }
 
 private object NoticeFeature : Feature {
@@ -87,7 +103,7 @@ private object NoticeFeature : Feature {
     override fun guide() = NoticeControls.GUIDE
     override fun load(context: Context) = NoticeControls.load(context)
     override fun commands(scope: FeatureScope) = NoticeControls.commands(guard = scope.checkPaired)
-    override fun forgetOwner(context: Context) = NoticeControls.load(context)
+    override suspend fun forgetOwner(context: Context) = NoticeControls.load(context)
 }
 
 private object BrowserFeature : Feature {
@@ -95,20 +111,20 @@ private object BrowserFeature : Feature {
     override fun guide() = SpaceControls.GUIDE + BrowserControls.GUIDE
     override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
-    override fun forgetOwner(context: Context) {
-        Handler(Looper.getMainLooper()).post {
-            runCatching {
-                CookieManager.getInstance().removeAllCookies(null)
-                WebStorage.getInstance().deleteAllData()
-            }
-        }
+    override suspend fun forgetOwner(context: Context) = withContext(Dispatchers.Main) {
+        WebStorage.getInstance().deleteAllData()
+        val cookies = CookieManager.getInstance()
+        withTimeout(COOKIES_MS) { suspendCancellableCoroutine { done -> cookies.removeAllCookies { if (done.isActive) done.resume(Unit) } } }
+        withContext(Dispatchers.IO) { cookies.flush() }
     }
+
+    private const val COOKIES_MS = 10_000L
 }
 
 private object QuickActionFeature : Feature {
     override fun load(context: Context) = QuickActions.load(context)
     override fun commands(scope: FeatureScope) = QuickActions.commands(scope.checkPaired)
-    override fun forgetOwner(context: Context) = QuickActions.forget()
+    override suspend fun forgetOwner(context: Context) = QuickActions.forget()
 }
 
 /** The phone itself is [OwnerPhone]; here is what Muse may ask of it. */
@@ -118,19 +134,19 @@ private object PhoneFeature : Feature {
     override fun commands(scope: FeatureScope) =
         PhoneCommands.commands(scope.checkPaired, scope.context) { MuseRoomsRuntime.sendRecording(scope.session, it) } +
             RecordingCommands.commands(scope.checkPaired, scope.context)
-    override fun forgetOwner(context: Context) {
-        PhoneNotices.forgetOwner()
+    override suspend fun forgetOwner(context: Context) = forgetEach(
+        { PhoneNotices.forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
-        MuseRoomsRuntime.echoPhone?.recording = false
-        CallSummary.recordings(context).clear()
-        MuseRoomsRuntime.setRecordCalls(false)
-    }
+        { MuseRoomsRuntime.echoPhone?.recording = false },
+        { CallSummary.recordings(context).clear() },
+        { MuseRoomsRuntime.setRecordCalls(false) },
+    )
 }
 
 /** Its log also holds whether the owner was near. */
 private object LightFeature : Feature {
     override fun commands(scope: FeatureScope) = LightCommands.commands(scope.checkPaired)
-    override fun forgetOwner(context: Context) = Sensors.forget()
+    override suspend fun forgetOwner(context: Context) = Sensors.forget()
 }
 
 private object WakeWordFeature : Feature {
@@ -140,9 +156,7 @@ private object WakeWordFeature : Feature {
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         RoomControls.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
     }
-    override fun forgetOwner(context: Context) {
-        VoiceRecorder.enrollment.end()
-        WakeWordSetup.forget(context)
-        MuseRoomsRuntime.deleteOwnWakeWord()
-    }
+    override suspend fun forgetOwner(context: Context) = forgetEach(
+        { VoiceRecorder.enrollment.end() }, { WakeWordSetup.forget(context) }, { MuseRoomsRuntime.deleteOwnWakeWord() },
+    )
 }

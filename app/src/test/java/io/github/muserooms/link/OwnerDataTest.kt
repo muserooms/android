@@ -1,10 +1,15 @@
 package io.github.muserooms.link
 
+import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
+import io.github.muserooms.command.Feature
+import io.github.muserooms.command.FeatureScope
+import io.github.muserooms.command.forgetEach
 import io.github.muserooms.command.MuseReadGate
 import io.github.muserooms.command.MuseReads
+import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.phone.CallRecordings
 import io.github.muserooms.phone.CallSummary
@@ -13,7 +18,9 @@ import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,7 +58,7 @@ class OwnerDataTest {
         store.saveNewPairing(testPairing("owner"))
         // By name, as they are on devices that are in use.
         val folders = listOf("room", "widgets", "voice-samples").map { File(temp.root, it) }
-        val files = listOf("notices.json", "phone_notices.sealed", "phone_notices.json", "wake-word.sealed").map { File(temp.root, it) }
+        val files = listOf("notices.json", "phone_notices.sealed", "phone_notices.json", "wake-word.sealed", "quick-actions.json", "sensors.sealed", "sensors.txt").map { File(temp.root, it) }
         folders.forEach { it.mkdirs(); File(it, "something").writeText("of theirs") }
         files.forEach { it.writeText("of theirs") }
         val devices = File(temp.root, "speech-model").apply { writeText("of the device") }
@@ -69,13 +76,48 @@ class OwnerDataTest {
         WakeWords.attachForTest(app, FakeSealer())
         assertTrue(WakeWords.use(true))
 
-        OwnerData(state, notes).forget(app)
+        OwnerData(state, notes, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
         assertEquals("", notes.saved("owner"))
         assertEquals("", state.value.pinnedNotice)
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
         assertEquals(0, recordings.list().size)
         assertEquals(WakeWords.HEY_MUSE, WakeWords.state.value.phrase)
         assertFalse(File(temp.root, WakeWords.FILE).exists())
+    }
+
+    /** Fails the first [times] that it is to forget. */
+    private class Stubborn(private val times: Int) : Feature {
+        var asked = 0
+        override fun commands(scope: FeatureScope) = emptyList<Command>()
+        override suspend fun forgetOwner(context: Context) { if (++asked <= times) throw IOException("busy") }
+    }
+
+    @Test fun oneThatFailsIsTriedAgainAndKeepsNobodyElseFromIt() = runBlocking {
+        val first = Stubborn(2)
+        val second = Stubborn(0)
+        val waits = mutableListOf<Long>()
+        OwnerData(state, notes, listOf(first, second)) { waits += it }.forget(app)
+        assertEquals(3, first.asked)
+        assertEquals("what is gone is not asked again", 1, second.asked)
+        assertEquals(listOf(1_000L, 10_000L), waits)
+    }
+
+    @Test fun killedMeanwhileItIsFinishedAtTheNextStart() = runBlocking {
+        val before = OwnerData(state, notes, emptyList())
+        assertFalse(before.unfinished(app))
+        before.begin(app)
+        val next = OwnerData(state, notes, listOf(Stubborn(9))) { }
+        assertTrue(next.unfinished(app))
+        // Also when a part of it never works: the next owner's things must not go at every start.
+        next.forget(app)
+        assertFalse(next.unfinished(app))
+    }
+
+    @Test fun everyStepOfAFeatureIsDone() {
+        val done = mutableListOf<Int>()
+        val e = runCatching { runBlocking { forgetEach({ done += 1 }, { throw IOException("busy") }, { done += 3 }) } }.exceptionOrNull()
+        assertEquals(listOf(1, 3), done)
+        assertEquals("busy", e?.message)
     }
 
     @Test fun aPinnedNoteIsShownToItsOwnerOnly() {
