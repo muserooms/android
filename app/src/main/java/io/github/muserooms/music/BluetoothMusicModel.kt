@@ -72,6 +72,8 @@ object BluetoothMusicModel {
         val seen = when {
             !next.active -> null
             next.playback == "playing" || next.playback == "buffering" -> now
+            // It played until this moment: while it did, nothing need have been read.
+            prev.active && (prev.playback == "playing" || prev.playback == "buffering") -> now
             else -> prev.playingSeenAt
         }
         return next.copy(playingSeenAt = seen)

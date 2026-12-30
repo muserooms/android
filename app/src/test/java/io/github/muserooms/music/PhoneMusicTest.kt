@@ -168,6 +168,19 @@ class PhoneMusicTest {
         assertEquals(listOf("content://art/1"), device.covers.map { it.first })
     }
 
+    @Test fun aCoverThatCouldNotBeReadIsTriedAFewTimes() {
+        device.names(song("Song", art = "content://art/1"))
+        device.covers.last().second(null)
+        device.plays(1_000)
+        assertEquals(2, device.covers.size)
+        val late = picture()
+        device.covers.last().second(late)
+        assertSame(late, music.art.value)
+        device.names(song("Next", art = "content://art/2"))
+        for (i in 1..6) { device.covers.last().second(null); device.plays(i * 1_000L) }
+        assertEquals("not for ever", 2 + MusicArt.MOST_TRIES, device.covers.size)
+    }
+
     @Test fun aPhoneThatLeftLeavesNoCover() {
         device.names(FakeTrack(pictures = mapOf(MediaMetadata.METADATA_KEY_ART to picture())))
         assertNotNull(music.art.value)
@@ -271,8 +284,12 @@ class PhoneMusicTest {
 
     @Test fun thePhoneDoesNotBreakIntoThePreviewAndIsBackAfterIt() {
         playsSong()
+        device.names(song("Song", art = "content://art/1"))
         music.previewForUi(PreviewSamples.of(java.util.Locale.ENGLISH))
         assertEquals("Morning Light", rig.state.title)
+        val sample = music.art.value
+        device.covers.last().second(picture())
+        assertSame("the sample keeps its cover", sample, music.art.value)
         device.names(song("Next"))
         assertEquals("Morning Light", rig.state.title)
         music.previewForUi(null)

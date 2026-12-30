@@ -29,16 +29,17 @@ internal class MusicPhone(private val later: MainSteps, private val room: Room) 
     @Volatile var sink: BluetoothProfile? = null
         private set
 
-    /** Without the A2DP sink profile (not ready yet), a session that is playing or paused counts as connected. */
+    /** Without the A2DP sink profile (not ready yet, or it cannot tell), a session that is playing or paused counts as connected. */
     @SuppressLint("MissingPermission")
     fun connected(playback: String): AudioPhone {
-        val proxy = sink ?: return AudioPhone(playback == "playing" || playback == "paused" || playback == "buffering")
+        val byMusic = AudioPhone(playback == "playing" || playback == "paused" || playback == "buffering")
+        val proxy = sink ?: return byMusic
         return try {
             val device = proxy.connectedDevices.firstOrNull() ?: return AudioPhone(false)
             AudioPhone(true, device.name?.takeIf { it.isNotBlank() } ?: device.address)
         } catch (e: RuntimeException) {
             Log.w(TAG, "cannot read the A2DP sink connections: ${e.javaClass.simpleName}")
-            AudioPhone(playback == "playing" || playback == "paused")
+            byMusic
         }
     }
 

@@ -147,6 +147,8 @@ All notable changes to this fork are recorded here. The format follows
   still meanwhile (`RoomView`).
 - Muse is told the truth in three cases: `sound.speak` fails with `interrupted` when a ringing phone stopped the voice, `quick.add`, `quick.remove`, `notice.schedule` and
   `notice.remove` fail when the change could not be saved, and `muserooms.guide`, `muserooms.update` and `muserooms.history` are refused to a Muse that is not paired any more.
+- The phone's music: the track's name no longer blinks between two tracks, and the player stays its two minutes from the pause on. A cover that could not be read is tried again,
+  three times at most.
 
 ## [0.5.0] - 2026-12-30
 
