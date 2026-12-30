@@ -15,6 +15,8 @@ internal class AncsAsks(
     private var asking = false
     /** Tries used for the command at the head of [asks] when the stack will not take it. */
     private var tries = 0
+    /** The stack is busy: the next try comes by itself, and another command does not hurry it. */
+    private var resting = false
 
     fun add(command: ByteArray) {
         asks.addLast(command)
@@ -31,11 +33,12 @@ internal class AncsAsks(
     /** The connection is gone, and what was to be asked over it. */
     fun reset() {
         clock.cancel(stuck)
-        asks.clear(); asking = false; tries = 0
+        clock.cancel(again)
+        asks.clear(); asking = false; resting = false; tries = 0
     }
 
     private fun next(g: AncsGatt) {
-        if (asking || g !== gatt()) return
+        if (asking || resting || g !== gatt()) return
         val ask = asks.firstOrNull() ?: return
         val cp = g.controlPoint() ?: run { asks.clear(); return }
         if (cp.write(ask)) {
@@ -43,12 +46,18 @@ internal class AncsAsks(
             clock.cancel(stuck)
             clock.after(WRITE_WAIT_MS, stuck)
         } else if (++tries < TRIES) {
-            clock.after(RETRY_MS) { next(g) }
+            resting = true
+            clock.after(RETRY_MS, again)
         } else {
             note("a command was not taken; skipped")
             asks.removeFirst(); tries = 0
             next(g)
         }
+    }
+
+    private val again = Runnable {
+        resting = false
+        gatt()?.let(::next)
     }
 
     /** The phone never confirmed a write: go on with the next command, and drop a half answer. */

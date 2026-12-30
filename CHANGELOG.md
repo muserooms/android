@@ -139,6 +139,9 @@ All notable changes to this fork are recorded here. The format follows
 - After unpairing, a feature that failed to delete its part of the last owner's data kept the ones after it from deleting theirs, and nothing went on with it when the app was
   killed meanwhile. Each part is now deleted by itself and tried again (`OwnerData.forget`), and a mark in the app's storage has the next start finish it. The log of light and
   nearness and the quick actions go at once with the pairing.
+- An iPhone's call or notification could be lost when others came right behind it while Bluetooth was busy: each of them used up one of its tries at once (`AncsAsks`). The link
+  to the iPhone is also tried again when Bluetooth does not take the connection (`AncsLink`) or the second read of the services (`AncsSetup`), and services that are not all
+  there yet no longer count as reading.
 
 ## [0.5.0] - 2026-12-30
 

@@ -55,12 +55,12 @@ internal class AncsSetup(private val clock: AncsClock, private val link: Link) {
 
     fun servicesRead(g: AncsGatt) {
         val offered = g.subscriptions()
-        if (offered == null) {
+        if (offered.isNullOrEmpty()) {
             // The services may be an old copy: read them afresh once before deciding.
             if (!refreshed && g.refresh()) {
                 refreshed = true
-                link.note("no notice service; reading services again")
-                clock.after(REFRESH_WAIT_MS) { if (g === link.gatt) g.discoverServices() }
+                link.note("no notice service")
+                clock.after(REFRESH_WAIT_MS) { if (g === link.gatt) discover(g, "again") }
             } else link.offersNone()
             return
         }
@@ -71,7 +71,7 @@ internal class AncsSetup(private val clock: AncsClock, private val link: Link) {
 
     private fun subscribeNext() {
         if (subscriptions.size == 1) link.begins()
-        val s = subscriptions.removeFirstOrNull() ?: return link.reads()
+        val s = subscriptions.removeFirstOrNull() ?: run { clock.cancel(stalled); return link.reads() }
         subscribe(s)
     }
 
