@@ -299,8 +299,10 @@ object MuseRoomsRuntime {
 
     fun initialize(context: Context) {
         val ctx = context.applicationContext
+        var ownerLeft = false
         synchronized(this) {
             if (appContext == null) {
+                ownerLeft = ownerData.unfinished(ctx)
                 // A debug build may show another language for screenshots (ACTION_PREVIEW_LOCALE).
                 appContext = PreviewLocale.wrap(ctx)
                 // Before anything tells Muse about the screen: the briefs and guides use its size.
@@ -336,7 +338,10 @@ object MuseRoomsRuntime {
                     ownerData = OwnerData.files(ctx.filesDir),
                     // The SDK token and the device's tokens stay encrypted on disk, with a key kept in Android Keystore.
                     sealer = AndroidKeystoreSealer(SecretKeyMove.ALIAS),
-                    onOwnerGone = { scope.launch { ownerData.forget(ctx) } },
+                    onOwnerGone = {
+                        ownerData.begin(ctx)
+                        scope.launch { ownerData.forget(ctx) }
+                    },
                 )
             }
         }
@@ -351,6 +356,8 @@ object MuseRoomsRuntime {
         }
         BluetoothMusic.start(ctx)
         Sensors.start(ctx, scope)
+        // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
+        if (ownerLeft) scope.launch { ownerData.forget(ctx) }
         ensureBackgroundLoops()
     }
 

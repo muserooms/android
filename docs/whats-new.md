@@ -71,6 +71,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Muse now trains your own wake word even when its VM has little free memory. It used to stop before it began.
 - When a conversation cannot start or breaks off, the screen now says why, and you can try again from there. A side chat you deleted in the Muse app also goes from the list on the Echo Show.
 - During a phone call, asking Muse to "hang up the call" could end only your conversation with Muse, while the phone call went on. This is fixed, and more wordings work. If you say only "end", Muse asks whether to hang up the call. <!-- phone.hang_up -->
+- When you unpair, everything the app keeps for you (such as call recordings and quick actions) is now deleted even if part of it fails at first or the app stops halfway.
 
 ## 0.5.0 - 2026-12-30
 

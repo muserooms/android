@@ -136,6 +136,9 @@ All notable changes to this fork are recorded here. The format follows
   Muse takes for speech does.
 - "Hang up the call", said to Muse in a phone call, ends that call in more wordings and also later in the talk (`PhoneWords`). Muse said it had hung up and ended only its own
   conversation; `phone.hang_up` now tells it the difference. "終わり" alone, which may mean either, no longer ends the talk while a call is held (`EndWords`): Muse asks.
+- After unpairing, a feature that failed to delete its part of the last owner's data kept the ones after it from deleting theirs, and nothing went on with it when the app was
+  killed meanwhile. Each part is now deleted by itself and tried again (`OwnerData.forget`), and a mark in the app's storage has the next start finish it. The log of light and
+  nearness and the quick actions go at once with the pairing.
 
 ## [0.5.0] - 2026-12-30
 

@@ -60,6 +60,7 @@ object QuickActions {
         "audio.set_volume", "display.set_brightness", "widget.show", "widget.hide",
         "audio.volume_up", "audio.volume_down", "display.brightness_up", "display.brightness_down",
     )
+    const val FILE = "quick-actions.json"
     private const val MAX_ACTIONS = 100
     private const val MAX_STEPS = 5
     private const val MAX_PHRASE = 24
@@ -78,7 +79,7 @@ object QuickActions {
             _enabled.value = it.getBoolean("enabled", true)
             _off.value = it.getStringSet("off", emptySet()).orEmpty().toSet()
         }
-        val f = File(ctx.filesDir, "quick-actions.json").also { file = it }
+        val f = File(ctx.filesDir, FILE).also { file = it }
         _actions.value = runCatching { parse(JSONArray(f.readText())) }.getOrDefault(emptyList())
     }
 
