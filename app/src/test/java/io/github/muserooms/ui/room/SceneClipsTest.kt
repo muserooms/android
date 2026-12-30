@@ -31,6 +31,15 @@ class SceneClipsTest {
         assertEquals(loop(day), clips.due())
     }
 
+    @Test fun `a one-shot clip that cannot play does not come again`() {
+        clips.setScene(day, true, 1L)
+        assertFalse("the room's own loop is no one-shot", clips.actionOver())
+        assertEquals(loop(day), clips.due())
+        clips.act(wave)
+        assertTrue(clips.actionOver())
+        assertEquals(loop(day), clips.due())
+    }
+
     @Test fun `a loop that comes during a one-shot waits for its end`() {
         clips.setScene(day, true, 1L)
         clips.act(wave)

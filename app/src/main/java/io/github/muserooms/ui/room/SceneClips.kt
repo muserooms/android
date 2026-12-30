@@ -97,8 +97,8 @@ internal class SceneClips {
         return true
     }
 
-    /** The one-shot clip has ended or failed. */
-    fun actionOver() { action = null }
+    /** The one-shot clip has ended or failed: it does not come again. True when one was playing. */
+    fun actionOver(): Boolean = (action != null).also { action = null }
 
     /** The clip that should play while the room is in sight, or null for none. */
     fun due(): Clip? {

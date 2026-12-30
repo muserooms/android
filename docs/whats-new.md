@@ -74,6 +74,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When you unpair, everything the app keeps for you (such as call recordings and quick actions) is now deleted even if part of it fails at first or the app stops halfway.
 - Fixed a problem where a call or notification from your iPhone sometimes did not appear, for example when several came at once.
 - When a conversation with Muse begins while the passcode screen is open, that screen now closes. It used to cover the conversation.
+- Fixed a problem where the room stopped moving when one of Muse's short action videos could not be played.
 
 ## 0.5.0 - 2026-12-30
 

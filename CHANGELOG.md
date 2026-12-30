@@ -143,6 +143,8 @@ All notable changes to this fork are recorded here. The format follows
   to the iPhone is also tried again when Bluetooth does not take the connection (`AncsLink`) or the second read of the services (`AncsSetup`), and services that are not all
   there yet no longer count as reading.
 - The passcode pad goes when a conversation with Muse begins, as it does for a phone call. It stayed over the conversation, and the passcode then opened the settings over it.
+- A one-shot clip in the room that cannot be opened, never starts or stands still is given up, and the room's own loop goes on. It was tried again and again, and the room stood
+  still meanwhile (`RoomView`).
 
 ## [0.5.0] - 2026-12-30
 
