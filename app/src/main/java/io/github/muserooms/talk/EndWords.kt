@@ -22,12 +22,17 @@ internal object EndWords {
 
     /**
      * True when [text] is only an end word; [first] when nothing else was said yet in this call. With [phoneHeld], a phone
-     * call waits meanwhile: a word that may mean either is left to Muse, who asks.
+     * call waits meanwhile: a word that may mean either is not taken for the talk ([mayMeanCall]).
      */
-    fun matches(text: String, first: Boolean = true, phoneHeld: Boolean = false): Boolean {
+    fun matches(text: String, first: Boolean = true, phoneHeld: Boolean = false): Boolean =
+        isOneOf(text, goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet()))
+
+    /** True when [text] is only a word that may end the talk with Muse as well as a phone call held for it: 終了, 終わり. */
+    fun mayMeanCall(text: String): Boolean = isOneOf(text, endings)
+
+    private fun isOneOf(text: String, words: Set<String>): Boolean {
         val t = unrepeat(normalise(text))
         if (t.isEmpty()) return false
-        val words = goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet())
         if (t in words) return true
         // A polite or soft ending: キャンセルです, バイバイね, 終了します.
         return tails.any { t.length > it.length && t.endsWith(it) && t.removeSuffix(it) in words }
