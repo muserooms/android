@@ -142,6 +142,7 @@ All notable changes to this fork are recorded here. The format follows
 - An iPhone's call or notification could be lost when others came right behind it while Bluetooth was busy: each of them used up one of its tries at once (`AncsAsks`). The link
   to the iPhone is also tried again when Bluetooth does not take the connection (`AncsLink`) or the second read of the services (`AncsSetup`), and services that are not all
   there yet no longer count as reading.
+- The passcode pad goes when a conversation with Muse begins, as it does for a phone call. It stayed over the conversation, and the passcode then opened the settings over it.
 
 ## [0.5.0] - 2026-12-30
 

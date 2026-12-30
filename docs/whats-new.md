@@ -73,6 +73,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - During a phone call, asking Muse to "hang up the call" could end only your conversation with Muse, while the phone call went on. This is fixed, and more wordings work. If you say only "end", Muse asks whether to hang up the call. <!-- phone.hang_up -->
 - When you unpair, everything the app keeps for you (such as call recordings and quick actions) is now deleted even if part of it fails at first or the app stops halfway.
 - Fixed a problem where a call or notification from your iPhone sometimes did not appear, for example when several came at once.
+- When a conversation with Muse begins while the passcode screen is open, that screen now closes. It used to cover the conversation.
 
 ## 0.5.0 - 2026-12-30
 

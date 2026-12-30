@@ -32,6 +32,8 @@ internal class PinPad(
 
     private var overlay: View? = null
     val isOpen get() = overlay != null
+    /** The pad that is open now, for [close]: by then another may be. */
+    fun view(): View? = overlay
     /** The question the pad's PIN answers, if it is for one. */
     var question: Any? = null
         private set

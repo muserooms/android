@@ -976,7 +976,11 @@ class MainActivity : Activity() {
             lastStage = plan.stage
             applyImmersiveFullscreen()
             if (!plan.settings) settingsOverlay.visibility = View.GONE  // inside renderState: no re-render
-            if (plan.stage == ScreenStage.CALL) callScreen.reset()
+            if (plan.stage == ScreenStage.CALL) {
+                callScreen.reset()
+                // It would lie over the conversation, and its PIN would open the settings over it. Not inside this render.
+                if (pinPad.isOpen) pinPad.view().let { v -> rootFrame.post { pinPad.close(v) } }
+            }
         }
         renderEdgeAndRest(st, plan)
         standbyContainer.fadeTo(plan.home, rise = 12f)
