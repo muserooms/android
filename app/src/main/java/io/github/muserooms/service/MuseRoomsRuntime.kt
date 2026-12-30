@@ -605,6 +605,7 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
         WidgetControls.hideShown()
         NoticeControls.load(ctx)
         QuickActions.forget()
+        HomeAssistant.clear(ctx)
         PhoneNotices.forgetOwner()
         Sensors.forget()
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
@@ -2150,6 +2151,9 @@ When you enter MuseRooms, and whenever its version above changes, read each guid
 
     private fun runQuickStep(step: QuickActions.Step, ownerKey: String) {
         when (step.command) {
+            in HomeAssistant.commands -> {
+                if (store?.loadPairing()?.pairingId == ownerKey) HomeAssistant.run(appContext ?: return, step)
+            }
             "widget.show" -> {
                 val seconds = step.params.optInt("seconds", QuickActions.WIDGET_SECONDS).coerceIn(5, 12 * 60 * 60)
                 val name = step.params.optString("name")

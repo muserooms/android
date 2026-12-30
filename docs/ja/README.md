@@ -38,7 +38,7 @@ Android 11以降がもう動いていて、アプリだけを入れたいとき�
 | [アバターの部屋](rooms.md) | 待機画面に、あなたのアバターがいる部屋を表示します。部屋はMuseと一緒に作って変えます。 |
 | [ウィジェット](widgets.md)と[お知らせ](notices.md) | Museが作り、待機画面に表示する小さなパネルです。毎朝のニュースのまとめなどにも使えます。 |
 | [Bluetoothで流す音楽](bluetooth-music.md) | スマートフォンの音楽を、再生カードに表示します。Museから再生、一時停止、曲送りができます。 |
-| [クイックアクション](quick-actions.md) | 「Hey Muse」のあとに「次の曲」「音量下げて」のような短い言葉を言うと、会話を開かずに操作します。 |
+| [クイックアクション](quick-actions.md) | 「Hey Muse」のあとに「次の曲」「音量下げて」のような短い言葉を言うと、会話を開かずに操作します。Home Assistantの機器を操作するフレーズも登録できます。 |
 | [自分専用のウェイクワード](user-guide.md#ウェイクワードを変える) | 「Hey Muse」の代わりに、好きな言葉で話しかけられます。録音した声からMuseが学習し、あなたの声に反応します。 |
 | [設定した端末がつながっているときだけ話す](phone-gate.md) | 設定した端末がBluetoothで接続している間だけ、会話を始められるようにできます。iPhoneの着信と通知も画面に表示します。 |
 | [iPhoneの電話をEcho Showで受ける](features.md#iphoneの電話をecho-showで受ける) | 電話に出て、Echo Showのマイクとスピーカーで話せます。Museに頼んで電話をかけることもできます。Echo Show 5の第1世代だけの機能で、[専用の設定](https://github.com/muserooms/echo/blob/main/docs/ja/calls.md)が必要です。 |

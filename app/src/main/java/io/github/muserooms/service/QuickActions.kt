@@ -52,12 +52,12 @@ object QuickActions {
     }
     private fun builtInOn(key: String) = key !in _off.value
 
-    /** Commands a registered action may use: quick, local, and safe to repeat. */
+    /** Commands a registered action may use: run in order after hangup. */
     val allowed = setOf(
         "media.play", "media.pause", "media.next", "media.previous", "media.restart", "media.show_queue",
         "audio.set_volume", "display.set_brightness", "widget.show", "widget.hide",
         "audio.volume_up", "audio.volume_down", "display.brightness_up", "display.brightness_down",
-    )
+    ) + HomeAssistant.commands
     private const val MAX_ACTIONS = 100
     private const val MAX_STEPS = 5
     private const val MAX_PHRASE = 24
@@ -119,11 +119,16 @@ object QuickActions {
                 val s = arr.optJSONObject(j) ?: return@mapNotNull null
                 val command = s.optString("command").trim()
                 if (command !in allowed) return@mapNotNull null
-                Step(command, s.optJSONObject("params") ?: JSONObject())
+                val params = s.optJSONObject("params") ?: JSONObject()
+                if (command in HomeAssistant.commands && !validHomeParams(params)) return@mapNotNull null
+                Step(command, params)
             }
         }.orEmpty()
         if (steps.isEmpty()) null else Action(phrase, steps)
     }
+
+    private fun validHomeParams(params: JSONObject) =
+        params.length() == 1 && HomeAssistant.validEntity(params.optString("entity"))
 
     // ---- Matching ----
 
@@ -226,7 +231,7 @@ object QuickActions {
         Command(
             name = "quick.add",
             description = "Register a quick action: when the owner says \"Hey Muse\" and then only this phrase, the device runs the steps and closes the call at once, without the conversation. " +
-                "Steps run in order; commands allowed: ${allowed.joinToString()}. The same phrase replaces the old one. " +
+                "Steps run in order; commands allowed: ${allowed.joinToString()}. Home Assistant steps require only params.entity (domain.object_id, e.g. light.living_room). The owner sets the URL and token in Settings. Never ask for a token. The same phrase replaces the old one. " +
                 "Music controls (次の曲, 止めて) and showing a widget by its words (天気予報を表示して) work without registering. " +
                 "Register on your own when the owner asks for the same simple thing a second time, then tell them in one line: 次からは「Hey Muse、おやすみ」でできるよ.",
             required = mapOf(
@@ -244,6 +249,9 @@ object QuickActions {
                 val command = s.optString("command").trim()
                 if (command !in allowed) throw CommandFailure("invalid_params", "$command is not allowed; use one of ${allowed.joinToString()}")
                 val p = s.optJSONObject("params") ?: JSONObject()
+                if (command in HomeAssistant.commands && !validHomeParams(p)) {
+                    throw CommandFailure("invalid_params", "$command requires only entity in domain.object_id format")
+                }
                 if (command == "widget.show" && p.optString("name") != WidgetControls.PLAYER && WidgetControls.widgets.value.none { it.name == p.optString("name") }) {
                     throw CommandFailure("not_found", "No widget named ${p.optString("name")}")
                 }

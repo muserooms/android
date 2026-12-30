@@ -54,6 +54,18 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 
 Museとの接続は、[muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)の`GadgetService`が担当します。公式のSDKの動作と名前に合わせた、単体で使えるフォークです。公式のSDKと違うところは[muse-sdk-gaps.md](muse-sdk-gaps.md)、フォーク元からの変更は[fork-changes.md](fork-changes.md)にあります。
 
+## Home Assistantのクイックアクション
+
+Museは`quick.add`で操作を登録します。3つの`home.*`は登録する操作の中だけで使えます。たとえば照明のオンとオフを切り替えるには、`steps`に次の操作を入れます。
+
+```json
+{"command":"home.toggle","params":{"entity":"light.living_room"}}
+```
+
+`QuickActions`は登録時と読み込み時に内容を確かめます。パラメーターは`entity`だけです。ピリオドの両側には半角英小文字と数字を使い、語の間にアンダースコアを1つ置けます。通話を切ったあと、`MuseRoomsRuntime`が`Dispatchers.IO`で順に実行します。Home Assistantの操作のたびにペアリングIDを確認します。
+
+`HomeAssistant`はOkHttpを使い、保存したベースURLの下の`/api/services/light/toggle`に`{"entity_id":"light.living_room"}`をPOSTします。タイムアウトは1回につき3秒です。リダイレクトには従わず、接続も再試行しません。未設定のときや失敗したときは警告を記録し、次の操作に進みます。`HomeAssistantTest`はループバックのサーバーとテスト用の認証情報を使います。HTTPの制限は[security.md](security.md)を参照してください。
+
 ## ADBからの操作
 
 アプリは、ADBからのブロードキャストを受け付けます。受け取るのはADB（`com.android.shell`）とシステムからだけです。

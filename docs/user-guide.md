@@ -26,6 +26,8 @@ You can go on speaking right after "Hey Muse": "Hey Muse, what's the weather tod
 
 If you say only a set phrase after "Hey Muse", such as "next track" or "show the weather forecast", the app does just that without opening a conversation. For details, see [quick-actions.md](quick-actions.md).
 
+In Settings → Voice control, turn on “Quick actions” and open “Home Assistant”. Enter your server’s base URL and long-lived access token, then tap “Save”. Keep the token out of conversations with Muse. Use HTTPS whenever possible. HTTP sends the token unencrypted. Ask Muse to register a phrase such as “lights out” to turn off `light.living_room`. Use your own entity ID. On standby, say “Hey Muse, lights out”. After matching the transcript from Muse, the app ends the call and sends the request directly to Home Assistant.
+
 To end a conversation, say only a word such as "bye" or "that's all", or press the red phone button. If you stay silent, it ends on its own after a while. The silence is counted from when Muse finishes speaking. You can choose how long it waits with "End after silence" in the settings: Short, Standard or Long.
 
 With "Call mode" in the settings, you can choose to talk with voice only or to use video too.

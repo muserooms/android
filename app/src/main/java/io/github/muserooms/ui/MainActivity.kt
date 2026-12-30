@@ -64,6 +64,7 @@ import android.widget.Toast
 import io.github.muserooms.service.Pictures
 import io.github.muserooms.service.USER_LINE
 import io.github.muserooms.service.ChatAction
+import io.github.muserooms.service.HomeAssistant
 import io.github.muserooms.service.QuickActions
 import io.github.muserooms.service.ChatTargets
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -3779,6 +3780,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
             addView(quickSwitch, 90, 60)
         }
         row(getString(R.string.settings_row_quick_list)).option(getString(R.string.settings_action_show)) { showQuickActions() }
+        row(getString(R.string.home_assistant)).option(getString(R.string.settings_action_open)) {
+            withOwner { showHomeAssistant() }
+        }
 
         section(getString(R.string.settings_section_phone), R.drawable.ic_smartphone)
         phoneButton = row(getString(R.string.settings_row_phone)).option("") { showPhonePicker(turnOn = false) }.apply {
@@ -4254,6 +4258,51 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
         hostsDialog = dialog
     }
 
+    private fun showHomeAssistant() {
+        val base = EditText(this).apply {
+            hint = getString(R.string.home_base)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine()
+            setText(HomeAssistant.baseUrl(this@MainActivity))
+        }
+        val token = EditText(this).apply {
+            hint = getString(R.string.home_token)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+            isSaveEnabled = false
+            setSingleLine()
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), 0, dp(18), 0)
+            addView(TextView(context).apply { setText(R.string.home_http_warning) })
+            addView(base)
+            addView(token)
+        }
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.home_assistant)
+            .setView(ScrollView(this).apply { addView(fields) })
+            .setPositiveButton(R.string.dialog_save, null)
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .setNeutralButton(R.string.settings_action_pin_clear) { _, _ -> HomeAssistant.clear(this) }
+            .create()
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val url = base.text.toString().trim()
+            val secret = token.text.toString().trim()
+            when {
+                !HomeAssistant.validBase(url) -> base.error = getString(R.string.home_base)
+                secret.isEmpty() || secret.any { it !in '!'..'~' } -> token.error = getString(R.string.home_token)
+                else -> {
+                    HomeAssistant.save(this, url, secret)
+                    dialog.dismiss()
+                }
+            }
+        }
+    }
+
     /**
      * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove
      * each), then the built-in ones (music, each widget by what the owner calls it), each with a switch.
@@ -4422,6 +4471,9 @@ new MutationObserver(sweep).observe(document,{childList:true,subtree:true});
 
     /** A step of a quick action in a few words, for the list. */
     private fun quickStepName(step: QuickActions.Step): String = when (step.command) {
+        "home.turn_on" -> getString(R.string.home_on, step.params.optString("entity"))
+        "home.turn_off" -> getString(R.string.home_off, step.params.optString("entity"))
+        "home.toggle" -> getString(R.string.home_toggle, step.params.optString("entity"))
         "media.play" -> getString(R.string.quick_step_play)
         "media.pause" -> getString(R.string.quick_step_pause)
         "media.next" -> getString(R.string.quick_step_next)

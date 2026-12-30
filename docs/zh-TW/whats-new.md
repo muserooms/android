@@ -6,6 +6,7 @@
 
 ## 下一個版本
 
+- 現在可以用一句簡短的指令開關 Home Assistant 中的燈和其他裝置。 <!-- quick.add -->
 - Muse 可以根據 iPhone 的訊號判斷你是否在 Echo Show 附近。告訴 Muse 之前，螢幕會先問你。 <!-- phone.nearby -->
 - Muse 在交談中，以及主動說話或呼叫你之前，可以以此為參考。如果希望它只在你附近時說話，告訴 Muse 即可。 <!-- phone.nearby, sound.speak, muserooms.call -->
 - Echo Show 會每 10 分鐘記錄一次周圍和螢幕的亮度，以及你是否在附近，並儲存 24 小時。在螢幕上允許後，Muse 可以查看記錄或目前的數值。可以在設定的「記錄亮度和距離」中關閉。 <!-- light.now, light.log, phone.nearby_log -->

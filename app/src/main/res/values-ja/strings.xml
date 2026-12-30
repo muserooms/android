@@ -366,6 +366,13 @@
     <string name="setup_new_header">新しい設定</string>
     <string name="setup_done_update_title">新しい設定が完了しました</string>
     <string name="settings_row_quick">クイックアクション</string>
+    <string name="home_assistant">Home Assistant</string>
+    <string name="home_base">ベースURL（HTTPSまたはLAN内のHTTP）</string>
+    <string name="home_http_warning">注意：HTTPを使うと、アクセストークンは暗号化されずにローカルネットワーク上を流れます。</string>
+    <string name="home_token">長期アクセストークン</string>
+    <string name="home_on">%1$sをオンにする</string>
+    <string name="home_off">%1$sをオフにする</string>
+    <string name="home_toggle">%1$sのオンとオフを切り替える</string>
     <string name="settings_row_quick_list">フレーズ</string>
     <string name="settings_action_show">表示</string>
     <string name="action_remove">削除</string>

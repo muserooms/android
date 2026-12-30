@@ -366,6 +366,13 @@
     <string name="setup_new_header">新增设置</string>
     <string name="setup_done_update_title">新增设置已完成</string>
     <string name="settings_row_quick">快捷操作</string>
+    <string name="home_assistant">Home Assistant</string>
+    <string name="home_base">基础网址（HTTPS 或局域网 HTTP）</string>
+    <string name="home_http_warning">警告：使用 HTTP 时，访问令牌会在局域网内以明文传输，未经加密。</string>
+    <string name="home_token">长期访问令牌</string>
+    <string name="home_on">打开 %1$s</string>
+    <string name="home_off">关闭 %1$s</string>
+    <string name="home_toggle">切换 %1$s 的开关状态</string>
     <string name="settings_row_quick_list">可用指令</string>
     <string name="settings_action_show">查看</string>
     <string name="action_remove">删除</string>

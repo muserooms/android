@@ -1,12 +1,12 @@
 # Quick actions
 
-[日本語](ja/quick-actions.md)
+[日本語](ja/quick-actions.md) · [简体中文](zh-CN/quick-actions.md) · [繁體中文](zh-TW/quick-actions.md)
 
-On standby, say "Hey Muse" and then only one of the set phrases. The app does that action and ends the conversation at once. The conversation screen does not open, and Muse does not reply.
+On standby, say "Hey Muse" and then only one of the set phrases. The app ends the call at once and performs the action. The conversation screen does not open, and Muse does not reply.
 
 Only the first words after the wake word count. If you add other words, it becomes a normal conversation. For example, "tell me the weather forecast" becomes a conversation. Quick actions do not work in a conversation you started by tapping the screen.
 
-You do not have to use a fixed form. The app looks in what you said for "what to do" (stop, show, raise and so on) and "what to do it to" (music, weather forecast, volume and so on), in any order. If the rest is only words such as "please", "a little", "the" (in Japanese, 「を」「ちょっと」「にして」「ください」「お願い」), the app treats it as an action. "Stop the music", 「音楽ちょっと止めて」 (stop the music for a moment) and 「一旦音楽止めてください」 (please stop the music for now) all pause. If you add a question or a request to talk (`what`, `tell`, or Japanese words such as 「何」「教えて」「について」), it becomes a normal conversation.
+Built-in phrases allow flexible wording. The app looks in what you said for "what to do" (stop, show, raise and so on) and "what to do it to" (music, weather forecast, volume and so on), in any order. If the rest is only words such as "please", "a little", "the" (in Japanese, 「を」「ちょっと」「にして」「ください」「お願い」), the app treats it as an action. "Stop the music", 「音楽ちょっと止めて」 (stop the music for a moment) and 「一旦音楽止めてください」 (please stop the music for now) all pause. If you add a question or a request to talk (`what`, `tell`, or Japanese words such as 「何」「教えて」「について」), it becomes a normal conversation.
 
 Quick actions work in English, Japanese and Chinese (下一首, 播放音乐, 顯示天氣). They also work when the transcript comes back in katakana (プレイミュージック for "play music"), or when it starts with 「ミューズ」 ("Muse"). The app also hears you when you say it without a pause, as in "Hey Muse next song".
 
@@ -80,7 +80,18 @@ A phrase can have up to 5 actions, run in order. These actions can be used.
 | `audio.volume_up`, `audio.volume_down` | Raise or lower the volume from where it is. Set `small` to true for a smaller step |
 | `display.brightness_up`, `display.brightness_down` | Raise or lower the brightness from where it is. Set `small` to true for a smaller step |
 | `media.show_queue` | Show the coming tracks |
+| `home.turn_on`, `home.turn_off`, `home.toggle` | Turn on, turn off or toggle one entity. Supply only `params.entity` (`domain.object_id`). |
 
 You can register up to 100 phrases, each up to 24 characters. In the settings, the "Registered with Muse" group of "Phrases" lists them, and you can delete them there. Muse reads the list with `quick.list` and deletes with `quick.remove`.
 
 Registered phrases belong to the person who paired. They are deleted when you pair again.
+
+## Home Assistant
+
+1. In Settings → Voice control, turn on “Quick actions” and open “Home Assistant”. Enter your server’s base URL and long-lived access token, then tap “Save”.
+2. Ask Muse to register a phrase such as “lights out” to turn off `light.living_room`. Use your own entity ID.
+3. On standby, say “Hey Muse, lights out”. After matching the transcript from Muse, the app ends the call and sends the request directly to Home Assistant.
+
+Keep the token out of conversations with Muse. Use HTTPS whenever possible. HTTP sends the token unencrypted. Public servers require HTTPS. HTTP is limited to private IPv4 addresses, loopback and `.local` names that resolve locally.
+
+The token field opens blank. Enter the token again each time you save. “Remove” clears the URL and token but keeps your phrases. Pairing again clears all three. If the connection is unset or a request fails, the app skips that step and continues without a spoken reply.

@@ -38,7 +38,7 @@ MuseRooms 把带屏幕的智能音箱变成 Muse 专用的智能显示屏。说�
 | [虚拟形象的房间](../rooms.md)（英文） | 待机画面显示你的虚拟形象和它的房间。房间由 Muse 制作，你可以和它一起修改。 |
 | [小组件](../widgets.md)和[定时通知](../notices.md)（英文） | Muse 为待机画面制作的小面板，例如每天早上的新闻摘要。 |
 | [蓝牙音乐](../bluetooth-music.md)（英文） | 用卡片显示手机正在播放的音乐，也可以让 Muse 播放、暂停或切歌。 |
-| [快捷操作](../quick-actions.md)（英文） | 说完“Hey Muse”接着说“下一首”“调低音量”等，不用进入对话就能操作。 |
+| [快捷操作](quick-actions.md) | 说完“Hey Muse”接着说“下一首”“调低音量”等，不用进入对话就能操作。也可以添加控制 Home Assistant 设备的指令。 |
 | [自己的唤醒词](user-guide.md#更改唤醒词) | 用你喜欢的词代替“Hey Muse”。Muse 会用你的录音进行训练，让它响应你的声音。 |
 | [仅在手机连接时允许交谈](../phone-gate.md)（英文） | 开启后，只有关联设备通过蓝牙连接时才能开始交谈。iPhone 的来电和通知也会显示在屏幕上。 |
 | [用 Echo Show 接听 iPhone 电话](features.md#用-echo-show-接听-iphone-电话) | 用 Echo Show 的麦克风和扬声器通话，也可以让 Muse 拨打电话。仅限完成[专门设置](https://github.com/muserooms/echo/blob/main/docs/calls.md)的第 1 代 Echo Show 5。 |

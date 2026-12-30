@@ -97,6 +97,8 @@ For details, see [top-button.md](top-button.md).
 | The items are listed together: the time until the device rests automatically (can be off), the time until a call ends in silence, whether "Hey Muse" starts a conversation, and the switch and device for talking only while a chosen device is connected | `ui/MainActivity.kt`, `res/values*/strings.xml` |
 | The user can choose the size at which room videos are generated. With "½ (scaled up)", Muse makes a video at half the width and height, and the device shows it scaled up 2 times. This saves Muse's usage quota | `service/SceneSize.kt`, `service/RoomControls.kt`, `ui/MainActivity.kt` |
 
+Home Assistant settings under Voice control let registered [quick actions](quick-actions.md) switch devices on or off or toggle them. `service/HomeAssistant.kt` uses OkHttp directly.
+
 ## SDK and dependencies
 
 For details, see [sdk.md](sdk.md).

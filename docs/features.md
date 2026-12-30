@@ -64,7 +64,7 @@ More: [Widgets](widgets.md), [notices](notices.md)
 
 ## Quick actions
 
-Short requests such as "Hey Muse, next song" or "Hey Muse, volume down" run at once, without opening a conversation. You can add your own words.
+Short requests such as "Hey Muse, next song" or "Hey Muse, volume down" run at once, without opening a conversation. Register your own phrases to turn a Home Assistant device on or off, or to toggle it.
 
 More: [Quick actions](quick-actions.md)
 

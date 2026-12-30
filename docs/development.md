@@ -56,6 +56,18 @@ To add a language, copy `res/values/strings.xml` to `res/values-<language>/strin
 
 `GadgetService` in [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android) handles the connection to Muse. It is a fork that can be used on its own, matching the official SDK's behaviour and names. Where it differs from the official SDK is in [muse-sdk-gaps.md](muse-sdk-gaps.md), and the changes from the upstream repository are in [fork-changes.md](fork-changes.md).
 
+## Home Assistant quick actions
+
+Muse registers steps with `quick.add`. The three `home.*` names are step types only. For example, to toggle a light, use this step in `steps`.
+
+```json
+{"command":"home.toggle","params":{"entity":"light.living_room"}}
+```
+
+`QuickActions` checks both registration and reload. The only parameter is `entity`. Each side of the dot consists of lowercase ASCII letters and digits, with single underscores between groups. After hangup, `MuseRoomsRuntime` runs the steps in order on `Dispatchers.IO` and checks the pairing ID before each home step.
+
+`HomeAssistant` uses OkHttp to POST `{"entity_id":"light.living_room"}` to `/api/services/light/toggle` under the saved base URL. Each call has a three-second timeout. Redirects and connection retries are disabled. Missing settings and failures leave a warning and do not interrupt later steps. `HomeAssistantTest` uses a loopback server and dummy credentials. See [security.md](security.md) for the HTTP policy.
+
 ## Commands from ADB
 
 The app accepts broadcasts from ADB. It accepts them only from ADB (`com.android.shell`) and the system.

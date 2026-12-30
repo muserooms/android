@@ -38,7 +38,7 @@ If the device already runs Android 11 or later and you only need the app, get th
 | [The avatar's room](rooms.md) | Shows your avatar in a room on the standby screen. Muse makes and changes it with you. |
 | [Widgets](widgets.md) and [notices](notices.md) | Small panels that Muse makes and shows on the standby screen. You can also use them for a news summary every morning. |
 | [Music over Bluetooth](bluetooth-music.md) | Shows music from your phone on a now-playing card. Muse can play, pause and skip tracks. |
-| [Quick actions](quick-actions.md) | Say a short phrase after "Hey Muse", such as "next track" or "volume down", and it acts without opening a conversation. |
+| [Quick actions](quick-actions.md) | Say a short phrase after "Hey Muse", such as "next track" or "volume down", and it acts without opening a conversation. You can also register phrases to control Home Assistant devices. |
 | [A wake word of your own](user-guide.md#changing-the-wake-word) | Start a conversation with a word you like, such as "Hey Jolly", instead of "Hey Muse". Muse trains it from recordings of your voice, and it reacts to your voice. |
 | [Talk only while the device you set is connected](phone-gate.md) | You can allow conversations only while the device you set is connected over Bluetooth. An iPhone's incoming calls and notifications also show on the screen. |
 | [Take the iPhone's calls on the Echo Show](features.md#take-the-iphones-calls-on-the-echo-show) | Answer and talk through the Echo Show's microphone and speaker, or ask Muse to call someone. Only on the Echo Show 5, 1st generation, after a [setup of its own](https://github.com/muserooms/echo/blob/main/docs/calls.md). |

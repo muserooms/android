@@ -8,6 +8,10 @@ All notable changes to this fork are recorded here. The format follows
 
 ## [Unreleased]
 
+- Registered quick actions can switch one Home Assistant entity per step with `home.turn_on`, `home.turn_off` or `home.toggle`.
+  Set the URL and long-lived token under Settings → Voice control → Home Assistant. The app sends requests after hangup
+  and clears the settings on unpairing. Public hosts require HTTPS. Local HTTP sends the token unencrypted.
+
 - Muse can find out whether the owner is nearby, going by their iPhone (`phone.nearby`): beside, near, farther, away or unknown, with a rough
   distance and the strength of the BLE link's signal, which it comes from (`Nearness`). The owner is asked first, with an "Always allow" of its own (`MuseReads.NEARBY`).
   `ACTION_PHONE --es op signal` logs the readings.

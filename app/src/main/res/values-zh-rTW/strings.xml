@@ -366,6 +366,13 @@
     <string name="setup_new_header">新的設定</string>
     <string name="setup_done_update_title">新的設定已完成</string>
     <string name="settings_row_quick">快速操作</string>
+    <string name="home_assistant">Home Assistant</string>
+    <string name="home_base">基本網址（HTTPS 或區域網路 HTTP）</string>
+    <string name="home_http_warning">警告：使用 HTTP 時，存取權杖會在區域網路上以未加密的明文傳送。</string>
+    <string name="home_token">長期存取權杖</string>
+    <string name="home_on">開啟 %1$s</string>
+    <string name="home_off">關閉 %1$s</string>
+    <string name="home_toggle">切換 %1$s 的開關狀態</string>
     <string name="settings_row_quick_list">可用指令</string>
     <string name="settings_action_show">查看</string>
     <string name="action_remove">刪除</string>

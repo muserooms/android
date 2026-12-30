@@ -21,13 +21,22 @@ This page explains what MuseRooms sends, what it stores, and what it protects. I
 - For updates, the app asks GitHub (`github.com`) for a new version every 6 hours. It sends only plain HTTPS requests. Before it installs anything, it checks the checksum and the signing certificate ([install.md](install.md#update)).
 - For the icons of the iPhone's apps, the app asks Apple's App Store lookup (`itunes.apple.com`) once for each app that sends a notification, and downloads the icon from Apple. It sends only the app's bundle ID, such as `jp.naver.line`, and the country whose store to look in (from the language and the time zone). It keeps the icon on the device and asks again only after a failure, a day later ([iPhone notifications](#iphone-notifications)).
 
+## Home Assistant
+
+Muse can register and list phrases and entity IDs. Enter the long-lived token only in settings. The dialog masks input, blocks screenshots and requires a fresh token entry on every save. Anyone who can trigger a registered phrase can run it without further confirmation. Choose entities and token permissions accordingly.
+
+The app sends the entity ID and bearer token directly to the configured server for `turn_on`, `turn_off` or `toggle`. It does not log the token or follow redirects. Use HTTPS. **HTTP exposes the token to anyone who can read the traffic.**
+
+Android blocks cleartext except for `home-assistant.invalid`. The HTTP client maps this reserved name to the original host’s local addresses, keeps the original Host header and port, bypasses proxies and uses a separate connection pool per call. It accepts private IPv4 literals, loopback and `.local` names. It discards public DNS answers and also allows link-local addresses and IPv6 unique local addresses for `.local` names.
+
 ## What the app stores
 
 | Item | Where |
 | --- | --- |
 | SDK token, pairing data | The app's private storage (`files/musegadget/`) |
 | Room videos, widgets, notices | The app's private storage. They are deleted when you unpair from Muse. |
-| Settings, the name and address of the device you set | The app's private storage. They stay after you unpair. |
+| Home Assistant base URL and long-lived token | Private `home_assistant` preferences, without app-level encryption. “Remove”, unpairing and pairing again clear both. |
+| Device settings, the name and address of the device you set | The app's private storage. They stay after you unpair. |
 | The iPhone's notifications and calls (history) | The app's private storage, encrypted, for 7 days and up to 500. They are deleted when you clear them or unpair from Muse. |
 | A wake word of your own, and the recordings of your voice for it | The app's private storage, encrypted. The recordings are deleted when you switch to the word or cancel sending them. Both are deleted when you unpair from Muse. |
 | The iPhone's contacts and its list of calls (on an Echo Show set up to take calls) | Android's own database of contacts and calls, not encrypted by the app. Only apps with that permission can read it. They are no longer copied when you turn off "Sync Contacts" on the iPhone. |
@@ -47,7 +56,7 @@ The SDK token is a personal token that you create at gadgets.muse.ai.
 
 - When you register it with the script, the script asks for it without showing what you type. It does not stay in your shell history.
 - The device screen shows only the last 4 characters of the token and its fingerprint.
-- When you change to a token other than the one used for pairing (for example one from another Muse account), the app unpairs at once. It also deletes the old owner's room videos, widgets, notices, note and quick actions, and goes to the pairing screen.
+- When you change to a token other than the one used for pairing (for example one from another Muse account), the app unpairs at once. It also deletes the old owner's room videos, widgets, notices, note, quick actions and Home Assistant settings, and goes to the pairing screen.
 
 ## Widgets
 

@@ -373,6 +373,13 @@
     <string name="setup_new_header">New settings</string>
     <string name="setup_done_update_title">New settings complete</string>
     <string name="settings_row_quick">Quick actions</string>
+    <string name="home_assistant">Home Assistant</string>
+    <string name="home_base">Base URL (HTTPS or local HTTP)</string>
+    <string name="home_http_warning">Warning: HTTP sends your access token unencrypted over your local network.</string>
+    <string name="home_token">Long-lived access token</string>
+    <string name="home_on">Turn on %1$s</string>
+    <string name="home_off">Turn off %1$s</string>
+    <string name="home_toggle">Toggle %1$s</string>
     <string name="settings_row_quick_list">Phrases</string>
     <string name="settings_action_show">View</string>
     <string name="action_remove">Remove</string>

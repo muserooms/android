@@ -6,6 +6,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 
 ## Next version
 
+- You can now use a short phrase to turn lights and other devices on or off with Home Assistant. <!-- quick.add -->
 - Muse can tell whether you are near the Echo Show, going by your iPhone. The screen asks you before Muse finds out. <!-- phone.nearby -->
 - Muse can use that as a hint in a conversation, and before it speaks or calls out to you. Tell Muse if you want it to talk only when you are near. <!-- phone.nearby, sound.speak, muserooms.call -->
 - The Echo Show records the light around it, its screen's brightness and whether you are near every 10 minutes, and keeps 24 hours. Muse can get the record, or the values of the moment, once you allow it on the screen. "Record light and nearness" in the settings turns it off. <!-- light.now, light.log, phone.nearby_log -->
