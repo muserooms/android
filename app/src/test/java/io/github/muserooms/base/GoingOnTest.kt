@@ -1,4 +1,4 @@
-package io.github.muserooms.command
+package io.github.muserooms.base
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin

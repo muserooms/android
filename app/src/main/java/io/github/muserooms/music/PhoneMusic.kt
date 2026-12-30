@@ -2,7 +2,7 @@ package io.github.muserooms.music
 
 import android.graphics.Bitmap
 import io.github.muserooms.admin.PreviewSamples
-import io.github.muserooms.service.MainSteps
+import io.github.muserooms.base.MainSteps
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update

@@ -1,11 +1,11 @@
 package io.github.muserooms.link
 
 import io.github.muserooms.R
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.command.matchesPairing
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.talk.ActiveCall

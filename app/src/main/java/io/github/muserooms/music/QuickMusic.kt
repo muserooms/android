@@ -1,9 +1,7 @@
 package io.github.muserooms.music
 
 import android.os.SystemClock
-import io.github.muserooms.talk.EndWords
 import io.github.muserooms.talk.QuickIntent
-import io.github.muserooms.wake.WakeWords
 
 /**
  * "Hey Muse, next song": the music controls among the quick actions ([QuickIntent] reads the
@@ -11,15 +9,6 @@ import io.github.muserooms.wake.WakeWords
  * running twice.
  */
 internal object QuickMusic {
-    /** "Hey Muse, play music" with the wake word in the words: what follows it. Normalised, so ミューズ reads ミュズ. */
-    internal fun stripWake(t: String, own: String? = WakeWords.state.value.own): String {
-        own?.let(EndWords::normalise)?.takeIf { it.isNotEmpty() && t.startsWith(it) }?.let { return t.removePrefix(it) }
-        var s = t
-        for (p in listOf("hey", "ヘイ", "へい", "ねえ", "ネエ", "ねぇ", "ねー", "ね")) if (s.startsWith(p)) { s = s.removePrefix(p); break }
-        for (p in listOf("muse", "ミュズ", "みゅず")) if (s.startsWith(p)) return s.removePrefix(p)
-        return t
-    }
-
     /** The music command [text] asks for on its own (次の曲, 音楽ちょっと止めて, stop the music), or null. */
     fun match(text: String): String? =
         QuickIntent.parse(text, emptyList(), emptyMap())?.act?.command?.takeIf { it.startsWith("media.") }

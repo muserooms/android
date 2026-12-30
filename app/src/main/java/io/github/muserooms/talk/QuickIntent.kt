@@ -1,6 +1,5 @@
 package io.github.muserooms.talk
 
-import io.github.muserooms.music.QuickMusic
 import io.github.muserooms.room.WidgetControls
 
 /**
@@ -97,7 +96,7 @@ internal object QuickIntent {
     fun mayBeRequest(raw: String): Boolean {
         val lower = raw.lowercase()
         if (talkWords.any { lower.contains(it) } || talkEnglish.containsMatchIn(lower.replace("'", ""))) return false
-        val t = QuickMusic.stripWake(EndWords.normalise(raw))
+        val t = SpokenWords.asked(raw)
         return t.isNotEmpty() && t.length <= 30
     }
 
@@ -108,7 +107,7 @@ internal object QuickIntent {
     fun parse(raw: String, widgets: List<QuickActions.WidgetRef>, topicWords: Map<String, List<String>>): Intent? {
         val lower = raw.lowercase()
         if (talkWords.any { lower.contains(it) } || talkEnglish.containsMatchIn(lower.replace("'", ""))) return null
-        var t = QuickMusic.stripWake(EndWords.normalise(raw))
+        var t = SpokenWords.asked(raw)
         if (t.isEmpty() || t.length > MAX_LEN) return null
 
         // Every token the words may hold, longest first so 次の曲 wins over 次 and 天気予報 over 天気.

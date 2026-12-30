@@ -3,12 +3,12 @@ package io.github.muserooms.talk
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.base.AppTexts
 import io.github.muserooms.command.matchesPairing
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.muse.protocol.EndCallResult
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.sendEndCall
-import io.github.muserooms.service.AppTexts
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard
