@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /** Muse's media commands on the phone's music. They wait for the phone's answer, so never on the main thread. */
 internal class MusicCommands(
-    private val state: StateFlow<BluetoothMusicState>,
+    private val state: StateFlow<MusicState>,
     private val session: () -> MusicSession?,
     private val orders: MusicOrders,
     private val asked: MusicAsked,
@@ -23,8 +23,8 @@ internal class MusicCommands(
         if (!s.active || c == null) return null
         val now = now()
         when (name) {
-            "media.now_playing" -> return BluetoothMusicModel.nowPlayingJson(s, now)
-            "media.queue" -> return BluetoothMusicModel.queueJson(s.queue, current(s), s.queueTitle)
+            "media.now_playing" -> return MusicModel.nowPlayingJson(s, now)
+            "media.queue" -> return MusicModel.queueJson(s.queue, current(s), s.queueTitle)
                 .put("source", "bluetooth").put("device", s.device)
             "media.show_queue" -> {
                 val out = JSONObject().put("source", "bluetooth").put("device", s.device)
@@ -60,13 +60,13 @@ internal class MusicCommands(
                 // The phone takes "previous" as "from the start" a few seconds into a track; then a
                 // second one goes to the track before, so "前の曲" never just replays this one.
                 val sentAt = now()
-                val startPos = BluetoothMusicModel.position(s, now)
+                val startPos = MusicModel.position(s, now)
                 controls.previous()
                 if (restartedInstead(s.title, startPos, sentAt)) controls.previous()
                 queueTitle(s, -1)?.let { payload.put("title", it) }
             }
             "media.restart" -> {
-                val pos = BluetoothMusicModel.position(s, now)
+                val pos = MusicModel.position(s, now)
                 // Near the start the phone's "previous" would go to the track before.
                 if (pos != null && pos < PHONE_RESTART_MS) return payload.put("result", "already at the start")
                 controls.previous()
@@ -74,7 +74,7 @@ internal class MusicCommands(
                 s.artist?.takeIf { it.isNotBlank() }?.let { payload.put("artist", it) }
             }
             "media.play_item" -> {
-                val (index, entry) = BluetoothMusicModel.pickEntry(s.queue, params)
+                val (index, entry) = MusicModel.pickEntry(s.queue, params)
                 when {
                     entry.queueId != null -> controls.playQueueItem(entry.queueId)
                     entry.mediaId != null -> controls.playMediaId(entry.mediaId)
@@ -123,7 +123,7 @@ internal class MusicCommands(
     }
 
     /** The new track once the phone reports one other than [before], or null after [TRACK_WAIT_MS]. */
-    private fun awaitTrackChange(before: String?): BluetoothMusicState? {
+    private fun awaitTrackChange(before: String?): MusicState? {
         val until = now() + TRACK_WAIT_MS
         while (now() < until) {
             val s = state.value
@@ -134,11 +134,11 @@ internal class MusicCommands(
     }
 
     /** The title [step] places from the current track in the queue, when the queue knows it. */
-    private fun queueTitle(s: BluetoothMusicState, step: Int): String? =
+    private fun queueTitle(s: MusicState, step: Int): String? =
         current(s)?.let { s.queue.getOrNull(it + step)?.title }?.takeIf { it.isNotBlank() }
 
-    private fun current(s: BluetoothMusicState) =
-        BluetoothMusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist)
+    private fun current(s: MusicState) =
+        MusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist)
 
     private companion object {
         /** A phone's "previous" goes to the start of the track after about this far into it. */

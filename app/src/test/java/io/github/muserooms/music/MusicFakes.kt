@@ -144,7 +144,7 @@ internal class MusicRig {
     val music = PhoneMusic(steps, device, { steps.now }, { steps.pass(it) }, ::picture)
     val state get() = music.state.value
     /** Where the card shows the track to be now. */
-    val position get() = BluetoothMusicModel.position(state, steps.now)
+    val position get() = MusicModel.position(state, steps.now)
 
     init { music.connection.connect(); device.answers() }
 

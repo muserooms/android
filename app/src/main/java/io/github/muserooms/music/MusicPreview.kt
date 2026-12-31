@@ -5,7 +5,7 @@ import io.github.muserooms.base.PreviewSamples
 
 /** The made-up track of the now-playing card's adb UI preview. */
 internal object MusicPreview {
-    fun state(samples: PreviewSamples, now: Long) = BluetoothMusicState(
+    fun state(samples: PreviewSamples, now: Long) = MusicState(
         session = true, phoneConnected = true, device = "iPhone", playback = "playing",
         title = samples.songs[2], artist = samples.artist, album = "Preview",
         durationMs = 225_000L, positionMs = 83_000L, positionAt = now, hasArt = true,

@@ -110,7 +110,7 @@ class PhoneMusicTest {
         for (track in listOf(null, FakeTrack(shownTitle = ""))) {
             device.names(track)
             assertTrue(rig.state.active)
-            assertFalse(BluetoothMusicModel.cardVisible(rig.state, rig.steps.now))
+            assertFalse(MusicModel.cardVisible(rig.state, rig.steps.now))
         }
     }
 

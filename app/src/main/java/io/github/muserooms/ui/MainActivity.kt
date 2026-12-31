@@ -31,7 +31,7 @@ import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.kiosk.Kiosk
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.RecordAsk
@@ -219,7 +219,7 @@ class MainActivity : Activity() {
         override val pageOpen get() = musePanel.isOpen
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
         override val pagePlays get() = musePanel.isOpen &&
-            !BluetoothMusic.state.value.let { it.active && it.playback == "playing" } &&
+            !Music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = VoiceRecorder.enrollment.active
         override val restMinutes get() = if (restTime.enabled) restTime.minutes else null
@@ -309,13 +309,13 @@ class MainActivity : Activity() {
                 updateWidget()
             }
         }
-        uiScope.launch { BluetoothMusic.putAway.collect { music.onPutAway(it) } }
-        uiScope.launch { BluetoothMusic.stopping.collect { renderNow() } }
-        uiScope.launch { BluetoothMusic.state.collect { music.onState(it) } }
-        uiScope.launch { BluetoothMusic.art.collect { nowPlaying.bind() } }
-        uiScope.launch { BluetoothMusic.queueAsked.collect { music.onQueueAsked(it) } }
-        uiScope.launch { BluetoothMusic.voicePaused.collect { music.onVoicePaused(it) } }
-        uiScope.launch { BluetoothMusic.asked.collect { music.onAsked(it) } }
+        uiScope.launch { Music.putAway.collect { music.onPutAway(it) } }
+        uiScope.launch { Music.stopping.collect { renderNow() } }
+        uiScope.launch { Music.state.collect { music.onState(it) } }
+        uiScope.launch { Music.art.collect { nowPlaying.bind() } }
+        uiScope.launch { Music.queueAsked.collect { music.onQueueAsked(it) } }
+        uiScope.launch { Music.voicePaused.collect { music.onVoicePaused(it) } }
+        uiScope.launch { Music.asked.collect { music.onAsked(it) } }
         uiScope.launch {
             io.github.muserooms.room.BrowserControls.allowed.collect { musePanel.showControl(it) }
         }

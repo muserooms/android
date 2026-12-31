@@ -83,9 +83,9 @@ internal fun MusicTrack.words(vararg keys: String): String? =
  */
 internal fun musicState(
     reading: MusicReading?, phone: AudioPhone, heard: MusicWord.Heard, hasArt: Boolean, folder: List<QueueEntry>,
-): BluetoothMusicState {
+): MusicState {
     val track = reading?.track
-    return BluetoothMusicState(
+    return MusicState(
         session = reading != null,
         phoneConnected = phone.connected,
         device = phone.name,

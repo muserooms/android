@@ -12,7 +12,6 @@ import io.github.muserooms.base.PreviewSamples
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -26,7 +25,7 @@ import org.json.JSONObject
  */
 // It holds only the application context, which lives as long as the process.
 @SuppressLint("StaticFieldLeak")
-internal object BluetoothMusic {
+internal object BluetoothMusic : MusicPlayer {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val later = HandlerSteps { main }
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -63,22 +62,15 @@ internal object BluetoothMusic {
         }
     }, SystemClock::elapsedRealtime, Thread::sleep)
 
-    val state: StateFlow<BluetoothMusicState> = music.state
-    /** The current track's cover art, when the phone sends one. */
-    val art: StateFlow<Bitmap?> = music.art
-    /** The music was told to stop here, until it plays again: the room follows at once, while the sound still fades. */
-    val stopping: StateFlow<Boolean> = music.orders.stopping
-    /** Muse or "Hey Muse, stop" paused the music, until it plays again ([MusicAsked.voicePaused]). */
-    val voicePaused: StateFlow<Boolean> = music.asked.voicePaused
-    /** When Muse last started or changed the music (elapsedRealtime); the screen shows the card then. */
-    val asked: StateFlow<Long> = music.asked.asked
-    /** How long the player that was asked for last stays, or null for its usual time. */
-    val askedMs: Long? get() = music.asked.askedMs
-    val putAway: StateFlow<Long> = music.asked.putAway
-    /** When the list was asked for on the screen (media.show_queue); 0: never. */
-    val queueAsked: StateFlow<Long> = music.asked.queueAsked
-    /** Counts what the owner or Muse did with the music here, to see whether they did since. */
-    val orders: Int get() = music.orders.count
+    override val state = music.state
+    override val art = music.art
+    override val stopping = music.orders.stopping
+    override val voicePaused = music.asked.voicePaused
+    override val asked = music.asked.asked
+    override val askedMs get() = music.asked.askedMs
+    override val putAway = music.asked.putAway
+    override val queueAsked = music.asked.queueAsked
+    override val orders get() = music.orders.count
 
     fun start(ctx: Context) {
         val app = ctx.applicationContext
@@ -93,23 +85,14 @@ internal object BluetoothMusic {
         }
     }
 
-    /** Runs a media command on the phone's music; null when no phone is connected ([MusicCommands.execute]). */
-    fun execute(name: String, params: JSONObject): JSONObject? = music.commands.execute(name, params)
-
-    /** Shows the player for [ms] (its usual time when null), in a conversation too. False when no phone's music is there. */
-    fun showPlayer(ms: Long? = null): Boolean = music.commands.showPlayer(ms)
-
-    /** Puts the player away. */
-    fun hidePlayer() = music.asked.hidePlayer()
-
-    /** The card's buttons. */
-    fun togglePlay() = music.orders.togglePlay()
-    fun next() = music.orders.next()
-    fun previous() = music.orders.previous()
-
-    /** A phone call begins. True when the music played, also when the phone itself stopped it just now for the call. */
-    fun pauseForPhone(): Boolean = music.orders.pauseForPhone()
-    fun resumeAfterPhone() = music.orders.resumeAfterPhone()
+    override fun execute(name: String, params: JSONObject): JSONObject? = music.commands.execute(name, params)
+    override fun showPlayer(ms: Long?): Boolean = music.commands.showPlayer(ms)
+    override fun hidePlayer() = music.asked.hidePlayer()
+    override fun togglePlay() = music.orders.togglePlay()
+    override fun next() = music.orders.next()
+    override fun previous() = music.orders.previous()
+    override fun pauseForPhone(): Boolean = music.orders.pauseForPhone()
+    override fun resumeAfterPhone() = music.orders.resumeAfterPhone()
 
     fun renewLinkNow() = music.renewal.now()
 

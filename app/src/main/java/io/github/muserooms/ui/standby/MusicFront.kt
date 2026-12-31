@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.music.BluetoothMusicModel
-import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.MusicModel
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.room.Widget
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.ui.MusicHold
@@ -56,7 +56,7 @@ internal class MusicFront(
     fun followPhone(busy: Boolean): Boolean = hold.follow(busy)
 
     /** Muse's loop for music fits the room now. Stopped from here, it is not a notification's sound: the loop ends as the music fades. */
-    val playsInRoom: Boolean get() = !music.stopping && (music.state.let { it.active && it.playback == "playing" } ||
+    val playsInRoom: Boolean get() = !music.stopping && (music.state.playing ||
         clock() - stoppedAt < MUSIC_LOOP_GRACE_MS) && !hidden
 
     /** Why the card is or is not at the front, for the debug log. */
@@ -72,13 +72,13 @@ internal class MusicFront(
         // The card is due: no track on the line meanwhile, even in a gap between its updates.
         if (now < frontUntil && !look.centre) return ""
         val s = music.state
-        if (!BluetoothMusicModel.playingNow(s, now)) return ""
+        if (!MusicModel.playingNow(s, now)) return ""
         val title = s.title?.trim().orEmpty().ifEmpty { return "" }
         return listOfNotNull(title, s.artist?.trim()?.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
     }
 
     /** The music card to the front for [ms], over a look chosen earlier. */
-    fun bring(ms: Long = BluetoothMusicModel.CARD_FRONT_MS) {
+    fun bring(ms: Long = MusicModel.CARD_FRONT_MS) {
         frontUntil = clock() + ms
         fromCall = false
         look.centre = false; look.side = null; look.pick = null
@@ -101,9 +101,9 @@ internal class MusicFront(
         // The line may name the track again now.
         if (home.widgetShown?.name != NOW_PLAYING_NAME || look.pick != null) { home.updateWidget(); home.render(); return }
         val idle = now - home.lastInteractionMs
-        if (idle < BluetoothMusicModel.CARD_FRONT_MS) {
-            frontUntil = home.lastInteractionMs + BluetoothMusicModel.CARD_FRONT_MS
-            home.postDelayed(away, BluetoothMusicModel.CARD_FRONT_MS - idle + 50)
+        if (idle < MusicModel.CARD_FRONT_MS) {
+            frontUntil = home.lastInteractionMs + MusicModel.CARD_FRONT_MS
+            home.postDelayed(away, MusicModel.CARD_FRONT_MS - idle + 50)
             home.updateWidget()
             return
         }
@@ -126,7 +126,7 @@ internal class MusicFront(
     fun entry(front: Boolean = true): Widget? {
         if (front && hidden) return null
         val s = music.state
-        val shown = if (front) BluetoothMusicModel.cardFront(s, clock(), frontUntil) &&
+        val shown = if (front) MusicModel.cardFront(s, clock(), frontUntil) &&
             !(music.voicePaused && s.playback != "playing")
         else s.active
         return if (shown) nowPlayingEntry else null
@@ -144,10 +144,10 @@ internal class MusicFront(
     }
 
     /** The phone's music changed. */
-    fun onState(s: BluetoothMusicState) {
+    fun onState(s: MusicState) {
         // Music starting puts its card at the front: drop a page the owner flipped to earlier.
-        val playing = s.active && s.playback == "playing"
-        val track = BluetoothMusicModel.trackKey(s)
+        val playing = s.playing
+        val track = MusicModel.trackKey(s)
         val newTrack = playing && wasPlaying && track != null && lastTrack != null && track != lastTrack
         hold.onMusic(playing)
         if ((playing && !wasPlaying || newTrack) && !hidden) {
@@ -209,7 +209,7 @@ internal class MusicFront(
         val askedMs = music.askedMs
         // Asked for by name in a conversation, it stays for its time also when that ends first.
         if (!home.callEngaged || askedMs != null) {
-            bring(askedMs ?: BluetoothMusicModel.CARD_FRONT_MS)
+            bring(askedMs ?: MusicModel.CARD_FRONT_MS)
             fromCall = home.callEngaged
             val shown = widgets.askedName
             if (shown != null && (askedMs != null || widgets.all.firstOrNull { it.name == shown }?.right != true)) widgets.hideAsked()
