@@ -20,7 +20,7 @@ class WakeListenBlockTest {
         muted: Boolean = false,
         taken: Boolean = false,
         deaf: Boolean = false,
-    ) = AudioCaptureLoop.listenBlock(s, now, call, service, muted, taken, deaf)
+    ) = Hearing.listenBlock(s, now, call, service, muted, taken, deaf)
 
     @Test
     fun aReadyStandbyListens() {
