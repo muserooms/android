@@ -9,7 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * What Muse writes in the chat of a conversation while it goes on, for its captions. Over the control link and not
+ * What Muse writes in the chat of a conversation while it goes on, for its captions, and what the owner said there. Over the control link and not
  * the call's own, so that nothing here can disturb the call. Never logs a text.
  */
 internal class CallThread(
@@ -17,6 +17,7 @@ internal class CallThread(
     private val speaking: () -> Boolean,
     /** Shows the message; false when it was spoken already. */
     private val show: (ThreadMessages.Message) -> Boolean,
+    private val heard: (String) -> Unit,
 ) {
     /** Runs until cancelled. [thread]: null for the main chat. */
     suspend fun follow(thread: String?) = coroutineScope {
@@ -25,6 +26,7 @@ internal class CallThread(
             val link = session()
             if (link != null) try {
                 link.subscribeChat(thread) { event ->
+                    messages.heard(event).forEach(heard)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
             } catch (e: CancellationException) {

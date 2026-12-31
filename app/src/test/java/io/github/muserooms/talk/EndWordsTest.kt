@@ -18,6 +18,14 @@ class EndWordsTest {
         assertFalse(EndWords.matches("大丈夫", first = false))
     }
 
+    @Test fun aGoodbyeMayHaveAWordOrTheNameAroundIt() {
+        for (t in listOf("はい、バイバイ", "じゃあ、バイバイ。", "ありがとう、またね", "うん、じゃあバイバイ！", "じゃあね、バイバイ", "ポチ、バイバイ", "バイバイ、ポチ", "もうバイバイね",
+            "Hey Muse, bye!", "OK, thanks, goodbye.", "好的，再见")) assertTrue(t, EndWords.matches(t, first = false, name = "ポチ"))
+        for (t in listOf("はい", "ありがとう", "ポチ", "バイバイって英語で何て言うの？", "友だちにバイバイした", "はい、終わり", "バイバイの歌を流して", "バイクの話", "goodbye song"))
+            assertFalse(t, EndWords.matches(t, first = false, name = "ポチ"))
+        assertFalse(EndWords.matches("ポチ、バイバイ", first = false))
+    }
+
     @Test fun sentencesWithEndWordsAreNot() {
         for (t in listOf("終わりの時間を教えて", "今日の予定は？", "ストップウォッチ", "")) {
             assertFalse(t, EndWords.matches(t))

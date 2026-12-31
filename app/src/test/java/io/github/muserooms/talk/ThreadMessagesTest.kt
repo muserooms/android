@@ -1,5 +1,7 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.notice.NoticeControls
+import java.time.LocalTime
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +30,19 @@ class ThreadMessagesTest {
         assertNull(event("b", "other") { put("is_thread", true) })
         assertNull(event("c", "mine", "message.user"))
         assertNull(event("d", "note") { put("metadata", JSONObject().put("is_commentary", true)) })
+    }
+
+    @Test
+    fun `the owner's new words in this chat are heard once`() {
+        fun heard(id: String, text: String, at: Long = 2_000, name: String = "message.user", thread: Boolean = false) =
+            messages.heard(JSONObject().put("type", "event").put("event", name).put("ts_ms", at).put("seq", ++seq)
+                .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", thread)))
+        assertEquals(listOf("バイバイ"), heard("u1", " バイバイ "))
+        assertEquals(emptyList<String>(), heard("u1", "バイバイ"))
+        assertEquals(emptyList<String>(), heard("n1", NoticeControls.message(NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "card", "news", null))))
+        assertEquals(emptyList<String>(), heard("u2", "バイバイ", at = 500))
+        assertEquals(emptyList<String>(), heard("u3", "バイバイ", thread = true))
+        assertEquals(emptyList<String>(), heard("m1", "バイバイ", name = "message.assistant"))
     }
 
     @Test

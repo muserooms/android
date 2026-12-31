@@ -76,6 +76,9 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When a conversation with Muse begins while the passcode screen is open, that screen now closes. It used to cover the conversation.
 - Fixed a problem where the room stopped moving when one of Muse's short action videos could not be played.
 - Settings left open now close by themselves even while a web page is playing sound. The page keeps playing.
+- In a conversation with video, your avatar now has a white screen that opens from a point, and keeps its size from start to end. Your own words show too, and saying goodbye ends the conversation.
+- "Bye" also ends a conversation with a word or your avatar's name around it, for example "OK, bye".
+- "Call mode" no longer goes back to voice after a restart or an update.
 
 ## 0.5.0 - 2026-12-30
 

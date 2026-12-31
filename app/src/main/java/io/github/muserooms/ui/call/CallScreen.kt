@@ -34,7 +34,7 @@ internal class CallScreen(
     onTap: () -> Unit,
 ) {
     val window = ConversationWindow(context, geo.glass, scope, fades, onTap)
-    private val figure = CallFigure(context, fades, state, talk)
+    private val figure = CallFigure(context, fades, state)
 
     val view = FrameLayout(context).apply {
         visibility = View.GONE
@@ -67,11 +67,13 @@ internal class CallScreen(
     var lastTalk = ""
         private set
     private var transcript = ""
+    /** The white of a conversation with video is behind the window, not the room. */
+    var onWhite = false
+        private set
 
     /** A call begins: nothing is left over from the last one. */
     fun reset() {
         window.reset()
-        figure.reset()
     }
 
     /** [open]: the conversation is in view. [canHangUp]: a call is on that the button ends. */
@@ -93,6 +95,7 @@ internal class CallScreen(
 
     /** [still]: Muse's picture, if any. [hasScene]: Muse has a room to stand in. */
     fun render(st: MuseRoomsUiState, still: Bitmap?, hasScene: Boolean) {
+        onWhite = st.videoCallEnabled
         // The edge glow already says listening, thinking or speaking; words only when they help.
         val countdown = st.callPhase == CallPhase.LISTENING && st.hangupSeconds > 0
         window.setStatus(
@@ -109,6 +112,4 @@ internal class CallScreen(
     }
 
     fun setLevel(rms: Int) = figure.setLevel(rms)
-
-    fun release() = figure.release()
 }

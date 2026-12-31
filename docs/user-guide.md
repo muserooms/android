@@ -26,7 +26,7 @@ You can go on speaking right after "Hey Muse": "Hey Muse, what's the weather tod
 
 If you say only a set phrase after "Hey Muse", such as "next track" or "show the weather forecast", the app does just that without opening a conversation. For details, see [quick-actions.md](quick-actions.md).
 
-To end a conversation, say only a word such as "bye" or "that's all", or press the red phone button. If you stay silent, it ends on its own after a while. The silence is counted from when Muse finishes speaking. You can choose how long it waits with "End after silence" in the settings: Short, Standard or Long.
+To end a conversation, say only a word such as "bye" or "that's all" ("OK, bye" works too), or press the red phone button. If you stay silent, it ends on its own after a while. The silence is counted from when Muse finishes speaking. You can choose how long it waits with "End after silence" in the settings: Short, Standard or Long.
 
 With "Call mode" in the settings, you can choose to talk with voice only or to use video too.
 

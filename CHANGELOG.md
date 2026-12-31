@@ -158,6 +158,10 @@ All notable changes to this fork are recorded here. The format follows
   with its screen, and `reset` of `ACTION_PREVIEW_UI` ends the `offline` sample too.
 - `muserooms.call`: when the owner presses the answer button, Muse is told `accepted` only once the conversation is on. When it cannot open, Muse gets `no_answer`
   with the reason, instead of going on as if they were talking (`MuseRing`).
+- Conversations with video: Muse is on white over the whole screen, which opens from a point (`VideoStage`), instead of in a round frame. The live video shows Muse
+  as large as the still picture before it (`FigurePlace`). The owner's words, which come by the chat there, show in the window, and an end word ends the talk.
+  "Call mode" is kept over a restart.
+- An end word may have a word or the avatar's name around it: "OK, bye" (`EndWords`).
 
 ## [0.5.0] - 2026-12-30
 

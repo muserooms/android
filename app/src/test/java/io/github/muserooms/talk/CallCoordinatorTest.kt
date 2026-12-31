@@ -184,6 +184,26 @@ class CallCoordinatorTest {
         }
     }
 
+    @Test fun wordsThatComeByTheChatCanOnlyEndTheTalk() {
+        var ended = 0
+        var ran = 0
+        val call = CallCoordinator(state, { active }, CallSilenceTimer {}, onEndWord = { ended++ }, onQuickAction = { ran++; true },
+            onChatWords = { ran++; true }, onMuseAnswer = { ran++ }) {}
+        call.onVideo(VideoCallEvent.Connected("udp"))
+        call.onHeard("次の曲")
+        call.onHeard("大丈夫") // Not the first thing said.
+        assertEquals(0, ended)
+        call.onHeard("バイバイ")
+        assertEquals(1, ended)
+        state.update { it.copy(museCalling = true) }
+        call.onHeard("バイバイ")
+        active = false
+        call.onHeard("バイバイ")
+        assertEquals(1, ended)
+        assertEquals(0, ran)
+        assertEquals("${USER_LINE}次の曲\n\n${USER_LINE}大丈夫", state.value.transcriptText)
+    }
+
     @Test fun wordsThatArriveAfterTheCallDoNothing() {
         Talk(takesQuick = true).run {
             state.value = MuseRoomsUiState()

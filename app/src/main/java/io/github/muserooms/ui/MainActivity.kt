@@ -55,6 +55,7 @@ import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
 import io.github.muserooms.ui.call.CallWidget
+import io.github.muserooms.ui.call.VideoStage
 import io.github.muserooms.ui.call.CardWindow
 import io.github.muserooms.ui.call.RingCard
 import io.github.muserooms.ui.call.RingHost
@@ -173,6 +174,7 @@ class MainActivity : Activity() {
     // The conversation with Muse, and the calls of the phone and of Muse.
     private val opening = CallOpening()
     private lateinit var callScreen: CallScreen
+    private lateinit var videoStage: VideoStage
     private lateinit var callWidget: CallWidget
     private lateinit var ringCard: RingCard
     private lateinit var cardWindow: CardWindow
@@ -257,6 +259,7 @@ class MainActivity : Activity() {
         uiScope.launch {
             app.state.map { it.micRms }.distinctUntilChanged().collect { rms ->
                 callScreen.setLevel(rms)
+                videoStage.setLevel(app.state.value, rms)
                 mark.setLevel(rms)
             }
         }
@@ -464,7 +467,7 @@ class MainActivity : Activity() {
         io.github.muserooms.room.BrowserControls.bridge = null
         musePanel.release()
         room.release()
-        callScreen.release()
+        videoStage.release()
         clockJob?.cancel()
         pickers.dismiss()
         tokenDialog.dismiss()
@@ -567,6 +570,8 @@ class MainActivity : Activity() {
         dim = RestDim(this, window, fades)
         rootFrame.addView(dim.shade, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootFrame.addView(callWidget.scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        videoStage = VideoStage(this, geo, app.talk)
+        rootFrame.addView(videoStage.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // One window for the talk card and the call's card, under both layers' contents: it follows
         // whichever is up, so a call started from the talk card keeps the same window.
         val cardLayer = FrameLayout(this)
@@ -576,7 +581,7 @@ class MainActivity : Activity() {
         rootFrame.addView(standbyContainer, geo.canvasParams(standbyContainer))
         rootFrame.addView(callScreen.view, geo.canvasParams(callScreen.view))
         val windowContents = listOf(
-            CardWindow.Content(callScreen.view, callScreen.window.card),
+            CardWindow.Content(callScreen.view, callScreen.window.card) { callScreen.onWhite },
             CardWindow.Content(standbyContainer, ringCard.view),
             CardWindow.Content(standbyContainer, talkCard.view),
         )
@@ -979,6 +984,7 @@ class MainActivity : Activity() {
             if (!plan.settings) settingsOverlay.visibility = View.GONE  // inside renderState: no re-render
             if (plan.stage == ScreenStage.CALL) {
                 callScreen.reset()
+                videoStage.reset()
                 // It would lie over the conversation, and its PIN would open the settings over it. Not inside this render.
                 if (pinPad.isOpen) pinPad.view().let { v -> rootFrame.post { pinPad.close(v) } }
             }
@@ -1001,6 +1007,7 @@ class MainActivity : Activity() {
             ScreenStage.CALL -> {
                 pill.hide()
                 callScreen.render(st, still.bitmap, room.hasScene)
+                if (plan.liveVideo) videoStage.render(st, still.bitmap)
             }
             ScreenStage.SETUP -> setup.render(st)
         }
@@ -1031,13 +1038,14 @@ class MainActivity : Activity() {
         }
         if (!plan.conversation && !fromTalkCard) talkCard.calledAt = 0L
         callScreen.show(plan.conversation, plan.canHangUp)
+        videoStage.show(plan.conversation && plan.liveVideo)
         callWidget.update(plan.captions)
     }
 
     private fun renderRoom(st: MuseRoomsUiState, plan: ScreenPlan) {
         room.setActive(resumed && plan.roomPlays)
         room.setCall(plan.conversation)
-        // The video call has a round frame of its own.
+        // Muse is in the live video then.
         room.setFrameHidden(plan.liveVideo && plan.conversation)
         val widget = widgetCard.shown
         room.setRestShift(when (MuseStand.of(plan, card = talkCard.open || ringCard.shown, widget?.right, if (notices.up) clock.right else null)) {

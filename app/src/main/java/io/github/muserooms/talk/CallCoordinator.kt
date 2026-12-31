@@ -49,6 +49,9 @@ internal class CallCoordinator(
         _state.update { if (active() && it.callPhase != CallPhase.IDLE) change(it) else it }
     }
 
+    /** Something the owner said came by the chat. */
+    private var heard = false
+
     private fun ready(transport: String? = null) {
         CallDiagnostics.record("call", if (transport == null) "voice_ready" else "video_ready")
         playReady()
@@ -120,7 +123,7 @@ internal class CallCoordinator(
                 if (cleaned.isNotBlank() && !museAnswer) OwnerAsk.answerByVoice(cleaned)
                 // "Hey Muse ... never mind": the first words being only an end word close
                 // the call before the conversation card opens for nothing.
-                val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine, phoneHeld = phoneHeld)
+                val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine, phoneHeld = phoneHeld, name = _state.value.museName)
                 if (endWord) {
                     CallDiagnostics.record("call", "end_word")
                     onEndWord()
@@ -142,6 +145,24 @@ internal class CallCoordinator(
             is VoiceCallEvent.ResponseDone,
             is VoiceCallEvent.AudioChunk,
             VoiceCallEvent.InputSuppressed -> Unit
+        }
+    }
+
+    /**
+     * The owner's words in a conversation with video, which has no words of its own: they come by the chat, later and
+     * perhaps typed on another device. So they show as captions and can end the talk, but answer no question and run nothing.
+     */
+    fun onHeard(text: String) {
+        if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
+        val endWord = EndWords.matches(text, first = !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
+        heard = true
+        Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, end word: $endWord")
+        if (endWord) {
+            CallDiagnostics.record("call", "end_word")
+            onEndWord()
+        } else {
+            val shown = transcript.addUser(null, text)
+            updateCall { it.copy(transcriptText = shown) }
         }
     }
 
