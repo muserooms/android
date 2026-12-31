@@ -9,9 +9,10 @@ import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred

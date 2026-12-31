@@ -2,8 +2,8 @@ package io.github.muserooms.talk
 
 import android.util.Log
 import io.github.muserooms.muse.video.AndroidH264SurfaceDecoder
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

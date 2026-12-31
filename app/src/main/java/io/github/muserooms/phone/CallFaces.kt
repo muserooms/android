@@ -1,19 +1,8 @@
 package io.github.muserooms.phone
 
-
-/** What the screen shows of the phone's call. */
-sealed interface CallFace {
-    val caller: PhoneCaller
-
-    /** [canAnswer]: the Echo Show can take the call; else it only says who is calling. */
-    data class Ringing(override val caller: PhoneCaller, val canAnswer: Boolean) : CallFace
-    /** The owner calls someone through the Echo Show, who has not picked up yet. */
-    data class Calling(override val caller: PhoneCaller) : CallFace
-    /** The owner talks through the Echo Show, since [since] on the clock. */
-    data class Talking(override val caller: PhoneCaller, val since: Long, val muted: Boolean) : CallFace
-    /** [lastedMs]: 0 when nobody picked up. */
-    data class Ended(override val caller: PhoneCaller, val lastedMs: Long) : CallFace
-}
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 
 /**
  * Makes one picture of the call from its two sources: the phone's notifications know who is calling

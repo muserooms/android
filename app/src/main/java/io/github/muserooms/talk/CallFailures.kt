@@ -1,34 +1,14 @@
 package io.github.muserooms.talk
 
-import io.github.muserooms.muse.protocol.HttpStatusException
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFailure
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-/** Why the last conversation did not open, or broke off: the screen says it, with what the owner can do ([CallFailures]). */
-data class CallFailure(
-    val why: Why,
-    /** The side chat that is gone, for [Why.CHAT_GONE]. */
-    val chat: String = "",
-    /** What the server answered, for [Why.SERVER]. */
-    val status: Int = 0,
-) {
-    enum class Why { CHAT_GONE, SERVER, UNREACHABLE, BROKEN_OFF }
-
-    companion object {
-        /** [opened]: Muse had answered already. [error]: what ended it, if anything was thrown. */
-        internal fun of(opened: Boolean, error: Exception?): CallFailure = when {
-            opened -> CallFailure(Why.BROKEN_OFF)
-            error is HttpStatusException -> CallFailure(Why.SERVER, status = error.status)
-            else -> CallFailure(Why.UNREACHABLE)
-        }
-    }
-}
 
 /** Puts a [CallFailure] on the screen, after a look whether the chat was deleted in Muse. */
 internal class CallFailures(

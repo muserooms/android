@@ -4,7 +4,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
-import io.github.muserooms.service.USER_LINE
+import io.github.muserooms.state.USER_LINE
 
 /** One paragraph of a conversation: whether the [user] said it, and whether it belongs to the [latest] exchange. */
 internal data class CaptionParagraph(val text: String, val user: Boolean, val latest: Boolean)

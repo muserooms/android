@@ -7,8 +7,10 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatAction
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject

@@ -3,7 +3,9 @@ package io.github.muserooms.talk
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.ChatAction
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.status
 
-import io.github.muserooms.service.CallPhase
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.ui.homeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

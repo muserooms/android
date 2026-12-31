@@ -7,7 +7,7 @@ import io.github.muserooms.command.Features
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.room.Sensors
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWords

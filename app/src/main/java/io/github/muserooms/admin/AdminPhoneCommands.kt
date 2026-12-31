@@ -10,12 +10,12 @@ import io.github.muserooms.notice.Ancs
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.phone.PhoneCaller
-import io.github.muserooms.phone.PhoneCalls
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.room.LightCommands
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import kotlinx.coroutines.launch
 
 /** The phone from ADB: its calls, and samples of a call, a notice and Muse's questions. */

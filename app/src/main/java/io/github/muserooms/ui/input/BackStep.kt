@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.input
 
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 
 /** What Back does: it closes what is on top. */
 internal enum class BackStep {

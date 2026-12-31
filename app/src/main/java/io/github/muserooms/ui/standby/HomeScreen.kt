@@ -2,7 +2,7 @@ package io.github.muserooms.ui.standby
 
 import android.widget.FrameLayout
 import io.github.muserooms.room.Widget
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 
 /** What the cards of the home screen read from the screen they stand on, and ask of it. */
 internal interface HomeScreen {

@@ -4,7 +4,7 @@ import io.github.muserooms.FakeContext
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.assertRefused
 import io.github.muserooms.link.closedSession
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

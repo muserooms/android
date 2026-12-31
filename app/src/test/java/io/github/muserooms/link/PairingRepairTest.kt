@@ -3,7 +3,7 @@ package io.github.muserooms.link
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import java.nio.file.Files
 import org.junit.Assert.*
 import org.junit.Test

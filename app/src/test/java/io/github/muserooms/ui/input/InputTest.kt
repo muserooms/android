@@ -1,9 +1,9 @@
 package io.github.muserooms.ui.input
 
 import android.view.KeyEvent
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.talking
 import org.junit.Assert.assertEquals

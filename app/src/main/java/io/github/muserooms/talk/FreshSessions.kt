@@ -13,9 +13,9 @@ import io.github.muserooms.muse.protocol.MuseApi
 import io.github.muserooms.muse.protocol.MuseVmEntry
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServerHosts
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

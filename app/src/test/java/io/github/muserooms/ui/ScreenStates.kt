@@ -1,8 +1,8 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.muse.protocol.AvatarAssets
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 
 /** Any file that is there. */

@@ -1,6 +1,9 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -6,8 +6,9 @@ import io.github.muserooms.muse.protocol.HttpStatusException
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFailure
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard
 import java.io.IOException
 import java.nio.file.Files

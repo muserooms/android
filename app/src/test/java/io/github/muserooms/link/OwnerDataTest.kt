@@ -14,7 +14,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.phone.CallRecordings
 import io.github.muserooms.phone.CallSummary
 import io.github.muserooms.room.PinnedNotes
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
 import java.io.File

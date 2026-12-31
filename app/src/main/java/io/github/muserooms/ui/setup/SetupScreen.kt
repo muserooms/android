@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import io.github.muserooms.R
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.MUSE_BLUE
 import io.github.muserooms.ui.StillPicture
 import io.github.muserooms.ui.label

@@ -1,7 +1,7 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.R
-import io.github.muserooms.phone.CallFace
+import io.github.muserooms.state.CallFace
 
 /** What the owner can do on the call card. */
 internal enum class CallAction { CALL, CANCEL, ANSWER, DECLINE, MUTE, RECORD, MUSE, BACK, HANG_UP, TO_PHONE }

@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.state.ChatAction
 import android.view.Surface
 
 /** What the screens ask of a conversation with Muse. */

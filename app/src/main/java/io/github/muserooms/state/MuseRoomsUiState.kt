@@ -1,10 +1,7 @@
-package io.github.muserooms.service
+package io.github.muserooms.state
 
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.wakeword.WakeSensitivity
-import io.github.muserooms.phone.PhoneCalls
-import io.github.muserooms.talk.CallFailure
-import io.github.muserooms.talk.ChatTargets
 
 /** Starts a caption paragraph that the user said; Muse's paragraphs carry no mark. */
 const val USER_LINE = '\u2063'
@@ -73,7 +70,7 @@ data class MuseRoomsUiState(
     val phoneName: String = "",
     val phoneConnected: Boolean = false,
     /** The phone's call as the screen shows it, or null. */
-    val callFace: io.github.muserooms.phone.CallFace? = null,
+    val callFace: io.github.muserooms.state.CallFace? = null,
     /** The set iPhone's calls. */
     val phoneCalls: PhoneCalls = PhoneCalls(),
     /** The owner's "connect automatically" switch, and whether this install may do it (privileged). */

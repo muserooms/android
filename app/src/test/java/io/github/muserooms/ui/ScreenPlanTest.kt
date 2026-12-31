@@ -1,10 +1,10 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.muse.protocol.AvatarAssets
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.MuseStand.BESIDE_CARD
 import io.github.muserooms.ui.MuseStand.BESIDE_LEFT_WIDGET
 import io.github.muserooms.ui.MuseStand.BESIDE_RIGHT_WIDGET

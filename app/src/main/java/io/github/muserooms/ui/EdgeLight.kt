@@ -1,8 +1,8 @@
 package io.github.muserooms.ui
 
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.PerimeterFrameView.SignalMode
 
 /** What the light at the screen's edge tells. [lookAgain] asks for another look at the state in so many ms. */

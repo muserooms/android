@@ -7,10 +7,10 @@ import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
-import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.ServiceEventsTest
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.EndCallSender
 import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.CoroutineScope

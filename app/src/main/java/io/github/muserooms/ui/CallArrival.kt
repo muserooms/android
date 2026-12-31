@@ -1,6 +1,6 @@
 package io.github.muserooms.ui
 
-import io.github.muserooms.phone.CallFace
+import io.github.muserooms.state.CallFace
 
 /**
  * Tells when a call comes and goes, from the faces it shows. Its card must be in view when it comes, so what

@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.call
 
-import io.github.muserooms.service.USER_LINE
+import io.github.muserooms.state.USER_LINE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
