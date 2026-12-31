@@ -199,6 +199,8 @@ All notable changes to this fork are recorded here. The format follows
   that model and wrote [the changes](https://github.com/ykanbe/android/tree/fix/echo-show-8-audio) this is based on. Not yet run on that model in this form.
 - Changing the settings of the wake word several times in quick succession no longer leaves the microphone open twice, or the wake word unheard
   (`AudioCaptureLoop`). The next one to listen stopped the one before it, but never began when it was replaced at once.
+- A tap on Muse starts a conversation also while her avatar is not there, as when it could not be fetched (`RoundFrame.span`). Her place was taken
+  for the left edge of the screen, so a tap anywhere opened the talk card.
 
 ## [0.5.0] - 2026-12-30
 

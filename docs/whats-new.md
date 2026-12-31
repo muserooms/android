@@ -92,6 +92,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Echo Show 8 (2nd generation): the microphone is opened in another way, as Muse could fail to understand you there although the mark moved with your voice.
 - Echo Show 8 (2nd generation): a conversation no longer changes the call volume set in Android.
 - Echo Show 8 (2nd generation): Muse's voice is quieter, to fit that model.
+- Fixed a tap in the middle of the screen opening the talk card instead of starting a conversation while Muse's avatar has not been fetched.
 
 ## 0.5.0 - 2026-12-30
 

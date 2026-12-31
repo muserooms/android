@@ -190,6 +190,16 @@ class RoomViewTest {
         screen.pass(16)
     }
 
+    /** A tap there starts a conversation, whether the avatar could be fetched or not. */
+    @Test
+    fun `Muse's place is known before there is an avatar`() {
+        val before = room.characterSpan()
+        room.setAvatar(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888), null)
+        screen.settle()
+        assertEquals(before, room.characterSpan())
+        assertTrue("$before", before.first < 480f && before.second > 480f)
+    }
+
     @Test
     fun `while the avatar downloads a ring waits, and then she stands in it`() {
         room.setLoading(true)

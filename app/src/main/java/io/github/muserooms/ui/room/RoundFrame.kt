@@ -94,9 +94,9 @@ internal class RoundFrame(context: Context, private val geo: ScreenGeometry) : F
         animate().alpha(if (on) 0f else 1f).setDuration(280L).start()
     }
 
-    /** Its left and right edge in the room, in px. */
+    /** Its left and right edge in the room, in px; also while it is not there, as before the avatar has come. */
     fun span(): Pair<Float, Float> {
-        val from = left + translationX
-        return from to from + width * scaleX
+        val from = (layoutParams as LayoutParams).leftMargin + translationX
+        return from to from + CIRCLE * scaleX
     }
 }

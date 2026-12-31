@@ -154,7 +154,8 @@ class MainActivityTest {
         home()
         tapAt(820f)
         assertShows(hint)
-        tapAt(120f)
+        // Muse has moved over to the left: beside her is the middle now.
+        tapAt(480f)
         assertFalse(has(hint))
         swipe(700f, 200f)
         assertShows(hint)
