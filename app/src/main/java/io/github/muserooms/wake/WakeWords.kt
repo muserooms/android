@@ -2,12 +2,12 @@ package io.github.muserooms.wake
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordDetector
-import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.HeyMuseEar
 import io.github.muserooms.voice.OwnVoiceDetector
@@ -151,6 +151,6 @@ internal object WakeWords {
     }
 
     private fun file() = app?.let { File(it.filesDir, FILE) }
-    private fun speech() = testSpeech ?: app?.let { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = AppUpdater::get) }
+    private fun speech() = testSpeech ?: app?.let { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = HttpsFiles::get) }
     private fun prefs() = app?.getSharedPreferences("wake_word", Context.MODE_PRIVATE)
 }
