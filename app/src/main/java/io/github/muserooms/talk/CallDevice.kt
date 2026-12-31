@@ -1,12 +1,13 @@
 package io.github.muserooms.talk
 
-import android.content.Context
-import android.content.Intent
-import android.os.PowerManager
 import io.github.muserooms.audio.EarconPlayer
+import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.muse.audio.AndroidPcm24kTrack
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.ui.MainActivity
+import android.content.Context
+import android.content.Intent
+import android.os.PowerManager
 import java.io.Closeable
 
 /** What a conversation uses of the device: its sounds, its speaker, and the screen and CPU kept awake. */

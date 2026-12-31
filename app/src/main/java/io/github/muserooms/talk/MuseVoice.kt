@@ -1,5 +1,7 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.audio.LoudVoice
+import io.github.muserooms.audio.VoiceOutput
 import android.media.AudioAttributes
 import android.media.MediaDataSource
 import android.media.MediaPlayer

@@ -4,7 +4,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-import io.github.muserooms.music.CallVolume
+import io.github.muserooms.audio.CallVolume
 
 /**
  * How loud the caller is: a call starts as loud as Muse's voice, and the keys move it by the music's small steps. Android's Bluetooth sets the call volume

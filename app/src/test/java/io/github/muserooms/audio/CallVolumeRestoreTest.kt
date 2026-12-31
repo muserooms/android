@@ -1,4 +1,4 @@
-package io.github.muserooms.music
+package io.github.muserooms.audio
 
 import android.content.Context
 import android.media.AudioManager

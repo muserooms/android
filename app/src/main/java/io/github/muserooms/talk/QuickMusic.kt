@@ -1,7 +1,6 @@
-package io.github.muserooms.music
+package io.github.muserooms.talk
 
 import android.os.SystemClock
-import io.github.muserooms.talk.QuickIntent
 
 /**
  * "Hey Muse, next song": the music controls among the quick actions ([QuickIntent] reads the

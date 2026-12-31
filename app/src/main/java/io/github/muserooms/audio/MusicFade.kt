@@ -1,4 +1,4 @@
-package io.github.muserooms.music
+package io.github.muserooms.audio
 
 /**
  * Stops the music without cutting it off: the volume goes down quickly, the player is told to stop, and

@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
-import io.github.muserooms.music.CallVolume
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.phone.PhoneControls
 
 /** The volume keys and changes of the volume from elsewhere, shown on [hud] without Android's panel. */

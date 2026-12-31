@@ -1,11 +1,12 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.audio.PhoneQuiet
+import io.github.muserooms.music.BluetoothMusic
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioManager
 import android.util.Log
-import io.github.muserooms.music.BluetoothMusic
-import io.github.muserooms.music.CallVolume
 
 /** The Echo Show's music stream and the phone's player, for [PhoneQuiet]. */
 internal class PhoneQuietSpeaker(private val context: Context, private val prefs: SharedPreferences) : PhoneQuiet.Speaker {

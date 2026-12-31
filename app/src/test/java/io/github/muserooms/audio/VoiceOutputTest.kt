@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.audio
 
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
