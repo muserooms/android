@@ -181,7 +181,7 @@ The official limit is 300 bytes (protocols/README.md:458-459). These three are o
 
 | Command | Length | File |
 | --- | --- | --- |
-| `scene.action` | 407 bytes | RoomControls.kt |
+| `scene.action` | 407 bytes | RoomCommands.kt |
 | `widget.save` | 455 bytes | WidgetCommands.kt |
 | `notice.schedule` | 338 bytes | NoticeControls.kt |
 

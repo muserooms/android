@@ -7,7 +7,7 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.NoticeControls
-import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.room.WidgetGuide
 import io.github.muserooms.room.widgetSize
 import io.github.muserooms.screen.ScreenGeometry
@@ -44,8 +44,8 @@ class ScreenTextGoldenTest {
         // The version changes with every release: the golden text keeps a placeholder.
         texts["device-guide"] = MuseRoomsRuntime.buildDeviceDescription("test").guide!!
             .replace("MuseRooms v${io.github.muserooms.BuildConfig.VERSION_NAME} ", "MuseRooms vX.Y.Z ")
-        texts["scene-brief"] = RoomControls.brief(geo)
-        texts["scene-guide"] = RoomControls.GUIDE
+        texts["scene-brief"] = RoomGuide.brief(geo)
+        texts["scene-guide"] = RoomGuide.GUIDE
         texts["widgets-guide"] = WidgetGuide.text(geo)
         texts["notices-guide"] = NoticeControls.GUIDE
         val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
@@ -82,9 +82,9 @@ class ScreenTextGoldenTest {
 
     @Test fun echoShow5ResultsAreUnchanged() {
         val geo = ScreenGeometry.ECHO_SHOW_5
-        assertEquals("960x480 panel, filled by height; wider scenes pan", RoomControls.screenNote(geo))
+        assertEquals("960x480 panel, filled by height; wider scenes pan", RoomGuide.screenNote(geo))
         assertEquals("This is 960x480. Scenes and clips must be 1440x480 (3:1): remake it as a wide panorama, see scene.brief",
-            RoomControls.wrongSize(960, 480, geo))
+            RoomGuide.wrongSize(960, 480, geo))
         assertEquals("448x280", geo.widgetSize(false))
         assertEquals("448x360", geo.widgetSize(true))
     }
@@ -106,8 +106,8 @@ class ScreenTextGoldenTest {
         assertTrue(widgets.contains("devicePixelRatio reads about 1.50"))
         assertTrue(t["commands"]!!.contains("(panel 1280x800; scenes are 1920x800 panoramas that pan)"))
         assertEquals("This is 1440x480. Scenes and clips must be 1920x800 (2.4:1): remake it as a wide panorama, see scene.brief",
-            RoomControls.wrongSize(1440, 480, geo))
-        assertEquals("1280x800 panel, filled by height; wider scenes pan", RoomControls.screenNote(geo))
+            RoomGuide.wrongSize(1440, 480, geo))
+        assertEquals("1280x800 panel, filled by height; wider scenes pan", RoomGuide.screenNote(geo))
     }
 
     @Test fun wideScreensWidenThePanes() {

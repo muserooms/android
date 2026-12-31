@@ -179,7 +179,7 @@ SDK v0.8.0から、MuseRoomsはLinuxクライアントと同じ`{"ok":false,"err
 
 | コマンド | 長さ | ファイル |
 | --- | --- | --- |
-| `scene.action` | 407バイト | RoomControls.kt |
+| `scene.action` | 407バイト | RoomCommands.kt |
 | `widget.save` | 455バイト | WidgetCommands.kt |
 | `notice.schedule` | 338バイト | NoticeControls.kt |
 

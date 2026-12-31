@@ -1,6 +1,7 @@
 package io.github.muserooms.ui
 
 import io.github.muserooms.muse.protocol.AvatarAssets
+import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
@@ -58,7 +59,7 @@ internal fun noticesAllowed(stage: ScreenStage, homeBusy: Boolean, settingsOpen:
 
 /**
  * Which way the panorama slides so Muse stands clear of what is on screen: left of the captions in a
- * call, right of a widget on the home screen. RoomControls.brief tells Muse these zones.
+ * call, right of a widget on the home screen. RoomGuide.brief tells Muse these zones.
  */
 internal enum class MuseStand {
     MIDDLE,

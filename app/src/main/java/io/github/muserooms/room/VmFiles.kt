@@ -35,6 +35,15 @@ internal object VmFiles {
         }
     }
 
+    /** A path as Muse gives it, within its VM's own folder. */
+    fun checkPath(raw: String): String {
+        val path = raw.trim().trimStart('/')
+        if (path.isEmpty() || path.split('/').any { it == ".." }) {
+            throw CommandFailure("bad_params", "Give a file path on this VM, e.g. workspace/room.mp4")
+        }
+        return path
+    }
+
     /** Temp files older than this are leftovers of a save that died on the way. */
     private const val STALE_INCOMING_MS = 60 * 60_000L
 
