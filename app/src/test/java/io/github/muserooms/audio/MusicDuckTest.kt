@@ -1,4 +1,4 @@
-package io.github.muserooms.music
+package io.github.muserooms.audio
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

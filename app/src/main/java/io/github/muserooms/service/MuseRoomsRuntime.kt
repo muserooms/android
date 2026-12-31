@@ -4,7 +4,9 @@ import io.github.muserooms.R
 import io.github.muserooms.admin.PreviewLocale
 import io.github.muserooms.admin.UiPreview
 import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
+import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.matchesPairing
@@ -35,8 +37,6 @@ import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.BluetoothMusic
-import io.github.muserooms.music.CallVolume
-import io.github.muserooms.music.MusicUnderTalk
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.notice.NoticeSender
 import io.github.muserooms.phone.AskedPhone
@@ -76,9 +76,9 @@ import io.github.muserooms.talk.MuseRing
 import io.github.muserooms.talk.MuseSound
 import io.github.muserooms.talk.MuseSpeech
 import io.github.muserooms.talk.MuseVoice
+import io.github.muserooms.talk.MusicUnderTalk
 import io.github.muserooms.talk.QuickRequests
 import io.github.muserooms.talk.VmSessions
-import io.github.muserooms.talk.VoiceOutput
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.UpdateMoment
 import io.github.muserooms.update.UpdateNews

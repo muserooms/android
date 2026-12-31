@@ -1,6 +1,5 @@
-package io.github.muserooms.talk
+package io.github.muserooms.audio
 
-import io.github.muserooms.music.CallVolume
 
 /**
  * Which step of the voice stream goes with each level of the music. The voice stream has few steps (5 on an Echo

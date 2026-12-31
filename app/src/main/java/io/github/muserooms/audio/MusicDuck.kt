@@ -1,6 +1,5 @@
-package io.github.muserooms.music
+package io.github.muserooms.audio
 
-import io.github.muserooms.phone.PhoneQuiet
 
 /**
  * The music turned down while Muse talks, and the level it comes back to.

@@ -3,8 +3,8 @@ package io.github.muserooms.phone
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.VoiceLift
-import io.github.muserooms.music.CallVolume
 import java.io.Closeable
 import kotlin.math.roundToInt
 

@@ -1,4 +1,4 @@
-package io.github.muserooms.phone
+package io.github.muserooms.audio
 
 /**
  * No music while the owner is busy with the phone: the phone's own music is paused, and the Echo Show

@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import io.github.muserooms.muse.protocol.VoiceCall
-import io.github.muserooms.music.CallVolume
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
@@ -181,7 +180,7 @@ object EarconPlayer {
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             // With Muse's voice, on its own stream: the call may turn the music down.
-                            .setUsage(io.github.muserooms.talk.VoiceOutput.usage)
+                            .setUsage(io.github.muserooms.audio.VoiceOutput.usage)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build()
                     )
