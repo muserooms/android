@@ -301,68 +301,90 @@ object MuseRoomsRuntime {
     private val isCallActive: Boolean
         get() = calls.active
 
+    /** When the app starts; again when its service or its screen does, for what may have changed since. */
     fun initialize(context: Context) {
         val ctx = context.applicationContext
-        var ownerLeft = false
-        synchronized(this) {
-            if (appContext == null) {
-                ownerLeft = ownerData.unfinished(ctx)
-                // A debug build may show another language for screenshots (ACTION_PREVIEW_LOCALE).
-                appContext = PreviewLocale.wrap(ctx)
-                // Before anything tells Muse about the screen: the briefs and guides use its size.
-                readScreenGeometry(ctx)
-                EarconPlayer.loadClips(ctx)
-                WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
-                Features.load(ctx)
-                AppUpdater.load(ctx)
-                AppUpdater.start(scope) { updateBusy() }
-                VoiceOutput.choose(ctx)
-                CallVolume.recover(ctx)
-                CallVolume.makeRoom(ctx)
-                CallVolume.syncVoice(ctx)
-                network.watch(ctx)
-                scope.launch {
-                    _state.collect {
-                        oneRound(TAG, "following the conversation") {
-                            rest.follow(it)
-                            music.follow(ctx, it)
-                            // A Wi-Fi kick held back by a call runs once the call is over.
-                            if (network.kickPending && it.callPhase == CallPhase.IDLE) network.tryKick()
-                        }
-                    }
-                }
-                scope.launch { music.followMusic(ctx) }
-                val dir = File(ctx.filesDir, "musegadget")
-                storeDir = dir
-                // Secrets sealed before the app was renamed move to the new key first.
-                SecretKeyMove.run(dir)
-                // What Muse made for this owner goes when the pairing does, so the next owner never sees it.
-                store = GadgetStateStore(
-                    dir,
-                    ownerData = Features.ownerFiles(ctx.filesDir),
-                    // The SDK token and the device's tokens stay encrypted on disk, with a key kept in Android Keystore.
-                    sealer = AndroidKeystoreSealer(SecretKeyMove.ALIAS),
-                    onOwnerGone = {
-                        ownerData.begin(ctx)
-                        scope.launch { ownerData.forget(ctx) }
-                    },
-                )
-            }
-        }
+        val ownerLeft = synchronized(this) { appContext == null && startOnce(ctx) }
         refreshStateFromDisk()
-        callPrefs()?.let { p -> _state.update { it.copy(silenceLength = p.getInt("silence_length", 1), videoCallEnabled = p.getBoolean("video", false)) } }
-        VoiceRecorder.initialize(ctx)
-        WakeWords.initialize(ctx)
-        wake.restore()
-        if (!phone.started) {
-            micSharing = MicSharing(ctx)
-            phone.start(ctx)
-        }
+        restoreSettings(ctx)
+        startPhone(ctx)
         BluetoothMusic.start(ctx)
         Sensors.start(ctx, scope, { PhoneNearby.seen(phone) }) { _state.value.resting }
         // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
         if (ownerLeft) scope.launch { ownerData.forget(ctx) }
         ensureBackgroundLoops()
+    }
+
+    /** True when the app was killed before it had forgotten the last owner. */
+    private fun startOnce(ctx: Context): Boolean {
+        val ownerLeft = ownerData.unfinished(ctx)
+        // A debug build may show another language for screenshots (ACTION_PREVIEW_LOCALE).
+        appContext = PreviewLocale.wrap(ctx)
+        // Before anything tells Muse about the screen: the briefs and guides use its size.
+        readScreenGeometry(ctx)
+        EarconPlayer.loadClips(ctx)
+        WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
+        Features.load(ctx)
+        AppUpdater.load(ctx)
+        AppUpdater.start(scope) { updateBusy() }
+        prepareSound(ctx)
+        network.watch(ctx)
+        followConversation(ctx)
+        openStore(ctx)
+        return ownerLeft
+    }
+
+    private fun prepareSound(ctx: Context) {
+        VoiceOutput.choose(ctx)
+        CallVolume.recover(ctx)
+        CallVolume.makeRoom(ctx)
+        CallVolume.syncVoice(ctx)
+    }
+
+    private fun followConversation(ctx: Context) {
+        scope.launch {
+            _state.collect {
+                oneRound(TAG, "following the conversation") {
+                    rest.follow(it)
+                    music.follow(ctx, it)
+                    // A Wi-Fi kick held back by a call runs once the call is over.
+                    if (network.kickPending && it.callPhase == CallPhase.IDLE) network.tryKick()
+                }
+            }
+        }
+        scope.launch { music.followMusic(ctx) }
+    }
+
+    /** The pairing and the tokens. */
+    private fun openStore(ctx: Context) {
+        val dir = File(ctx.filesDir, "musegadget")
+        storeDir = dir
+        // Secrets sealed before the app was renamed move to the new key first.
+        SecretKeyMove.run(dir)
+        store = GadgetStateStore(
+            dir,
+            // What Muse made for this owner goes when the pairing does, so the next owner never sees it.
+            ownerData = Features.ownerFiles(ctx.filesDir),
+            // The SDK token and the device's tokens stay encrypted on disk, with a key kept in Android Keystore.
+            sealer = AndroidKeystoreSealer(SecretKeyMove.ALIAS),
+            onOwnerGone = {
+                ownerData.begin(ctx)
+                scope.launch { ownerData.forget(ctx) }
+            },
+        )
+    }
+
+    private fun restoreSettings(ctx: Context) {
+        callPrefs()?.let { p -> _state.update { it.copy(silenceLength = p.getInt("silence_length", 1), videoCallEnabled = p.getBoolean("video", false)) } }
+        VoiceRecorder.initialize(ctx)
+        WakeWords.initialize(ctx)
+        wake.restore()
+    }
+
+    private fun startPhone(ctx: Context) {
+        if (phone.started) return
+        micSharing = MicSharing(ctx)
+        phone.start(ctx)
     }
 
     internal fun onConfigurationChanged() = refreshStateFromDisk()
