@@ -22,6 +22,7 @@ import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
 import io.github.muserooms.ui.standby.NowPlayingCard
 import io.github.muserooms.ui.standby.WIDGET_GLASS_TINT
 import io.github.muserooms.ui.standby.WidgetCard
+import io.github.muserooms.ui.standby.WidgetInCall
 import io.github.muserooms.ui.standby.WidgetPages
 
 private const val CALL_MUSIC_CARD_MS = 8_000L
@@ -49,7 +50,7 @@ internal class CallWidget(
     private val music: MusicFront,
     private val conversing: () -> Boolean,
     private val onRoomDimmed: () -> Unit,
-) {
+) : WidgetInCall {
     /** With a widget beside the captions, the room behind steps back (under the cards, in the root). */
     val scrim = View(context).apply {
         visibility = View.GONE
@@ -65,7 +66,7 @@ internal class CallWidget(
     private val musicAway = Runnable { putPlayerAway() }
 
     /** The player is what shows beside the conversation. */
-    val playerShown get() = shown?.name == NOW_PLAYING_NAME
+    override val playerShown get() = shown?.name == NOW_PLAYING_NAME
 
     // A page takes no touches: a tap anywhere on it closes it for the rest of the call. The player's
     // buttons work as on the home screen; a tap beside them closes it, but not one in their row,
@@ -95,26 +96,26 @@ internal class CallWidget(
     fun refresh() = update(conversing())
 
     /** The player was asked for in a conversation: beside it, also when it had been tapped away. */
-    fun showPlayer() {
+    override fun showPlayer() {
         musicAsked = true
         dismissed = null
         scheduleMusicAway()
         refresh()
     }
 
-    fun putPlayerAway() {
+    override fun putPlayerAway() {
         view.removeCallbacks(musicAway)
         musicAsked = false
         refresh()
     }
 
     /** A widget was asked for last: it takes the player's place. */
-    fun forgetPlayer() { musicAsked = false }
+    override fun forgetPlayer() { musicAsked = false }
 
     /** Whether [gone] was the page here; it is of no use any more ([reload] makes a new one). */
-    fun letGo(gone: WebView): Boolean = (gone === web).also { if (it) web = null }
+    override fun letGo(gone: WebView): Boolean = (gone === web).also { if (it) web = null }
 
-    fun reload() {
+    override fun reload() {
         if (web == null) shown?.takeIf { it.html }?.let { web = pages.bind(view, image, null, it) }
     }
 
