@@ -420,6 +420,8 @@ object WidgetControls {
         if ((fromRaw.isNotBlank() && from == null) || (toRaw.isNotBlank() && to == null) || ((from == null) != (to == null))) {
             throw CommandFailure("invalid_params", "Give both from and to as HH:MM, or neither")
         }
+        // Such a window holds no time at all: the widget would never show.
+        if (from != null && from == to) throw CommandFailure("invalid_params", "from and to are the same time")
         val side = params.optString("side", "left").trim().lowercase().ifEmpty { "left" }
         if (side != "left" && side != "right") throw CommandFailure("invalid_params", "side is left or right")
         val size = params.optString("size", "card").trim().lowercase().ifEmpty { "card" }

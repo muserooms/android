@@ -125,6 +125,7 @@ class WidgetCommandsTest {
         assertRefused("bad_params") { save("path" to "w/../../secret.html") }
         assertRefused("invalid_params") { save("from" to "07:00") }
         assertRefused("invalid_params") { save("from" to "7 am", "to" to "09:00") }
+        assertRefused("invalid_params") { save("from" to "07:00", "to" to "07:00") }
         assertRefused("invalid_params") { save("side" to "top") }
         assertRefused("invalid_params") { save("path" to "w/new.png", "hosts" to JSONArray(listOf("api.example.com"))) }
         assertRefused("invalid_params") { save("hosts" to JSONArray(listOf("192.168.1.2"))) }
