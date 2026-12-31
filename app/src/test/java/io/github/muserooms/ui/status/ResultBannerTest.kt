@@ -17,10 +17,17 @@ class ResultBannerTest {
     fun `it goes after five seconds`() {
         banner.show("保存しました")
         screen.pass(4_900)
-        banner.layer.looksLike("banner")
         assertEquals(listOf("保存しました"), screen.texts())
         screen.pass(200)
         assertEquals(emptyList<String>(), screen.texts())
+    }
+
+    /** By itself: time can pass while a picture is taken. */
+    @Test
+    fun `it is a pill at the bottom`() {
+        banner.show("保存しました")
+        screen.settle()
+        banner.layer.looksLike("banner")
     }
 
     @Test
