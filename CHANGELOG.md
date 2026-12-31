@@ -207,6 +207,7 @@ All notable changes to this fork are recorded here. The format follows
   Every such request was refused before. The camera and the microphone still are. "Always allow" is undone in the settings (`VideoSitesCard`).
 - What a web page asks by itself (`alert`, `confirm`, `prompt`, leaving a page) shows as a card of the app and goes with the browser (`PageDialogs`).
   Android's own dialog stayed on the screen after the browser had closed, also over a phone call.
+- While Muse calls, the notice at the bottom of the home screen waits, as it does for a call of the phone (`StandbyNotice`). It lay over the card.
 
 ## [0.5.0] - 2026-12-30
 
