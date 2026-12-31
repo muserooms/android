@@ -1,10 +1,10 @@
 package io.github.muserooms.talk
 
 import android.util.Log
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.ChatFile
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.subscribeChat
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -31,9 +31,8 @@ internal class CallThread(
                     if (heard != null) for (said in messages.heard(event)) heard.invoke(said, tried == 0)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                e.throwIfStopped()
                 Log.i(TAG, "chat not followed: ${e.javaClass.simpleName}")
             }
             delay(AGAIN_MS)

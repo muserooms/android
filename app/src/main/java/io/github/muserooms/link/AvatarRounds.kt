@@ -4,12 +4,12 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.base.oneRound
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -94,9 +94,8 @@ internal class AvatarRounds(
                         }
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                e.throwIfStopped()
                 Log.w(TAG, "Avatar sync failed: ${e.javaClass.simpleName}: ${e.message}")
                 null
             } finally {

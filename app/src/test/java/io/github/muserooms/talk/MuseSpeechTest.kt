@@ -146,4 +146,18 @@ class MuseSpeechTest {
         assertRefused("busy") { play() }
         assertEquals(1, heard)
     }
+
+    /** The stop of the decline or of the conversation found nothing playing yet. */
+    @Test fun whatComesInTheMomentTheVoiceStartsStopsIt() {
+        voice.onStart = { inCall = true }
+        assertRefused("interrupted") { speak() }
+        assertEquals("stop", steps.last())
+        assertFalse(voice.playing)
+
+        inCall = false
+        var wanted = true
+        voice.onStart = { wanted = false }
+        assertFalse(speak { wanted }.getBoolean("queued"))
+        assertFalse(voice.playing)
+    }
 }

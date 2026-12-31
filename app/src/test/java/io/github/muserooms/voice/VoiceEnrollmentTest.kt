@@ -90,4 +90,14 @@ class VoiceEnrollmentTest {
         assertNull(enrollment.session.value)
         assertTrue(cues.isEmpty())
     }
+
+    @Test fun itEndsWithoutAnySoundToo() {
+        assertFalse(enrollment.endedIdle())
+        enrollment.begin("owner", listOf("Hey Muse"), 3)
+        now += 89_000
+        assertFalse(enrollment.endedIdle())
+        now += 2_000
+        assertTrue(enrollment.endedIdle())
+        assertFalse(enrollment.active)
+    }
 }

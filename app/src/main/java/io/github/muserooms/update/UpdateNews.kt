@@ -3,11 +3,11 @@ package io.github.muserooms.update
 import android.content.Context
 import android.util.Log
 import io.github.muserooms.BuildConfig
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.notice.NoticeControls
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -36,9 +36,8 @@ internal class UpdateNews(private val scope: CoroutineScope, private val context
                 // Only now: a message that did not go out is sent at the next connection.
                 prefs.edit().putString(key, now).apply()
                 Log.i(TAG, "Told Muse about the update to $now")
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                e.throwIfStopped()
                 Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
                 NoticeControls.resetChat()
             } finally {

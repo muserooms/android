@@ -18,8 +18,10 @@ import io.github.muserooms.wake.WakeWords
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -88,7 +90,7 @@ class OwnerDataTest {
     private class Stubborn(private val times: Int) : Feature {
         var asked = 0
         override fun commands(scope: FeatureScope) = emptyList<Command>()
-        override suspend fun forgetOwner(context: Context) { if (++asked <= times) throw IOException("busy") }
+        override suspend fun forgetOwner(context: Context) { if (++asked == 1 && times > 0) withTimeout(1) { delay(60_000) } else if (asked <= times) throw IOException("busy") }
     }
 
     @Test fun oneThatFailsIsTriedAgainAndKeepsNobodyElseFromIt() = runBlocking {

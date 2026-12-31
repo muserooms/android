@@ -72,6 +72,12 @@ internal class MuseSpeech(
             if (onlyIf != null) return JSONObject().put("queued", false)
             throw CommandFailure("interrupted", "The owner's phone rang, so the message was not heard. Write it in the chat")
         }
+        // So for a conversation, and for Muse's call that was declined: their stop found nothing playing yet.
+        if (inCall() || onlyIf?.invoke() == false) {
+            stop()
+            if (onlyIf != null) return JSONObject().put("queued", false)
+            throw CommandFailure("interrupted", "A conversation started")
+        }
         return JSONObject().put("queued", true).put("bytes", bytes.size)
             .put("duration_ms", minOf(duration, SPEAK_MAX_MS)).put("truncated", duration > SPEAK_MAX_MS)
     }
