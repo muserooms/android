@@ -79,5 +79,6 @@ class ClockRulesTest {
         assertTrue(moves.all { (x, y) -> x in -3f..3f && y in -3f..3f })
         assertTrue("its own place too", 0f to 0f in moves)
         moves.zipWithNext { a, b -> assertNotEquals("every pixel gets its rest", a, b) }
+        assertEquals("looked at again within the second", listOf(true, false), listOf(3_660_000L, 3_660_400L).map { drift.next(it) != null })
     }
 }
