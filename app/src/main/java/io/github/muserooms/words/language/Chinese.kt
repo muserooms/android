@@ -33,6 +33,13 @@ internal object Chinese : SpokenLanguage {
         talk = listOf("什么", "什麼", "怎么", "怎麼", "吗", "嗎", "告诉", "告訴", "谁", "誰", "为什么", "為什麼", "哪"),
     )
 
+    private const val CUT = "挂断|掛斷|挂了|掛了|挂掉|掛掉"
+    private const val CALL = "电话|電話|通话|通話"
+    override val phoneCallWords = PhoneCallWords(
+        named = "(可以|能)?(请|請)?(帮我|幫我)?((把)?($CALL)($CUT)|($CUT)($CALL)|(挂|掛)(电话|電話)|(结束|結束)(通话|通話))(吧|吗|嗎|好吗|好嗎)?",
+        short = "(请|請)?(帮我|幫我)?(挂断|掛斷|挂掉|掛掉)(吧)?",
+    )
+
     override val mainChat = listOf("主聊天", "主对话", "主對話")
     override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_GO$name(的)?((分支)?(聊天|对话|對話))$chatWord(吧)?")
 
