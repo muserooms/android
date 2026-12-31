@@ -5,9 +5,9 @@ import android.content.Intent
 import android.os.PowerManager
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.audio.VoiceOutput
+import io.github.muserooms.base.AppScreen
 import io.github.muserooms.muse.audio.AndroidPcm24kTrack
 import io.github.muserooms.muse.protocol.VoicePcmSink
-import io.github.muserooms.ui.MainActivity
 import java.io.Closeable
 
 /** What a conversation uses of the device: its sounds, its speaker, and the screen and CPU kept awake. */
@@ -47,14 +47,7 @@ internal class AndroidCallDevice(private val context: () -> Context?) : CallDevi
         } catch (_: Exception) {
         }
         try {
-            val launch = Intent(ctx, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                )
-            }
-            ctx.startActivity(launch)
+            ctx.startActivity(AppScreen.intent(ctx).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         } catch (_: Exception) {
         }
     }

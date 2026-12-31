@@ -3,6 +3,7 @@ package io.github.muserooms.admin
 import android.content.BroadcastReceiver
 import android.content.Context
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.kiosk.Kiosk
 
 /** The kiosk and the settings PIN from ADB. */
 internal val KIOSK_ADMIN: Map<String, AdminCommand> = mapOf(
@@ -13,17 +14,17 @@ internal val KIOSK_ADMIN: Map<String, AdminCommand> = mapOf(
 )
 
 private fun BroadcastReceiver.kioskOn(context: Context) {
-    resultData = io.github.muserooms.kiosk.Kiosk.turnOn(context)
+    resultData = Kiosk.of(context).turnOn()
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 
 private fun BroadcastReceiver.kioskOff(context: Context) {
-    resultData = io.github.muserooms.kiosk.Kiosk.turnOff(context)
+    resultData = Kiosk.of(context).turnOff()
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 
 private fun BroadcastReceiver.removeOwner(context: Context) {
-    resultData = io.github.muserooms.kiosk.Kiosk.removeOwner(context)
+    resultData = Kiosk.of(context).removeOwner()
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 
