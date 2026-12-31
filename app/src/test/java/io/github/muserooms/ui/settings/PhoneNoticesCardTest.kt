@@ -2,11 +2,15 @@ package io.github.muserooms.ui.settings
 
 import android.graphics.Bitmap
 import android.widget.FrameLayout
+import io.github.muserooms.base.HttpsFiles
+import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.ui.OnScreen
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,5 +39,26 @@ class PhoneNoticesCardTest {
         assertEquals(1, screen.texts().count { "システム通知を共有" in it })
         screen.tap("通知を表示する")
         assertFalse(PhoneNotices.enabled.value)
+    }
+
+    @Test
+    fun `each app that sent a notice has a switch of its own`() {
+        val network = HttpsFiles.connect
+        // The app's icon is looked for on the network.
+        HttpsFiles.connect = { throw IOException("no network") }
+        try {
+            PhoneNotices.initialize(screen.activity) { null }
+            for ((i, app) in listOf("Chat", "News").withIndex()) PhoneNotices.add(PhoneNotice(i + 1, "com.example.$app", app, "Hanako", "Hello", "Hello"))
+            PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges).show()
+            screen.settle()
+            assertTrue(screen.texts().toString(), screen.texts().containsAll(listOf("Chat", "News")))
+            screen.tap("News")
+            assertEquals(mapOf("Chat" to true, "News" to false), PhoneNotices.apps.value.associate { it.name to it.on })
+        } finally {
+            HttpsFiles.connect = network
+            runBlocking { PhoneNotices.forgetOwner() }
+            for (uid in 1..2) PhoneNotices.remove(uid)
+        }
+        assertTrue("the next owner starts anew", PhoneNotices.apps.value.isEmpty())
     }
 }

@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.View
 import io.github.muserooms.FakeControls
+import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.phone.CallOut
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
@@ -11,12 +13,15 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,6 +119,23 @@ class RingCardTest {
     fun `Muse's call wakes a screen at rest`() {
         show(museCalls.copy(resting = true))
         assertTrue("wake" in told)
+    }
+
+    /** Every call Muse makes needs a yes of its own. */
+    @Test
+    fun `a call to make shows whom and which number, and the owner says yes or no`() {
+        val samples = PreviewSamples.of(Locale.JAPANESE)
+        for (button in listOf("発信", "キャンセル")) {
+            val asked = scope.launch(Dispatchers.Unconfined) { CallOut.sample(samples) }
+            show(homeState)
+            assertTrue(screen.texts().toString(), samples.people.first() in screen.texts() && screen.texts().any { samples.number(1) in it && "携帯" in it })
+            screen.tap(button)
+            screen.until { asked.isCompleted }
+            assertNull(CallOut.card.value)
+            show(homeState)
+            assertFalse(card.shown)
+        }
+        assertTrue("Muse is not asked", controls.asked.isEmpty())
     }
 
     /** The phone's own call matters more. */
