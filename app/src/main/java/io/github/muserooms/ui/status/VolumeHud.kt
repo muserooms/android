@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.roundedBg
 
 internal const val VOLUME_HUD_W = 300
 private const val SHOWN_MS = 1_600L

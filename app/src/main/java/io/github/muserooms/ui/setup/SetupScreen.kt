@@ -18,12 +18,12 @@ import io.github.muserooms.R
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.ui.MUSE_BLUE
-import io.github.muserooms.ui.StillPicture
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.place
-import io.github.muserooms.ui.roundButton
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.MUSE_BLUE
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.place
+import io.github.muserooms.ui.common.roundButton
+import io.github.muserooms.ui.common.roundedBg
+import io.github.muserooms.ui.room.StillPicture
 import kotlinx.coroutines.flow.StateFlow
 
 /** What the setup needs of the screen it covers. */

@@ -4,6 +4,18 @@ import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import io.github.muserooms.base.MainSteps
+import io.github.muserooms.music.bluetooth.AudioPhone
+import io.github.muserooms.music.bluetooth.MusicBinding
+import io.github.muserooms.music.bluetooth.MusicControls
+import io.github.muserooms.music.bluetooth.MusicEvents
+import io.github.muserooms.music.bluetooth.MusicFolders
+import io.github.muserooms.music.bluetooth.MusicOrders
+import io.github.muserooms.music.bluetooth.MusicReading
+import io.github.muserooms.music.bluetooth.MusicRenewal
+import io.github.muserooms.music.bluetooth.MusicSession
+import io.github.muserooms.music.bluetooth.MusicTrack
+import io.github.muserooms.music.bluetooth.PhoneMusic
+import io.github.muserooms.music.bluetooth.PlaybackReport
 
 /** The main thread with a clock of its own: steps run in [pass], when their time has come. */
 internal class FakeSteps : MainSteps {

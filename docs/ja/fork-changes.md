@@ -20,7 +20,7 @@
 
 | 内容 | 場所 |
 | --- | --- |
-| 待機画面に、Museが作った部屋の動画を表示する。昼と夜の動画、横にゆっくり動く1440×480のパノラマ、通話の状態ごとの短い動画を使う | `ui/RoomView.kt`、`ui/room/`、`room/RoomControls.kt` |
+| 待機画面に、Museが作った部屋の動画を表示する。昼と夜の動画、横にゆっくり動く1440×480のパノラマ、通話の状態ごとの短い動画を使う | `ui/room/RoomView.kt`、`ui/room/`、`room/RoomControls.kt` |
 | 生成した動画はそのまま使い、キャラクターを切り抜いて背景に合成することはしない。この方針はMuseに渡す説明にも書いてある | `room/RoomControls.kt` |
 | 動画を生成する前に、Museが作る内容をユーザーと話して決め、「こんな感じでいい？」と確かめて了承をもらってから作り始めるよう、説明に書いた。作り直しも同じ | `room/RoomControls.kt` |
 | 説明の最初に、何より優先する条件を3つ書いた。キャラクターの大きさ、背景の全景のフレーミングの一致、キャラクターのデザインの一致。1つでも外れた動画は作り直す。ただし体の大きさは、参照画像から身長の6%ほど（この画面で24px）までのずれは同じとみなす。作り直しは1本につき2回までにして、トークンを使いすぎないようにする | `room/RoomControls.kt` |
@@ -36,7 +36,7 @@
 | Museが作った小さなパネル（ウィジェット）を待機画面の左右に表示する。重ねて表示できる。zipで複数のファイルをまとめて送ることも、データだけを更新することもできる（[widgets.md](widgets.md)） | `room/WidgetControls.kt` |
 | `display.card`のメモを、ウィジェットのスタックの中にカードとして表示する | `room/WidgetControls.kt` |
 | お知らせ。決まった時刻にMuseがウィジェットを作り直す（[notices.md](notices.md)） | `notice/NoticeControls.kt` |
-| 頼まれると、アプリの中のブラウザ（WebView）を全画面で開く。muse.aiのスペースのほか、どのサイトでも開け、アドレス欄で移動と検索ができる。Museもページを読み、クリック、入力、スクロール、戻るができる。Museに任せるか自分で操作するかを切り替えられる | `room/SpaceControls.kt`、`room/BrowserControls.kt`、`ui/MuseWebPanel.kt` |
+| 頼まれると、アプリの中のブラウザ（WebView）を全画面で開く。muse.aiのスペースのほか、どのサイトでも開け、アドレス欄で移動と検索ができる。Museもページを読み、クリック、入力、スクロール、戻るができる。Museに任せるか自分で操作するかを切り替えられる | `room/SpaceControls.kt`、`room/BrowserControls.kt`、`ui/browser/MuseWebPanel.kt` |
 
 ## 通話
 
@@ -44,22 +44,22 @@
 | --- | --- |
 | Museをタップすると会話を始められる。通話中にタップすると割り込める。左右をタップすると、その側のウィジェットを開く | `ui/input/RoomTap.kt` |
 | 会話は、すりガラス風のカードに字幕で表示する。Museの最新の返事を明るく表示し、新しい行は下からせり上がる | `ui/call/ConversationWindow.kt` |
-| 画面のふちの光が、話している声と聞いている声の大きさに合わせて広がる | `ui/EdgeLight.kt`、`ui/PerimeterFrameView.kt`、`talk/VoiceLevel.kt` |
+| 画面のふちの光が、話している声と聞いている声の大きさに合わせて広がる | `ui/status/EdgeLight.kt`、`ui/common/PerimeterFrameView.kt`、`talk/VoiceLevel.kt` |
 | 通話中は画面を左右に分け、Museが表示したウィジェットを片側に出す | `ui/call/CallWidget.kt` |
 | 終話ボタンを右下に表示する。通話が終わる数秒前から、色で知らせる | `ui/call/CallScreen.kt` |
 | 「さようなら」などの終わりの言葉だけを言うと、通話を終える | `words/EndWords.kt` |
-| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。どちらも、Museは先に持ち主が近くにいるかを確認できる（`phone.nearby`）。SDKではなくアプリのコマンド | `talk/MuseSpeech.kt`、`ui/SceneLoop.kt` |
+| `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。どちらも、Museは先に持ち主が近くにいるかを確認できる（`phone.nearby`）。SDKではなくアプリのコマンド | `talk/MuseSpeech.kt`、`ui/room/SceneLoop.kt` |
 | `muserooms.call`で、Museから持ち主に電話をかけられる（続けて話したいとき用）。着信カードにアバターの名前と用件を出し、Museが作った録音（用件を簡潔に入れ、はいかいいえで答えられる声がけのMP3）を流す。Museは同じ言葉を先にチャットにも書き、チャットのログが声がけから始まるようにする。録音が終わると、着信カードを出したままマイクを15秒開いて返事を聞く。最初の言葉が「いいよ」（うん、はい、どうぞ）で、待って・忙しい・あとでのような先延ばしの言葉がなければ（「いいよ、どうした？」も可）、その通話のまま会話にする（セッションは1つ）。断る言葉、ほかの言葉、無言なら切る。応答のボタンでは、返事なしですぐ会話にする。録音の間は部屋の音はMuseに届かない | `talk/MuseRing.kt`、`talk/CallCoordinator.kt`、`ask/OwnerAsk.kt`、`ui/call/RingCard.kt` |
-| 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `talk/QuickActions.kt`、`music/QuickMusic.kt` |
+| 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `talk/quick/QuickActions.kt`、`talk/quick/QuickMusic.kt` |
 | 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `link/PendingEndCalls.kt` |
 | 接続の前にペアリング情報を読み込んでおき、通話を早く始める | `talk/Conversation.kt` |
 | マイクを実際のサンプリングレート（Echo Show 5では16kHz）で開き、24kHzへの変換はSDKで行う。Androidの線形補間によるリサンプリングを通すと、日本語の発音の「Hey Muse」を逃しやすい | `wake/AudioCaptureLoop.kt` |
 | 通話の終了処理が（名前解決の待ちなどで）8秒を超えたら、完了を待たずに、次の通話とウェイクワードの聞き取りを始められるようにする | `talk/ActiveCall.kt` |
 | ウェイクワードを聞いていない理由、しきい値に届かなかったスコア、接続に失敗した理由をログとサービスのダンプ（`dumpsys`）に残す。デバッグビルドでは、検出器に入力した音声の書き出し（`ACTION_MIC_TAP`）と、WAVファイルのスコアの計算（`ACTION_WAKE_TEST`）ができる | `wake/Hearing.kt`、`wake/MicTap.kt` |
 | 持ち主の声に反応する、自分専用のウェイクワード。Echo Showで録音し、Museが[muserooms/wakeword](https://github.com/muserooms/wakeword)で学習して登録する | `voice/`、`wake/WakeWords.kt`、`wake/WakeWordSetup.kt`、`wake/WakeWordCommands.kt` |
-| 設定した端末がBluetoothで接続している間だけ話せるように、スイッチで切り替えられる（[phone-gate.md](phone-gate.md)） | `phone/PhoneGate.kt` |
-| 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `music/BluetoothMusic.kt`、`music/PhoneMusic.kt`、`music/MusicModel.kt`、`music/MediaControls.kt` |
-| 会話の間は音楽の音量を下げ、Museの声と効果音は通話の音で同じ大きさに流す（[bluetooth-music.md](bluetooth-music.md)） | `music/CallVolume.kt` |
+| 設定した端末がBluetoothで接続している間だけ話せるように、スイッチで切り替えられる（[phone-gate.md](phone-gate.md)） | `phone/nearby/PhoneGate.kt` |
+| 端末からBluetoothで流す音楽を再生中のカードに表示し、Museから操作と再生キューの確認ができる（[bluetooth-music.md](bluetooth-music.md)） | `music/bluetooth/BluetoothMusic.kt`、`music/bluetooth/PhoneMusic.kt`、`music/MusicModel.kt`、`music/MediaControls.kt` |
+| 会話の間は音楽の音量を下げ、Museの声と効果音は通話の音で同じ大きさに流す（[bluetooth-music.md](bluetooth-music.md)） | `audio/CallVolume.kt` |
 | Bluetoothのジャケット写真（AVRCPのカバーアート）を有効にするオーバーレイ | [muserooms/echo](https://github.com/muserooms/echo) `overlays/bt-coverart/` |
 | 接続時と切断時の音を`res/raw`から鳴らす。音のファイルはMetaの著作物であることを明記して、リポジトリに入れている | `audio/AndroidAudioEngine.kt` |
 
@@ -71,12 +71,12 @@
 | --- | --- |
 | 上のボタンを短く押すと、画面が休む。長く押すと、マイクが切れる | `ui/input/TopButton.kt`、`ui/rest/RestKeeper.kt`、`wake/Hearing.kt` |
 | マイクのスイッチの状態をsysfsから読む。マイクが切れた直後に、画面のふちを赤く光らせる | `wake/Hearing.kt` |
-| エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/EdgeLight.kt` |
+| エラーのときの画面のふちの赤は、エラーが出てから8秒だけ表示する。メッセージは残る | `ui/status/EdgeLight.kt` |
 | ウィジェット、音楽の再生カード、前回の会話のカードの背景を、会話のカードと同じすりガラス（部屋の動画をぼかしたもの）にした。ウィジェットのページの背景は、透明か薄い色にするようMuseに伝える | `ui/glass/`、`room/WidgetControls.kt` |
 | 前回の会話のカードと会話のカードで、1つのウィンドウ（すりガラスと枠）を共有する。前回の会話のカードをタップすると、ウィンドウはそのままで、中身だけが会話に変わる | `ui/call/CardWindow.kt` |
 | 無音で終わるまでの時間は、Museの返事を最後まで流し終えてから数える。会話の上限に来ても、Museが話している途中なら話し終わるまで待つ（最大2分）。SDK v0.6.5 | `gradle/libs.versions.toml` |
 | 会話の上限を5分から30分にした。黙っている会話は、これまでどおり無音の時間で終わる | `talk/CallTalk.kt` |
-| 操作しない時間が続くと、ボタンを押したときと同じように休む。この場合は、休んでいる間も「Hey Muse」を聞き取る | `ui/rest/RestKeeper.kt`、`ui/IdleScreen.kt` |
+| 操作しない時間が続くと、ボタンを押したときと同じように休む。この場合は、休んでいる間も「Hey Muse」を聞き取る | `ui/rest/RestKeeper.kt`、`ui/rest/IdleScreen.kt` |
 
 ## 接続
 

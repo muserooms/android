@@ -8,6 +8,9 @@ import io.github.muserooms.base.QuickStep
 import io.github.muserooms.music.Music
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.talk.quick.QuickIntent
+import io.github.muserooms.talk.quick.QuickMusic
 import io.github.muserooms.words.EndWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

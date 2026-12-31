@@ -12,9 +12,9 @@ import io.github.muserooms.R
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.screen.Box
-import io.github.muserooms.ui.TextScroller
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.TextScroller
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundedBg
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

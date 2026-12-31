@@ -8,6 +8,13 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.phone.calls.CallEnd
+import io.github.muserooms.phone.calls.CallHistory
+import io.github.muserooms.phone.calls.CallList
+import io.github.muserooms.phone.calls.PastCall
+import io.github.muserooms.phone.calls.toPastCall
+import io.github.muserooms.phone.contacts.ContactList
+import io.github.muserooms.phone.contacts.ContactSearch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

@@ -22,7 +22,7 @@ The changes that the upstream repository does not have are listed below by categ
 
 | Change | Location |
 | --- | --- |
-| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/RoomView.kt`, `ui/room/`, `room/RoomControls.kt` |
+| The standby screen shows the room video that Muse made. It uses a day video and a night video, a 1440×480 panorama that moves slowly sideways, and short videos for each call state | `ui/room/RoomView.kt`, `ui/room/`, `room/RoomControls.kt` |
 | The app uses the generated video as it is. It does not cut the character out and composite it onto a background. The instructions given to Muse also state this rule | `room/RoomControls.kt` |
 | The instructions tell Muse to decide what to make together with the user before it generates a video. Muse asks "does this look OK?" and starts only after the user agrees. The same applies when Muse remakes a video | `room/RoomControls.kt` |
 | The instructions start with three conditions that come before everything else: the character's size, a matching framing of the full background, and a matching character design. A video that misses any one of them is made again. For the body's size, a difference from the reference of up to about 6% of its height (24 px on this screen) counts as the same, and a clip is remade at most twice, so it does not use too many tokens | `room/RoomControls.kt` |
@@ -38,7 +38,7 @@ The changes that the upstream repository does not have are listed below by categ
 | Small panels (widgets) that Muse made are shown on the left and right of the standby screen. They can be stacked. Muse can send several files together in a zip, or update only the data ([widgets.md](widgets.md)) | `room/WidgetControls.kt` |
 | Notes from `display.card` are shown as cards inside the widget stack | `room/WidgetControls.kt` |
 | Notices. Muse remakes a widget at a set time ([notices.md](notices.md)) | `notice/NoticeControls.kt` |
-| When asked, the app opens a browser inside the app (WebView) in full screen. Besides muse.ai spaces, it can open any site, and the address bar can navigate and search. Muse can also read the page, click, type, scroll and go back. The user can switch between letting Muse operate it and operating it themselves | `room/SpaceControls.kt`, `room/BrowserControls.kt`, `ui/MuseWebPanel.kt` |
+| When asked, the app opens a browser inside the app (WebView) in full screen. Besides muse.ai spaces, it can open any site, and the address bar can navigate and search. Muse can also read the page, click, type, scroll and go back. The user can switch between letting Muse operate it and operating it themselves | `room/SpaceControls.kt`, `room/BrowserControls.kt`, `ui/browser/MuseWebPanel.kt` |
 
 ## Calls
 
@@ -46,22 +46,22 @@ The changes that the upstream repository does not have are listed below by categ
 | --- | --- |
 | Tapping Muse starts a conversation. Tapping during a call interrupts Muse. Tapping the left or right side opens the widget on that side | `ui/input/RoomTap.kt` |
 | The conversation is shown as captions on a frosted-glass card. Muse's latest reply is shown brighter, and new lines slide up from the bottom | `ui/call/ConversationWindow.kt` |
-| The light at the screen edge spreads with the volume of the voice that is speaking and the voice that is heard | `ui/EdgeLight.kt`, `ui/PerimeterFrameView.kt`, `talk/VoiceLevel.kt` |
+| The light at the screen edge spreads with the volume of the voice that is speaking and the voice that is heard | `ui/status/EdgeLight.kt`, `ui/common/PerimeterFrameView.kt`, `talk/VoiceLevel.kt` |
 | During a call the screen is split into left and right, and a widget that Muse showed appears on one side | `ui/call/CallWidget.kt` |
 | The hang-up button is shown at the bottom right. A few seconds before the call ends, its color warns the user | `ui/call/CallScreen.kt` |
 | Saying only an end word such as "goodbye" ends the call | `words/EndWords.kt` |
-| `sound.speak` plays an MP3 of Muse's own text-to-speech voice outside a call, and the room shows the `speak` loop while it plays. It plays at the call volume, as Muse's voice in a conversation, and the phone's music goes down meanwhile. Muse uses it only to tell the owner something, for example that what it was making is ready (`muserooms.call` is for a conversation). Before either, Muse can check whether the owner is nearby (`phone.nearby`). It is an app command, not the SDK's | `talk/MuseSpeech.kt`, `ui/SceneLoop.kt` |
+| `sound.speak` plays an MP3 of Muse's own text-to-speech voice outside a call, and the room shows the `speak` loop while it plays. It plays at the call volume, as Muse's voice in a conversation, and the phone's music goes down meanwhile. Muse uses it only to tell the owner something, for example that what it was making is ready (`muserooms.call` is for a conversation). Before either, Muse can check whether the owner is nearby (`phone.nearby`). It is an app command, not the SDK's | `talk/MuseSpeech.kt`, `ui/room/SceneLoop.kt` |
 | `muserooms.call`: Muse calls the owner when it wants to talk something over. The ring card shows the avatar's name and the topic, and Muse's recorded call-out (an MP3 with what it is about, concisely, as a yes-or-no question). Muse writes the same words in the chat first, so the chat's log starts from the call. When the message ends, the microphone opens for 15 seconds under the ring card. When the first words are a yes (sure, yes, OK) with nothing that puts it off (wait, busy, later; "Sure, what's up?" counts), that same call goes on as the conversation (one session); a no, anything else or silence ends the call. The answer button starts it at once, with no answer needed. Nothing from the room reaches Muse while the message plays | `talk/MuseRing.kt`, `talk/CallCoordinator.kt`, `ask/OwnerAsk.kt`, `ui/call/RingCard.kt` |
-| Saying only a set phrase such as "Hey Muse, next song" or "Show the weather forecast" performs the action without opening the conversation screen, then ends the call. Users can also ask Muse to register phrases ([quick-actions.md](quick-actions.md)) | `talk/QuickActions.kt`, `music/QuickMusic.kt` |
+| Saying only a set phrase such as "Hey Muse, next song" or "Show the weather forecast" performs the action without opening the conversation screen, then ends the call. Users can also ask Muse to register phrases ([quick-actions.md](quick-actions.md)) | `talk/quick/QuickActions.kt`, `talk/quick/QuickMusic.kt` |
 | End-of-call notifications that could not be sent are sent again later (from upstream PR #39) | `link/PendingEndCalls.kt` |
 | The app loads the pairing information before connecting, so calls start sooner | `talk/Conversation.kt` |
 | The app opens the microphone at its real sample rate (16 kHz on the Echo Show 5), and the SDK converts it to 24 kHz. Android's resampling by linear interpolation tends to miss "Hey Muse" said with Japanese pronunciation | `wake/AudioCaptureLoop.kt` |
 | When a call does not finish closing (for example, while it waits for name resolution) for more than 8 seconds, it no longer blocks the next call or wake word listening | `talk/ActiveCall.kt` |
 | The log and the service dump record why the app is not listening for the wake word, near-miss scores, and why a connection failed. Debug builds can write out the audio passed to the detector (`ACTION_MIC_TAP`) and score a WAV file (`ACTION_WAKE_TEST`) | `wake/Hearing.kt`, `wake/MicTap.kt` |
 | A wake word of the owner's own that reacts to their voice. It is recorded on the Echo Show, and Muse trains it with [muserooms/wakeword](https://github.com/muserooms/wakeword) and adds it | `voice/`, `wake/WakeWords.kt`, `wake/WakeWordSetup.kt`, `wake/WakeWordCommands.kt` |
-| A switch lets the user talk only while a chosen device is connected over Bluetooth ([phone-gate.md](phone-gate.md)) | `phone/PhoneGate.kt` |
-| Music streamed from a device over Bluetooth is shown on a now-playing card. Muse can control it and check the play queue ([bluetooth-music.md](bluetooth-music.md)) | `music/BluetoothMusic.kt`, `music/PhoneMusic.kt`, `music/MusicModel.kt`, `music/MediaControls.kt` |
-| During a conversation the music volume is lowered, and Muse's voice and the sound effects play at the same volume on the call audio stream ([bluetooth-music.md](bluetooth-music.md)) | `music/CallVolume.kt` |
+| A switch lets the user talk only while a chosen device is connected over Bluetooth ([phone-gate.md](phone-gate.md)) | `phone/nearby/PhoneGate.kt` |
+| Music streamed from a device over Bluetooth is shown on a now-playing card. Muse can control it and check the play queue ([bluetooth-music.md](bluetooth-music.md)) | `music/bluetooth/BluetoothMusic.kt`, `music/bluetooth/PhoneMusic.kt`, `music/MusicModel.kt`, `music/MediaControls.kt` |
+| During a conversation the music volume is lowered, and Muse's voice and the sound effects play at the same volume on the call audio stream ([bluetooth-music.md](bluetooth-music.md)) | `audio/CallVolume.kt` |
 | An overlay that enables Bluetooth album art (AVRCP cover art) | [muserooms/echo](https://github.com/muserooms/echo) `overlays/bt-coverart/` |
 | The connect and disconnect sounds play from `res/raw`. The sound files are in the repository, marked as Meta's copyrighted works | `audio/AndroidAudioEngine.kt` |
 
@@ -73,12 +73,12 @@ For details, see [top-button.md](top-button.md).
 | --- | --- |
 | A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `wake/Hearing.kt` |
 | The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `wake/Hearing.kt` |
-| On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/EdgeLight.kt` |
+| On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/status/EdgeLight.kt` |
 | Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/glass/`, `room/WidgetControls.kt` |
 | The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
 | The time until a call ends in silence is counted from when Muse's reply has finished playing. When the conversation reaches its limit while Muse is still speaking, the app waits until Muse finishes (up to 2 minutes). SDK v0.6.5 | `gradle/libs.versions.toml` |
 | The conversation limit changed from 5 minutes to 30 minutes. A silent conversation still ends after the silence time, as before | `talk/CallTalk.kt` |
-| When nobody touches the device for a while, it rests in the same way as when the button is pressed. In this case the app still listens for "Hey Muse" while resting | `ui/rest/RestKeeper.kt`, `ui/IdleScreen.kt` |
+| When nobody touches the device for a while, it rests in the same way as when the button is pressed. In this case the app still listens for "Hey Muse" while resting | `ui/rest/RestKeeper.kt`, `ui/rest/IdleScreen.kt` |
 
 ## Connection
 

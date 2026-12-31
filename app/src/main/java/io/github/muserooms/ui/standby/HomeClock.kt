@@ -16,8 +16,8 @@ import io.github.muserooms.R
 import io.github.muserooms.room.Widget
 import io.github.muserooms.screen.Box
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.place
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

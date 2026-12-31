@@ -2,6 +2,7 @@ package io.github.muserooms.music
 
 import android.media.session.PlaybackState
 import io.github.muserooms.assertRefused
+import io.github.muserooms.music.bluetooth.MusicOrders
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -15,7 +15,7 @@ import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.ui.label
+import io.github.muserooms.ui.common.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow

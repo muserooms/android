@@ -10,8 +10,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.place
 
 private const val TIP_MS = 5_000L
 

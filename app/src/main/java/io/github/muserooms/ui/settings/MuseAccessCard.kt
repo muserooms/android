@@ -8,9 +8,9 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.phone.CallSummary
-import io.github.muserooms.phone.ContactList
 import io.github.muserooms.phone.PhoneControls
+import io.github.muserooms.phone.contacts.ContactList
+import io.github.muserooms.phone.recording.CallSummary
 
 /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
 internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards, private val phone: PhoneControls) {

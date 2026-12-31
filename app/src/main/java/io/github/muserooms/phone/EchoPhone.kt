@@ -3,6 +3,15 @@ package io.github.muserooms.phone
 import android.content.Context
 import android.util.Log
 import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.phone.calls.HandsFree
+import io.github.muserooms.phone.calls.HandsFreeState
+import io.github.muserooms.phone.sound.CallAudioSocket
+import io.github.muserooms.phone.sound.CallEar
+import io.github.muserooms.phone.sound.CallLoudness
+import io.github.muserooms.phone.sound.CallTape
+import io.github.muserooms.phone.sound.CallVoice
+import io.github.muserooms.phone.sound.EchoMic
+import io.github.muserooms.phone.sound.EchoSpeaker
 
 /**
  * Phone calls on the Echo Show: the set phone's calls ([line]), their sound ([voice]) and how loud

@@ -6,7 +6,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import io.github.muserooms.ui.RoomView
+import io.github.muserooms.ui.room.RoomView
 import io.github.muserooms.ui.standby.CardGlass
 import io.github.muserooms.ui.standby.roundedOutline
 

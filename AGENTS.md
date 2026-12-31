@@ -98,7 +98,7 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
 
 - Every card that sits over the room (widgets, the now-playing card, the talk card, the call's card,
   and any card added later) has frosted glass behind it: build it with `CardGlass.frost`
-  (`ui/RoomGlass.kt`), which blurs the part of the scene behind the card. The talk card, the call card and the
+  (`ui/standby/HomeScreen.kt`, drawn by `ui/glass/LiveGlass.kt`), which blurs the part of the scene behind the card. The talk card, the call card and the
   conversation share one window (`ui/call/CardWindow.kt`), so a call started from the talk card keeps it. Do not give a card a flat
   fill instead. Widget pages are told to keep their own background transparent or lightly tinted.
 

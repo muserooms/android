@@ -10,9 +10,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.ui.Fades
-import io.github.muserooms.ui.StageVisualizerView
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.standby.roundedOutline
 import kotlinx.coroutines.flow.StateFlow
 

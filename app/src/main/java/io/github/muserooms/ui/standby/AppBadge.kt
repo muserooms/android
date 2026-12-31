@@ -8,8 +8,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundedBg
 
 /** The tag of the picture in an app's badge. */
 internal const val NOTICE_ICON = "notice-icon"

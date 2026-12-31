@@ -2,6 +2,7 @@ package io.github.muserooms.music
 
 import android.media.session.PlaybackState
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.music.bluetooth.MusicOrders
 import org.json.JSONObject
 
 /** A player app on this device, for when no phone brings its music. */

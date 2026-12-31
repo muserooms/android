@@ -9,6 +9,8 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.phone.contacts.Callee
+import io.github.muserooms.phone.contacts.ContactList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
