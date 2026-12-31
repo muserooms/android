@@ -5,15 +5,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.FrameLayout
+import android.widget.TextView
 import io.github.muserooms.FakeControls
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -138,6 +141,27 @@ class SettingsScreenTest {
         screen.tap(screen.activity.getString(R.string.settings_action_repair))
         assertEquals(1, closed)
         assertEquals(listOf("setup 2"), app.asked)
+    }
+
+    /** GitHub is asked once a minute at most. */
+    @Test
+    fun `a check that fails is told, and can be made again a minute later`() {
+        val network = HttpsFiles.connect
+        HttpsFiles.connect = { throw IOException("no network") }
+        try {
+            screen.tap("システム")
+            val check = all(view).filterIsInstance<TextView>().single { it.text == screen.activity.getString(R.string.settings_action_check) }
+            // Another test may have checked just before.
+            screen.pass(61_000); render()
+            assertTrue(check.isEnabled)
+            check.performClick()
+            screen.until { app.asked.isNotEmpty() }
+            assertEquals(listOf(screen.activity.getString(R.string.settings_update_failed)), app.asked)
+            render()
+            assertFalse(check.isEnabled)
+            screen.pass(61_000)
+            assertTrue("by itself", check.isEnabled)
+        } finally { HttpsFiles.connect = network }
     }
 
     @Test

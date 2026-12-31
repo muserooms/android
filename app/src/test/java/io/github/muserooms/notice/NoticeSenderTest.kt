@@ -13,6 +13,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -67,6 +68,42 @@ class NoticeSenderTest {
         sender.send(asked)
         assertEquals(0, link.asked)
         assertEquals(0L, now)
+    }
+
+    /** Writes the notice down anew, for this very minute and not sent yet. */
+    private fun dueNow() {
+        val clock = java.time.LocalDateTime.now()
+        fun at(t: java.time.LocalDateTime) = "%02d:%02d".format(t.hour, t.minute)
+        val notice = JSONObject().put("name", "news").put("time", at(clock)).put("until", at(clock.plusHours(1))).put("days", "")
+            .put("side", "left").put("size", "small").put("request", "The news")
+        temp.root.resolve("notices.json").writeText(JSONObject().put("notices", JSONArray().put(notice)).toString())
+        NoticeControls.load(app)
+    }
+
+    @Test fun whatIsDueIsSentByItself() {
+        store.saveNewPairing(testPairing("owner"))
+        dueNow()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        val sender = NoticeSender(scope, state, { store }, link, { now }, { now += it }) { _, _, _ -> }
+        repeat(2) { sender.ensureLoop() }
+        scope.cancel()
+        assertEquals("looked for the link its four minutes, once", 240_000L, now)
+    }
+
+    @Test fun withoutAPairingNothingIsDue() {
+        state.value = MuseRoomsUiState(isPaired = false)
+        dueNow()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        NoticeSender(scope, state, { store }, link, { now }, { now += it }) { _, _, _ -> }.ensureLoop()
+        scope.cancel()
+        assertEquals(0, link.asked)
+        assertNull("still to come", kept.lastRun)
+    }
+
+    @Test fun oneAskedForNowIsSentWhetherItIsDueOrNot() {
+        store.saveNewPairing(testPairing("owner"))
+        sender.sendNow(asked)
+        assertEquals(240_000L, now)
     }
 
     @Test fun withoutALinkItIsDueAgainAfterFourMinutes() = runBlocking {

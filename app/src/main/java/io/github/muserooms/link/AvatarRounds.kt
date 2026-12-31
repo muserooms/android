@@ -32,6 +32,8 @@ internal class AvatarRounds(
     /** The app has started. */
     private val started: () -> Boolean,
     private val link: ControlLink,
+    /** Waits from one look to the next. */
+    private val pause: suspend (Long) -> Unit = ::delay,
 ) {
     private var job: Job? = null
     private var loopJob: Job? = null
@@ -58,7 +60,7 @@ internal class AvatarRounds(
             _state.map { it.callPhase != CallPhase.IDLE }.distinctUntilChanged().collectLatest { inCall ->
                 val interval = if (inCall) IN_CALL_MS else INTERVAL_MS
                 while (isActive) {
-                    delay(interval)
+                    pause(interval)
                     oneRound(TAG, "looking for a new avatar") {
                         val current = _state.value
                         if (current.isPaired && current.linkConnected) fetch()
