@@ -65,9 +65,9 @@ import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
+import io.github.muserooms.state.Problem
 import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.talk.ActiveCall
 import io.github.muserooms.talk.AndroidCallDevice
@@ -162,7 +162,7 @@ object MuseRoomsRuntime {
     private val endCalls: EndCallSender = EndCallSender(scope, _state, { store }, { link.control }, wakeCalls, texts, { link.reconnect() })
 
     internal val link: MuseLink = MuseLink(scope, _state, this, { store }, { storeDir }, links, endCalls, texts, linkRoom())
-    private val network: NetworkReturn = NetworkReturn(scope, _state, texts, { appContext }, link)
+    private val network: NetworkReturn = NetworkReturn(scope, _state, { appContext }, link)
     private val avatars = AvatarRounds(scope, _state, this, { store }, { storeDir }, { appContext != null }, link)
     private val notices = NoticeSender(scope, _state, { store }, link)
     private val updateNews = UpdateNews(scope) { appContext }
@@ -283,10 +283,8 @@ object MuseRoomsRuntime {
         onOverflow = {
             hangupCall("input_overflow")
             _state.update {
-                it.copy(
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = texts.get(R.string.error_input_overflow, "Recording buffer limit exceeded while waiting for call connection"),
-                )
+                it.copy(problem = Problem(Problem.Kind.OTHER,
+                    texts.get(R.string.error_input_overflow, "Recording buffer limit exceeded while waiting for call connection")))
             }
         },
     )

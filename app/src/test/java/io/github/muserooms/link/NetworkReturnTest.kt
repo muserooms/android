@@ -1,10 +1,10 @@
 package io.github.muserooms.link
 
-import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +30,7 @@ class NetworkReturnTest {
     private val link = Link()
     private var now = 100_000L
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val network = NetworkReturn(scope, state, AppTexts { null }, { null }, link) { now }
+    private val network = NetworkReturn(scope, state, { null }, link) { now }
 
     @Test fun itsReturnConnectsAtOnce() {
         network.changed(true)
@@ -108,7 +108,7 @@ class NetworkReturnTest {
             MuseRoomsUiState(),
             MuseRoomsUiState(isPaired = true, linkConnected = true),
             MuseRoomsUiState(isPaired = true, suspendedVmId = "vm"),
-            MuseRoomsUiState(isPaired = true, errorSeverity = ErrorSeverity.AUTH_REQUIRED),
+            MuseRoomsUiState(isPaired = true, problem = Problem(Problem.Kind.PAIR_AGAIN, "")),
         )
         for (s in states) {
             network.lost()
@@ -120,10 +120,10 @@ class NetworkReturnTest {
     }
 
     @Test fun onlyItsOwnWarningIsCleared() {
-        state.update { it.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "The wake word is paused") }
+        state.update { it.copy(problem = Problem(Problem.Kind.OTHER, "The wake word is paused")) }
         network.clearWarning()
         assertEquals("The wake word is paused", state.value.errorMessage)
-        state.update { it.copy(errorMessage = "Wi-Fi is disconnected") }
+        state.update { it.copy(problem = Problem(Problem.Kind.NO_WIFI, "Wi-Fi is disconnected, as the last language said it")) }
         network.clearWarning()
         assertEquals("", state.value.errorMessage)
         assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
