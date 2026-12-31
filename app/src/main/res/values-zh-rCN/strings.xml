@@ -79,6 +79,7 @@
     <string name="browser_address_hint">搜索或输入网址</string>
     <string name="cd_back">返回</string>
     <string name="browser_hand_to_muse">交给 Muse</string>
+    <string name="browser_desktop">桌面版网站</string>
     <string name="browser_muse_working">Muse 正在操作 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">关闭</string>
     <string name="cd_mic_off">麦克风已关闭</string>
@@ -331,11 +332,16 @@
     <string name="np_queue_end">后面没有歌曲了。</string>
     <string name="np_queue_empty">已连接的设备没有提供播放列表。</string>
     <string name="settings_row_widget_hosts">小组件网络访问</string>
+    <string name="settings_row_video_sites">受保护的视频</string>
     <string name="dialog_widget_hosts_title">允许此小组件访问网络？</string>
     <string name="dialog_widget_hosts_lead">小组件“<xliff:g id="widget" example="weather">%1$s</xliff:g>”想连接到：</string>
     <string name="dialog_widget_hosts_note">仅此小组件可以连接。<b>允许一次</b> 的有效期到 Muse 重新制作此小组件为止。可在“设置”›“小组件网络访问”中更改。</string>
     <string name="dialog_widget_hosts_none">没有需要访问网络的小组件。</string>
     <string name="dialog_widget_hosts_list_lead">小组件只能连接你开启的网站。每个小组件需单独设置。</string>
+    <string name="dialog_protected_video_title">允许播放受保护的视频？</string>
+    <string name="dialog_protected_video_lead"><xliff:g id="site" example="example.com">%1$s</xliff:g> 想播放受版权保护的视频。</string>
+    <string name="dialog_protected_video_note">允许后，网站可能会识别此设备。<b>允许一次</b> 的有效期到浏览器关闭为止。可在“设置”中更改。</string>
+    <string name="dialog_video_sites_none">没有允许播放的网站。</string>
     <string name="setup_step_of">第 <xliff:g id="step" example="1">%1$d</xliff:g> 步，共 <xliff:g id="total" example="4">%2$d</xliff:g> 步</string>
     <string name="setup_next">下一步</string>
     <string name="setup_back">上一步</string>

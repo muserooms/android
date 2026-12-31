@@ -93,6 +93,8 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Echo Show 8 (2nd generation): a conversation no longer changes the call volume set in Android.
 - Echo Show 8 (2nd generation): Muse's voice is quieter, to fit that model.
 - Fixed a tap in the middle of the screen opening the talk card instead of starting a conversation while Muse's avatar has not been fetched.
+- The browser can ask sites for their pages for computers, with the button to the left of "Let Muse do it".
+- The browser can play videos protected against copying, after you allow the site on the screen. Some services may not play, depending on the device.
 
 ## 0.5.0 - 2026-12-30
 

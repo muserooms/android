@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
+import kotlinx.coroutines.Job
 
 /**
  * The browser, full screen in the app's own WebView: muse.ai or any web page, opened when someone
@@ -23,6 +24,8 @@ import io.github.muserooms.ui.common.MUSE_BLUE
 internal class MuseWebPanel(
     context: Context,
     private val geo: ScreenGeometry = ScreenGeometry.current,
+    /** Asks the owner whether a site may play protected videos, see [WebPages.Host.askToPlay]. */
+    private val askToPlay: (site: String, answer: (Boolean) -> Unit) -> Job? = { _, answer -> answer(false); null },
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
     private val barHost = object : BrowserBar.Host {
@@ -30,6 +33,11 @@ internal class MuseWebPanel(
         override fun back() { this@MuseWebPanel.back() }
         override fun go(url: String) = pages.go(url)
         override fun switchControl() { if (BrowserControls.allowed.value) BrowserControls.takeOver() else BrowserControls.handToMuse() }
+        override fun switchDesktop() {
+            desktop.on = !desktop.on
+            bar.showDesktop(desktop.on)
+            pages.setDesktop(desktop.on)
+        }
         override fun close() = onClose()
     }
     private val pagesHost = object : WebPages.Host {
@@ -41,9 +49,11 @@ internal class MuseWebPanel(
         override fun crashed(url: String?) {
             if (shown) post { if (shown && pages.isEmpty) { if (url != null) open(url) else onClose() } }
         }
+        override fun askToPlay(site: String, answer: (Boolean) -> Unit) = this@MuseWebPanel.askToPlay(site, answer)
     }
+    private val desktop = DesktopMode(context)
     private val pagePlace = FrameLayout(context)
-    private val pages: WebPages = WebPages(context, pagePlace, pagesHost)
+    private val pages: WebPages = WebPages(context, pagePlace, pagesHost, desktop.on)
     private val bar: BrowserBar = BrowserBar(context, geo, barHost)
     /** Over the page while Muse works it: a blue frame that takes the touches. */
     private val museFrame = View(context)
@@ -79,6 +89,7 @@ internal class MuseWebPanel(
         }
         addView(museFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { topMargin = bar.tall })
         showControl(BrowserControls.allowed.value)
+        bar.showDesktop(desktop.on)
         CookieManager.getInstance().setAcceptCookie(true)
     }
 

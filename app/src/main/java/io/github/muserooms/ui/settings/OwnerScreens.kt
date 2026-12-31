@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.phone.CallOut
@@ -85,6 +86,7 @@ internal class OwnerScreens(
     /** Shows each question while it waits, and what the settings tell as it changes. */
     fun follow() {
         scope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
+        scope.launch { ProtectedVideo.question.collect { questions.askProtectedVideo(it) } }
         scope.launch { CallOut.card.collect { askCallOut(it) } }
         scope.launch { WakeWords.state.collect { settings.renderWakeWord(it); host.changed() } }
         scope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
