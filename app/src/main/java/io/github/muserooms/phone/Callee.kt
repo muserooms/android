@@ -15,7 +15,7 @@ internal object Dialing {
     }
 
     /** Police, ambulance and the like: a mistake there costs others, so these are left to the phone itself. */
-    fun isEmergency(digits: String) = digits in EMERGENCY
+    fun isEmergency(digits: String) = digits.removePrefix("+") in EMERGENCY
 
     /** Everyone in [found] by each number, with those whose whole name is [query] first and alone. */
     fun choices(found: List<Contact>, query: String): List<Callee> {

@@ -26,6 +26,7 @@ class DialingTest {
     @Test
     fun `emergency numbers are left to the phone`() {
         assertTrue(Dialing.isEmergency("119"))
+        assertTrue(Dialing.isEmergency(Dialing.digits("+110")!!))
         assertFalse(Dialing.isEmergency("117"))
         assertEquals(emptyList<Callee>(), Dialing.choices(listOf(contact("Fire", "", "119")), "Fire"))
     }

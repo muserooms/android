@@ -164,6 +164,8 @@ All notable changes to this fork are recorded here. The format follows
 - An end word may have a word or the avatar's name around it: "OK, bye" (`EndWords`).
 - Muse Gadget SDK v0.10.2: Muse's voice in a conversation with video no longer has gaps, heard as noise, when a packet comes a little late. 100 ms of it are gathered
   before it plays, and again after a gap.
+- An emergency number written with a leading `+` is left to the phone, too (`Dialing`). A widget whose `from` and `to` are the same time is refused; it was
+  saved but never shown (`WidgetControls`).
 
 ## [0.5.0] - 2026-12-30
 
