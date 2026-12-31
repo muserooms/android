@@ -57,7 +57,7 @@ The changes that the upstream repository does not have are listed below by categ
 | The app loads the pairing information before connecting, so calls start sooner | `talk/Conversation.kt` |
 | The app opens the microphone at its real sample rate (16 kHz on the Echo Show 5), and the SDK converts it to 24 kHz. Android's resampling by linear interpolation tends to miss "Hey Muse" said with Japanese pronunciation | `wake/AudioCaptureLoop.kt` |
 | When a call does not finish closing (for example, while it waits for name resolution) for more than 8 seconds, it no longer blocks the next call or wake word listening | `talk/ActiveCall.kt` |
-| The log and the service dump record why the app is not listening for the wake word, near-miss scores, and why a connection failed. Debug builds can write out the audio passed to the detector (`ACTION_MIC_TAP`) and score a WAV file (`ACTION_WAKE_TEST`) | `wake/AudioCaptureLoop.kt`, `wake/MicTap.kt` |
+| The log and the service dump record why the app is not listening for the wake word, near-miss scores, and why a connection failed. Debug builds can write out the audio passed to the detector (`ACTION_MIC_TAP`) and score a WAV file (`ACTION_WAKE_TEST`) | `wake/Hearing.kt`, `wake/MicTap.kt` |
 | A wake word of the owner's own that reacts to their voice. It is recorded on the Echo Show, and Muse trains it with [muserooms/wakeword](https://github.com/muserooms/wakeword) and adds it | `voice/`, `wake/WakeWords.kt`, `wake/WakeWordSetup.kt`, `wake/WakeWordCommands.kt` |
 | A switch lets the user talk only while a chosen device is connected over Bluetooth ([phone-gate.md](phone-gate.md)) | `phone/PhoneGate.kt` |
 | Music streamed from a device over Bluetooth is shown on a now-playing card. Muse can control it and check the play queue ([bluetooth-music.md](bluetooth-music.md)) | `music/BluetoothMusic.kt`, `music/PhoneMusic.kt`, `music/MusicModel.kt`, `music/MediaControls.kt` |
@@ -71,8 +71,8 @@ For details, see [top-button.md](top-button.md).
 
 | Change | Location |
 | --- | --- |
-| A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `wake/AudioCaptureLoop.kt` |
-| The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `wake/AudioCaptureLoop.kt` |
+| A short press of the top button puts the screen to rest. A long press turns the microphone off | `ui/input/TopButton.kt`, `ui/rest/RestKeeper.kt`, `wake/Hearing.kt` |
+| The app reads the microphone switch state from sysfs. Right after the microphone is turned off, the screen edge glows red | `wake/Hearing.kt` |
 | On an error, the red screen edge is shown only for 8 seconds after the error. The message stays | `ui/EdgeLight.kt` |
 | Widgets, the now-playing card and the last-conversation card now have the same frosted glass (a blurred room video) behind them as the conversation card. Muse is told to make widget page backgrounds transparent or lightly tinted | `ui/glass/`, `room/WidgetControls.kt` |
 | The last-conversation card and the conversation card share one window (frosted glass and frame). Tapping the last-conversation card keeps the window and changes only its content to the conversation | `ui/call/CardWindow.kt` |
