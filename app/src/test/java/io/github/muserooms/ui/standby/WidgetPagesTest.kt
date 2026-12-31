@@ -1,7 +1,9 @@
 package io.github.muserooms.ui.standby
 
+import android.graphics.Bitmap
 import android.net.Uri
 import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -34,9 +36,10 @@ class WidgetPagesTest {
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
     private var broken = 0
+    private val gone = mutableListOf<WebView>()
     private val card = FrameLayout(screen.activity).also { screen.show(it) }
     private val image = ImageView(screen.activity)
-    private val pages = WidgetPages(screen.activity, scope, 448, {}, { broken++ })
+    private val pages = WidgetPages(screen.activity, scope, 448, { gone += it }, { broken++ })
     private val hosts = WidgetHosts(listOf("api.example.com", "no.example.com"), allowed = setOf("api.example.com"), denied = setOf("no.example.com"))
 
     @After
@@ -120,6 +123,45 @@ class WidgetPagesTest {
         assertEquals(View.INVISIBLE, web.visibility)
         assertEquals("about:blank", shadowOf(web).lastLoadedUrl)
         assertEquals("nothing is served to it any more", 403, web.ask("https://api.example.com/v1")!!.statusCode)
+    }
+
+    /** Told a wrong kind, a page would not run its scripts or show its pictures. */
+    @Test
+    fun `each file is served as what it is`() {
+        val web = page(zip())
+        val kinds = mapOf("app.js" to "text/javascript", "lib.MJS" to "text/javascript", "look.css" to "text/css",
+            "sun.svg" to "image/svg+xml", "odd.xyz1" to "application/octet-stream")
+        for ((name, kind) in kinds) {
+            File(disk.root, "weather/$name").writeText("x")
+            val file = web.ask("https://${widgetHost("weather")}/$name")!!
+            assertEquals(name, kind to "x", file.mimeType to file.text())
+            assertEquals(name, if (name == "odd.xyz1") null else "utf-8", file.encoding)
+        }
+    }
+
+    @Test
+    fun `a page whose renderer is gone is given back`() {
+        val web = page(zip())
+        val client = shadowOf(web).webViewClient
+        val why = object : RenderProcessGoneDetail() {
+            override fun didCrash() = true
+            override fun rendererPriorityAtExit() = 0
+        }
+        assertTrue("else Android stops the app", client.onRenderProcessGone(web, why))
+        assertEquals(listOf(web), gone)
+    }
+
+    @Test
+    fun `a picture is shown, unless another widget has the card by then`() {
+        val file = disk.newFile("photo.png")
+        file.outputStream().use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val photo = Widget("photo", file, html = false, from = null, to = null, stamp = 1L)
+        assertNull(pages.bind(card, image, null, photo))
+        screen.until { image.drawable != null }
+        pages.bind(card, image, null, photo.copy(stamp = 2L))
+        page(zip())
+        Thread.sleep(100); screen.settle()
+        assertNull(image.drawable)
     }
 
     @Test

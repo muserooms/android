@@ -1,6 +1,8 @@
 package io.github.muserooms.ui.standby
 
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
@@ -26,6 +28,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** The parts of the home screen together: who makes room for whom. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,6 +69,24 @@ class StandbyScreenTest {
     }
     private val standby = StandbyScreen(screen.activity, screen.geo, noGlass, Fades(), scope, state,
         View(screen.activity), host).also { screen.show(it.view); it.followPreview(state.value); it.render(state.value, CALM); screen.settle() }
+
+    /** All widgets' pages live in one renderer, and Android can take it away. */
+    @Test
+    fun `a page whose renderer is gone makes room for a new one`() {
+        widgets(disk.root)
+        standby.follow(scope); screen.settle()
+        WidgetControls.showFor("weather", 600); screen.pass(1_000)
+        fun page(v: View): WebView? = v as? WebView ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { page(g.getChildAt(it)) } }
+        val old = page(standby.view)!!
+        shadowOf(old).webViewClient.onRenderProcessGone(old, object : RenderProcessGoneDetail() {
+            override fun didCrash() = false
+            override fun rendererPriorityAtExit() = 0
+        })
+        assertTrue(shadowOf(old).wasDestroyCalled())
+        screen.pass(120_000)
+        val now = page(standby.view)
+        assertTrue("another page", now != null && now !== old)
+    }
 
     @After
     fun done() {

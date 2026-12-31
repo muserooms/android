@@ -11,6 +11,7 @@ import io.github.muserooms.room.SpaceControls
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,7 +33,9 @@ class AdminMuseCommandsTest {
         var answer: Pair<Int, String?>? = null
         val end = object : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) { answer = resultCode to resultData } }
         app.sendOrderedBroadcast(Intent("io.github.muserooms.$action").setPackage(app.packageName).apply(extras), null, end, null, Activity.RESULT_FIRST_USER + 5, null, null)
-        shadowOf(Looper.getMainLooper()).idle()
+        // Some are answered from another thread.
+        val until = System.nanoTime() + 10_000_000_000L
+        while (answer == null) { check(System.nanoTime() < until) { "no answer" }; shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
         return answer!!
     }
 
@@ -43,6 +46,16 @@ class AdminMuseCommandsTest {
         assertEquals(1 to "ERROR: http(s) pages only", send("ACTION_OPEN_MUSE") { putExtra("url", "file:///data") })
         assertEquals(0 to "OK: closed", send("ACTION_OPEN_MUSE") { putExtra("close", true) })
         assertNull(SpaceControls.open.value)
+    }
+
+    @Test
+    fun `Muse's hands on a page are refused with a reason while none is open`() {
+        for (op in listOf("read", "back", "dance")) {
+            val (code, answer) = send("ACTION_BROWSER") { putExtra("op", op) }
+            assertEquals(op, 1, code)
+            assertTrue(answer, answer!!.startsWith("ERROR: "))
+        }
+        assertEquals(1, send("ACTION_BROWSER") { putExtra("op", "click"); putExtra("id", "not a number") }.first)
     }
 
     @Test

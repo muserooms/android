@@ -81,6 +81,15 @@ class SettingsPickersTest {
 
     /** The switch waits for a phone: it goes on only once there is one. */
     @Test
+    fun `without a learned word there is only the usual one`() {
+        pickers.showWakeWord(); screen.settle()
+        assertEquals(listOf("「Hey Muse」"), list())
+        assertEquals(0, find<ListView>().checkedItemPosition)
+        pick(0)
+        assertEquals(listOf("own word false"), app.asked)
+    }
+
+    @Test
     fun `picking a phone for the switch turns the switch on`() {
         pickers.showPhone(turnOn = false); screen.settle()
         pick(0)

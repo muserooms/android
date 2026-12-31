@@ -43,6 +43,21 @@ class CallCardTest {
     }
 
     @Test
+    fun `while a call is recorded its button says so`() {
+        fun talking(recording: Boolean) {
+            card.show(CallLook.of(CallFace.Talking(hanako, since = 0L, muted = false), 61_000L, false, recording = recording) { id, args -> screen.activity.getString(id, *args) })
+            screen.settle()
+        }
+        talking(false)
+        screen.tap("録音")
+        assertEquals(listOf(CallAction.RECORD), asked)
+        talking(true)
+        assertTrue(screen.texts().toString(), "録音中" in screen.texts())
+        screen.tap("録音中")
+        assertEquals(listOf(CallAction.RECORD, CallAction.RECORD), asked)
+    }
+
+    @Test
     fun `what the last call offered is gone in the next`() {
         show(CallFace.Ringing(hanako, canAnswer = true))
         show(CallFace.Ringing(hanako, canAnswer = false))
