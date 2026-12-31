@@ -16,6 +16,7 @@ import io.github.muserooms.kiosk.AppInstaller
 import io.github.muserooms.kiosk.OwnerInstaller
 import java.io.File
 import java.io.IOException
+import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -42,10 +43,6 @@ import kotlinx.coroutines.sync.withLock
 internal object AppUpdater {
     private const val TAG = "AppUpdater"
     private const val INSTALLING = "installing"
-    private const val FIRST_CHECK_MS = 3 * 60_000L
-    private const val CHECK_EVERY_MS = 6 * 60 * 60_000L
-    private const val TICK_MS = 60_000L
-    private const val RETRY_MS = 10 * 60_000L
     const val ASK_AGAIN_MS = 60_000L
     /** The hour automatic updates install at, until the owner picks another (or off). */
     const val DEFAULT_HOUR = 3
@@ -107,46 +104,26 @@ internal object AppUpdater {
     /** Whether this app can update itself: a release build that is the device owner. */
     fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { installer(it).allowed } == true
 
-    /**
-     * Checks a few minutes after start and then every six hours; at the hour the owner set, once
-     * a day, installs a newer release.
-     */
+    /** Checks and installs by itself from now on, see [AutoUpdate]. */
     fun start(scope: CoroutineScope, busy: () -> Boolean) {
         if (loop != null) return
         // A debug build is signed with another key: a release could never replace it.
         if (BuildConfig.DEBUG) return
-        loop = scope.launch {
-            delay(FIRST_CHECK_MS)
-            var lastCheck = 0L
-            // After a failure, such as no network for a moment, it is not left for six hours or a day.
-            var holdUntil = 0L
-            while (true) {
-                val now = System.currentTimeMillis()
-                val held = SystemClock.elapsedRealtime() < holdUntil
-                if (!held && now - lastCheck >= CHECK_EVERY_MS) {
-                    if (runCatching { check() }.isSuccess) lastCheck = now
-                    else holdUntil = SystemClock.elapsedRealtime() + RETRY_MS
-                }
-                val today = java.time.LocalDate.now().toString()
-                if (!held && autoDue(if (_autoOn.value) _autoHour.value else OFF, java.time.LocalTime.now(), prefs?.getString(KEY_DAY, null), today)) {
-                    prefs?.edit()?.putString(KEY_DAY, today)?.apply()
-                    runCatching { update(busy) }.onFailure {
-                        note("update failed: ${it.message}")
-                        // Not done today: once more while the hour lasts.
-                        if (it is IOException) {
-                            prefs?.edit()?.remove(KEY_DAY)?.apply()
-                            holdUntil = SystemClock.elapsedRealtime() + RETRY_MS
-                        }
-                    }
-                }
-                delay(TICK_MS)
-            }
-        }
+        loop = scope.launch { AutoUpdate(auto(busy)).run() }
     }
 
-    /** True in the set hour, once a day. */
-    fun autoDue(hour: Int, now: java.time.LocalTime, lastDay: String?, today: String): Boolean =
-        hour in 0..23 && now.hour == hour && lastDay != today
+    private fun auto(busy: () -> Boolean) = object : AutoUpdate.Room {
+        override val hour get() = if (_autoOn.value) _autoHour.value else OFF
+        override var doneDay: String?
+            get() = prefs?.getString(KEY_DAY, null)
+            set(day) { prefs?.edit()?.putString(KEY_DAY, day)?.apply() }
+        override fun now(): LocalDateTime = LocalDateTime.now()
+        override fun clock() = System.currentTimeMillis()
+        override fun elapsed() = SystemClock.elapsedRealtime()
+        override suspend fun check() { AppUpdater.check() }
+        override suspend fun update() { AppUpdater.update(busy) }
+        override fun note(text: String) { AppUpdater.note(text) }
+    }
 
     /**
      * The latest release when it is newer, or null; sets [available]. GitHub is asked at most once in [ASK_AGAIN_MS],
