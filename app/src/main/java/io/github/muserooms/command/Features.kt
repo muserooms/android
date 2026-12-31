@@ -152,7 +152,7 @@ private object LightFeature : Feature {
 private object WakeWordFeature : Feature {
     override val topic = "wakeword"
     override fun guide() = WakeWordCommands.GUIDE
-    override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context) { path ->
+    override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.wakeWordRoom) { path ->
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         RoomControls.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
     }

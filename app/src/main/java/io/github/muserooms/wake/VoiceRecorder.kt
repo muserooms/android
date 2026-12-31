@@ -5,7 +5,6 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.VoiceSamples
 import java.io.File
@@ -52,12 +51,13 @@ internal object VoiceRecorder {
      * For adb, while the training is being worked on: --es op record|cancel|list|delete|export|clear_export, --es who owner,
      * --es phrase X (or several to say in turn: X|Y|Z), --ei count N. "export" writes plain WAVs for `adb pull`; "clear_export" deletes them again.
      */
-    fun command(context: Context, op: String, who: String, phrase: String, count: Int): String {
+    fun command(context: Context, op: String, who: String, phrase: String, count: Int,
+        record: (person: String, phrases: List<String>, count: Int) -> Boolean): String {
         initialize(context)
         val samples = kept ?: return "ERROR: not ready"
         val export = File(context.filesDir, EXPORT)
         return when (op) {
-            "record" -> if (MuseRoomsRuntime.recordVoice(who, phrase.split('|').map { it.trim() }, count)) "OK: recording" else "ERROR: busy, or wrong values"
+            "record" -> if (record(who, phrase.split('|').map { it.trim() }, count)) "OK: recording" else "ERROR: busy, or wrong values"
             "cancel" -> { enrollment.end(); "OK" }
             "list" -> "OK: " + samples.people().joinToString { "$it ${samples.count(it)}" }
             "delete" -> { samples.delete(who); "OK" }

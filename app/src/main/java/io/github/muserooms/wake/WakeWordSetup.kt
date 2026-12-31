@@ -6,7 +6,7 @@ import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.service.CallDiagnostics
-import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.WakeCourse
 import io.github.muserooms.voice.WakeWish
 import java.io.IOException
@@ -27,6 +27,18 @@ import org.json.JSONObject
  * screen what matters: that their voice leaves the device, and that the word is used.
  */
 internal object WakeWordSetup {
+    /** What the setup needs of the app. */
+    interface Room {
+        /** False while a conversation or anything else has the microphone. */
+        val readyToRecord: Boolean
+        /** Opens the recording card for [lines]; false when it cannot. */
+        fun record(lines: List<VoiceEnrollment.Line>): Boolean
+        /** A message with a file to the chat this Echo Show talks in; an [IOException] when it does not get there. */
+        suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray)
+        /** The owner's new word wakes it from now on. */
+        fun use(word: ByteArray)
+    }
+
     enum class Step { NONE, WAITING, RECORDING, RECORDED, SENT, IN_USE, DECLINED }
 
     private const val TAG = "MuseRoomsVoice"
@@ -66,13 +78,13 @@ internal object WakeWordSetup {
 
     /** Opens the recording card as soon as no conversation runs, then asks whether the recordings may go to Muse. */
     @Synchronized
-    fun record(ctx: Context, wish: WakeWish): JSONObject {
+    fun record(ctx: Context, wish: WakeWish, room: Room): JSONObject {
         wish.problem()?.let { throw CommandFailure("invalid_params", it) }
         if (job?.isActive == true || VoiceRecorder.enrollment.active) throw CommandFailure("busy", "A recording is already waiting or under way on the Echo Show.")
         prefs(ctx).edit().putString("phrase", wish.phrase).putString("reading", wish.reading).apply()
         go(ctx, Step.WAITING)
         job = scope.launch {
-            try { lead(ctx, wish) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            try { lead(ctx, wish, room) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 Log.w(TAG, "wake word setup stopped: ${e.message}")
             }
         }
@@ -84,18 +96,18 @@ internal object WakeWordSetup {
     private fun lines(ctx: Context, wish: WakeWish) = WakeCourse.lines(wish.phrase,
         ctx.resources.getStringArray(R.array.wake_sentences).map { it.format(wish.phrase) }, ctx.resources.getStringArray(R.array.wake_talk).toList())
 
-    private suspend fun lead(ctx: Context, wish: WakeWish) {
+    private suspend fun lead(ctx: Context, wish: WakeWish, room: Room) {
         val until = System.currentTimeMillis() + START_WITHIN_MS
         delay(SETTLE_MS)
         val lines = lines(ctx, wish)
-        while (!MuseRoomsRuntime.readyToRecordVoice()) {
+        while (!room.readyToRecord) {
             if (System.currentTimeMillis() > until) return go(ctx, Step.NONE)
             delay(500)
         }
         // The last ones go only now: until here the owner could still have changed their mind.
         delay(SETTLE_MS)
         VoiceRecorder.delete(WakeCourse.KINDS)
-        if (!MuseRoomsRuntime.recordVoice(lines)) return go(ctx, Step.NONE)
+        if (!room.record(lines)) return go(ctx, Step.NONE)
         go(ctx, Step.RECORDING)
         val end = VoiceRecorder.enrollment.session.first { it == null || it.finished }
         if (end == null) {
@@ -106,11 +118,11 @@ internal object WakeWordSetup {
         VoiceRecorder.enrollment.session.first { it == null }
         VoiceRecorder.settled()
         go(ctx, Step.RECORDED)
-        send(ctx)
+        send(ctx, room)
     }
 
     /** Asks the owner, then sends the recordings to Muse's chat. Throws [CommandFailure] when it does not. */
-    suspend fun send(ctx: Context): JSONObject {
+    suspend fun send(ctx: Context, room: Room): JSONObject {
         val wish = wish(ctx)
         if (wish == null || VoiceRecorder.count(WakeCourse.KINDS) == 0) throw CommandFailure("not_found", "Nothing is recorded. Use wakeword.record first.")
         when (WakeAsk.ask(WakeAsk.What.SEND, wish.phrase, SEND_WAIT_MS)) {
@@ -125,7 +137,7 @@ internal object WakeWordSetup {
         try {
             withContext(Dispatchers.IO) {
                 val zip = WakeCourse.zip(wish, WakeCourse.KINDS.associateWith(VoiceRecorder::read))
-                MuseRoomsRuntime.sendToChat(ctx.getString(R.string.wake_recordings_message, wish.phrase, wish.reading), "application/zip", "wake-word-voice.zip", zip)
+                room.sendToChat(ctx.getString(R.string.wake_recordings_message, wish.phrase, wish.reading), "application/zip", "wake-word-voice.zip", zip)
                 Log.i(TAG, "recordings sent: ${zip.size} bytes")
             }
         } catch (e: IOException) {
@@ -136,7 +148,7 @@ internal object WakeWordSetup {
     }
 
     /** Takes the trained word, and uses it once the owner pressed for it. [fetch] gets the file from Muse's VM. */
-    suspend fun add(ctx: Context, fetch: suspend () -> ByteArray): JSONObject {
+    suspend fun add(ctx: Context, room: Room, fetch: suspend () -> ByteArray): JSONObject {
         val wish = wish(ctx) ?: throw CommandFailure("not_found", "No wake word was recorded on this Echo Show. Start with wakeword.record.")
         val bytes = fetch()
         val phrase = try {
@@ -153,7 +165,7 @@ internal object WakeWordSetup {
             false -> throw CommandFailure("declined", "The owner did not want to change the wake word. Nothing was changed. Do not ask again unless they ask you to.")
             null -> throw CommandFailure("no_answer", "Nobody pressed 変更 on the Echo Show. Keep the file, tell the owner it needs their press there, and call wakeword.add again when they are ready.")
         }
-        withContext(Dispatchers.IO) { MuseRoomsRuntime.replaceOwnWakeWord(bytes) }
+        withContext(Dispatchers.IO) { room.use(bytes) }
         VoiceRecorder.delete(WakeCourse.KINDS)
         go(ctx, Step.IN_USE)
         return JSONObject().put("result", "in use").put("wake_word", phrase)
