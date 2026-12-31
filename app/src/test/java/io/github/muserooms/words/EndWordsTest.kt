@@ -1,6 +1,7 @@
 package io.github.muserooms.words
 
 import io.github.muserooms.words.language.SpokenLanguage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,5 +60,11 @@ class EndWordsTest {
         assertTrue(EndWords.matches("取消"))
         assertFalse(EndWords.matches("取消", first = false))
         assertFalse(EndWords.matches("什么时候结束"))
+    }
+
+    @Test fun theCallToMuseIsNotPartOfWhatIsAsked() {
+        for (said in listOf("Hey Muse, 天気", "ヘイ、ミューズ。天気", "ねえミューズ、天気", "Muse 天気", "みゅーず天気", "天気")) assertEquals(said, "天気", SpokenWords.asked(said))
+        // Without her name it is part of the words.
+        assertEquals("ねえ天気", SpokenWords.asked("ねえ、天気"))
     }
 }
