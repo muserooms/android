@@ -26,7 +26,7 @@ internal class WidgetForm private constructor(
 
         fun of(params: JSONObject): WidgetForm {
             val name = CommandArgs.name(params.optString("name", ""))
-            val path = RoomControls.checkPath(params.optString("path", ""))
+            val path = VmFiles.checkPath(params.optString("path", ""))
             val ext = path.substringAfterLast('.', "").lowercase()
             val page = ext == "zip" || ext in WidgetStore.HTML_EXT
             if (!page && ext !in CommandArgs.IMAGE_EXT) throw CommandFailure("unsupported", "Use a zip with index.html, an HTML page, or a PNG, JPEG or WebP picture")

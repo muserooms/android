@@ -20,6 +20,7 @@ import io.github.muserooms.phone.recording.CallSummary
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.room.LightCommands
 import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.VmFiles
@@ -104,7 +105,7 @@ private object AllowedFeature : Feature {
 
 private object SceneFeature : Feature {
     override val topic = "scene"
-    override fun guide() = RoomControls.GUIDE
+    override fun guide() = RoomGuide.GUIDE
     override fun load(context: Context) = RoomControls.load(context)
     override fun commands(scope: FeatureScope) = RoomControls.commands(VmFiles.on(scope.session), guard = scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, RoomControls.FOLDER))

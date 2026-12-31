@@ -101,7 +101,7 @@ If you see a shift, tell Muse which video is off and how, and ask it to remake t
 
 ## For developers
 
-Muse makes the room with these commands. The full instructions Muse reads are in `scene.brief` (see `RoomControls.kt`).
+Muse makes the room with these commands. The full instructions Muse reads are in `scene.brief` (see `RoomGuide.kt`).
 
 | Command | What it does |
 | --- | --- |

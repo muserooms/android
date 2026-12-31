@@ -188,7 +188,7 @@ internal class WidgetCommands(
     /** Replaces data.json in a zip widget; the screen reloads the page if it is up. */
     private suspend fun saveData(params: JSONObject): JSONObject {
         val name = CommandArgs.name(params.optString("name", ""))
-        val path = RoomControls.checkPath(params.optString("path", ""))
+        val path = VmFiles.checkPath(params.optString("path", ""))
         if (!path.lowercase().endsWith(".json")) throw CommandFailure("unsupported", "Data is a .json file")
         val store = widgets.store()
         if (widgets.widgets.value.none { it.name == name && it.bundle } || !store.folder(name).isDirectory) {

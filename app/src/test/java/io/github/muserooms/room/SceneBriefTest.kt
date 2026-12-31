@@ -8,7 +8,7 @@ class SceneBriefTest {
     private val geo = ScreenGeometry(960, 480, ScreenGeometry.ECHO_SHOW_5_DENSITY)
 
     @Test fun briefAsksBeforeGenerating() {
-        val brief = RoomControls.brief(geo)
+        val brief = RoomGuide.brief(geo)
         assertTrue(brief.contains("Something like this?"))
         assertTrue(brief.contains("Generate nothing until the owner says yes"))
         assertTrue(brief.contains("must meet all three of these, ahead of anything else"))
