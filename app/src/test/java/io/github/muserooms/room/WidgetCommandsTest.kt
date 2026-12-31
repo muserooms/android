@@ -65,6 +65,26 @@ class WidgetCommandsTest {
         assertNull(shown)
     }
 
+    @Test fun hidingTakesAwayWhatWasAskedFor() {
+        commands.run("widget.show", "name" to "weather")
+        assertTrue(commands.run("widget.hide").getBoolean("hidden"))
+        assertNull(shown)
+        assertFalse("there is none any more", commands.run("widget.hide").getBoolean("hidden"))
+    }
+
+    @Test fun theListTellsWhatEachIsAndWhatShows() {
+        commands.run("widget.show", "name" to "weather")
+        val list = commands.run("widget.list")
+        val all = list.getJSONArray("widgets").let { a -> (0 until a.length()).map(a::getJSONObject) }.associateBy { it.getString("name") }
+        assertEquals(setOf("weather", "news", "night"), all.keys)
+        assertEquals("right", all.getValue("night").getString("side"))
+        assertEquals("07:00", all.getValue("news").getString("from"))
+        assertTrue(all.getValue("weather").isNull("from"))
+        assertEquals("天気", all.getValue("weather").getJSONArray("words").getString(0))
+        assertEquals("weather", list.getString("showing"))
+        assertEquals("no phone plays music", 0, list.getJSONArray("built_in").length())
+    }
+
     @Test fun aWindowMayRunPastMidnight() {
         for ((time, name) in mapOf("06:59" to null, "07:00" to "news", "09:00" to null, "22:00" to "night", "02:00" to "night", "06:00" to null)) assertEquals(time, name, at(time))
     }

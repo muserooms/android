@@ -2,17 +2,16 @@ package io.github.muserooms.service
 
 import android.app.Application
 import android.app.NotificationManager
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Looper
-import io.github.muserooms.admin.ADMIN_COMMANDS
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.muse.wakeword.WakeSensitivity
+import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatAction
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
@@ -20,6 +19,7 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,27 +34,17 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(WholeApp::class)
 class RunningAppTest {
     private val app: Application = placeForTheApp()
-    private val receiver = AdminCommandReceiver().also { r -> app.registerReceiver(r, IntentFilter().apply { ADMIN_COMMANDS.keys.forEach(::addAction) }) }
+    private val adb = Adb(app)
     private val controls = runtimeControls()
     private val state get() = MuseRoomsRuntime.state.value
 
     @After
     fun done() {
         MuseRoomsRuntime.applyUiPreview("reset")
-        app.unregisterReceiver(receiver)
+        adb.end()
     }
 
     private fun settle() = shadowOf(Looper.getMainLooper()).idle()
-
-    /** What ADB prints: 0 and what happened, or 1 and why not. */
-    private fun adb(action: String, extras: Intent.() -> Unit = {}): Pair<Int, String?> {
-        var answer: Pair<Int, String?>? = null
-        val end = object : BroadcastReceiver() { override fun onReceive(context: Context, intent: Intent) { answer = resultCode to resultData } }
-        app.sendOrderedBroadcast(Intent("io.github.muserooms.ACTION_$action").setPackage(app.packageName).apply(extras), null, end, null, 7, null, null)
-        val until = System.nanoTime() + 10_000_000_000L
-        while (answer == null) { check(System.nanoTime() < until) { "no answer" }; settle(); Thread.sleep(5) }
-        return answer!!
-    }
 
     @Test
     fun `the service stays, with a notification that opens the app`() {
@@ -114,6 +104,33 @@ class RunningAppTest {
         assertTrue(controls.pairing.setToken("not a token").isFailure)
         controls.talk.hangUp()
         assertEquals(CallPhase.IDLE, state.callPhase)
+    }
+
+    @Test
+    fun `the screen's buttons do nothing where there is nothing to do`() {
+        val before = state
+        controls.talk.answerMuse(); controls.talk.declineMuse(); controls.talk.closeFailure()
+        controls.phone.talkToMuse()
+        controls.pairing.stop()
+        controls.wake.useOwn(false)
+        adb.until { state == before }
+        assertFalse("without Bluetooth", controls.phone.canReach())
+        val refused = runBlocking { runCatching { controls.talk.changeChat("nobody", "Cooking", ChatAction.SELECT) }.exceptionOrNull() }
+        assertEquals("unpaired", (refused as CommandFailure).code)
+    }
+
+    @Test
+    fun `the chosen phone and what goes with it are kept`() {
+        controls.phone.choose(BondedPhone("00:11:22:33:44:55", "Hanako's phone"))
+        assertEquals("00:11:22:33:44:55", controls.phone.address)
+        controls.phone.setRequired(true)
+        assertTrue(state.phoneRequired)
+        controls.phone.setRequired(false)
+        assertFalse(state.phoneRequired)
+        controls.phone.setAutoConnect(true); controls.phone.setAutoConnect(false)
+        controls.phone.setRecordCalls(true); controls.phone.setRecordCalls(false)
+        MuseRoomsRuntime.setPhone(null)
+        assertNull(controls.phone.address)
     }
 
     @Test

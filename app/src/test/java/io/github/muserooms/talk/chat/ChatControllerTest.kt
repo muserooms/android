@@ -4,6 +4,7 @@ import io.github.muserooms.link.OpenSession
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
@@ -12,6 +13,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -73,6 +75,39 @@ class ChatControllerTest {
         refused("disconnected") { change("Gardening", ChatAction.CREATE_AND_SELECT) }
         // A session that is not open any more is none.
         refused("disconnected") { change("Gardening", ChatAction.CREATE, over = session) }
+    }
+
+    /** A conversation in the main chat, whose words are looked at. */
+    private inner class Talk : ChatMove.Room {
+        override var current = 1L
+        override val free get() = current == 0L
+        val steps = mutableListOf<String>()
+        override fun prepare() { steps += "prepare" }
+        override fun leave(call: Long, chat: String) { steps += "to $chat"; current = 0L; state.value = state.value.copy(callPhase = CallPhase.CONNECTING) }
+        override fun start(): Boolean { steps += "start"; return true }
+        override fun giveUp() { steps += "give up" }
+    }
+
+    /** Returns once everything the words set off is done. */
+    private fun saying(words: String, talk: Talk): Boolean = runBlocking {
+        state.value = state.value.copy(callPhase = CallPhase.LISTENING)
+        ChatByWords(this, state, control, ChatMove(this, state, talk) { }) { setOf("Primary") }.take(words)
+    }
+
+    @Test fun wordsForAChatMoveTheConversationThere() {
+        val talk = Talk()
+        assertFalse(saying("What shall we eat?", talk))
+        assertTrue(saying("Switch to the Cooking chat", talk))
+        assertEquals("Cooking", state.value.chats?.selected)
+        assertEquals(listOf("prepare", "to Cooking", "start"), talk.steps)
+    }
+
+    @Test fun wordsForAChatThatCannotBeKeptChangeNothing() {
+        dir = File(dir, "missing")
+        val talk = Talk()
+        assertTrue("they are not for Muse", saying("Switch to the Cooking chat", talk))
+        assertEquals(emptyList<String>(), talk.steps)
+        assertEquals(chats, state.value.chats)
     }
 
     @Test fun aChatThatCannotBeKeptIsNotShownAsChosen() {
