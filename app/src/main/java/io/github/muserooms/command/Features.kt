@@ -28,6 +28,7 @@ import android.content.Context
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import io.github.muserooms.base.QuickStep
 import io.github.muserooms.room.VmFiles
 import java.io.File
 import kotlin.coroutines.resume
@@ -47,6 +48,8 @@ internal interface Feature {
     /** Reads what the feature keeps on the device; when the app starts. */
     fun load(context: Context) = Unit
     fun commands(scope: FeatureScope): List<Command>
+    /** Those of its commands that work in quick actions. */
+    val quickSteps: List<QuickStep> get() = emptyList()
     /** What it keeps of the owner under [filesDir]: the store deletes it with the pairing, before [forgetOwner]. Settings of the device are not the owner's. */
     fun ownerFiles(filesDir: File): List<File> = emptyList()
     /** The owner is gone: deletes what was theirs. It has no default, so that nobody forgets it: say so when there is nothing. It is called again when it throws. */
@@ -70,6 +73,8 @@ internal object Features {
     val topics: List<String> get() = all.mapNotNull { it.topic }
 
     fun guide(topic: String): String? = all.find { it.topic == topic }?.guide()
+
+    val quickSteps: List<QuickStep> get() = DeviceSteps.all + all.flatMap { it.quickSteps }
 
     fun ownerFiles(filesDir: File): List<File> = all.flatMap { it.ownerFiles(filesDir) }
 
@@ -112,6 +117,7 @@ private object WidgetFeature : Feature {
     override fun load(context: Context) = WidgetControls.load(context)
     override fun commands(scope: FeatureScope) =
         WidgetControls.commands(scope.session, ran = MuseRoomsRuntime::museRanQuick, guard = scope.checkPaired)
+    override val quickSteps get() = WidgetControls.quickSteps
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, WidgetControls.FOLDER))
     override suspend fun forgetOwner(context: Context) = forgetEach({ WidgetControls.load(context) }, { WidgetControls.hideShown() })
 }
@@ -143,7 +149,7 @@ private object BrowserFeature : Feature {
 }
 
 private object QuickActionFeature : Feature {
-    override fun load(context: Context) = QuickActions.load(context)
+    override fun load(context: Context) = QuickActions.load(context, Features.quickSteps)
     override fun commands(scope: FeatureScope) = QuickActions.commands(scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, QuickActions.FILE))
     override suspend fun forgetOwner(context: Context) = QuickActions.forget()
@@ -156,6 +162,7 @@ private object PhoneFeature : Feature {
     override fun commands(scope: FeatureScope) =
         PhoneCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone) { MuseRoomsRuntime.sendRecording(scope.session, it) } +
             RecordingCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone)
+    override val quickSteps get() = listOf(QuickStep("phone.hang_up", inPhrases = false))
     override fun ownerFiles(filesDir: File) =
         listOf(PhoneNotices.LOG_FILE, PhoneNotices.PLAIN_LOG_FILE, AppIcons.FOLDER).map { File(filesDir, it) }
     override suspend fun forgetOwner(context: Context) = forgetEach(

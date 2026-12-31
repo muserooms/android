@@ -1,13 +1,14 @@
 package io.github.muserooms.talk
 
 import android.content.Context
+import android.content.res.Resources
+import io.github.muserooms.base.QuickStep
 import io.github.muserooms.base.replaceWith
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.words.EndWords
 import io.github.muserooms.words.SpokenWords
 import io.github.muserooms.words.language.SpokenLanguage
 import java.io.File
@@ -57,18 +58,18 @@ object QuickActions {
     }
     private fun builtInOn(key: String) = key !in _off.value
 
-    /** Commands a registered action may use: quick, local, and safe to repeat. */
-    val allowed = setOf(
-        "media.play", "media.pause", "media.next", "media.previous", "media.restart", "media.show_queue",
-        "audio.set_volume", "display.set_brightness", "widget.show", "widget.hide",
-        "audio.volume_up", "audio.volume_down", "display.brightness_up", "display.brightness_down",
-    )
+    /** What the features offer for it. */
+    @Volatile private var steps: List<QuickStep> = emptyList()
+    internal fun stepOf(command: String): QuickStep? = steps.find { it.command == command }
+    private fun inPhrase(command: String): QuickStep? = stepOf(command)?.takeIf { it.inPhrases }
+    private val inPhrases get() = steps.filter { it.inPhrases }.joinToString { it.command }
+    /** [step] in a few words, for the list in the settings. */
+    internal fun label(res: Resources, step: Step): String = stepOf(step.command)?.label?.invoke(res, step.params) ?: step.command
+
     const val FILE = "quick-actions.json"
     private const val MAX_ACTIONS = 100
     private const val MAX_STEPS = 5
     private const val MAX_PHRASE = 24
-    /** How long a widget asked for this way stays, unless the action says otherwise. */
-    const val WIDGET_SECONDS = 60
 
     private val _actions = MutableStateFlow<List<Action>>(emptyList())
     val actions: StateFlow<List<Action>> = _actions
@@ -77,7 +78,8 @@ object QuickActions {
     private var file: File? = null
     private var prefs: android.content.SharedPreferences? = null
 
-    fun load(ctx: Context) {
+    internal fun load(ctx: Context, offered: List<QuickStep>) {
+        steps = offered
         prefs = ctx.getSharedPreferences("quick_actions", Context.MODE_PRIVATE).also {
             _enabled.value = it.getBoolean("enabled", true)
             _off.value = it.getStringSet("off", emptySet()).orEmpty().toSet()
@@ -124,7 +126,7 @@ object QuickActions {
             (0 until arr.length()).mapNotNull { j ->
                 val s = arr.optJSONObject(j) ?: return@mapNotNull null
                 val command = s.optString("command").trim()
-                if (command !in allowed) return@mapNotNull null
+                if (inPhrase(command) == null) return@mapNotNull null
                 Step(command, s.optJSONObject("params") ?: JSONObject())
             }
         }.orEmpty()
@@ -186,12 +188,12 @@ object QuickActions {
         Command(
             name = "quick.add",
             description = "Register a quick action: when the owner says \"Hey Muse\" and then only this phrase, the device runs the steps and closes the call at once, without the conversation. " +
-                "Steps run in order; commands allowed: ${allowed.joinToString()}. The same phrase replaces the old one. " +
+                "Steps run in order; commands allowed: $inPhrases. The same phrase replaces the old one. " +
                 "Music controls (次の曲, 止めて) and showing a widget by its words (天気予報を表示して) work without registering. " +
                 "Register on your own when the owner asks for the same simple thing a second time, then tell them in one line: 次からは「Hey Muse、おやすみ」でできるよ.",
             required = mapOf(
                 "phrase" to Parameter(JsonType.STRING, "What the owner says after Hey Muse, e.g. おやすみ (up to $MAX_PHRASE characters)."),
-                "steps" to Parameter(JsonType.ARRAY, "Up to $MAX_STEPS objects {\"command\": name, \"params\": {...}}, e.g. [{\"command\":\"media.pause\"},{\"command\":\"display.set_brightness\",\"params\":{\"percent\":10}}]. widget.show takes name (${WidgetControls.PLAYER}: the music player) and seconds (default $WIDGET_SECONDS); audio.volume_up/down and display.brightness_up/down step from where it is (small: true for a little)."),
+                "steps" to Parameter(JsonType.ARRAY, "Up to $MAX_STEPS objects {\"command\": name, \"params\": {...}}, e.g. [{\"command\":\"media.pause\"},{\"command\":\"display.set_brightness\",\"params\":{\"percent\":10}}]. widget.show takes name (${WidgetControls.PLAYER}: the music player) and seconds (default ${WidgetControls.QUICK_SECONDS}); audio.volume_up/down and display.brightness_up/down step from where it is (small: true for a little)."),
             ),
         ) { params ->
             guard()
@@ -202,14 +204,9 @@ object QuickActions {
             val steps = (0 until raw.length()).map { i ->
                 val s = raw.optJSONObject(i) ?: throw CommandFailure("invalid_params", "each step is an object")
                 val command = s.optString("command").trim()
-                if (command !in allowed) throw CommandFailure("invalid_params", "$command is not allowed; use one of ${allowed.joinToString()}")
+                val offered = inPhrase(command) ?: throw CommandFailure("invalid_params", "$command is not allowed; use one of $inPhrases")
                 val p = s.optJSONObject("params") ?: JSONObject()
-                if (command == "widget.show" && p.optString("name") != WidgetControls.PLAYER && WidgetControls.widgets.value.none { it.name == p.optString("name") }) {
-                    throw CommandFailure("not_found", "No widget named ${p.optString("name")}")
-                }
-                if ((command == "audio.set_volume" || command == "display.set_brightness") && p.optInt("percent", -1) !in 0..100) {
-                    throw CommandFailure("invalid_params", "$command needs percent from 0 to 100")
-                }
+                offered.check(p)
                 Step(command, p)
             }
             val k = key(phrase)

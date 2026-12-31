@@ -2,7 +2,9 @@ package io.github.muserooms.room
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.R
 import io.github.muserooms.base.CommandArgs
+import io.github.muserooms.base.QuickStep
 import io.github.muserooms.base.becomes
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.Command
@@ -284,6 +286,26 @@ object WidgetControls {
 
     /** A widget's page size in CSS px, e.g. "448x280" (on a 960x480 screen). */
     internal fun cssSize(geo: ScreenGeometry, full: Boolean): String = geo.widgetCss(full).let { (w, h) -> "${w}x$h" }
+
+    /** How long a widget asked for in a quick action stays, unless the action says otherwise. */
+    const val QUICK_SECONDS = 60
+
+    internal val quickSteps: List<QuickStep> = listOf(
+        QuickStep("widget.show",
+            check = { params ->
+                val name = params.optString("name")
+                if (name != PLAYER && _widgets.value.none { it.name == name }) throw CommandFailure("not_found", "No widget named $name")
+            },
+            label = { res, params ->
+                res.getString(R.string.quick_step_widget, params.optString("name").let { if (it == PLAYER) res.getString(R.string.quick_player) else it })
+            },
+        ) { params ->
+            val seconds = params.optInt("seconds", QUICK_SECONDS).coerceIn(5, 12 * 60 * 60)
+            val name = params.optString("name")
+            if (!showFor(name, seconds) && name == PLAYER) BluetoothMusic.showPlayer(seconds * 1000L)
+        },
+        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); BluetoothMusic.hidePlayer() },
+    )
 
     /** [ran] hears widget.show and widget.hide after they ran, so a quick call can close. */
     fun commands(
