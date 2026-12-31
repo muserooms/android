@@ -4,12 +4,15 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import android.os.Message
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.CookieManager
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -40,6 +43,8 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         fun crashed(url: String?)
         /** [site] wants to play a protected video; [answer] is given once, unless the job returned is cancelled. */
         fun askToPlay(site: String, answer: (Boolean) -> Unit): Job?
+        /** Shows a page's own [question]; returns what takes it away, or null when it cannot be shown. */
+        fun ask(question: PageQuestion): (() -> Unit)?
     }
 
     private val stack = ArrayList<WebView>()
@@ -47,6 +52,8 @@ internal class WebPages(private val context: Context, private val place: FrameLa
     private val identities = WeakHashMap<WebView, SiteIdentity>()
     /** The videos that wait for the owner's answer. */
     private val videos = HashMap<PermissionRequest, Pair<WebView, Job?>>()
+    /** What takes away the question a page waits for. */
+    private val questions = HashMap<WebView, () -> Unit>()
     /** Whether the page shown is still loading. */
     private var loading = false
     /** Scripts that wait for their answer: a page that crashed never gives one. */
@@ -103,6 +110,9 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         }
     }
 
+    /** The browser closes: no page's question may stay. */
+    fun dropQuestions() = questions.values.toList().forEach { it() }
+
     fun free() {
         while (stack.isNotEmpty()) pop()
         CookieManager.getInstance().flush()
@@ -122,6 +132,7 @@ internal class WebPages(private val context: Context, private val place: FrameLa
     private fun discard(view: WebView) {
         stack.remove(view)
         forgetVideos { it === view }
+        questions[view]?.invoke()
         place.removeView(view)
         view.stopLoading()
         view.destroy()
@@ -144,9 +155,26 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         stack.forEach { place.removeView(it); it.destroy() }
         stack.clear()
         forgetVideos { true }
+        dropQuestions()
         loading = false
         asked.toList().also { asked.clear() }.forEach { it(null) }
         host.crashed(url)
+    }
+
+    /** Every question of a page gets its answer, or the page would stand still. */
+    private fun ask(view: WebView, kind: PageQuestion.Kind, url: String?, message: String?, result: JsResult, preset: String? = null): Boolean {
+        val site = url?.let { Uri.parse(it).host } ?: url.orEmpty()
+        val question = PageQuestion(kind, site, message.orEmpty(), preset.orEmpty()) { text ->
+            questions -= view
+            when {
+                text == null -> result.cancel()
+                result is JsPromptResult -> result.confirm(text)
+                else -> result.confirm()
+            }
+        }
+        val drop = if (view in stack) host.ask(question) else null
+        if (drop == null) question.answer(null) else questions[view] = drop
+        return true
     }
 
     private fun forgetVideos(of: (WebView) -> Boolean) {
@@ -234,6 +262,11 @@ internal class WebPages(private val context: Context, private val place: FrameLa
             // No camera or microphone for the web page; the device's own call handles voice.
             override fun onPermissionRequest(request: PermissionRequest) = decide(this@apply, request)
             override fun onPermissionRequestCanceled(request: PermissionRequest) { videos.remove(request)?.second?.cancel() }
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult) = ask(view, PageQuestion.Kind.ALERT, url, message, result)
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult) = ask(view, PageQuestion.Kind.CONFIRM, url, message, result)
+            override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: JsPromptResult) =
+                ask(view, PageQuestion.Kind.PROMPT, url, message, result, defaultValue)
+            override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult) = ask(view, PageQuestion.Kind.LEAVE, url, message, result)
             override fun onProgressChanged(view: WebView, newProgress: Int) = setProgress(view, newProgress)
             // A video's full screen button: the video covers the whole screen until it leaves.
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {

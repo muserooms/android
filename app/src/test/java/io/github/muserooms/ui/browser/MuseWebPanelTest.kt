@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -12,6 +13,7 @@ import io.github.muserooms.R
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
+import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowJsPromptResult
 
 /** The browser's bar and pages together; what a site really does is looked at on the device. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +62,24 @@ class MuseWebPanelTest {
         open()
         assertEquals("example.com", address.text.toString())
         assertEquals("https://example.com/news", shadowOf(pages.single()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `a page's question goes as soon as the browser closes, and none comes after`() {
+        val dialogs = PageDialogs(screen.activity, MuseCards(screen.activity, screen.geo.scale) {})
+        val asking = MuseWebPanel(screen.activity, screen.geo, askForPage = dialogs::ask) {}.also { screen.root.addView(it); it.open("https://example.org/") }
+        val page = all(asking).filterIsInstance<WebView>().single()
+        fun alert(): JsResult = ShadowJsPromptResult.newInstance().also { shadowOf(page).webChromeClient!!.onJsAlert(page, "https://example.org/", "Hello", it) }
+        val first = alert()
+        screen.settle()
+        assertTrue("Hello" in screen.texts())
+        asking.release(fadeMs = 420L)
+        assertTrue(shadowOf(first).wasCancelled())
+        assertNull(screen.dialog)
+        assertTrue("while it fades out", shadowOf(alert()).wasCancelled())
+        assertNull(screen.dialog)
+        screen.pass(500)
+        screen.root.removeView(asking)
     }
 
     @Test

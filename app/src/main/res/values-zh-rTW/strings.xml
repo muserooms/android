@@ -80,6 +80,10 @@
     <string name="cd_back">返回</string>
     <string name="browser_hand_to_muse">交給 Muse</string>
     <string name="browser_desktop">電腦版網站</string>
+    <string name="browser_page_says">來自 <xliff:g id="site" example="example.com">%1$s</xliff:g> 的訊息</string>
+    <string name="browser_leave_title">要離開這個網頁嗎？</string>
+    <string name="browser_leave_lead">你輸入的內容可能不會儲存。</string>
+    <string name="browser_leave">離開</string>
     <string name="browser_muse_working">Muse 正在操作 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">關閉</string>
     <string name="cd_mic_off">麥克風已關閉</string>

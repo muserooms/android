@@ -6,13 +6,16 @@ import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The web page over the room ([panel]), as the features ask for it. [onUsed]: Muse did a step on the page. */
 internal class Browser(activity: Activity, geo: ScreenGeometry, onUsed: () -> Unit) {
     private var scope: CoroutineScope? = null
-    val panel = MuseWebPanel(activity, geo, { site, answer -> scope?.launch { answer(ProtectedVideo.mayPlay(site)) } }) { SpaceControls.close() }.apply { visibility = View.GONE }
+    private val dialogs = PageDialogs(activity, MuseCards(activity, geo.scale, onUsed))
+    val panel = MuseWebPanel(activity, geo, { site, answer -> scope?.launch { answer(ProtectedVideo.mayPlay(site)) } }, dialogs::ask) { SpaceControls.close() }
+        .apply { visibility = View.GONE }
     val isOpen get() = panel.isOpen
 
     init {

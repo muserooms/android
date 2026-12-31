@@ -83,6 +83,10 @@
     <string name="cd_back">Back</string>
     <string name="browser_hand_to_muse">Let Muse do it</string>
     <string name="browser_desktop">Desktop site</string>
+    <string name="browser_page_says">Message from <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
+    <string name="browser_leave_title">Leave this page?</string>
+    <string name="browser_leave_lead">What you entered may not be saved.</string>
+    <string name="browser_leave">Leave</string>
     <string name="browser_muse_working">Muse is working · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">Close</string>
     <string name="cd_mic_off">Microphone off</string>
