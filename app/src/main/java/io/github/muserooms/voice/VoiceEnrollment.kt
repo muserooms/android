@@ -64,12 +64,16 @@ internal class VoiceEnrollment(
     @Synchronized
     fun end() { _session.value = null }
 
+    /** Ends the session when nobody spoke for [IDLE_MS]; also to be asked while the microphone is off and [hear] gets nothing. */
+    @Synchronized
+    fun endedIdle(): Boolean = (active && clock() - lastAt > IDLE_MS).also { if (it) end() }
+
     /** Every frame of the microphone, 24 kHz. */
     @Synchronized
     fun hear(pcm: ByteArray) {
+        if (endedIdle()) return
         val s = _session.value?.takeIf { !it.finished } ?: return
         val now = clock()
-        if (now - lastAt > IDLE_MS) return end()
         // The device's own sound is not a phrase.
         if (now < pausedUntil) return
         when (val heard = cutter.hear(pcm) ?: return) {

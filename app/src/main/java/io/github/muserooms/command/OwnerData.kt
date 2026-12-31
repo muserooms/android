@@ -2,10 +2,10 @@ package io.github.muserooms.command
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -44,9 +44,8 @@ internal class OwnerData(
     private suspend fun done(step: suspend () -> Unit): Boolean = try {
         step()
         true
-    } catch (e: CancellationException) {
-        throw e
     } catch (e: Exception) {
+        e.throwIfStopped()
         Log.w(TAG, "the last owner's data is not gone yet: ${e.javaClass.simpleName}")
         false
     }

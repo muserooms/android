@@ -50,6 +50,19 @@ class ActiveCallTest {
         assertSame(job, calls.stop(next) { true }!!.job)
     }
 
+    /** The chat changes: the last conversation still closes while the screen waits for the next one. */
+    @Test fun aHangUpWhileTheNextChatIsAwaitedStillWaitsForTheLastOne() {
+        val call = begin()
+        val job = Job()
+        calls.attach(call, job)
+        calls.stop(call) { true }
+        now += 1_500
+        assertTrue(calls.stop(null) { true }!!.wasActive)
+        assertTrue(calls.closingHolds())
+        job.complete()
+        assertFalse(calls.closingHolds())
+    }
+
     @Test fun aHangUpAndTheEndByItselfCountOnce() {
         val call = begin()
         assertTrue(calls.stop(null) { true }!!.wasActive)

@@ -1,0 +1,115 @@
+package io.github.muserooms.talk
+
+import io.github.muserooms.base.AppTexts
+import io.github.muserooms.link.LinkCoordinator
+import io.github.muserooms.link.testPairing
+import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.MuseVmEntry
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** How a conversation reaches Muse's VM when no connection waits for it. Nothing here leaves this machine. */
+class VmSessionsTest {
+    @get:Rule val temp = TemporaryFolder()
+    /** Takes connections and never says a word, as a VM that is still starting. */
+    private val silent = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    private val taken = CopyOnWriteArrayList<Socket>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val store by lazy { GadgetStateStore(temp.root) }
+    private val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.CONNECTING))
+    private val calls = ActiveCall { 0L }
+    private val gen = calls.begin("owner") { true }
+    private val links by lazy { LinkCoordinator(scope, { store }, { true }, { true }, { true }) { MuseRoomsRuntime.buildDeviceDescription(it) } }
+    private val lookups = mutableListOf<String>()
+    private var answer: Pair<List<MuseVmEntry>, Int?> = listOf(MuseVmEntry("", "new token", "Muse", "vm", true)) to 200
+    private var refreshed = 0
+    private var whileWaiting = {}
+
+    @Before fun start() {
+        store.saveNewPairing(testPairing("owner"))
+        thread(isDaemon = true) { runCatching { while (true) taken += silent.accept() } }
+    }
+
+    @After fun stop() {
+        scope.cancel()
+        silent.close()
+        taken.forEach { it.close() }
+    }
+
+    private fun sessions(online: Boolean = true) = VmSessions(
+        CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
+        state, calls, links, { null }, AppTexts { null }, { online }, refreshToken = { refreshed++; false }, retryLink = {},
+        handshakeMs = 300L, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; answer },
+    )
+
+    private fun knowVm() = links.cacheVmTarget("owner", "vm", "old token", "127.0.0.1:${silent.localPort}")
+
+    /** The time limit of the first try is no reason to give up: the VM may just be starting. */
+    @Test fun aVmThatDoesNotAnswerIsLookedUpAgainAndTriedOnceMore() = runBlocking {
+        knowVm()
+        var shown: CallPhase? = null
+        whileWaiting = { shown = state.value.callPhase }
+        assertNull(sessions().open(scope, allowCache = true))
+        assertEquals(CallPhase.WAKING_VM, shown)
+        assertEquals(listOf("access"), lookups)
+        assertEquals("new token", links.cachedVmTarget?.vmAuthToken)
+        assertEquals("the second try", 2, taken.size)
+        assertEquals("Timed out connecting to Muse VM. Please try again shortly.", state.value.errorMessage)
+    }
+
+    @Test fun hungUpMeanwhileThereIsNoSecondTry() = runBlocking {
+        knowVm()
+        whileWaiting = { calls.finish(gen) }
+        assertNull(sessions().open(scope, allowCache = true))
+        assertTrue(lookups.isEmpty())
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun beingStoppedEndsItWithoutAWord() = runBlocking {
+        knowVm()
+        var ended = false
+        val job = launch(Dispatchers.IO) { sessions().open(scope, allowCache = true); ended = true }
+        while (taken.isEmpty()) delay(5)
+        job.cancelAndJoin()
+        assertTrue(!ended && lookups.isEmpty())
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun aTokenThatCannotBeRefreshedIsSaid() = runBlocking {
+        answer = emptyList<MuseVmEntry>() to 401
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals(1, refreshed)
+        assertEquals("Could not refresh token. Please try again shortly.", state.value.errorMessage)
+    }
+
+    @Test fun withoutAnAnswerItSaysWhatIsWrong() = runBlocking {
+        answer = emptyList<MuseVmEntry>() to null
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals("Could not fetch Muse VMs (HTTP connection failed)", state.value.errorMessage)
+        assertNull(sessions(online = false).open(scope, allowCache = false))
+        assertEquals("Wi-Fi is disconnected", state.value.errorMessage)
+    }
+}

@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.openSideChat
@@ -11,7 +12,6 @@ import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -78,9 +78,8 @@ internal class ChatController(
                     ) { message, id ->
                         try {
                             session.sendChat(message, sessionId = id)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            e.throwIfStopped()
                             throw CommandFailure("create_unconfirmed", s(R.string.chat_error_create_unconfirmed, "Could not confirm creation. Please check in Muse."))
                         }
                     }
@@ -121,9 +120,8 @@ internal class ChatController(
                 _state.update { if (it.pairedOwnerKey == owner) it.copy(chats = next) else it }
                 Log.i(TAG, "deleted side chats off the list: ${current.threads.size - next.threads.size}")
             }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            e.throwIfStopped()
             Log.i(TAG, "side chats not checked: ${e.javaClass.simpleName}")
         }
     }

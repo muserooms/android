@@ -2,6 +2,19 @@ package io.github.muserooms.base
 
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+/**
+ * For a catch of any exception: throws again when somebody stopped this work. A time limit that ran out inside it, such as
+ * the one of a request to Muse, is a [CancellationException] too, but it is a failure like any other, and the work goes on.
+ */
+internal suspend fun Exception.throwIfStopped() {
+    if (this !is CancellationException) return
+    if (this !is TimeoutCancellationException) throw this
+    currentCoroutineContext().ensureActive()
+}
 
 /**
  * One round of work that comes again: a timer's tick, or one change of a state that is followed. When it fails, that is
@@ -10,9 +23,8 @@ import kotlinx.coroutines.CancellationException
 internal suspend fun oneRound(tag: String, what: String, work: suspend () -> Unit) {
     try {
         work()
-    } catch (e: CancellationException) {
-        throw e
     } catch (e: Exception) {
+        e.throwIfStopped()
         Log.w(tag, "$what failed this time", e)
     }
 }
@@ -23,9 +35,8 @@ internal suspend fun forgetEach(vararg steps: suspend () -> Unit) {
     for (step in steps) {
         try {
             step()
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            e.throwIfStopped()
             if (failed == null) failed = e
         }
     }

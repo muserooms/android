@@ -170,6 +170,10 @@ All notable changes to this fork are recorded here. The format follows
   in until the next video, and each video is whitened from its own colors (`VideoStage`). The text the app sends with a recording does not show as the owner's words
   (`ChatFile`), an endless message does not stop the captions, and after a late connection a "no, I'm fine" does not end the talk (`CallThread`).
 - The icons of the iPhone's apps go with the pairing: they stayed on the device and told the next owner which apps the last one had (`AppIcons`).
+- A request to Muse that ran out of time counts as a failure, not as a stop (`throwIfStopped`). A conversation begun while Muse was still starting
+  ended after 20 seconds without its second try, a new side chat that got no answer said nothing, and a timed-out step kept the last owner's data
+  from being deleted to the end. Also: hanging up during a change of the chat still waits for the last conversation to close, a voice of Muse that was
+  stopped as it began stays silent, and a wake word recording ends after 90 seconds without a word also with the microphone switched off.
 
 ## [0.5.0] - 2026-12-30
 

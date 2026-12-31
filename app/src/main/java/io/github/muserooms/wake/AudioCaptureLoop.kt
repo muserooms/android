@@ -126,6 +126,7 @@ internal class AudioCaptureLoop(
     private suspend fun CoroutineScope.listenOnce() {
         var record: AndroidMic24kCapture? = null
         var detector: WakeEar? = null
+        var failed = false
         try {
             val sensitivity = _state.value.wakeSensitivity
             detector = WakeWords.openOrDeaf(sensitivity)
@@ -151,7 +152,7 @@ internal class AudioCaptureLoop(
         } catch (e: Exception) {
             Log.w(TAG, "Audio capture loop restarting after error: ${e.message}")
             _state.update { it.copy(wakeListeningActive = false) }
-            delay(1500L)
+            failed = true
         } finally {
             try {
                 record?.close()
@@ -163,6 +164,8 @@ internal class AudioCaptureLoop(
             } catch (_: Exception) {
             }
         }
+        // Only now, with the microphone given back: a phone call may want it.
+        if (failed) delay(1_500L)
     }
 
     private fun deviceRate(): Int = captureRate ?: AndroidMic24kCapture.captureRateFor(AndroidMic24kCapture.nativeInputRate()).also {
@@ -216,7 +219,7 @@ internal class AudioCaptureLoop(
                 if (!giveToCall(pcmBytes, nowElapsed)) return true
             } else opening = null
 
-            if (!callActive && !hwMuted) onRoom(pcmBytes)
+            if (!callActive) { if (hwMuted) VoiceRecorder.enrollment.endedIdle() else onRoom(pcmBytes) }
 
             if (detectorGeneration != generation) {
                 detector.reset()

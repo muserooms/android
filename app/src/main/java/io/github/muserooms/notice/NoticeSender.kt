@@ -3,12 +3,12 @@ package io.github.muserooms.notice
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.oneRound
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.state.MuseRoomsUiState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,9 +61,8 @@ internal class NoticeSender(
                 Log.i(TAG, "Waking the VM for notice ${n.name}")
                 try {
                     wake(st, pairing, sleeping)
-                } catch (e: CancellationException) {
-                    throw e
                 } catch (e: Exception) {
+                    e.throwIfStopped()
                     // The link may still come up by itself, so the notice waits for it all the same.
                     Log.w(TAG, "Waking for notice ${n.name} failed: ${e.javaClass.simpleName}: ${e.message}")
                 }
@@ -88,9 +87,8 @@ internal class NoticeSender(
         try {
             open.session.sendChat(NoticeControls.message(n), sessionId = chat)
             Log.i(TAG, "Notice ${n.name} sent")
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            e.throwIfStopped()
             // A chat id the server no longer knows (or never made) is dropped; the next send makes a new one.
             val again = NoticeControls.neverArrived(e) && NoticeControls.sendAgain(n)
             Log.w(TAG, "Notice ${n.name} not sent${if (again) ", trying again" else ""}: ${e.javaClass.simpleName}: ${e.message}")

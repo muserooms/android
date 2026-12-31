@@ -3,6 +3,7 @@ package io.github.muserooms.talk
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.matchesPairing
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.vmIdFor
@@ -45,6 +46,10 @@ internal class VmSessions(
     /** Refreshes the device's token; false when that failed. */
     private val refreshToken: suspend (SavedPairing) -> Boolean,
     private val retryLink: () -> Unit,
+    private val handshakeMs: Long = 20_000L,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
+    /** The owner's VMs, and the HTTP status when there was an answer. */
+    private val fetchVms: suspend (token: String, root: String) -> Pair<List<MuseVmEntry>, Int?> = { token, root -> MuseApi.fetchVmsWithStatus(token, root) },
 ) : FreshSessions {
     private val st: GadgetStateStore = request.store
     private val pairing = request.pairing
@@ -64,7 +69,7 @@ internal class VmSessions(
     }
 
     private suspend fun findTarget(connectedVm: String?): LinkCoordinator.CachedVmTarget? {
-        var (vms, status) = MuseApi.fetchVmsWithStatus(pairing.accessToken, apiRoot)
+        var (vms, status) = fetchVms(pairing.accessToken, apiRoot)
         if (!on()) return null
         if (status == 401) {
             val updated = refreshToken(pairing)
@@ -74,7 +79,7 @@ internal class VmSessions(
                 return null
             }
             val refreshed = st.loadPairing()?.takeIf { it.pairingId == ownerKey } ?: return null
-            val retry = MuseApi.fetchVmsWithStatus(refreshed.accessToken, apiRoot)
+            val retry = fetchVms(refreshed.accessToken, apiRoot)
             vms = retry.first
             status = retry.second
         }
@@ -118,7 +123,7 @@ internal class VmSessions(
                 }
             }
             try {
-                candidate.waitTransportReady(20_000L)
+                candidate.waitTransportReady(handshakeMs)
                 if (!on()) {
                     stopDef.complete(Unit)
                     sessJob.cancel()
@@ -127,12 +132,11 @@ internal class VmSessions(
                 // The conversation woke the VM: the link for commands need not wait out its rest.
                 if (connectedVmId() == null) retryLink()
                 return candidate to stopDef
-            } catch (e: CancellationException) {
+            } catch (e: Exception) {
                 stopDef.complete(Unit)
-                sessJob.cancel()
-                throw e
-            } catch (_: Exception) {
-                stopDef.complete(Unit)
+                // One that hangs in its handshake does not look at the stop.
+                if (e is CancellationException) sessJob.cancel()
+                e.throwIfStopped()
                 sessJob.join()
                 if (!on()) return null
                 if (attempt == 1) target = targetAfterWaking(target) ?: return null
@@ -144,10 +148,10 @@ internal class VmSessions(
 
     private suspend fun targetAfterWaking(target: LinkCoordinator.CachedVmTarget): LinkCoordinator.CachedVmTarget? {
         showWaking()
-        delay(4000L)
+        pause(4_000L)
         if (!on()) return null
         val latestAccess = st.loadPairing()?.takeIf { it.pairingId == ownerKey }?.accessToken ?: return null
-        val refreshedVms = MuseApi.fetchVmsWithStatus(latestAccess, apiRoot).first
+        val refreshedVms = fetchVms(latestAccess, apiRoot).first
         val updated = MuseApi.requireVm(refreshedVms, target.vmId)
         return links.cacheVmTarget(ownerKey, target.vmId, updated.vmAuthToken, target.noiseHost)
     }

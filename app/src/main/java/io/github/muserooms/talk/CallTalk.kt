@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OwnedControlSession
@@ -20,7 +21,6 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -94,9 +94,8 @@ internal class CallTalk(
         Log.i(TAG, "startVoiceCall: fast-path prewarmed Noise session (${elapsedMs() - callStartMs}ms, video=${media.video})")
         try {
             runOnSession(prewarmed.session, media)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            e.throwIfStopped()
             if (admissionSent || !calls.isOn(callGen)) throw e
             Log.w(TAG, "Prewarmed transport failed before admission, reopening")
             calls.disconnect(callGen)

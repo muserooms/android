@@ -101,8 +101,11 @@ internal class ActiveCall(private val elapsedMs: () -> Long = SystemClock::elaps
     private fun clear() {
         gen = 0L
         ownerKey = ""
-        closingJob = job
-        closingSinceMs = elapsedMs()
+        // None while the screen waits for the next chat: the one before it may still be closing.
+        if (job != null) {
+            closingJob = job
+            closingSinceMs = elapsedMs()
+        }
         job = null
         session = null
     }
