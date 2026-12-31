@@ -12,15 +12,20 @@ import io.github.muserooms.muse.protocol.RealtimeCall
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.protocol.VoicePcmSource
+import io.github.muserooms.muse.rtc.VideoCall
+import io.github.muserooms.muse.rtc.VideoCallEvent
+import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
+import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -44,15 +49,18 @@ class CallTalkTest {
     private val stopSignal = CompletableDeferred<Unit>()
     private val setups = mutableListOf<CallSetup>()
     private val call = FakeCall()
+    private var whileTalking = {}
     private var openSession: suspend () -> Pair<LinkSession, CompletableDeferred<Unit>>? = { session() to stopSignal }
     private var control: OwnedControlSession? = null
+    private val ends = EndCallSender(scope, state, { store }, { null }, wakeCalls, AppTexts { null }, {})
     private val gen = calls.begin("owner") { true }
 
     private inner class FakeCall : RealtimeCall {
-        override val admissionSent = true
+        override var admissionSent = true
         override suspend fun run(source: VoicePcmSource, sink: VoicePcmSink, preRoll: Boolean): String {
             assertSame(this, calls.session)
             steps += "call"
+            whileTalking()
             return "remote_end"
         }
         override suspend fun bargeIn() = Unit
@@ -61,17 +69,17 @@ class CallTalkTest {
 
     private fun session() = links.callSession(LinkCoordinator.CachedVmTarget("owner", "vm", "", "localhost", 0L), "gadget-123abc", store)
 
-    private fun talk(greeting: Boolean = false, chats: ChatTargets = ChatTargets()) = CallTalk(
-        CallRequest(gen, pairing, store, null, chats, byWake = false, greeting, answering = false, startedAt = 0L, video = !greeting),
+    private fun talk(greeting: Boolean = false, chats: ChatTargets = ChatTargets(), byWake: Boolean = false) = CallTalk(
+        CallRequest(gen, pairing, store, null, chats, byWake, greeting, answering = false, startedAt = 0L, video = !greeting),
         scope, state, calls, links, { control },
-        EndCallSender(scope, state, { store }, { null }, wakeCalls, AppTexts { null }, {}),
+        ends,
         QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, { 0L }),
         device, PreRollFrameBuffer(), Channel(),
         object : CallTalk.Words {
             override fun endPhoneCall(said: String, callGen: Long) = false
             override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
-            override fun hangUp(reason: String) = Unit
+            override fun hangUp(reason: String) { steps += "hang up $reason" }
             override fun messageShown() = Unit
         },
         newSessions = { FreshSessions { _, _ -> steps += "connect"; openSession() } },
@@ -121,6 +129,117 @@ class CallTalkTest {
         talk().run(this)
         assertTrue(setups.isEmpty())
         assertNull(calls.session)
+    }
+
+    /** A connection made ahead of the call, as the app keeps one between two. */
+    private fun madeAhead(): CompletableDeferred<Unit> {
+        val target = links.cacheVmTarget("owner", "vm", "", "localhost")
+        val stop = CompletableDeferred<Unit>()
+        LinkCoordinator::class.java.getDeclaredField("prewarmedVoiceLink").apply { isAccessible = true }
+            .set(links, LinkCoordinator.PrewarmedVoiceLink(target, OpenSession().session, stop, Job(), 0L))
+        return stop
+    }
+
+    @Test fun theConnectionMadeAheadIsTakenWithoutANewOne() = runBlocking {
+        val ahead = madeAhead()
+        val talk = talk()
+        talk.run(this)
+        assertEquals(listOf("open speaker", "call"), steps)
+        assertFalse(ahead.isCompleted)
+        talk.close()
+        assertTrue(ahead.isCompleted)
+    }
+
+    @Test fun oneMadeAheadThatFailsIsReplacedByAFreshOne() = runBlocking {
+        val ahead = madeAhead()
+        call.admissionSent = false
+        whileTalking = { if ("connect" !in steps) throw IOException("gone") }
+        talk().run(this)
+        assertEquals(listOf("open speaker", "call", "connect", "call"), steps)
+        assertTrue(ahead.isCompleted)
+        assertNull("looked up anew", links.cachedVmTarget)
+        assertFalse(stopSignal.isCompleted)
+    }
+
+    /** A second one could open the same conversation twice. */
+    @Test fun afterMuseWasAskedInNoSecondCallIsMade() {
+        madeAhead()
+        whileTalking = { throw IOException("gone") }
+        assertThrows(IOException::class.java) { runBlocking { talk().run(this) } }
+        assertEquals(listOf("open speaker", "call"), steps)
+    }
+
+    @Test fun hungUpWhileTheOneMadeAheadFailsNoOtherIsMade() {
+        madeAhead()
+        call.admissionSent = false
+        whileTalking = { calls.stop(gen) { true }; throw IOException("gone") }
+        assertThrows(IOException::class.java) { runBlocking { talk().run(this) } }
+        assertEquals(listOf("open speaker", "call"), steps)
+    }
+
+    @Test fun theSilenceIsCountedDownOnTheScreen() = runBlocking {
+        whileTalking = {
+            val timer = setups.single().silenceTimer
+            timer.expired(busy = false, nowMs = 0)
+            assertEquals(0, state.value.hangupSeconds)
+            timer.expired(busy = false, nowMs = 3_000)
+            assertEquals(4, state.value.hangupSeconds)
+            timer.expired(busy = true, nowMs = 3_500)
+            assertEquals(0, state.value.hangupSeconds)
+        }
+        talk().run(this)
+    }
+
+    /** It has an answer time of its own. */
+    @Test fun whileMusesCallWaitsNoCountdownShows() = runBlocking {
+        state.value = state.value.copy(museCalling = true)
+        whileTalking = {
+            val timer = setups.single().silenceTimer
+            timer.expired(busy = false, nowMs = 0)
+            timer.expired(busy = false, nowMs = 3_000)
+            assertEquals(0, state.value.hangupSeconds)
+        }
+        talk().run(this)
+    }
+
+    @Test fun aChimeSaysThatMuseHears() = runBlocking {
+        whileTalking = { setups.single().events.onVideo(VideoCallEvent.Connected("p2p")) }
+        talk().run(this)
+        assertEquals("ready sound", steps.last())
+        assertEquals(CallPhase.LISTENING, state.value.callPhase)
+    }
+
+    /** The owner may still be speaking. */
+    @Test fun afterTheWakeWordThereIsNoChime() = runBlocking {
+        whileTalking = { setups.single().events.onVideo(VideoCallEvent.Connected("p2p")) }
+        talk(byWake = true).run(this)
+        assertFalse("ready sound" in steps)
+        assertEquals(CallPhase.LISTENING, state.value.callPhase)
+    }
+
+    @Test fun anEndWordHangsUp() = runBlocking {
+        whileTalking = { setups.single().events.onHeard("バイバイ", fromStart = true) }
+        talk().run(this)
+        assertEquals("hang up end_word", steps.last())
+    }
+
+    @Test fun anEndMuseDidNotConfirmIsKeptToSendAgain() = runBlocking {
+        store.saveNewPairing(pairing)
+        val talk = talk()
+        talk.run(this)
+        assertFalse(ends.hasPending("owner"))
+        setups.single().onCleanupFailed("call", ByteArray(0))
+        assertTrue(ends.hasPending("owner"))
+    }
+
+    @Test fun itIsACallWithPictureOrByVoiceAsAsked() = runBlocking {
+        talk().run(this)
+        talk(greeting = true).run(this)
+        val picture = object : VideoH264Sink {
+            override fun writeUnit(accessUnit: ByteArray, size: Pair<Int, Int>?) = Unit
+            override val needsKeyframe = false
+        }
+        assertEquals(listOf(true, false), setups.map { it.open(picture) is VideoCall })
     }
 
     private fun refuses(talk: CallTalk) {

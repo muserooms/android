@@ -5,26 +5,36 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.room.Sensors
+import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.room.WidgetHosts
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** Muse asks for the contacts: what counts as the owner's yes. */
 @RunWith(RobolectricTestRunner::class)
 class OwnerQuestionsTest {
+    @get:Rule val disk = TemporaryFolder()
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
     private val state = MutableStateFlow(homeState)
@@ -97,6 +107,71 @@ class OwnerQuestionsTest {
         val question = ask()
         say(OwnerAsk.Answer.ONCE)
         assertEquals(OwnerAsk.Answer.ONCE, question.answered())
+    }
+
+    @Test
+    fun `each thing Muse may read is asked for in its own words, all of them to be read`() {
+        val asked = MuseReads.entries.flatMap { what -> listOf(what to "", what to Sensors.LOG) }.map { (what, detail) ->
+            questions.askMuseReads(MuseReadGate.Question(what, detail))
+            screen.settle()
+            assertEquals(what.name, emptyList<String>(), screen.cutOff())
+            what to screen.texts().take(2)
+        }
+        assertEquals("one title each", MuseReads.entries.size, asked.map { it.second.first() }.distinct().size)
+        // The last day is more than the moment, and is said.
+        for (what in listOf(MuseReads.NEARBY, MuseReads.LIGHT)) assertEquals(what.name, 2, asked.filter { it.first == what }.distinct().size)
+        questions.askMuseReads(null)
+        assertNull(screen.dialog)
+    }
+
+    /** One widget that asks for two hosts, and the answers it got. */
+    private fun withWidget(test: (hosts: () -> WidgetHosts) -> Unit) {
+        File(disk.root, "weather.html").writeText("<p>Sunny</p>")
+        File(disk.root, "weather.json").writeText(JSONObject().put("hosts", WidgetHosts(listOf("a.example", "b.example"), allowed = setOf("a.example")).toJson()).toString())
+        WidgetControls.attachDirForTest(disk.root)
+        try { test { WidgetControls.widgets.value.single().hosts } } finally { WidgetControls.attachDirForTest(null) }
+    }
+
+    @Test
+    fun `a widget's new host is asked for with its name, and the answer is the widget's`() = withWidget { hosts ->
+        questions.askWidgetHosts()
+        screen.settle()
+        assertTrue(screen.texts().toString(), "b.example" in screen.texts())
+        assertTrue("answered before", "a.example" !in screen.texts())
+        screen.tap("今後も許可")
+        screen.until { hosts().pending.isEmpty() }
+        assertEquals(setOf("a.example", "b.example"), hosts().allowed)
+        questions.askWidgetHosts()
+        assertNull("nothing is left to ask", screen.dialog)
+    }
+
+    @Test
+    fun `a no and a yes for once are kept apart`() = withWidget { hosts ->
+        questions.askWidgetHosts()
+        screen.settle()
+        screen.tap("拒否")
+        screen.until { hosts().pending.isEmpty() }
+        assertEquals(setOf("a.example"), hosts().reachable)
+    }
+
+    @Test
+    fun `it waits while the phone rings, the owner has it rest or it is asked something else`() = withWidget {
+        for (busy in listOf(homeState.copy(callFace = CallFace.Ringing(PhoneCaller("Hanako"), canAnswer = true)), homeState.copy(resting = true))) {
+            state.value = busy
+            questions.askWidgetHosts()
+            assertNull(screen.dialog)
+        }
+        state.value = homeState
+        val question = ask()
+        questions.askWidgetHosts()
+        screen.settle()
+        assertTrue("Muse's question stays", screen.texts().any { "Hanako" in it })
+        screen.tap("拒否")
+        assertEquals(OwnerAsk.Answer.DENY, question.answered())
+        screen.settle()
+        assertTrue("then it is the widget's turn", "b.example" in screen.texts())
+        questions.dismissHosts()
+        assertNull(screen.dialog)
     }
 
     /** The PIN typed for the first question must not allow the second. */

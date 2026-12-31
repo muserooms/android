@@ -24,8 +24,12 @@ class EndCallSenderTest {
     private val store by lazy { GadgetStateStore(temp.root) }
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true, pairedOwnerKey = "owner", wakeListeningActive = true))
     private val wakeCalls = WakeCallGuard()
+    private var reconnects = 0
+    private val waits = mutableListOf<Long>()
+    private var whileWaiting: suspend () -> Unit = {}
     private var link: OwnedControlSession? = null
-    private val ends = EndCallSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, { link }, wakeCalls, AppTexts { null }, {})
+    private val ends = EndCallSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, { link }, wakeCalls, AppTexts { null },
+        reconnect = { reconnects++ }, pause = { waits += it; whileWaiting() })
 
     @Before fun paired() { store.saveNewPairing(testPairing("owner")) }
 
@@ -56,6 +60,31 @@ class EndCallSenderTest {
         assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
         // What the detector heard while it was paused starts nothing.
         assertFalse(wakeCalls.accepts(heardBefore))
+    }
+
+    /** The call that failed often took the link down with it. */
+    @Test fun itGoesOnTryingByItselfAndOpensTheLinkAnewOnce() {
+        whileWaiting = { if (waits.size == 5) link = OwnedControlSession("owner", OpenSession().session, 1) }
+        ends.enqueue("owner", "vm", "call", ByteArray(0))
+        assertEquals("three tries once the link is there", listOf(4_000L, 8_000L, 16_000L, 30_000L, 30_000L, 30_000L, 30_000L), waits)
+        assertEquals(1, reconnects)
+        assertFalse(ends.paused)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun overALinkThatIsOpenNothingIsOpenedAnew() {
+        link = OwnedControlSession("owner", OpenSession().session, 1)
+        ends.enqueue("owner", "vm", "call", ByteArray(0))
+        assertEquals("the first try came at once", 2, waits.size)
+        assertEquals(0, reconnects)
+        assertFalse(ends.paused)
+    }
+
+    @Test fun itStopsOnceNothingIsLeftToSend() {
+        whileWaiting = { ends.clear() }
+        ends.enqueue("owner", "vm", "call", ByteArray(0))
+        assertEquals(1, waits.size)
+        assertEquals("", state.value.errorMessage)
     }
 
     @Test fun itIsSentOnlyToTheMuseOfThatCall() = runBlocking {
