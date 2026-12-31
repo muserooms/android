@@ -1,7 +1,7 @@
 package io.github.muserooms.music
 
 import android.graphics.Bitmap
-import io.github.muserooms.admin.PreviewSamples
+import io.github.muserooms.base.PreviewSamples
 
 /** The made-up track of the now-playing card's adb UI preview. */
 internal object MusicPreview {

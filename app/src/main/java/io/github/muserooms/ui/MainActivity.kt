@@ -27,9 +27,9 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.R
-import io.github.muserooms.command.CommandPermissions
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.OwnerAsk
+import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut

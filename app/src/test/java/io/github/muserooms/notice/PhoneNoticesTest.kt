@@ -1,8 +1,8 @@
 package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking

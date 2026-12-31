@@ -2,9 +2,9 @@ package io.github.muserooms.phone
 
 import android.content.Context
 import android.util.Log
-import io.github.muserooms.admin.PreviewSamples
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.muse.protocol.CommandFailure
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

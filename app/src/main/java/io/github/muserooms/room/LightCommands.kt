@@ -1,7 +1,7 @@
 package io.github.muserooms.room
 
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject

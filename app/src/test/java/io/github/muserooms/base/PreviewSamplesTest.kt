@@ -1,4 +1,4 @@
-package io.github.muserooms.admin
+package io.github.muserooms.base
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

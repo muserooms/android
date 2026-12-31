@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.ui.MainActivity
 
 class MuseRoomsService : Service() {

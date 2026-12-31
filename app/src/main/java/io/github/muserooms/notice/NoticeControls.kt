@@ -1,8 +1,8 @@
 package io.github.muserooms.notice
 
 import android.content.Context
+import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.base.replaceWith
-import io.github.muserooms.command.CommandArgs
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType

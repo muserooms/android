@@ -1,7 +1,7 @@
 package io.github.muserooms.phone
 
 import android.os.SystemClock
-import io.github.muserooms.admin.PreviewSamples
+import io.github.muserooms.base.PreviewSamples
 
 /** Phone calls with made-up people, for screenshots; nobody is called. */
 internal object CallSamples {

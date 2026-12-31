@@ -2,7 +2,7 @@ package io.github.muserooms.link
 
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
-import io.github.muserooms.command.matchesPairing
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore

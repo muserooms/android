@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.ask
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

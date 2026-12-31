@@ -5,6 +5,8 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.provider.Settings
 import io.github.muserooms.BuildConfig
+import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.music.BluetoothMusic
@@ -18,9 +20,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
-
-/** Whether the saved pairing is still [owner]'s: a command from an earlier owner must not run. */
-internal fun GadgetStateStore.matchesPairing(owner: String): Boolean = loadPairing()?.pairingId == owner
 
 internal class DeviceCommandHandler(
     private val _state: MutableStateFlow<MuseRoomsUiState>,

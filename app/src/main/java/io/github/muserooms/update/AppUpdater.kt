@@ -11,10 +11,10 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.BuildConfig
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.kiosk.ApkInstaller
 import io.github.muserooms.kiosk.DeviceOwner
 import io.github.muserooms.service.BootReceiver
-import io.github.muserooms.service.CallDiagnostics
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection

@@ -3,11 +3,11 @@ package io.github.muserooms.talk
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.music.CallVolume
 import io.github.muserooms.music.QuickMusic
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

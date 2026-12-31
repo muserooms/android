@@ -2,9 +2,9 @@ package io.github.muserooms.talk
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.RealtimeCall
-import io.github.muserooms.service.CallDiagnostics
 import kotlinx.coroutines.Job
 
 /**

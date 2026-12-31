@@ -3,6 +3,8 @@ package io.github.muserooms.command
 import android.content.Context
 import android.os.SystemClock
 import io.github.muserooms.BuildConfig
+import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.audio.soundPlayCommand
 import io.github.muserooms.muse.protocol.Command

@@ -1,8 +1,10 @@
 package io.github.muserooms.command
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.assertRefused
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.audio.SoundPlayer

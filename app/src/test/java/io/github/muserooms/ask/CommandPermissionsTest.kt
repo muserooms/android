@@ -1,4 +1,4 @@
-package io.github.muserooms.command
+package io.github.muserooms.ask
 
 import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject

@@ -2,7 +2,7 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
-import io.github.muserooms.command.matchesPairing
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.vmIdFor

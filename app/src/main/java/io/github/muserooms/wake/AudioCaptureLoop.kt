@@ -2,13 +2,13 @@ package io.github.muserooms.wake
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.audio.AndroidMic24kCapture
 import io.github.muserooms.muse.protocol.VoiceCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordBacklogException
 import io.github.muserooms.phone.MicLoan
-import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.ScreenStage
 import io.github.muserooms.voice.DeafEar

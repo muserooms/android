@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.ask
 
 /**
  * Whether words can be the answer to the question on the screen. They arrive as text a moment after they were said,

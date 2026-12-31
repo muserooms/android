@@ -1,8 +1,8 @@
-package io.github.muserooms.command
+package io.github.muserooms.ask
 
 import android.content.SharedPreferences
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.service.CallDiagnostics
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

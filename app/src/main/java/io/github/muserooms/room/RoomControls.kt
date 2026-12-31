@@ -2,7 +2,7 @@ package io.github.muserooms.room
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
-import io.github.muserooms.command.CommandArgs
+import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
