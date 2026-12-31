@@ -59,10 +59,10 @@ class VmSessionsTest {
         taken.forEach { it.close() }
     }
 
-    private fun sessions(online: Boolean = true) = VmSessions(
+    private fun sessions(online: Boolean = true, handshakeMs: Long = 300L) = VmSessions(
         CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
         state, calls, links, { null }, AppTexts { null }, { online }, refreshToken = { refreshed++; false }, retryLink = {},
-        handshakeMs = 300L, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; answer },
+        handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; answer },
     )
 
     private fun knowVm() = links.cacheVmTarget("owner", "vm", "old token", "127.0.0.1:${silent.localPort}")
@@ -91,7 +91,7 @@ class VmSessionsTest {
     @Test fun beingStoppedEndsItWithoutAWord() = runBlocking {
         knowVm()
         var ended = false
-        val job = launch(Dispatchers.IO) { sessions().open(scope, allowCache = true); ended = true }
+        val job = launch(Dispatchers.IO) { sessions(handshakeMs = 60_000L).open(scope, allowCache = true); ended = true }
         while (taken.isEmpty()) delay(5)
         job.cancelAndJoin()
         assertTrue(!ended && lookups.isEmpty())

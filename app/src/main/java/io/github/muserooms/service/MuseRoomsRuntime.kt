@@ -268,7 +268,8 @@ object MuseRoomsRuntime {
     }
 
     @Volatile private var micSharing: MicSharing? = null
-    private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls, MicOpener(DeviceProfile.current.mic), object : Hearing.Room {
+    private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls,
+        MicOpener(DeviceProfile.current.mic)::open, WakeWords::openOrDeaf, object : Hearing.Room {
         private var repair: Job? = null
         override val callActive get() = isCallActive
         override val block get() = when {
