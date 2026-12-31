@@ -7,11 +7,9 @@ import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.R
@@ -35,7 +33,6 @@ import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.browser.Browser
-import io.github.muserooms.ui.browser.PageCrashes
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
@@ -54,7 +51,6 @@ import io.github.muserooms.ui.common.placeScaled
 import io.github.muserooms.ui.common.talkFlipDue
 import io.github.muserooms.ui.glass.LiveGlass
 import io.github.muserooms.ui.input.BackStep
-import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.RoomTap
 import io.github.muserooms.ui.input.SwipeLook
 import io.github.muserooms.ui.input.TalkTap
@@ -77,28 +73,12 @@ import io.github.muserooms.ui.setup.AppPermissions
 import io.github.muserooms.ui.setup.SetupHost
 import io.github.muserooms.ui.setup.SetupScreen
 import io.github.muserooms.ui.standby.CardGlass
-import io.github.muserooms.ui.standby.ClockHost
-import io.github.muserooms.ui.standby.HomeChrome
-import io.github.muserooms.ui.standby.HomeClock
-import io.github.muserooms.ui.standby.HomeLook
-import io.github.muserooms.ui.standby.HomeScreen
 import io.github.muserooms.ui.standby.LinkOutage
-import io.github.muserooms.ui.standby.MuseWidgets
-import io.github.muserooms.ui.standby.MusicFront
-import io.github.muserooms.ui.standby.MusicHold
-import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
-import io.github.muserooms.ui.standby.NoticeFacts
-import io.github.muserooms.ui.standby.NoticePill
-import io.github.muserooms.ui.standby.NowPlayingCard
-import io.github.muserooms.ui.standby.OwnWidgets
-import io.github.muserooms.ui.standby.PhoneMusic
-import io.github.muserooms.ui.standby.PhoneNoticeCards
+import io.github.muserooms.ui.standby.StandbyFacts
+import io.github.muserooms.ui.standby.StandbyHost
 import io.github.muserooms.ui.standby.StandbyNotice
-import io.github.muserooms.ui.standby.StandbyWidgets
+import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.ui.standby.TalkCard
-import io.github.muserooms.ui.standby.WidgetCard
-import io.github.muserooms.ui.standby.WidgetPages
-import io.github.muserooms.ui.standby.WidgetStack
 import io.github.muserooms.ui.standby.blockLocalServiceWorkers
 import io.github.muserooms.ui.status.EdgeLight
 import io.github.muserooms.ui.status.MIC_BUTTON_X
@@ -110,8 +90,6 @@ import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.VoiceRecorder
-import io.github.muserooms.wake.WakeWords
-import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -145,7 +123,7 @@ class MainActivity : Activity() {
     private lateinit var room: RoomView
     private lateinit var glass: CardGlass
     private lateinit var dim: RestDim
-    private lateinit var standbyContainer: FrameLayout
+    private lateinit var standby: StandbyScreen
     private lateinit var suspended: SuspendedScreen
     private lateinit var setup: SetupScreen
     private lateinit var owners: OwnerScreens
@@ -166,19 +144,6 @@ class MainActivity : Activity() {
     private lateinit var ringCard: RingCard
     private lateinit var cardWindow: CardWindow
 
-    // The home screen.
-    private val look = HomeLook()
-    private lateinit var clock: HomeClock
-    private lateinit var pill: NoticePill
-    private lateinit var talkCard: TalkCard
-    private lateinit var widgetPages: WidgetPages
-    private lateinit var nowPlaying: NowPlayingCard
-    private lateinit var music: MusicFront
-    private lateinit var widgetStack: WidgetStack
-    private lateinit var widgetCard: WidgetCard
-    private lateinit var widgets: StandbyWidgets
-    private lateinit var notices: PhoneNoticeCards
-
     // What the screen shows for the state, see [renderState].
     private val still = StillPicture(uiScope) { renderNow() }
     private val edge = EdgeLight { ms -> perimeterView.postDelayed({ renderNow() }, ms) }
@@ -188,7 +153,6 @@ class MainActivity : Activity() {
         if (ms == null) rootFrame.removeCallbacks(offlineTick) else rootFrame.postDelayed(offlineTick, ms)
     }
     private var lastStage: ScreenStage? = null
-    private var lastPreviewTime: LocalDateTime? = null
     private var lastMuted: Boolean? = null
 
     // Rest, and what the owner does to the screen.
@@ -210,7 +174,6 @@ class MainActivity : Activity() {
     private val rest: RestKeeper = RestKeeper(restHost, SystemClock::elapsedRealtime)
     private val touches = TouchGate(rest)
     private val topButton = TopButton()
-    private val drag = HomeDrag()
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(io.github.muserooms.admin.PreviewLocale.wrap(newBase))
@@ -232,8 +195,9 @@ class MainActivity : Activity() {
 
         followState()
         followRoom()
-        followHome()
-        followMusic()
+        uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.uid }) } }
+        standby.follow(uiScope)
+        uiScope.launch { WidgetControls.widgets.collect { owners.questions.askWidgetHosts() } }
         owners.follow()
         uiScope.launch { CallFailureCard(this@MainActivity, owners.cards, app.state, app.talk, rest::wakeForQuestion).follow() }
         browser.follow(uiScope, onAsked = rest::usedAwake, onChanged = ::renderNow)
@@ -280,45 +244,10 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun followHome() {
-        uiScope.launch { WidgetControls.widgets.collect { updateWidget(); owners.questions.askWidgetHosts() } }
-        uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.uid }); renderNotices() } }
-        uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
-        uiScope.launch {
-            WidgetControls.shown.collect { shown ->
-                // A widget asked for by name ("天気予報を表示して") comes forward over a look chosen earlier.
-                if (shown != null && !opening.open) {
-                    look.pick = null
-                    look.side = null
-                    look.centre = false
-                    if (talkCard.open) setTalkLook(false)
-                }
-                // Asked for last: it takes the player's place.
-                if (shown != null) callWidget.forgetPlayer()
-                updateWidget()
-            }
-        }
-    }
-
-    private fun followMusic() {
-        uiScope.launch { Music.putAway.collect { music.onPutAway(it) } }
-        uiScope.launch { Music.stopping.collect { renderNow() } }
-        uiScope.launch { Music.state.collect { music.onState(it) } }
-        uiScope.launch { Music.art.collect { nowPlaying.bind() } }
-        uiScope.launch { Music.queueAsked.collect { music.onQueueAsked(it) } }
-        uiScope.launch { Music.voicePaused.collect { music.onVoicePaused(it) } }
-        uiScope.launch { Music.asked.collect { music.onAsked(it) } }
-    }
-
     /** On the whole second, so the clock never runs late and the check of the half minute hits. */
     private fun everySecond() {
-        updateClockText()
         rest.tick()
-        // The notices sit outside the standby layout, over the widget column: they move with it.
-        clock.drift(listOf(standbyContainer, notices.layer))
-        updateClockInk()
-        updateWidget()
-        if (widgetCard.shown?.name == NOW_PLAYING_NAME || callWidget.playerShown) nowPlaying.bind()
+        standby.everySecond()
         callWidget.refresh()
         if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
     }
@@ -379,7 +308,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         if (::ringCard.isInitialized) ringCard.release()
         mark.release()
-        widgetCard.destroy()
+        standby.release()
         callWidget.destroy()
         owners.release()
         browser.release()
@@ -421,20 +350,16 @@ class MainActivity : Activity() {
         room.onSnap = snap@{ to ->
             if (!swipes()) return@snap
             rest.used()
-            val chosen = SwipeLook.at(to)
-            look.side = chosen.side
-            look.centre = chosen.centre
-            setTalkLook(chosen.talkCard)
-            look.pick = null
-            drag.snapped()
-            updateWidget()
+            standby.snapped(to)
         }
-        room.onDrag = { on -> if (!on || app.state.value.effectiveStage == ScreenStage.STANDBY) hideHomeForDrag(on) }
+        room.onDrag = { on -> if (!on || app.state.value.effectiveStage == ScreenStage.STANDBY) standby.drag(on) }
         rootFrame.addView(room, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
         glass = LiveGlass(room, room.scene)
-        standbyContainer = buildStandbyLayout()
-        callWidget = CallWidget(this, geo, glass, fades, widgetPages, widgetCard, nowPlaying, music,
+        // A call, in the same window as the talk card; over it.
+        ringCard = RingCard(this, geo.glass, uiScope, markArt.plain(Color.WHITE, false), ringHost, app.state, app.talk, app.phone) { still.bitmap }
+        standby = StandbyScreen(this, geo, glass, fades, uiScope, app.state, ringCard.view, standbyHost)
+        callWidget = CallWidget(this, geo, glass, fades, standby.pages, standby.card, standby.nowPlaying, standby.music,
             conversing = { opening.open && app.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.talkHasVideo } },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
         callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
@@ -458,12 +383,12 @@ class MainActivity : Activity() {
         cardWindow = CardWindow(this, glass)
         geo.glass.let { cardLayer.place(cardWindow.view, it.x, it.y, it.w, it.h) }
         rootFrame.addView(cardLayer, geo.canvasParams(cardLayer))
-        rootFrame.addView(standbyContainer, geo.canvasParams(standbyContainer))
+        rootFrame.addView(standby.view, geo.canvasParams(standby.view))
         rootFrame.addView(callScreen.view, geo.canvasParams(callScreen.view))
         val windowContents = listOf(
             CardWindow.Content(callScreen.view, callScreen.window.card) { callScreen.onWhite },
-            CardWindow.Content(standbyContainer, ringCard.view),
-            CardWindow.Content(standbyContainer, talkCard.view),
+            CardWindow.Content(standby.view, ringCard.view),
+            CardWindow.Content(standby.view, standby.talkCard.view),
         )
         rootFrame.viewTreeObserver.addOnPreDrawListener { cardWindow.follow(windowContents); true }
         // Over the call layer, not in it: the way out shows from the moment a call starts,
@@ -488,17 +413,7 @@ class MainActivity : Activity() {
             owners.openSettings()
         }
         // iPhone notices sit over the clock and over the mark, under the settings.
-        notices = PhoneNoticeCards(this, geo, glass,
-            onTouched = rest::used,
-            onDismiss = PhoneNotices::remove,
-            onReleased = ::renderNotices,
-            onUpChanged = {
-                clock.applyVisibility()
-                // The scene pans for them, and back after.
-                renderNow()
-            })
-        notices.layer.translationX = standbyContainer.translationX
-        rootFrame.addView(notices.layer, geo.canvasParams(notices.layer))
+        rootFrame.addView(standby.noticeLayer, geo.canvasParams(standby.noticeLayer))
         rootFrame.addView(owners.overlay, geo.canvasParams(owners.overlay))
         rootFrame.addView(perimeterView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootFrame.addView(dim.scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -506,7 +421,7 @@ class MainActivity : Activity() {
         rootFrame.addView(banner.layer, geo.canvasParams(banner.layer))
 
         setContentView(rootFrame)
-        updateClockText()
+        standby.updateClockText()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -524,31 +439,11 @@ class MainActivity : Activity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean =
         touches.takes(event.actionMasked) || super.dispatchTouchEvent(event)
 
-    // The room (RoomView) sits behind this; standby only adds the clock and a few quiet controls.
-    private fun buildStandbyLayout() = FrameLayout(this).apply {
-        clock = HomeClock(context, geo, clockHost)
-        clock.addTo(this)
-        pill = NoticePill(context, geo, fades)
-        pill.addTo(this)
-        // A widget Muse made sits under the small clock; Muse moves over on the scene to make room.
-        buildCards()
-        geo.widgetBox(full = false).let { place(widgetCard.view, it.x, it.y, it.w, it.h) }
-        val window = geo.glass
-        talkCard = TalkCard(context, ::talkFromCard)
-        place(talkCard.view, window.x, window.y, window.w, window.h)
-        // A call, in the same window; over the talk card.
-        ringCard = RingCard(this@MainActivity, window, uiScope, markArt.plain(Color.WHITE, false), ringHost, app.state, app.talk, app.phone) { still.bitmap }
-        place(ringCard.view, window.x, window.y, window.w, window.h)
-        geo.widgetBox(full = false).let { place(widgetCard.dots, it.right + 4, it.y, 12, it.h) }
-        clock.addMicTo(this)
-        // Night mode turns on by itself after a while untouched, and settings open from the Muse
-        // mark at top left, so the home screen has no buttons.
-    }
-
     /** A tap on the talk card: a call starts, straight to the captions, as after a tap in a call. */
     private fun talkFromCard() {
         when (TalkTap.of(app.state.value)) {
             TalkTap.START -> {
+                val talkCard = standby.talkCard
                 val wasOpen = opening.open
                 val wasCalled = talkCard.calledAt
                 opening.open = true
@@ -565,65 +460,28 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Makes the widget card, the music card on it, and what chooses between them. */
-    private fun buildCards() {
-        widgetPages = WidgetPages(this, uiScope, geo.paneW, onGone = ::replaceWidgetPage, onBroken = WidgetControls::refresh)
-        nowPlaying = NowPlayingCard(this, geo.widgetBox(full = false), PhoneMusic, uiScope, { rest.lastUsedMs }, rest::used)
-        music = MusicFront(PhoneMusic, MuseWidgets, home, look, nowPlaying, cacheDir, uiScope, SystemClock::elapsedRealtime)
-        val own = OwnWidgets(cacheDir, { app.state.value.pinnedNotice }) { getString(it) }
-        widgetStack = WidgetStack(MuseWidgets, music::entry, own::memo, own::howTo)
-        widgetCard = WidgetCard(this, glass, widgetPages, nowPlaying,
-            onTap = { x -> onRoomTap(x * geo.scale) },
-            onFlip = { dir -> widgets.flip(dir) },
-            onUpChanged = { clock.placeDate(); pill.place(widgetSide()) })
-        widgets = StandbyWidgets(home, chrome, look, widgetStack, music, widgetCard)
-    }
-
-    /** What the cards see of this screen and ask of it. */
-    private val home = object : HomeScreen {
-        override val state get() = app.state.value
-        override val callEngaged get() = opening.open
+    /** What the home screen sees of this one and asks of it. */
+    private val standbyHost = object : StandbyHost {
+        override val conversing get() = opening.open
         override val ringShown get() = ringCard.shown
-        override val talkLook get() = talkCard.open
-        override val clear get() = !browser.isOpen && !pill.holdsWidgets
-        override val widgetShown get() = widgetCard.shown
-        override var lastInteractionMs
+        override val pageOpen get() = browser.isOpen
+        override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
+            homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen)
+        override var lastUsedMs
             get() = rest.lastUsedMs
             set(value) { rest.lastUsedMs = value }
-        override val pillTrace get() = pill.trace
-        override fun leaveTalkLook() = setTalkLook(false)
-        override fun updateWidget() = this@MainActivity.updateWidget()
+        override val lastTalk get() = callScreen.lastTalk
+        override val inCall get() = callWidget
+        override val sceneKey get() = room.sceneKey
+        override fun cornerLuma(right: Boolean) =
+            if (right) room.cornerLuma(geo.designW - 380, 0, geo.designW, 180, geo.designW, geo.designH)
+            else room.cornerLuma(spaceW = geo.designW, spaceH = geo.designH)
+        override fun used() = rest.used()
+        override fun tapped(x: Float) = onRoomTap(x)
+        override fun talk() = talkFromCard()
+        override fun noticeTapped(tap: StandbyNotice.Tap) = onNoticeTap(tap)
         override fun render(st: MuseRoomsUiState) = renderState(st)
-        override fun showPlayerInCall() = callWidget.showPlayer()
-        override fun putPlayerAwayInCall() = callWidget.putPlayerAway()
-        override fun postDelayed(what: Runnable, ms: Long) { rootFrame.postDelayed(what, ms) }
-        override fun removeCallbacks(what: Runnable) { rootFrame.removeCallbacks(what) }
     }
-
-    private val chrome = object : HomeChrome {
-        override val dragging get() = drag.holds(SystemClock.uptimeMillis())
-        override fun move(right: Boolean, full: Boolean) = clock.move(right, full)
-        override fun applyClockVisibility() = clock.applyVisibility()
-    }
-
-    private val clockHost = object : ClockHost {
-        override val widget get() = widgetCard.shown
-        override val widgetUp get() = widgetCard.up
-        override val dragging get() = drag.on
-        override val talkLook get() = talkCard.open
-        override val clockCovered get() = talkCard.open || notices.up || ringCard.shown
-        // A full-column widget takes the clock's place.
-        // Bottom on the call card's bottom edge, so in a call the two line up without the widget moving.
-        override fun placeWidget(right: Boolean, full: Boolean) {
-            val box = geo.widgetBox(full).let { if (right) it.mirrored(geo.designW) else it }
-            widgetCard.view.layoutParams = (widgetCard.view.layoutParams as FrameLayout.LayoutParams).apply {
-                leftMargin = box.x; topMargin = box.y; width = box.w; height = box.h
-            }
-        }
-    }
-
-    /** Where the widget stands for the notice line: -1 left, 1 right, null for none. */
-    private fun widgetSide(): Float? = if (widgetCard.up) widgetCard.outward() else null
 
     /** What the call card asks of this screen. */
     private val ringHost = object : RingHost {
@@ -634,11 +492,9 @@ class MainActivity : Activity() {
         // A widget's question may have waited for the call to end.
         override fun callEnds() { rootFrame.post { owners.questions.askWidgetHosts() } }
         override fun noCall() = rest.restAgain()
-        override fun leaveTalkLook() = setTalkLook(false)
+        override fun leaveTalkLook() = standby.setTalkLook(false)
         override fun shownChanged() {
-            clock.applyVisibility()
-            updateWidget()
-            renderNotices()
+            standby.ringChanged()
             renderNow()
         }
     }
@@ -658,58 +514,10 @@ class MainActivity : Activity() {
         override fun changed() = renderNow()
     }
 
-    private fun updateWidget() {
-        if (::widgets.isInitialized) widgets.update()
-    }
-
-    /** The owner slid Muse left to the talk card: the last conversation, and a tap talks. */
-    private fun setTalkLook(on: Boolean) {
-        if (talkCard.open == on) return
-        if (on) talkCard.show(callScreen.lastTalk, app.state.value.museName.ifBlank { getString(R.string.ring_muse_name) })
-        else {
-            talkCard.hide()
-            // The clock faded out for the talk card; bring it back, or it stays invisible until the next move.
-            clock.comeBack()
-        }
-        clock.applyVisibility()
-        renderNow()
-    }
-
-    /** Shows [PhoneNotices.shown] where it is [noticesAllowed]. */
-    private fun renderNotices() {
-        if (!::notices.isInitialized) return
-        val allowed = noticesAllowed(app.state.value.effectiveStage, homeBusy = talkCard.open || ringCard.shown || drag.on,
-            settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen)
-        notices.show(if (allowed) PhoneNotices.shown.value else emptyList(), PhoneNotices.icons.value,
-            right = clock.right, columnFree = widgetCard.shown == null)
-    }
-
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
     private fun uncoverCall() {
         browser.close()
         owners.closeAll()
-    }
-
-    /** While the owner drags the scene, the clock and the widget step aside; they come back once it rests. */
-    private fun hideHomeForDrag(on: Boolean) {
-        if (on) drag.begin() else drag.end()
-        renderNotices()
-        if (on) {
-            clock.stepAside()
-            // The widget goes away outright once a drag starts; where the scene comes to rest
-            // decides what shows next, and it comes in fresh.
-            widgetCard.slide(false)
-            widgetCard.dots.visibility = View.GONE
-            return
-        }
-        // In step with the talk card on the other side.
-        if (drag.settle(SystemClock.uptimeMillis())) updateWidget()
-        // After the slide settles; a side change moves the clock on its own fade.
-        rootFrame.postDelayed({
-            if (drag.on) return@postDelayed
-            if (!talkCard.open) clock.comeBack()
-            updateWidget()
-        }, 520L)
     }
 
     /** On the home screen a swipe moves the scene from place to place. */
@@ -724,58 +532,14 @@ class MainActivity : Activity() {
     private fun onRoomTap(x: Float) {
         rest.used()
         val st = app.state.value
-        val tap = RoomTap.of(st, opening.open, x, room::characterSpan, ringCard::holdsRoom, talkCard.open, look.side) { right ->
-            val now = System.currentTimeMillis()
-            val time = java.time.LocalTime.now()
-            (if (right) WidgetControls.forSide(true, now, time) else widgetStack.left(now, time)) != null
-        }
+        val tap = RoomTap.of(st, opening.open, x, room::characterSpan, ringCard::holdsRoom, standby.talkCard.open, standby.side, standby::hasWidget)
         when (tap) {
             RoomTap.Nothing -> Unit
             RoomTap.Interrupt -> interruptIfSpeaking()
             RoomTap.OpenCall -> { opening.open = true; renderState(st) }
             RoomTap.Muse -> room.performClick()
-            is RoomTap.TalkCard -> {
-                look.side = null
-                look.centre = !tap.show
-                setTalkLook(tap.show)
-                updateWidget()
-            }
-            is RoomTap.Side -> {
-                look.side = tap.right
-                if (tap.right != null) look.centre = false
-                updateWidget()
-            }
-        }
-    }
-
-    private val pageCrashes = PageCrashes()
-
-    /** The widget's page is of no use any more: it goes, and loads again in a new one after a moment. */
-    private fun replaceWidgetPage(gone: android.webkit.WebView) {
-        val standby = widgetCard.letGo(gone)
-        val call = callWidget.letGo(gone)
-        (gone.parent as? ViewGroup)?.removeView(gone)
-        gone.destroy()
-        rootFrame.postDelayed({
-            if (isDestroyed) return@postDelayed
-            if (standby) widgetCard.reload()
-            if (call) callWidget.reload()
-        }, pageCrashes.wait(SystemClock.elapsedRealtime()))
-    }
-
-    private fun updateNotice(): String =
-        AppUpdater.available.value?.let { getString(R.string.standby_update_available, it.version) } ?: ""
-
-    private fun updateClockText() {
-        clock.setTime(app.state.value.previewTime ?: LocalDateTime.now())
-    }
-
-    /** The clock's ink follows the room behind it, while it shows. */
-    private fun updateClockInk() {
-        if (opening.open || !clock.laidOut || standbyContainer.visibility != View.VISIBLE) return
-        clock.followScene(room.sceneKey) {
-            if (clock.right) room.cornerLuma(geo.designW - 380, 0, geo.designW, 180, geo.designW, geo.designH)
-            else room.cornerLuma(spaceW = geo.designW, spaceH = geo.designH)
+            is RoomTap.TalkCard -> standby.lookAtTalk(tap.show)
+            is RoomTap.Side -> standby.lookAt(tap.right)
         }
     }
 
@@ -785,7 +549,7 @@ class MainActivity : Activity() {
     private fun renderState(st: MuseRoomsUiState) {
         // A delayed re-render may still arrive after onDestroy.
         if (isDestroyed) return
-        if (st.previewTime != lastPreviewTime) { lastPreviewTime = st.previewTime; updateClockText() }
+        standby.followPreview(st)
         outage.follow(st)
         val callAsked = CallOut.card.value != null
         if (opening.follow(st, asking = callAsked, now = SystemClock.uptimeMillis())) {
@@ -807,7 +571,7 @@ class MainActivity : Activity() {
             }
         }
         renderEdgeAndRest(st, plan)
-        standbyContainer.fadeTo(plan.home, rise = 12f)
+        standby.view.fadeTo(plan.home, rise = 12f)
         renderCall(plan)
         setup.view.fadeTo(plan.setup)
         still.follow(st.avatarAssets)
@@ -820,17 +584,18 @@ class MainActivity : Activity() {
         renderRoom(st, plan)
 
         when (plan.stage) {
-            ScreenStage.STANDBY -> if (!plan.suspended) renderStandby(st)
+            ScreenStage.STANDBY -> if (!plan.suspended) standby.render(st, StandbyFacts(
+                outage = outage.long(st, SystemClock.elapsedRealtime()), avatarWaited = room.waiting, roomless = room.centred, hasScene = room.hasScene))
             ScreenStage.CALL -> {
-                pill.hide()
+                standby.hideNotice()
                 callScreen.render(st, still.bitmap, room.hasScene)
                 if (plan.liveVideo) videoStage.render(st, still.bitmap)
             }
             ScreenStage.SETUP -> setup.render(st)
         }
         owners.render(st)
-        renderNotices()
-        if (music.followPhone(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderNow() }, MusicHold.SETTLED_MS + 50)
+        standby.renderNotices()
+        standby.followPhone(st.phoneCalls.busy)
         ringCard.render(st)
         if (resumed) setup.offerNew(st)
     }
@@ -846,6 +611,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderCall(plan: ScreenPlan) {
+        val talkCard = standby.talkCard
         val fromTalkCard = talkFlipDue(talkCard.calledAt, SystemClock.elapsedRealtime())
         if (plan.conversation && !callScreen.window.shown && fromTalkCard) {
             // Started from the talk card: the call's card is already in place, so no slide or fade in.
@@ -864,14 +630,14 @@ class MainActivity : Activity() {
         room.setCall(plan.conversation)
         // Muse is in the live video then.
         room.setFrameHidden(plan.liveVideo && plan.conversation)
-        val widget = widgetCard.shown
-        room.setRestShift(when (MuseStand.of(plan, card = talkCard.open || ringCard.shown, widget?.right, if (notices.up) clock.right else null)) {
+        val widget = standby.widget
+        room.setRestShift(when (MuseStand.of(plan, card = standby.talkCard.open || ringCard.shown, widget?.right, standby.noticeSide)) {
             MuseStand.MIDDLE -> 0f
             MuseStand.BESIDE_CARD -> -geo.callShiftPx
             MuseStand.BESIDE_LEFT_WIDGET -> geo.widgetShiftPx
             MuseStand.BESIDE_RIGHT_WIDGET -> -geo.widgetShiftPx
         })
-        loop.follow(st, plan.conversation, asleep = plan.sleepClip != null, ringCard.shown, music.playsInRoom) { RoomControls.actionFile(it) != null }
+        loop.follow(st, plan.conversation, asleep = plan.sleepClip != null, ringCard.shown, standby.music.playsInRoom) { RoomControls.actionFile(it) != null }
             ?.let { due ->
                 room.setStateLoop(when (due) {
                     "idle" -> null
@@ -884,27 +650,9 @@ class MainActivity : Activity() {
         room.setAvatar(still.bitmap, avatarClip(st.callPhase, st.avatarAssets))
     }
 
-    private fun renderStandby(st: MuseRoomsUiState) {
-        val notice = StandbyNotice.of(st, NoticeFacts(
-            outage = outage.long(st, SystemClock.elapsedRealtime()),
-            avatarWaited = room.waiting,
-            roomless = room.centred,
-            talkCard = talkCard.open,
-            wakeUnreadable = WakeWords.state.value.unreadable,
-            track = music.notice(),
-            update = updateNotice(),
-        )) { getString(it) }
-        pill.show(notice, widgetSide(), onTap = { onNoticeTap(notice.tap) }) { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
-        clock.setMicOff(st.hardwareMicMuted)
-        clock.settle()
-        // The empty room is white: deep ink from the first frame, not after the next brightness check.
-        if (!room.hasScene && clock.laidOut && !opening.open) clock.setInk(dark = true)
-    }
-
     private fun onNoticeTap(tap: StandbyNotice.Tap) {
         when (tap) {
-            // The track on the notice line: its card comes up, to play from the screen.
-            StandbyNotice.Tap.PLAYER -> { music.bring(); updateWidget() }
+            StandbyNotice.Tap.PLAYER -> Unit  // the home screen's own
             // A newer version: the settings, at the update row.
             StandbyNotice.Tap.UPDATE -> owners.openUpdate()
             // The settings, where the wake word is chosen.
