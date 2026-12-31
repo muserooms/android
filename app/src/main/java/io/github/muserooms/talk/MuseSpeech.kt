@@ -24,7 +24,7 @@ internal class MuseSpeech(
     private val inCall: () -> Boolean,
     /** The owner's phone rings or is in a call: what is said there comes first. */
     private val ownerOnPhone: () -> Boolean,
-    private val fetch: suspend (LinkSession, String, File) -> ByteArray = { session, file, dir -> VmFiles.fetch(session, file, SPEAK_MAX_BYTES, dir) },
+    private val fetch: suspend (LinkSession, String, File) -> ByteArray = { session, file, dir -> VmFiles.fetch(VmFiles.on(session), file, SPEAK_MAX_BYTES, dir) },
 ) {
     /** The phone's music, while Muse talks over it. */
     interface Music {

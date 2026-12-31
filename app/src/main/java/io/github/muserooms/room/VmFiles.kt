@@ -20,6 +20,21 @@ internal object VmFiles {
         try { return work() } finally { one.unlock() }
     }
 
+    /** Where the files are: Muse's VM, over one session with it. */
+    fun interface Vm {
+        /** Writes the file at [path] to [out], [max] bytes at the most, while [d] has the space; its size. */
+        suspend fun read(path: String, max: Int, d: File, out: OutputStream): Long
+    }
+
+    fun on(session: LinkSession) = Vm { path, max, d, out ->
+        VmDownload.receive(max, d::getUsableSpace, out) { range, buffer, consume ->
+            session.streamHttp(method = "GET", path = "/fs/raw/" + VmDownload.encode(path), headers = listOf(NoiseHeader("Range", range)),
+                maxBufferBytes = buffer) { status, stream ->
+                consume(VmDownload.Reply(status, stream.responseHeaders.firstOrNull { it.key.equals("Content-Range", true) }?.value, stream::readChunk))
+            }
+        }
+    }
+
     /** Temp files older than this are leftovers of a save that died on the way. */
     private const val STALE_INCOMING_MS = 60 * 60_000L
 
@@ -27,8 +42,8 @@ internal object VmFiles {
     class Incoming(val file: File, val size: Long)
 
     /** Downloads a file from the VM for another feature, one download at a time. */
-    suspend fun fetch(session: LinkSession, path: String, max: Int, d: File, ext: String): Incoming =
-        alone { receive(session, path, max, d, ext) }
+    suspend fun fetch(vm: Vm, path: String, max: Int, d: File, ext: String): Incoming =
+        alone { receive(vm, path, max, d, ext) }
 
     /**
      * Streams a file from the VM straight into a fresh hidden temp file in [d] (listings skip
@@ -36,7 +51,7 @@ internal object VmFiles {
      * earlier save (an hour old) first, and checks for room once the size is known. Call it within
      * [alone]; on any failure the temp file is gone.
      */
-    suspend fun receive(session: LinkSession, path: String, max: Int, d: File, ext: String): Incoming =
+    suspend fun receive(vm: Vm, path: String, max: Int, d: File, ext: String): Incoming =
         withContext(Dispatchers.IO) {
             // Only stale leftovers: another feature may still be unpacking or renaming its fresh one.
             val staleBefore = System.currentTimeMillis() - STALE_INCOMING_MS
@@ -44,7 +59,7 @@ internal object VmFiles {
                 ?.forEach { it.deleteRecursively() }
             val tmp = File(d, ".incoming-${System.nanoTime()}.$ext")
             try {
-                Incoming(tmp, tmp.outputStream().buffered().use { out -> download(session, path, max, d, out) })
+                Incoming(tmp, tmp.outputStream().buffered().use { out -> vm.read(path, max, d, out) })
             } catch (e: Throwable) {
                 tmp.delete()
                 throw e
@@ -52,15 +67,7 @@ internal object VmFiles {
         }
 
     /** A small file from the VM, whole, such as an MP3 for `sound.speak`. [d] is where the space is checked. */
-    suspend fun fetch(session: LinkSession, path: String, max: Int, d: File): ByteArray = withContext(Dispatchers.IO) {
-        ByteArrayOutputStream().also { download(session, path, max, d, it) }.toByteArray()
+    suspend fun fetch(vm: Vm, path: String, max: Int, d: File): ByteArray = withContext(Dispatchers.IO) {
+        ByteArrayOutputStream().also { vm.read(path, max, d, it) }.toByteArray()
     }
-
-    private suspend fun download(session: LinkSession, path: String, max: Int, d: File, out: OutputStream): Long =
-        VmDownload.receive(max, d::getUsableSpace, out) { range, buffer, consume ->
-            session.streamHttp(method = "GET", path = "/fs/raw/" + VmDownload.encode(path), headers = listOf(NoiseHeader("Range", range)),
-                maxBufferBytes = buffer) { status, stream ->
-                consume(VmDownload.Reply(status, stream.responseHeaders.firstOrNull { it.key.equals("Content-Range", true) }?.value, stream::readChunk))
-            }
-        }
 }

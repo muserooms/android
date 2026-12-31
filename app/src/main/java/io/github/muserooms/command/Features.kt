@@ -105,7 +105,7 @@ private object SceneFeature : Feature {
     override val topic = "scene"
     override fun guide() = RoomControls.GUIDE
     override fun load(context: Context) = RoomControls.load(context)
-    override fun commands(scope: FeatureScope) = RoomControls.commands(scope.session, guard = scope.checkPaired)
+    override fun commands(scope: FeatureScope) = RoomControls.commands(VmFiles.on(scope.session), guard = scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, RoomControls.FOLDER))
     // The store has wiped the files: loading again empties what is shown.
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = RoomControls.load(context)
@@ -116,7 +116,7 @@ private object WidgetFeature : Feature {
     override fun guide() = WidgetControls.guide()
     override fun load(context: Context) = WidgetControls.load(context)
     override fun commands(scope: FeatureScope) =
-        WidgetControls.commands(scope.session, ran = scope.home::ran, guard = scope.checkPaired)
+        WidgetControls.commands(VmFiles.on(scope.session), ran = scope.home::ran, guard = scope.checkPaired)
     override val quickSteps get() = WidgetControls.quickSteps
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, WidgetControls.FOLDER))
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = forgetEach({ WidgetControls.load(context) }, { WidgetControls.hideShown() })
@@ -186,7 +186,7 @@ private object WakeWordFeature : Feature {
     override fun guide() = WakeWordCommands.GUIDE
     override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context, scope.home.wakeWord) { path ->
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        VmFiles.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
+        VmFiles.fetch(VmFiles.on(scope.session), path, WakeWords.MOST_BYTES, dir)
     }
     override fun ownerFiles(filesDir: File) = listOf(VoiceRecorder.FOLDER, WakeWords.FILE).map { File(filesDir, it) }
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = forgetEach(
