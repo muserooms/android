@@ -8,8 +8,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.music.BluetoothMusicModel
-import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.MusicModel
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.music.QueueEntry
 import io.github.muserooms.ui.label
 
@@ -40,10 +40,10 @@ internal class QueueList(private val context: Context, private val fits: Int, pr
         currentRow = null
     }
 
-    fun show(s: BluetoothMusicState) {
+    fun show(s: MusicState) {
         val queue = s.queue
-        val current = BluetoothMusicModel.currentIndex(queue, s.activeQueueId, s.title, s.artist)
-        val slots = BluetoothMusicModel.queueWindow(queue.size, current, fits)
+        val current = MusicModel.currentIndex(queue, s.activeQueueId, s.title, s.artist)
+        val slots = MusicModel.queueWindow(queue.size, current, fits)
         // Up next only; at the end of the playlist, a line says nothing follows.
         val nothingNext = slots.all { it == null }
         empty.text = context.getString(if (queue.isEmpty()) R.string.np_queue_empty else R.string.np_queue_end)

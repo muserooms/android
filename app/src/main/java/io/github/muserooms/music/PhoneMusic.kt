@@ -34,8 +34,8 @@ internal class PhoneMusic(
         fun loadArt(uri: String, done: (Bitmap?) -> Unit)
     }
 
-    private val _state = MutableStateFlow(BluetoothMusicState())
-    val state: StateFlow<BluetoothMusicState> = _state
+    private val _state = MutableStateFlow(MusicState())
+    val state: StateFlow<MusicState> = _state
     private val _art = MutableStateFlow<Bitmap?>(null)
     /** The current track's cover art, when the phone sends one. */
     val art: StateFlow<Bitmap?> = _art
@@ -82,14 +82,14 @@ internal class PhoneMusic(
     fun publish() {
         if (previewing) return
         val reading = connection.session?.read()
-        val claimed = BluetoothMusicModel.playbackName(reading?.playback?.state)
+        val claimed = MusicModel.playbackName(reading?.playback?.state)
         val phone = device.phone(claimed)
         val now = now()
         val heard = word.hear(claimed, reading?.playback, reading?.track?.lengthMs, device.streaming, reading != null, now)
         renewal.follow(heard.stuck, word.saidAt, now)
         val next = musicState(reading, phone, heard, _art.value != null, folders.queue)
         val was = _state.value.playback
-        _state.update { BluetoothMusicModel.advance(it, next, now) }
+        _state.update { MusicModel.advance(it, next, now) }
         orders.follow(was, next.playback, now)
         cover.follow(if (next.active) reading?.track else null)
     }

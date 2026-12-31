@@ -10,7 +10,7 @@ import android.util.Log
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.notice.AncsClient
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.MuseRoomsUiState
@@ -82,7 +82,7 @@ internal class OwnerPhone(
         if (echo != null) recordings.keepClearing(ctx)
         quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs), later).also { it.recover() } }
         signal = PhoneSignal(ctx,
-            busy = { echo?.line?.inCall == true || BluetoothMusic.state.value.let { it.active && it.playback == "playing" } },
+            busy = { echo?.line?.inCall == true || Music.state.value.playing },
             onLink = { ancs?.onLeLink() })
         ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), PhoneNotices::add, PhoneNotices::remove, { n -> main.post { sources.seen(n) } },
             wantsNews = PhoneNotices::wanted, leUp = { signal?.up == true })

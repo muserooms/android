@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.standby
 
 import android.graphics.Bitmap
-import io.github.muserooms.music.BluetoothMusicModel
-import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.MusicModel
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.room.Widget
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -21,10 +21,10 @@ import org.junit.Test
 
 class MusicFrontTest {
     private var now = 100_000L
-    private val playing = BluetoothMusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")
+    private val playing = MusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")
 
     private val source = object : MusicSource {
-        override var state = BluetoothMusicState()
+        override var state = MusicState()
         override val art: Bitmap? = null
         override var voicePaused = false
         override var stopping = false
@@ -65,7 +65,7 @@ class MusicFrontTest {
 
     @After fun stop() = scope.cancel()
 
-    private fun plays(s: BluetoothMusicState = playing) { source.state = s; music.onState(s) }
+    private fun plays(s: MusicState = playing) { source.state = s; music.onState(s) }
 
     /** The wait the card asked for passes. */
     private fun waitOver() {
@@ -183,7 +183,7 @@ class MusicFrontTest {
         assertTrue(page.queueShown)
         plays(playing.copy(title = "Another"))
         assertFalse(page.queueShown)
-        assertEquals(BluetoothMusicModel.CARD_FRONT_MS + 50, home.due!!.second)
+        assertEquals(MusicModel.CARD_FRONT_MS + 50, home.due!!.second)
     }
 
     @Test fun `nothing asked for yet changes nothing`() {

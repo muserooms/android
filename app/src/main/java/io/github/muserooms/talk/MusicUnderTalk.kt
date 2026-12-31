@@ -3,7 +3,7 @@ package io.github.muserooms.talk
 import android.content.Context
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.oneRound
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +13,7 @@ internal class MusicUnderTalk(private val state: StateFlow<MuseRoomsUiState>) : 
     private var wasInCall = false
 
     override fun lower(ctx: Context) {
-        val music = BluetoothMusic.state.value.let { it.active && it.playback == "playing" }
+        val music = Music.state.value.playing
         if (music) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
     }
 
@@ -30,10 +30,10 @@ internal class MusicUnderTalk(private val state: StateFlow<MuseRoomsUiState>) : 
 
     /** Music started during the call (Muse played it, or the phone did) goes down too. */
     suspend fun followMusic(ctx: Context) {
-        BluetoothMusic.state.collect { m ->
+        Music.state.collect { m ->
             oneRound("MuseRooms", "turning the music down") {
                 val inCall = state.value.callPhase != CallPhase.IDLE
-                if (inCall && m.active && m.playback == "playing" && !CallVolume.ducked) CallVolume.duck(ctx)
+                if (inCall && m.playing && !CallVolume.ducked) CallVolume.duck(ctx)
             }
         }
     }

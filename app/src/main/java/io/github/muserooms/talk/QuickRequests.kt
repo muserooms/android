@@ -5,7 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.QuickStep
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.words.EndWords
@@ -45,7 +45,7 @@ internal class QuickRequests(
      */
     fun take(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
         val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { QuickActions.WidgetRef(it.name, it.words) }
-        val match = QuickActions.match(said, BluetoothMusic.state.value.active, widgets) as? QuickActions.Match.Steps
+        val match = QuickActions.match(said, Music.state.value.active, widgets) as? QuickActions.Match.Steps
         // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
         if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${match?.steps?.joinToString { it.command } ?: "none"}")
         if (match == null) {

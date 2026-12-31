@@ -10,7 +10,7 @@ import android.view.animation.DecelerateInterpolator
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.room.Widget
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
@@ -193,7 +193,7 @@ internal class CallWidget(
      */
     private fun scheduleMusicAway(atLeast: Long = 0L) {
         view.removeCallbacks(musicAway)
-        view.postDelayed(musicAway, (BluetoothMusic.askedMs ?: CALL_MUSIC_CARD_MS).coerceAtLeast(atLeast))
+        view.postDelayed(musicAway, (Music.askedMs ?: CALL_MUSIC_CARD_MS).coerceAtLeast(atLeast))
     }
 
     /** It slides in from the left edge and slides back out to it; [travel] is how far. */
