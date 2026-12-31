@@ -4,7 +4,6 @@ import android.util.Log
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.CallDiagnostics
-import io.github.muserooms.muse.audio.AndroidMic24kCapture
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.voice.DeafEar
@@ -27,10 +26,10 @@ internal class AudioCaptureLoop(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val preRollBuffer: PreRollFrameBuffer,
     private val wakeCalls: WakeCallGuard,
+    private val mic: MicOpener,
     private val room: Hearing.Room,
 ) {
     private var audioLoopJob: Job? = null
-    @Volatile private var captureRate: Int? = null
 
     private companion object {
         const val TAG = "MuseRooms"
@@ -71,15 +70,14 @@ internal class AudioCaptureLoop(
 
     /** Opens the microphone and hears it until it is given away, comes back from another app, or fails. */
     private suspend fun CoroutineScope.listenOnce() {
-        var record: AndroidMic24kCapture? = null
+        var record: OpenMic? = null
         var detector: WakeEar? = null
         var failed = false
         try {
             val sensitivity = _state.value.wakeSensitivity
             detector = WakeWords.openOrDeaf(sensitivity)
             val deaf = detector === DeafEar
-            val rate = deviceRate()
-            record = AndroidMic24kCapture(deviceRate = rate)
+            record = mic.open()
             val hearing = Hearing(detector, sensitivity, deaf, _state, preRollBuffer, wakeCalls, room)
 
             // Deaf only until the owner's word can be read: then this opens anew.
@@ -113,12 +111,5 @@ internal class AudioCaptureLoop(
         }
         // Only now, with the microphone given back: a phone call may want it.
         if (failed) delay(1_500L)
-    }
-
-    private fun deviceRate(): Int = captureRate ?: AndroidMic24kCapture.captureRateFor(AndroidMic24kCapture.nativeInputRate()).also {
-        // Open the microphone at the rate it really runs at, so Android does not resample
-        // it by linear interpolation, which costs the wake word detector part of its score.
-        captureRate = it
-        Log.i(TAG, "Microphone opened at $it Hz")
     }
 }

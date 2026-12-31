@@ -193,6 +193,12 @@ All notable changes to this fork are recorded here. The format follows
   the text before it takes two lines.
 - A video this device has no decoder for (10-bit, 4:2:2 or 4:4:4 colour) is refused with `not_playable` and how to encode it, instead of taking the
   place of the room or the action that was there.
+- Values for one model of device are in one place (`DeviceProfile`): the size of what the screen shows, its brightness at rest, how the microphone is opened and how Muse's
+  voice is played. Every other model works as before.
+- Echo Show 8, 2nd generation (`athena`): the microphone is opened at 48 kHz in stereo and unprocessed, and the right channel is used (`StereoMic`), with the usual way as
+  the fallback. Android's call volume stays as set by hand in a conversation, and is put back after a phone call. Muse's voice is at 25% of the loudness that fits
+  the music (`VoicePercent`). Thanks to [ykanbe](https://github.com/ykanbe), who found the causes on
+  that model and wrote [the changes](https://github.com/ykanbe/android/tree/fix/echo-show-8-audio) this is based on. Not yet run on that model in this form.
 
 ## [0.5.0] - 2026-12-30
 

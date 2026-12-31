@@ -57,6 +57,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/ui/room/` | カードの後ろに見える部屋。どの動画を再生するか（`SceneClips`）、再生と停止の見張り、部屋を画面に合わせる計算と横の動き（`ScenePan`、`PanTouch`）、アバターの丸い枠、動画を切り替える間に出しておく静止画。`RoomView.kt`が組み合わせる |
 | `app/src/main/java/io/github/muserooms/ui/setup/` | 初期設定の画面と、アップデートで増えた画面の判定（`SetupProgress`）、起動時に求める権限（`AppPermissions`） |
 | `app/src/main/java/io/github/muserooms/screen/` | 端末の画面サイズから計算するサイズと位置。Museに作らせるもののサイズにも使います |
+| `app/src/main/java/io/github/muserooms/device/` | 機種ごとの調整値。画面の文字やボタンの大きさ、休止中の明るさ、マイクの開き方、Museの声の出し方です（`DeviceProfile.kt`）。[機種ごとの調整](#機種ごとの調整)を参照してください |
 | `app/src/main/java/io/github/muserooms/kiosk/` | キオスクと、アプリの新しいバージョンのインストール。`Kiosk.kt`は、キオスクがオンの間、画面を固定します。端末を管理するのは`DeviceManager.kt`で、今はデバイスオーナーであるこのアプリ自身です |
 | `app/src/main/java/io/github/muserooms/audio/` | 音の大きさと、接続時や切断時などの効果音。`CallVolume.kt`は、Museが話す間に音楽を小さくし、後で戻します。Museの声は`VoiceOutput.kt`から出し、大きさは音楽に合わせます（`VoiceSteps.kt`、`LoudVoice.kt`）。`PhoneQuiet.kt`は、スマホの音楽を鳴らさないようにします。`MicLoan.kt`は、ウェイクワード用のマイクを電話に貸します。ここからは、アプリのほかの機能を使いません |
 | `app/src/main/java/io/github/muserooms/words/` | 話した言葉の照合。会話を終える言葉かどうかは`EndWords.kt`が判定します。言葉そのものは、クイックアクションやチャットの切り替えの言葉と合わせて`language/`に、言語ごとに1ファイルで置いています。言語を足すときは、ファイルを1つ足して`SpokenLanguage.kt`の一覧に加えます。`SpokenWords.kt`は話した言葉からウェイクワードを取り除き、`SameWords.kt`は少し書き方の違う同じ文を見つけます |
@@ -66,6 +67,23 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `docs/ja/` | 日本語の文書 |
 
 端末側のもの（キオスクの設定のスクリプト、システムのオーバーレイ、システムアプリ・WebView・SDKトークンのスクリプト）は、[muserooms/echo](https://github.com/muserooms/echo)にあります。持ち主専用のウェイクワードを学習するプログラムは、[muserooms/wakeword](https://github.com/muserooms/wakeword)にあります。
+
+## 機種ごとの調整
+
+アプリは画面の大きさに合わせて表示し、どの機種でも同じように動きます。機種によって別の値が必要なときは、`device/DeviceProfile.kt`の`MODELS`に、機種のコードネーム（`adb shell getprop ro.product.device`で確認できます）ごとに書きます。一覧にない機種では、標準の値を使います。
+
+| 値 | 変わること | 標準 |
+| --- | --- | --- |
+| `screen.size` | 文字、ボタン、カードの大きさ。0.5〜1で指定し、小さくすると表示できる範囲が広がります | 1 |
+| `screen.restPercent` | 休止中の画面の明るさ（%） | 10 |
+| `mic.stereo` | マイクを48kHzのステレオ、音声処理なしで開き、片方のチャンネル（`right`）だけを使います。音は最大`mostGain`倍まで大きくします。開けないときは、標準の方法で開きます | 使わない |
+| `voice.keepsCallVolume` | Museが話す間、Androidの通話音量を手で設定したままにします。スマホの通話の音量は、ほかの機種と同じように動きます | オフ |
+| `voice.percent` | Museの声の大きさ。音楽に合わせた大きさを100として、1〜100で指定します | 100 |
+
+- 書くのは、その機種で試した値だけです。試した方法をPull requestに書いてください。
+- ほかのコードでは、機種の名前を調べずに、この値を使います。新しい種類の値が必要なときは、標準の動作を既定値にして`DeviceProfile`に足します。
+
+今あるのは、Echo Show 8（第2世代、`athena`）の値です。LineageOS 18.1で使っている人の報告に基づいています。標準の方法では試験音が崩れ、ステレオでは崩れませんでした。また、会話を始めると通話音量が5段階の1から3に上がりました。報告した人は、手元で変更したアプリで試しています。このコードは、まだその機種で動かしていません。
 
 ## 表示言語
 

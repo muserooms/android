@@ -134,4 +134,15 @@ class ScreenGeometryTest {
         assertTrue(!g.misses(1080, 2245))
         assertTrue(!g.misses(0, 0))
     }
+
+    /** On a model on which everything is too large: smaller, with more room, and still as large as the screen. */
+    @Test
+    fun aSmallerSizeLeavesMoreRoom() {
+        val usual = ScreenGeometry(1280, 800)
+        val small = ScreenGeometry(1280, 800, size = 0.8f)
+        assertEquals(960 to 600, usual.designW to usual.designH)
+        assertEquals(1200 to 750, small.designW to small.designH)
+        assertEquals(1280, small.px(small.designW))
+        assertEquals("the room is as it was", usual.sceneW to usual.sceneScale, small.sceneW to small.sceneScale)
+    }
 }
