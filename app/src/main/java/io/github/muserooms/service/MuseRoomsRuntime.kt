@@ -50,6 +50,7 @@ import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.notice.NoticeSender
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.BondedPhone
 import io.github.muserooms.phone.EchoPhone
@@ -99,7 +100,6 @@ import io.github.muserooms.wake.WakeSettings
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -229,6 +229,7 @@ object MuseRoomsRuntime {
         override fun changeChat(said: String) = chatByWords.take(said)
         override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
         override fun hangUp(reason: String) = hangupCall(reason)
+        override fun messageShown() = PhoneNotices.dropShownInConversation()
     }
 
     private fun callTalk(request: CallRequest): Conversation.Talk = CallTalk(
@@ -419,8 +420,9 @@ object MuseRoomsRuntime {
 
     private val pairing: Pairing = Pairing(
         scope, _state, { store }, { storeDir ?: appContext?.let { File(it.filesDir, "musegadget") } },
-        calls, link, links, endCalls, avatars, savedOwner, texts,
+        link, links, endCalls, avatars, savedOwner, texts,
         object : Pairing.Room {
+            override val talkingOwner get() = if (calls.active) calls.ownerKey else null
             override fun closeSoundPlayer() = sound.close()
             override fun hangUp(reason: String) = hangupCall(reason)
         },
@@ -526,8 +528,6 @@ object MuseRoomsRuntime {
     fun sendNoticeNow(n: NoticeControls.Notice) = notices.sendNow(n)
     fun setResting(on: Boolean, listens: Boolean = false) = rest.set(on, listens)
     fun reconnectNow() = link.reconnectNow()
-
-    internal fun levelForPercent(percent: Int, max: Int): Int = (percent * max / 100.0).roundToInt()
 
     internal fun buildDeviceDescription(nodeId: String): DeviceDescription =
         DeviceGuide.description(nodeId, texts.get(R.string.chat_first_message, ChatTargets.FIRST_MESSAGE))

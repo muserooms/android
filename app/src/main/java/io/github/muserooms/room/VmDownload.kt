@@ -3,7 +3,7 @@ package io.github.muserooms.room
 import io.github.muserooms.muse.protocol.CommandFailure
 import java.io.OutputStream
 
-/** Reads a file from Muse's VM in parts, and takes it only when it is whole and stayed the same all the while. Pure; [RoomControls] has the link. */
+/** Reads a file from Muse's VM in parts, and takes it only when it is whole and stayed the same all the while. Pure; [VmFiles] has the link. */
 internal object VmDownload {
     private const val CHUNK = 64 * 1024
     private const val FREE_MARGIN = 32L * 1024 * 1024

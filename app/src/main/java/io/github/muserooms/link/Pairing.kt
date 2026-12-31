@@ -9,7 +9,6 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.ActiveCall
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -26,7 +25,6 @@ internal class Pairing(
     private val store: () -> GadgetStateStore?,
     /** Where the store keeps its files, also before there is a store. */
     private val storeDir: () -> File?,
-    private val calls: ActiveCall,
     private val link: MuseLink,
     private val links: LinkCoordinator,
     private val endCalls: EndCallSender,
@@ -39,6 +37,8 @@ internal class Pairing(
 ) : PairingWindow.Owner {
     /** What the pairing needs of the app. */
     interface Room {
+        /** Whose conversation is on, or null when there is none. */
+        val talkingOwner: String?
         fun closeSoundPlayer()
         fun hangUp(reason: String)
     }
@@ -53,7 +53,7 @@ internal class Pairing(
             room.closeSoundPlayer()
         }
         avatars.keepOnly(newOwnerKey)
-        if (calls.active && calls.ownerKey != newOwnerKey) {
+        if (room.talkingOwner.let { it != null && it != newOwnerKey }) {
             room.hangUp("owner_switched")
         }
         val liveOwner = store()?.loadPairing()?.pairingId ?: newOwnerKey

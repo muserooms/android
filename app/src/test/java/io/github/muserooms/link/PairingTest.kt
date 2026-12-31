@@ -80,8 +80,9 @@ class PairingTest {
             override fun stop() { steps += "pairing off" }
         }
     }
-    private val pairing = Pairing(scope, state, { store }, { storeDir }, calls, link, links, endCalls, avatars, saved, texts,
+    private val pairing = Pairing(scope, state, { store }, { storeDir }, link, links, endCalls, avatars, saved, texts,
         object : Pairing.Room {
+            override val talkingOwner get() = if (calls.active) calls.ownerKey else null
             override fun closeSoundPlayer() { steps += "sound off" }
             override fun hangUp(reason: String) { steps += "end talk: $reason" }
         }, radio)

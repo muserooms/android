@@ -72,6 +72,7 @@ class CallTalkTest {
             override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
             override fun hangUp(reason: String) = Unit
+            override fun messageShown() = Unit
         },
         newSessions = { FreshSessions { _, _ -> steps += "connect"; openSession() } },
         newCall = { setups += it; call }, resetVideo = {}, elapsedMs = { 0L },

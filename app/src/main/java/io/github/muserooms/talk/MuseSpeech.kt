@@ -5,7 +5,7 @@ import io.github.muserooms.audio.RecordedVoice
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
-import io.github.muserooms.room.RoomControls
+import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -24,7 +24,7 @@ internal class MuseSpeech(
     private val inCall: () -> Boolean,
     /** The owner's phone rings or is in a call: what is said there comes first. */
     private val ownerOnPhone: () -> Boolean,
-    private val fetch: suspend (LinkSession, String, File) -> ByteArray = { session, file, dir -> RoomControls.fetch(session, file, SPEAK_MAX_BYTES, dir) },
+    private val fetch: suspend (LinkSession, String, File) -> ByteArray = { session, file, dir -> VmFiles.fetch(session, file, SPEAK_MAX_BYTES, dir) },
 ) {
     /** The phone's music, while Muse talks over it. */
     interface Music {
