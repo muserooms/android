@@ -1,5 +1,6 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.SecretSealer
 import java.io.File
 
@@ -57,7 +58,7 @@ internal class CallRecordings(
         val file = File(dir, name)
         val half = File(dir, "$name.tmp")
         half.writeBytes(sealer.seal(ogg))
-        if (!half.renameTo(file)) { half.delete(); throw java.io.IOException("could not keep the recording") }
+        if (!half.becomes(file)) { half.delete(); throw java.io.IOException("could not keep the recording") }
         return file
     }
 

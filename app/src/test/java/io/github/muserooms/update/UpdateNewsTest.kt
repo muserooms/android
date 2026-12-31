@@ -2,6 +2,7 @@ package io.github.muserooms.update
 
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
+import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.notice.NoticeControls
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +45,9 @@ class UpdateNewsTest {
 
     @Test fun aMessageThatDidNotGoOutIsSentAtTheNextConnection() {
         told[key] = "0.0.1"
-        news.tell(closedSession(), "owner")
+        val chat = NoticeControls.chat()
+        news.tell(OpenSession().session, "owner")
         assertEquals("0.0.1", told[key])
+        assertEquals("the link was lost, not the chat", chat, NoticeControls.chat())
     }
 }

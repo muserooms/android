@@ -2,6 +2,7 @@ package io.github.muserooms.room
 
 import android.content.Context
 import io.github.muserooms.base.CommandArgs
+import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
@@ -139,7 +140,7 @@ object WidgetControls {
     private fun writeMeta(file: File, meta: JSONObject) {
         val tmp = File(file.parentFile, ".${file.name}.tmp")
         tmp.writeText(meta.toString())
-        if (!tmp.renameTo(file)) {
+        if (!tmp.becomes(file)) {
             tmp.delete()
             throw CommandFailure("failed", "Could not save the widget")
         }
@@ -222,7 +223,7 @@ object WidgetControls {
             } catch (e: Throwable) {
                 tmp.delete(); throw CommandFailure("invalid_json", "The data is not valid JSON")
             }
-            if (!tmp.renameTo(File(folder, DATA_FILE))) { tmp.delete(); throw CommandFailure("failed", "Could not save the data") }
+            if (!tmp.becomes(File(folder, DATA_FILE))) { tmp.delete(); throw CommandFailure("failed", "Could not save the data") }
         }
         reload()
         if (inCall()) _shown.value = Shown(name, System.currentTimeMillis() + CALL_SECONDS * 1000L)
@@ -453,7 +454,7 @@ object WidgetControls {
             }
             if (!zip) {
                 deleteWidget(d, name, keepMeta = true)
-                if (!tmp.renameTo(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the widget") }
+                if (!tmp.becomes(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the widget") }
             }
             val metaFile = File(d, "$name.json")
             val hosts = synchronized(metaLock) {

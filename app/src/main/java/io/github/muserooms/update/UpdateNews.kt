@@ -39,7 +39,8 @@ internal class UpdateNews(private val scope: CoroutineScope, private val context
             } catch (e: Exception) {
                 e.throwIfStopped()
                 Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
-                NoticeControls.resetChat()
+                // A lost link says nothing about the chat: it stays the one the notices use.
+                if (NoticeControls.chatInDoubt(e)) NoticeControls.resetChat()
             } finally {
                 telling.set(false)
             }

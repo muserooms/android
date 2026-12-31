@@ -51,8 +51,8 @@ internal class NoticeSender(
      * exception to never waking it), and the control link is given a few minutes to come up.
      */
     internal suspend fun send(n: NoticeControls.Notice) {
-        val st = store() ?: return
-        val pairing = st.loadPairing() ?: return
+        val st = store() ?: return NoticeControls.settled(n)
+        val pairing = st.loadPairing() ?: return NoticeControls.settled(n)
         fun readyLink() = link.control?.takeIf { it.ownerKey == pairing.pairingId && it.session.isReadyAndOpen }
         if (readyLink() == null) {
             // It can rest without the server's list saying so: then it only does not answer.
@@ -86,13 +86,15 @@ internal class NoticeSender(
         val chat = NoticeControls.chat()
         try {
             open.session.sendChat(NoticeControls.message(n), sessionId = chat)
+            NoticeControls.settled(n)
             Log.i(TAG, "Notice ${n.name} sent")
         } catch (e: Exception) {
             e.throwIfStopped()
             // A chat id the server no longer knows (or never made) is dropped; the next send makes a new one.
             val again = NoticeControls.neverArrived(e) && NoticeControls.sendAgain(n)
+            if (!again) NoticeControls.settled(n)
             Log.w(TAG, "Notice ${n.name} not sent${if (again) ", trying again" else ""}: ${e.javaClass.simpleName}: ${e.message}")
-            if (!NoticeControls.neverArrived(e) || NoticeControls.refused(e)) NoticeControls.resetChat()
+            if (NoticeControls.chatInDoubt(e)) NoticeControls.resetChat()
         }
     }
 

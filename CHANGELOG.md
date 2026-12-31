@@ -177,6 +177,9 @@ All notable changes to this fork are recorded here. The format follows
 - The recordings for the owner's own wake word are deleted only when the owner presses Cancel (`WakeAsk`). A phone call that took the question
   away counted as a no. Muse calling off a recording (`wakeword.delete_recordings`) also stops one that waits for the end of the conversation, and
   a file for the chat is not sent to the main one when the chosen chat cannot be read.
+- What Muse and the owner set is written to the storage before it replaces the old file (`File.becomes`): notices, quick actions, widgets, rooms,
+  the wake word and recordings. A power cut just after a change could leave an empty file. A scheduled notice counts as sent once it has gone out:
+  an update or a power cut in between lost that day's. A lost link no longer makes a new chat for the notices.
 
 ## [0.5.0] - 2026-12-30
 
