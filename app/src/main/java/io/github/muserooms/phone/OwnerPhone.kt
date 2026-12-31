@@ -3,6 +3,7 @@ package io.github.muserooms.phone
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -10,6 +11,7 @@ import android.util.Log
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.music.Music
 import io.github.muserooms.notice.AncsClient
 import io.github.muserooms.notice.PhoneNotices
@@ -80,8 +82,8 @@ internal class OwnerPhone(
             main.post { sources.line(now, muted) }
         }
         if (echo != null) recordings.keepClearing(ctx)
-        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs), later).also { it.recover() } }
-        signal = PhoneSignal(ctx,
+        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
+        signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },
             onLink = { ancs?.onLeLink() })
         ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), PhoneNotices::add, PhoneNotices::remove, { n -> main.post { sources.seen(n) } },

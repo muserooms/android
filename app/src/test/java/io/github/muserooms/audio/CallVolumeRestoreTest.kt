@@ -136,4 +136,53 @@ class CallVolumeRestoreTest {
         CallVolume.makeRoom(app)
         assertEquals(9, music)
     }
+
+    @Test fun musicAsLowAsItGoesIsNotTurnedDown() {
+        music = 1
+        CallVolume.duck(app)
+        assertFalse(CallVolume.ducked)
+        assertEquals(1, music)
+    }
+
+    @Test fun aSecondConversationKeepsTheLevelFromBeforeTheFirst() {
+        CallVolume.duck(app)
+        CallVolume.duck(app)
+        CallVolume.restore(app)
+        assertEquals(10, music)
+    }
+
+    @Test fun theVolumeKeysMoveTheLevelForAfterTheCallAndStopAtTheEnds() {
+        CallVolume.duck(app)
+        assertTrue(CallVolume.step(app, up = false))
+        assertEquals(9, CallVolume.musicIndex(audio))
+        repeat(20) { CallVolume.step(app, up = true) }
+        assertEquals(14, CallVolume.musicIndex(audio))
+        repeat(20) { CallVolume.step(app, up = false) }
+        assertEquals(0, CallVolume.musicIndex(audio))
+        CallVolume.restore(app)
+        assertEquals("the owner turned it off", 0, music)
+    }
+
+    /** The caller has a level of their own, which the music's does not move. */
+    @Test fun inAPhoneCallTheVoiceFollowsTheCallersLevel() {
+        CallVolume.setMusicIndex(app, 14)
+        try {
+            CallVolume.callLevel = 2
+            CallVolume.syncVoice(app)
+            assertEquals(1, voice)
+            assertEquals(14, music)
+        } finally { CallVolume.callLevel = null }
+    }
+
+    @Test fun withoutAnAudioServiceNothingBreaks() {
+        CallVolume.audioOf = { null }
+        try {
+            var stopped = 0
+            CallVolume.fadeOut(app, { true }) { stopped++ }
+            assertEquals("the player still stops", 1, stopped)
+            CallVolume.duck(app); CallVolume.syncVoice(app); CallVolume.setMusicIndex(app, 5)
+            assertFalse(CallVolume.ducked || CallVolume.step(app, up = true))
+        } finally { CallVolume.audioOf = { audio } }
+        assertEquals(10, music)
+    }
 }
