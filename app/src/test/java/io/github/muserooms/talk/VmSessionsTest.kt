@@ -2,6 +2,8 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.link.LinkCoordinator
+import io.github.muserooms.link.OpenSession
+import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.MuseVmEntry
@@ -46,6 +48,8 @@ class VmSessionsTest {
     private val lookups = mutableListOf<String>()
     private var answer: Pair<List<MuseVmEntry>, Int?> = listOf(MuseVmEntry("", "new token", "Muse", "vm", true)) to 200
     private var refreshed = 0
+    private var refresh = { false }
+    private var control: OwnedControlSession? = null
     private var whileWaiting = {}
 
     @Before fun start() {
@@ -61,7 +65,7 @@ class VmSessionsTest {
 
     private fun sessions(online: Boolean = true, handshakeMs: Long = 300L) = VmSessions(
         CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
-        state, calls, links, { null }, AppTexts { null }, { online }, refreshToken = { refreshed++; false }, retryLink = {},
+        state, calls, links, { control }, AppTexts { null }, { online }, refreshToken = { refreshed++; refresh() }, retryLink = {},
         handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; answer },
     )
 
@@ -103,6 +107,40 @@ class VmSessionsTest {
         assertNull(sessions().open(scope, allowCache = false))
         assertEquals(1, refreshed)
         assertEquals("Could not refresh token. Please try again shortly.", state.value.errorMessage)
+    }
+
+    @Test fun aRefreshedTokenAsksAgainWithTheNewOne() = runBlocking {
+        answer = emptyList<MuseVmEntry>() to 401
+        refresh = {
+            store.saveNewPairing(testPairing("owner").copy(accessToken = "fresh"))
+            answer = emptyList<MuseVmEntry>() to 503
+            true
+        }
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals(listOf("access", "fresh"), lookups)
+        assertEquals("Could not fetch Muse VMs (HTTP 503)", state.value.errorMessage)
+    }
+
+    /** Between the two another owner was paired: their token is not used for this call. */
+    @Test fun anotherOwnersTokenIsNotUsed() = runBlocking {
+        answer = emptyList<MuseVmEntry>() to 401
+        refresh = { store.unpair(); store.saveNewPairing(testPairing("next-owner")); true }
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals(listOf("access"), lookups)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun aMuseWithoutANumberCannotBeReached() = runBlocking {
+        answer = listOf(MuseVmEntry("", "token", "Muse", "", true)) to 200
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals("Could not resolve target Muse VM ID", state.value.errorMessage)
+    }
+
+    /** What the owner sees and what they talk to must be the same Muse. */
+    @Test fun itIsTheMuseTheLinkLeadsToOrNone() {
+        control = OwnedControlSession("owner", OpenSession("another-vm").session, 1)
+        assertTrue(runCatching { runBlocking { sessions().open(scope, allowCache = false) } }.isFailure)
+        assertNull(links.cachedVmTarget)
     }
 
     @Test fun withoutAnAnswerItSaysWhatIsWrong() = runBlocking {
