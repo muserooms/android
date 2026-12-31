@@ -21,11 +21,11 @@ class AppUpdaterTest {
 
     @Test fun autoHourOncePerDay() {
         val three = java.time.LocalTime.of(3, 20)
-        assertTrue(AppUpdater.autoDue(3, three, null, "2026-12-28"))
-        assertTrue(AppUpdater.autoDue(3, three, "2026-12-27", "2026-12-28"))
-        assertFalse(AppUpdater.autoDue(3, three, "2026-12-28", "2026-12-28"))
-        assertFalse(AppUpdater.autoDue(3, java.time.LocalTime.of(4, 0), null, "2026-12-28"))
-        assertFalse(AppUpdater.autoDue(AppUpdater.OFF, three, null, "2026-12-28"))
+        assertTrue(AutoUpdate.due(3, three, null, "2026-12-28"))
+        assertTrue(AutoUpdate.due(3, three, "2026-12-27", "2026-12-28"))
+        assertFalse(AutoUpdate.due(3, three, "2026-12-28", "2026-12-28"))
+        assertFalse(AutoUpdate.due(3, java.time.LocalTime.of(4, 0), null, "2026-12-28"))
+        assertFalse(AutoUpdate.due(AppUpdater.OFF, three, null, "2026-12-28"))
     }
 
     @Test fun checksumLines() {
