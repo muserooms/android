@@ -56,10 +56,14 @@ internal class ClockInk {
 /** Nudges the clock and what stands with it by a few pixels each minute, so nothing burns in. */
 internal class ClockDrift {
     private var at = 0
+    /** The minute of the last move: a second look within the same second does not move it again. */
+    private var movedAt = -1L
 
     /** Where to go now, sideways and down from its place, or null to stay. Called every second with the time of day. */
     fun next(wallMs: Long): Pair<Float, Float>? {
-        if (wallMs / 1000 % 60 != 0L) return null
+        val minute = wallMs / 60_000
+        if (wallMs / 1000 % 60 != 0L || minute == movedAt) return null
+        movedAt = minute
         at = (at + 1) % SHIFTS.size
         return SHIFTS[at]
     }
