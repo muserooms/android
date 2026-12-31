@@ -39,12 +39,12 @@ Muse may also hear the same phrase and send the same action. For 6 seconds after
 
 These show a saved widget by the name you call it. It shows for 1 minute. Tap the screen to close it sooner.
 
-Muse gives the names when it saves the widget (`words` of `widget.save`, for example weather forecast, weekly weather). Then "Hey Muse, show the weather forecast" shows it without any registration. For a widget with no names, Muse adds them later with `widget.words`. The list has one row for each widget.
+Muse gives the names when it saves the widget (`words` of `widget.save`, for example weather forecast, weather). Then "Hey Muse, show the weather forecast" shows it without any registration. Names can also be added later with `widget.words`. When you use a name the app does not know, Muse shows the widget itself. That takes a little longer the first time. Muse also tells the app the name, so next time the widget shows at once. The list has one row for each widget.
 
 | Examples | Action |
 | --- | --- |
-| show the weather forecast, show me the weather (天気予報を表示して, 天気見せて) | Show a widget whose name contains `weather` |
-| show the news (ニュースを表示して) | Show a widget whose name contains `news` |
+| show the weather forecast, show me the weather (天気予報を表示して, 天気見せて) | Show the widget called that |
+| show the news (ニュースを表示して) | Show the widget called that |
 | show the music player, show the music widget (音楽プレイヤー表示して, 音楽のウィジェット表示して) | Show the player of the phone's music on the left, while a phone is connected |
 | show the widget (ウィジェット表示して) | Show the widget saved most recently |
 | close the widget, close the weather forecast (ウィジェット閉じて, 天気予報を閉じて) | Close the widget on the screen |

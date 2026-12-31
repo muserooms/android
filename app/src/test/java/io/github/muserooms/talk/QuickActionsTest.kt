@@ -5,16 +5,17 @@ import io.github.muserooms.words.EndWords
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickActionsTest {
-    private val widgets = listOf(QuickActions.WidgetRef("morning-news"), QuickActions.WidgetRef("weather-week"),
+    private val widgets = listOf(QuickActions.WidgetRef("morning-news", listOf("ニュース")), QuickActions.WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
         QuickActions.WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
 
     private fun widgetStep(said: String) =
         (QuickActions.widgetMatch(EndWords.normalise(said), widgets) as? QuickActions.Match.Steps)?.steps?.single()
 
-    @Test fun showsAWidgetByTopic() {
+    @Test fun showsAWidgetByWhatTheOwnerCallsIt() {
         for (said in listOf("天気予報を表示して", "天気予報表示して", "天気見せて", "週間天気を出してください")) {
             val step = widgetStep(said)
             assertEquals(said, "widget.show", step?.command)
@@ -25,6 +26,15 @@ class QuickActionsTest {
         assertEquals("tv-guide", widgetStep("番組表を見せて")?.params?.optString("name"))
         assertEquals("tv-guide", widgetStep("テレビ欄表示して")?.params?.optString("name"))
         assertEquals("morning-news", widgetStep("morning-news表示して")?.params?.optString("name"))
+    }
+
+    /** The app does not guess from a widget's name: Muse knows which one is meant, and shows it. */
+    @Test fun aWidgetWithoutWordsIsLeftToMuse() {
+        val nameless = listOf(QuickActions.WidgetRef("weather-week"))
+        for (said in listOf("天気を表示して", "天気予報を閉じて", "Show the weather", "显示天气")) {
+            assertNull(said, QuickActions.match(said, musicActive = true, widgets = nameless))
+            assertTrue(said, QuickIntent.mayBeRequest(said))
+        }
     }
 
     @Test fun switchedOffPhrasesAreNot() {

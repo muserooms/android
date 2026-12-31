@@ -111,6 +111,22 @@ class WidgetCommandsTest {
         assertFalse(File(dir, "missing.json").exists())
     }
 
+    @Test fun whatTheOwnerCalledItIsKnownNextTime() {
+        val first = commands.run("widget.show", "name" to "news", "word" to "ニュース")
+        assertEquals("news", shown?.name)
+        assertFalse(first.has("note"))
+        commands.run("widget.show", "name" to "news", "word" to "朝刊")
+        commands.run("widget.show", "name" to "news", "word" to "ニュース")
+        val news = WidgetControls.widgets.value.single { it.name == "news" }
+        assertEquals(listOf("ニュース", "朝刊"), news.words)
+        assertEquals(LocalTime.of(7, 0), news.from)
+        // Too long for a name, or none at all: it is shown all the same.
+        commands.run("widget.show", "name" to "weather", "word" to "x".repeat(17))
+        assertEquals(listOf("天気"), WidgetControls.widgets.value.single { it.name == "weather" }.words)
+        assertEquals("weather", shown?.name)
+        assertTrue(commands.run("widget.show", "name" to "night").getString("note").contains("widget.words"))
+    }
+
     @Test fun aSaveThatFailsKeepsTheWidgetThereWas() {
         val before = File(dir, "weather.html").readText()
         assertThrows(IOException::class.java) { commands.run("widget.save", "name" to "weather", "path" to "w/weather.html") }
