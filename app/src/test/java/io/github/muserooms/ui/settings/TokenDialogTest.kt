@@ -7,6 +7,7 @@ import io.github.muserooms.FakeControls
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -36,6 +37,7 @@ class TokenDialogTest {
         assertTrue(screen.texts().toString(), screen.texts().none { "✓" in it })
         input()!!.setText(token)
         assertTrue(screen.texts().toString(), screen.texts().any { "✓" in it })
+        screen.dialog!!.looksLike("token-right")
         screen.tap("保存")
         assertEquals(listOf(token), given)
         assertNull(screen.dialog)
@@ -48,6 +50,7 @@ class TokenDialogTest {
         screen.tap("保存")
         assertTrue(screen.texts().toString(), "トークンの形式が正しくありません" in screen.texts())
         assertTrue(screen.texts().none { "not shown" in it })
+        screen.dialog!!.looksLike("token-refused")
         screen.tap("再入力")
         assertEquals("mgst_", input()!!.text.toString())
     }

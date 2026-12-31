@@ -6,6 +6,7 @@ import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.phone.recording.RecordAsk
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import io.github.muserooms.wake.WakeAsk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -54,7 +55,7 @@ class ConsentCardsTest {
 
     @Test
     fun `the recordings go to Muse only with the button`() {
-        assertEquals(true, wake(WakeAsk.What.SEND) { screen.tap("送信") })
+        assertEquals(true, wake(WakeAsk.What.SEND) { screen.dialog!!.looksLike("wake-send"); screen.tap("送信") })
         assertEquals(false, wake(WakeAsk.What.SEND) { screen.tap("キャンセル") })
         assertEquals("the screen wakes for each", 2, asked)
         assertNull(screen.dialog)
@@ -68,6 +69,7 @@ class ConsentCardsTest {
     fun `with a PIN the press alone is not enough`() {
         pin.set("1234")
         assertEquals(true, wake(WakeAsk.What.USE) {
+            screen.dialog!!.looksLike("wake-use")
             screen.tap("変更")
             assertTrue(pad.isOpen)
             "1234".forEach { screen.tap(it.toString()) }
@@ -80,6 +82,7 @@ class ConsentCardsTest {
     fun `from the settings recording starts after the card`() {
         consents.askRecordCalls()
         screen.settle()
+        screen.dialog!!.looksLike("record-calls")
         assertFalse("record true" in controls.asked)
         screen.tap("オンにする")
         assertTrue("record true" in controls.asked)

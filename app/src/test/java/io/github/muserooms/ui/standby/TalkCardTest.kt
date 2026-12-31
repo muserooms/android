@@ -2,6 +2,7 @@ package io.github.muserooms.ui.standby
 
 import android.view.View
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,6 +22,7 @@ class TalkCardTest {
         screen.pass(1_000)
         assertTrue(screen.texts().toString(), screen.texts().any { "Sunny." in it })
         assertTrue("the hint names Muse", screen.texts().any { "Muse" in it })
+        card.view.looksLike("talk-card")
         card.view.performClick()
         assertEquals(1, taps)
     }

@@ -10,6 +10,7 @@ import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.room.WidgetHosts
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.VoiceEnrollment.Hint
 import io.github.muserooms.voice.VoiceEnrollment.Line
@@ -69,6 +70,7 @@ class ListCardsTest {
         WidgetHostsCard(screen.activity, cards, scope).show(); screen.settle()
         assertTrue("weather" in screen.texts())
         assertFalse("it asked for nothing", "memo" in screen.texts())
+        screen.dialog!!.looksLike("widget-hosts")
         assertEquals(listOf(true, false), listOf("a.example", "b.example").map { switch(it).isChecked })
         switch("b.example").performClick()
         screen.until { "b.example" in weather().allowed }
@@ -100,6 +102,7 @@ class ListCardsTest {
         QuickActions.load(here, listOf(QuickStep("display.test", label = { _, _ -> "部屋を暗くする" })))
         QuickActionsCard(screen.activity, cards).show(); screen.settle()
         assertTrue(screen.texts().containsAll(listOf("おやすみ", "部屋を暗くする")))
+        screen.dialog!!.looksLike("quick-actions")
         screen.tap(screen.activity.getString(R.string.action_remove))
         assertTrue(QuickActions.actions.value.isEmpty())
         assertNotNull("the card stays", screen.dialog)
@@ -116,6 +119,7 @@ class ListCardsTest {
         card.follow(Session(lines)); screen.settle()
         fun shows(vararg ids: String) = ids.forEach { assertTrue("$it in ${screen.texts()}", it in screen.texts()) }
         shows(text(R.string.voice_phrase, "ねえテスト"), text(R.string.voice_near), text(R.string.voice_count, 0, 2), text(R.string.voice_say_it))
+        screen.dialog!!.looksLike("voice-first")
         for ((hint, id) in listOf(Hint.SHORT to R.string.voice_short, Hint.LONG to R.string.voice_long, Hint.TOO_LOUD to R.string.voice_too_loud)) {
             card.follow(Session(lines, hint = hint)); shows(text(id))
         }
@@ -123,6 +127,7 @@ class ListCardsTest {
         shows(text(R.string.voice_across), text(R.string.voice_count, 1, 2), text(R.string.voice_heard))
         card.follow(Session(lines, 2, Hint.HEARD))
         shows(text(R.string.voice_done))
+        screen.dialog!!.looksLike("voice-done")
         card.follow(null); screen.settle()
         assertNull(screen.dialog)
     }

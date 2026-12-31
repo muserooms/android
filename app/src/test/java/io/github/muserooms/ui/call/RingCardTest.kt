@@ -19,6 +19,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,6 +121,7 @@ class RingCardTest {
     fun `Muse's call names what it is about, and is answered or declined`() {
         show(museCalls)
         assertTrue(screen.texts().toString(), "Muse" in screen.texts() && screen.texts().any { "明日の予定" in it })
+        card.view.looksLike("muse-calls")
         screen.tap("応答")
         screen.tap("拒否")
         assertEquals(listOf("answer Muse", "decline Muse"), controls.asked)
@@ -139,6 +141,7 @@ class RingCardTest {
             val asked = scope.launch(Dispatchers.Unconfined) { CallOut.sample(samples) }
             show(homeState)
             assertTrue(screen.texts().toString(), samples.people.first() in screen.texts() && screen.texts().any { samples.number(1) in it && "携帯" in it })
+            card.view.looksLike("call-out")
             screen.tap(button)
             screen.until { asked.isCompleted }
             assertNull(CallOut.card.value)
@@ -177,6 +180,7 @@ class RingCardTest {
         screen.root.removeAllViews(); screen.show(card.view, 448, 436)
         val talk = homeState.copy(callFace = CallFace.Talking(hanako, SystemClock.elapsedRealtime(), false))
         controls.state.value = talk; card.render(talk); screen.pass(1_000)
+        card.view.looksLike("call-talking")
         screen.tap(screen.activity.getString(R.string.call_mute)); screen.tap(screen.activity.getString(R.string.call_mute))
         assertEquals(listOf(true, false), now)
         screen.tap(screen.activity.getString(R.string.call_muse))

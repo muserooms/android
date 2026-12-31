@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.status
 
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,14 @@ class ResultBannerTest {
         assertEquals(emptyList<String>(), screen.texts())
     }
 
+    /** By itself: time can pass while a picture is taken. */
+    @Test
+    fun `it is a pill at the bottom`() {
+        banner.show("保存しました")
+        screen.settle()
+        banner.layer.looksLike("banner")
+    }
+
     @Test
     fun `the next one takes its place and has its own time`() {
         banner.show("保存しました")
@@ -36,6 +45,7 @@ class ResultBannerTest {
     fun `a long one stays on the screen`() {
         banner.show("とても長いお知らせです。".repeat(20))
         screen.settle()
+        banner.layer.looksLike("banner-long")
         val shown = banner.layer.getChildAt(0)
         assertEquals("inside the edges", true, shown.left >= 0 && shown.right <= banner.layer.width && shown.bottom <= banner.layer.height)
         assertEquals(emptyList<String>(), screen.cutOff())

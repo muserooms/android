@@ -4,8 +4,9 @@ import io.github.muserooms.FakeControls
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallFailure.Why
 import io.github.muserooms.ui.OnScreen
-import io.github.muserooms.ui.settings.MuseCards
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
+import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -40,6 +41,7 @@ class CallFailureCardTest {
     fun `it says what went wrong, and talks again with one press`() {
         fail(CallFailure(Why.SERVER, status = 500))
         assertTrue(screen.texts().toString(), screen.texts().any { "500" in it })
+        screen.dialog!!.looksLike("failure-server")
         screen.tap("もう一度話す")
         assertTrue("talk" in controls.asked)
         assertNull(screen.dialog)
@@ -49,6 +51,7 @@ class CallFailureCardTest {
     fun `for a side chat that is gone it names it and offers the main one`() {
         fail(CallFailure(Why.CHAT_GONE, chat = "料理"))
         assertTrue(screen.texts().toString(), screen.texts().any { "料理" in it })
+        screen.dialog!!.looksLike("failure-chat-gone")
         screen.tap("メインで話す")
         assertTrue("talk" in controls.asked)
     }

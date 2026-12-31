@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.PerimeterFrameView.SignalMode
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,6 +32,7 @@ class PerimeterFrameViewTest {
         assertEquals(0, edge)
         signal(SignalMode.LISTENING)
         assertTrue(Color.alpha(edge) > 80)
+        frame.looksLike("edge-listening")
         assertEquals(0, middle)
         signal(SignalMode.OFF)
         assertEquals(0, edge)
@@ -63,6 +65,7 @@ class PerimeterFrameViewTest {
         signal(SignalMode.FAILED)
         assertTrue(Color.alpha(middle) > 60)
         assertEquals("dark, not coloured", 0, middle and 0xFFFFFF)
+        frame.looksLike("edge-failed")
         signal(SignalMode.OFF)
         assertEquals(0, middle)
     }

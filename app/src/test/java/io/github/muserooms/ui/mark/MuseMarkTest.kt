@@ -9,6 +9,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MUSE_BLUE
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,15 +43,18 @@ class MuseMarkTest {
         shows(homeState)
         colour().let { (r, _, b) -> assertTrue("$r $b", b > r + 60) }
         assertEquals(1f, mark.view.alpha)
+        mark.view.looksLike("mark-ready")
         shows(homeState.copy(linkConnected = false, networkUp = false))
         colour().let { (r, _, b) -> assertTrue("$r $b", b - r < 30) }
         assertEquals(0.7f, mark.view.alpha)
+        mark.view.looksLike("mark-offline")
     }
 
     @Test
     fun `a microphone that is off shows in red, quietly in grey`() {
         shows(homeState.copy(hardwareMicMuted = true))
         colour().let { (r, _, b) -> assertTrue("$r $b", r > b + 60) }
+        mark.view.looksLike("mark-mic-off")
         shows(homeState.copy(hardwareMicMuted = true, micMuteQuiet = true))
         colour().let { (r, _, b) -> assertTrue("$r $b", r - b < 30) }
     }

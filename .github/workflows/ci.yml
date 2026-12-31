@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build the APKs (the release one unsigned, so that shrinking it is tried before a tag)
         run: ./gradlew --no-daemon testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug assembleRelease
-      - name: Keep the reports for Codecov
+      - name: Keep the reports for Codecov, and the pictures that differ
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -41,6 +41,7 @@ jobs:
           path: |
             app/build/reports/coverage/test/debug/report.xml
             app/build/test-results/testDebugUnitTest/*.xml
+            app/build/outputs/roborazzi/*_compare.png
           retention-days: 1
 
   # A job of its own: only this one may ask GitHub for an identity token (OIDC), and it runs no code of the app.
