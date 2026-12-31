@@ -41,8 +41,7 @@ internal class QuickActionsCard(private val activity: Activity, private val card
 
         heading(activity.getString(R.string.dialog_quick_widgets))
         WidgetControls.widgets.value.sortedBy { it.stamp }.forEach { w ->
-            val word = QuickActions.spokenName(QuickActions.WidgetRef(w.name, w.words), activity.resources.configuration.locales[0])
-            builtIn(QuickActions.widgetKey(w.name), activity.getString(R.string.quick_say_widget, word ?: w.name),
+            builtIn(QuickActions.widgetKey(w.name), activity.getString(R.string.quick_say_widget, w.words.firstOrNull() ?: w.name),
                 activity.getString(R.string.quick_widget_detail, w.name))
         }
         builtIn(QuickActions.widgetKey(WidgetControls.PLAYER), activity.getString(R.string.quick_say_widget, activity.getString(R.string.quick_player)),

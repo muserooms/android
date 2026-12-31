@@ -123,6 +123,7 @@ class QuickRequestsTest {
     @Test fun aWidgetIsShownForAMinuteOrAsLongAsThePhraseSays() {
         val dir = temp.newFolder("widgets")
         File(dir, "weather.html").writeText("<p>weather</p>")
+        File(dir, "weather.json").writeText("""{"words":["天気予報"]}""")
         WidgetControls.attachDirForTest(dir)
         fun secondsShown(words: String): Long {
             val before = System.currentTimeMillis()

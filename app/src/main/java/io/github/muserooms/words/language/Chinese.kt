@@ -33,20 +33,6 @@ internal object Chinese : SpokenLanguage {
         talk = listOf("什么", "什麼", "怎么", "怎麼", "吗", "嗎", "告诉", "告訴", "谁", "誰", "为什么", "為什麼", "哪"),
     )
 
-    val simplifiedTopics = mapOf(
-        "天气" to listOf("weather"), "天气预报" to listOf("weather", "forecast"), "新闻" to listOf("news"),
-        "日程" to listOf("schedule", "calendar", "agenda"), "日历" to listOf("calendar"), "时钟" to listOf("clock"),
-        "股票" to listOf("stock"), "汇率" to listOf("fx", "currency", "rate"), "备忘录" to listOf("memo", "note"),
-        "待办事项" to listOf("todo", "task"), "菜谱" to listOf("recipe", "menu"),
-    )
-    val traditionalTopics = mapOf(
-        "天氣" to listOf("weather"), "天氣預報" to listOf("weather", "forecast"), "新聞" to listOf("news"),
-        "行程" to listOf("schedule", "calendar", "agenda"), "行事曆" to listOf("calendar"), "時鐘" to listOf("clock"),
-        "股票" to listOf("stock"), "匯率" to listOf("fx", "currency", "rate"), "備忘錄" to listOf("memo", "note"),
-        "待辦事項" to listOf("todo", "task"), "食譜" to listOf("recipe", "menu"),
-    )
-    override val topics = simplifiedTopics + traditionalTopics
-
     override val mainChat = listOf("主聊天", "主对话", "主對話")
     override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_GO$name(的)?((分支)?(聊天|对话|對話))$chatWord(吧)?")
 

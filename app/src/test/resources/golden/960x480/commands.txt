@@ -71,7 +71,7 @@ Save a widget you made on this VM for the standby screen, under the clock (448x2
 - optional side: left (default; the owner swipes there) or right of you (shows only in its from/to window, since the right is the talk card); the clock moves to the same side.
 - optional size: card (default, 448x280 under the clock) or full (448x360, the whole side column under the Muse mark; the clock is hidden).
 - optional hosts: Outside hosts the page needs, e.g. ["api.open-meteo.com"] (HTTPS only, up to 8). Everything else is blocked. The owner is asked on the screen to allow each host for this widget; until then requests to it fail.
-- optional words: What the owner would call it in their language, e.g. ["天気予報","週間天気"] (up to 5, 16 characters each). "Hey Muse, 天気予報を表示して" then shows it without a call. Always give them; kept when left out on an update.
+- optional words: What the owner may call it in their language, short forms too, e.g. ["天気予報","天気"] (up to 10, 16 characters each). "Hey Muse, 天気予報を表示して" then shows it without a call. Always give them; kept when left out on an update.
 ## widget.save_data
 Replace data.json in a widget saved from a zip, without sending the zip again (JSON up to 256 KiB). The page reads it with fetch('data.json'); it reloads on screen when the data changes.
 - required name: Name of a widget saved from a zip.
@@ -81,14 +81,15 @@ Show a saved widget, or music_player (the built-in player of the phone's music),
 - required name: Widget name.
 - optional seconds: How long, 5 to 600 seconds. Default in a call: 30.
 - optional minutes: How long on the home screen, 1 to 720 minutes; default 10. Ignored when seconds is given.
+- optional word: What the owner just called it, when that names this widget (天気図, not それ) and is not in its words yet: the device adds it, and next time shows the widget at once without you.
 ## widget.hide
 Hide the widget shown by widget.show, music_player too. Scheduled widgets still show in their windows.
 ## widget.list
 List the saved widgets with their daily windows, and the one shown now.
 ## widget.words
-Set what the owner calls a saved widget, e.g. ["天気予報","週間天気"]: "Hey Muse, 天気予報を表示して" then shows it without a call. Give words to every widget that has none.
+Set what the owner calls a saved widget, e.g. ["天気予報","天気"]: "Hey Muse, 天気予報を表示して" then shows it without a call. Give words to every widget that has none.
 - required name: Widget name.
-- required words: Up to 5 words, 16 characters each; an empty array clears them.
+- required words: Up to 10 words, 16 characters each; an empty array clears them.
 ## widget.remove
 Delete a saved widget from the Echo Show.
 - required name: Widget name.

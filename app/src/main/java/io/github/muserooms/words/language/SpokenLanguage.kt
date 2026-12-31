@@ -4,8 +4,6 @@ package io.github.muserooms.words.language
 internal interface SpokenLanguage {
     val endWords: EndWordList
     val quickWords: QuickWordList
-    /** Words for what a widget is about, and parts of a widget name they stand for. */
-    val topics: Map<String, List<String>>
     /** What the main chat is called. */
     val mainChat: List<String>
     /**
