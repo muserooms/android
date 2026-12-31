@@ -59,9 +59,9 @@ data class MuseRoomsUiState(
     val resting: Boolean = false,
     /** How long a call waits through silence before hanging up: 0 short, 1 standard, 2 long. */
     val silenceLength: Int = 1,
-    /** The phone that must be connected over Bluetooth for talk; empty when talk is always allowed. */
     /** The "talk only while the set device is connected" switch. */
     val phoneRequired: Boolean = false,
+    /** The set phone; empty when none is. */
     val phoneName: String = "",
     val phoneConnected: Boolean = false,
     /** The phone's call as the screen shows it, or null. */
