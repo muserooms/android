@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.words.SameWords
 import java.time.LocalTime
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

@@ -1,6 +1,6 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.talk.ChatFile
+import io.github.muserooms.link.ChatFile
 import java.time.ZoneOffset
 import java.util.Base64
 import org.junit.Assert.assertArrayEquals

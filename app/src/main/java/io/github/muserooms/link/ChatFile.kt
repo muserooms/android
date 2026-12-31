@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession

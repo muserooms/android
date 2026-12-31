@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import io.github.muserooms.audio.MicLoan
 import java.io.Closeable
 import java.io.IOException
 

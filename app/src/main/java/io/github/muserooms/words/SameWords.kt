@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.words
 
 /** Whether a text was already said or shown: what Muse writes and what it says of it differ in small things. Pure. */
 internal object SameWords {

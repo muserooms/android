@@ -5,10 +5,10 @@ import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.link.ChatFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
-import io.github.muserooms.talk.ChatFile
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId

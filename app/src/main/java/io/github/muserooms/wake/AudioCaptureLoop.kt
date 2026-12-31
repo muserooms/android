@@ -2,13 +2,14 @@ package io.github.muserooms.wake
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.audio.AndroidMic24kCapture
 import io.github.muserooms.muse.protocol.VoiceCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordBacklogException
-import io.github.muserooms.phone.MicLoan
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.voice.DeafEar
@@ -16,7 +17,6 @@ import io.github.muserooms.voice.WakeEar
 import io.github.muserooms.voice.WakeOpening
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,16 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-
-/** Each detector reset also invalidates any detection still waiting to start a call. */
-internal class WakeCallGuard {
-    private val revision = AtomicLong()
-    val generation get() = revision.get()
-    fun reset() { revision.incrementAndGet() }
-
-    /** Whether a call may start: by a tap (null) always, by the wake word only while its detection still counts. */
-    fun accepts(detection: Long?): Boolean = detection == null || detection == generation
-}
 
 internal class AudioCaptureLoop(
     /** A phone call on this device borrows the microphone. */

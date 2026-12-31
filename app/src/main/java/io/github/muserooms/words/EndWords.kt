@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.words
 
 /**
  * Words that, said on their own, end the call. Goodbyes end it at any point; softer ones

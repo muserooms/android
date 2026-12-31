@@ -1,6 +1,8 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.words.EndWords
+import io.github.muserooms.words.SpokenWords
 
 /**
  * Reads a short request as "what" and "do what", in any word order and in Japanese,

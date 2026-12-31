@@ -1,9 +1,9 @@
 package io.github.muserooms.phone
 
+import android.os.SystemClock
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.PhoneCaller
-import android.os.SystemClock
 
 /** Phone calls with made-up people, for screenshots; nobody is called. */
 internal object CallSamples {
