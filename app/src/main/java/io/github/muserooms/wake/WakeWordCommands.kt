@@ -39,7 +39,7 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
 `wakeword.status` tells where it stands. You cannot switch the wake word: the owner does that in the settings (設定, ウェイクワード)."""
 
     /** [fetch] gets a file from Muse's VM. */
-    fun commands(guard: () -> Unit, context: () -> Context?, fetch: suspend (String) -> ByteArray): List<Command> {
+    fun commands(guard: () -> Unit, context: () -> Context?, room: WakeWordSetup.Room, fetch: suspend (String) -> ByteArray): List<Command> {
         fun ready(): Context {
             guard()
             return context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
@@ -58,12 +58,12 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
                     "phrase" to Parameter(JsonType.STRING, "The word as it is shown, e.g. ねえミューズ."),
                     "reading" to Parameter(JsonType.STRING, "How it is said, in kana, with a space between words, e.g. ねえ ミューズ."),
                 ),
-            ) { params -> WakeWordSetup.record(ready(), WakeWish.of(params.optString("phrase"), params.optString("reading"))) },
+            ) { params -> WakeWordSetup.record(ready(), WakeWish.of(params.optString("phrase"), params.optString("reading")), room) },
             Command(
                 name = "wakeword.send",
                 description = "Ask the owner once more, on the screen, to send you the recordings for their wake word, when nobody pressed anything the first time. It waits up to 2 minutes for them.",
                 timeoutMs = 180_000L,
-            ) { WakeWordSetup.send(ready()) },
+            ) { WakeWordSetup.send(ready(), room) },
             Command(
                 name = "wakeword.add",
                 description = "Give the Echo Show the wake word you trained, only when the training said GOOD. It asks the owner on the screen, and they must press 変更 there within a minute; a yes said to you is not enough. Call out to them first with muserooms.call, that it is ready and whether to change now, and use this in that conversation.",
@@ -71,7 +71,7 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
                 timeoutMs = 120_000L,
             ) { params ->
                 val ctx = ready()
-                WakeWordSetup.add(ctx) { fetch(params.optString("path")) }
+                WakeWordSetup.add(ctx, room) { fetch(params.optString("path")) }
             },
             Command(
                 name = "wakeword.delete_recordings",

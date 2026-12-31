@@ -8,9 +8,9 @@ import io.github.muserooms.base.oneRound
 import io.github.muserooms.command.MuseReadGate
 import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
+import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.PhoneNearby
-import io.github.muserooms.service.MuseRoomsRuntime
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,16 +48,22 @@ object Sensors {
     private var file: SealedFile? = null
     private var job: Job? = null
     private lateinit var scope: CoroutineScope
+    private lateinit var phone: AskedPhone
+    /** The screen rests now. */
+    private lateinit var resting: () -> Boolean
 
     private val _logging = MutableStateFlow(true)
     /** The owner's switch for the log. */
     val logging: StateFlow<Boolean> = _logging
 
     @Synchronized
-    fun start(ctx: Context, scope: CoroutineScope) {
+    internal fun start(ctx: Context, scope: CoroutineScope, phone: AskedPhone, resting: () -> Boolean) {
         if (context != null) return
-        context = ctx.applicationContext
         this.scope = scope
+        this.phone = phone
+        this.resting = resting
+        // Last: with it, the others may be used.
+        context = ctx.applicationContext
         _logging.value = prefs()?.getBoolean("log", true) ?: true
         file = SealedFile(File(ctx.filesDir, LOG_FILE), File(ctx.filesDir, PLAIN_LOG_FILE), AndroidKeystoreSealer("muserooms-sensors"))
         scope.launch(Dispatchers.IO) {
@@ -128,7 +134,7 @@ object Sensors {
     /** Measures now; null before the app is ready. */
     internal suspend fun now(): SensorReading? {
         val ctx = context ?: return null
-        val look = MuseRoomsRuntime.askedPhone.takeIf { it.address != null }?.let { PhoneNearby.look(it) }
+        val look = phone.takeIf { it.address != null }?.let { PhoneNearby.look(it) }
         return SensorReading(System.currentTimeMillis(), LightSensor.read(ctx), screen(ctx), look?.owner.orEmpty(), look?.found?.dbm)
     }
 
@@ -150,6 +156,6 @@ object Sensors {
 
     /** Android keeps the setting at the level it chose by itself, too. */
     private fun screen(ctx: Context): Int? =
-        if (MuseRoomsRuntime.state.value.resting) RESTING_PERCENT
+        if (resting()) RESTING_PERCENT
         else runCatching { Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS) * 100 / 255 }.getOrNull()
 }

@@ -90,6 +90,7 @@ import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.VoiceTaking
 import io.github.muserooms.wake.WakeCallGuard
 import io.github.muserooms.wake.WakeSettings
+import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlin.math.roundToInt
@@ -353,7 +354,7 @@ object MuseRoomsRuntime {
             phone.start(ctx)
         }
         BluetoothMusic.start(ctx)
-        Sensors.start(ctx, scope)
+        Sensors.start(ctx, scope, phone) { _state.value.resting }
         // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
         if (ownerLeft) scope.launch { ownerData.forget(ctx) }
         ensureBackgroundLoops()
@@ -438,13 +439,15 @@ object MuseRoomsRuntime {
 
     /** False while anything else has the microphone. */
     internal fun recordVoice(person: String, phrases: List<String>, count: Int): Boolean = voiceTaking.begin(person, phrases, count)
-    internal fun recordVoice(lines: List<VoiceEnrollment.Line>): Boolean = voiceTaking.begin(lines)
-    internal fun readyToRecordVoice(): Boolean = voiceTaking.possible
-
-    /** A message with a file to the chat this Echo Show talks in. */
-    internal suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
-        val session = link.control?.session ?: throw java.io.IOException("not connected to Muse")
-        ChatFile.send(session, _state.value.chats?.threadId, text, mime, name, bytes)
+    /** For the setup of the owner's own wake word. */
+    internal val wakeWordRoom = object : WakeWordSetup.Room {
+        override val readyToRecord get() = voiceTaking.possible
+        override fun record(lines: List<VoiceEnrollment.Line>) = voiceTaking.begin(lines)
+        override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
+            val session = link.control?.session ?: throw java.io.IOException("not connected to Muse")
+            ChatFile.send(session, _state.value.chats?.threadId, text, mime, name, bytes)
+        }
+        override fun use(word: ByteArray) = wake.replaceOwn(word)
     }
 
     /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
@@ -468,7 +471,6 @@ object MuseRoomsRuntime {
     internal fun savedSensitivity(name: String?): WakeSensitivity = WakeSettings.savedSensitivity(name)
     fun setWakeSensitivity(next: WakeSensitivity) = wake.setSensitivity(next)
     internal fun useOwnWakeWord(own: Boolean): Boolean = wake.useOwn(own)
-    internal fun replaceOwnWakeWord(bytes: ByteArray) = wake.replaceOwn(bytes)
     internal fun deleteOwnWakeWord() = wake.deleteOwn()
 
     internal fun pendingEndCallsFor(ownerKey: String, vmId: String) = endCalls.snapshot(ownerKey, vmId)

@@ -72,7 +72,7 @@ private fun BroadcastReceiver.wakeWord(context: Context, intent: Intent) {
                 "own" -> if (MuseRoomsRuntime.useOwnWakeWord(true)) "OK" else "ERROR: no learned word"
                 "hey_muse" -> { MuseRoomsRuntime.useOwnWakeWord(false); "OK" }
                 "setup" -> "OK: " + WakeWordSetup.record(context.applicationContext,
-                    WakeWish.of(intent.getStringExtra("phrase") ?: "", intent.getStringExtra("reading") ?: ""))
+                    WakeWish.of(intent.getStringExtra("phrase") ?: "", intent.getStringExtra("reading") ?: ""), MuseRoomsRuntime.wakeWordRoom)
                 "ask" -> "OK: " + WakeAsk.ask(if (intent.getStringExtra("what") == "use") WakeAsk.What.USE else WakeAsk.What.SEND,
                     intent.getStringExtra("phrase") ?: "", 8_000L)
                 "delete" -> { MuseRoomsRuntime.deleteOwnWakeWord(); "OK" }
@@ -90,7 +90,7 @@ private fun BroadcastReceiver.voice(context: Context, intent: Intent) {
     CoroutineScope(Dispatchers.IO).launch {
         val answer = runCatching {
             VoiceRecorder.command(context, intent.getStringExtra("op") ?: "list", intent.getStringExtra("who") ?: "owner",
-                intent.getStringExtra("phrase") ?: "", intent.getIntExtra("count", 20))
+                intent.getStringExtra("phrase") ?: "", intent.getIntExtra("count", 20), MuseRoomsRuntime::recordVoice)
         }.getOrElse { "ERROR: ${it.message}" }
         pending.resultCode = if (answer.startsWith("OK")) 0 else 1
         pending.resultData = answer
