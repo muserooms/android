@@ -8,6 +8,7 @@ import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.WakeCourse
 import io.github.muserooms.voice.WakeWish
 import io.github.muserooms.voice.wakeFile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -145,6 +146,27 @@ class WakeWordSetupTest {
     @Test fun aWordThatWakesTooEasilyIsNotRecorded() {
         assertEquals("invalid_params", refusal { WakeWordSetup.record(app, WakeWish.of("ねえ", "ねえ"), room) })
         assertEquals("ねえミューズ", setup["phrase"])
+    }
+
+    /** The conversation it was asked in ends, the card opens, and the owner closes it before the end. */
+    @Test fun aRecordingTheOwnerBreaksOffIsNotKept() {
+        recorded()
+        val opened = CompletableDeferred<Int>()
+        val ready = object : WakeWordSetup.Room by room {
+            override val readyToRecord = true
+            override fun record(lines: List<VoiceEnrollment.Line>): Boolean {
+                opened.complete(VoiceRecorder.count(WakeCourse.KINDS))
+                recorded()
+                return true
+            }
+        }
+        WakeWordSetup.record(app, WakeWish.of("ねえミューズ", "ねえ ミューズ"), ready)
+        runBlocking {
+            assertEquals("the ones of before are gone", 0, withTimeout(10_000) { opened.await() })
+            withTimeout(10_000) { while (WakeWordSetup.status(app).getString("setup") != "none") delay(20) }
+        }
+        assertEquals(0, VoiceRecorder.count(WakeCourse.KINDS))
+        assertNull("nothing to send", WakeAsk.question.value)
     }
 
     @Test fun aRecordingEndsWithTheApp() {

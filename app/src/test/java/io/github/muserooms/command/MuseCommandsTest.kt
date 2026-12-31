@@ -1,9 +1,11 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.assertRefused
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.link.testPairing
@@ -16,6 +18,8 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
+import io.github.muserooms.update.AppUpdater
+import java.net.HttpURLConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,6 +91,39 @@ class MuseCommandsTest {
         for ((name, params) in calls) assertRefused("unpaired") { hanakos.run(name, *params.toList().toTypedArray()) }
         assertEquals(emptyList<String>(), steps)
         assertEquals("", state.value.pinnedNotice)
+    }
+
+    /** Asks [latest] of GitHub, as if it had not been asked for a minute. */
+    private fun <T> withLatest(latest: String, use: () -> T): T {
+        val network = HttpsFiles.connect
+        val lastAnswer = AppUpdater::class.java.getDeclaredField("lastAnswer").apply { isAccessible = true }
+        lastAnswer.set(null, null)
+        HttpsFiles.connect = { url ->
+            val home = url.toString().substringBefore("/releases") + "/releases"
+            object : HttpURLConnection(url) {
+                private val first = url.path.endsWith("/latest")
+                override fun connect() = Unit
+                override fun disconnect() = Unit
+                override fun usingProxy() = false
+                override fun getResponseCode() = if (first) 302 else 200
+                override fun getHeaderField(name: String?) = "$home/tag/v$latest".takeIf { first && name == "Location" }
+                override fun getInputStream() = ("0".repeat(64) + "  app.apk\n").byteInputStream()
+            }
+        }
+        return try { use() } finally { HttpsFiles.connect = network; lastAnswer.set(null, null) }
+    }
+
+    @Test fun museLearnsWhetherThereIsANewerVersion() {
+        withLatest("99.0.0") {
+            assertEquals("99.0.0", hanakos.run("muserooms.update").getString("available"))
+            // This build cannot install by itself.
+            assertRefused("unavailable") { hanakos.run("muserooms.update", "install" to true) }
+        }
+        withLatest(BuildConfig.VERSION_NAME) {
+            val told = hanakos.run("muserooms.update", "install" to true)
+            assertTrue(told.toString(), told.isNull("available") && !told.getBoolean("installing"))
+        }
+        assertEquals(emptyList<String>(), steps)
     }
 
     @Test fun afterUnpairingEveryCommandIsRefused() {
