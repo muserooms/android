@@ -164,7 +164,7 @@ internal class MuseCommands(
                 description = "Set manual system brightness. Zero means minimum, not screen off. While the screen rests (auto dim) it stays dim until someone is back.",
                 required = percentParam,
             ) { params -> invokeGuarded("display.set_brightness", params) },
-        ) + chats.commands(session, ownerKey) + FeatureScope(session, stillPaired, context).let { scope -> Features.all.flatMap { it.commands(scope) } } +
+        ) + chats.commands(session, ownerKey) + Features.commands(FeatureScope(session, stillPaired, context)) +
             MediaControls.descriptions.map { (name, description) ->
             Command(name = name, description = description, required = MediaControls.required[name].orEmpty()) { params ->
                 invokeGuarded(name, params)

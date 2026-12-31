@@ -9,6 +9,7 @@ import io.github.muserooms.base.SealedFile
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,6 +20,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -80,13 +82,12 @@ object Sensors {
         prefs()?.edit()?.putBoolean("log", on)?.apply()
         _logging.value = on
         follow()
-        if (!on) forget()
+        if (!on) scope.launch(Dispatchers.IO) { runCatching { forget() }.onFailure { Log.w(TAG, "log not deleted") } }
     }
 
-    /** Drops the log: the owner's switch, or a new owner. */
-    fun forget() {
-        if (context == null) return
-        scope.launch(Dispatchers.IO) { gate.withLock { log.clear(); file?.delete() } }
+    /** Drops the log: the owner's switch, or a new owner. Throws when it is still on the disk. */
+    suspend fun forget() = withContext(Dispatchers.IO) {
+        gate.withLock { log.clear(); if (file?.delete() == false) throw IOException("the log is still there") }
     }
 
     @Synchronized

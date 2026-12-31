@@ -46,6 +46,7 @@ data class Widget(
  * One shows at a time, and Muse steps aside on the scene to make room for it.
  */
 object WidgetControls {
+    const val FOLDER = "widgets"
     private const val MAX_HTML = 2 * 1024 * 1024
     private const val MAX_IMAGE = 4 * 1024 * 1024
     private const val MAX_WIDGETS = 12
@@ -83,7 +84,7 @@ object WidgetControls {
     private var dir: File? = null
 
     fun load(ctx: Context) {
-        dir = File(ctx.filesDir, "widgets").also { it.mkdirs() }
+        dir = File(ctx.filesDir, FOLDER).also { it.mkdirs() }
         reload()
     }
 

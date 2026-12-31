@@ -24,6 +24,7 @@ import org.json.JSONObject
  * makes the widget, for example a morning news summary, and saves it with widget.save.
  */
 object NoticeControls {
+    const val FILE = "notices.json"
     /** The device asks this long before the time to show, so the widget is ready by then. */
     const val LEAD_MINUTES = 10L
     /** A request more than this late (the device was off) is skipped until the next day. */
@@ -49,7 +50,7 @@ object NoticeControls {
 
     @Synchronized
     fun load(ctx: Context) {
-        val f = File(ctx.filesDir, "notices.json")
+        val f = File(ctx.filesDir, FILE)
         file = f
         val root = runCatching { JSONObject(f.readText()) }.getOrNull() ?: JSONObject()
         chatId = root.optString("chat").takeIf { runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false) }

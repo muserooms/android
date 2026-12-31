@@ -39,6 +39,7 @@ data class RoomBackground(val file: File? = null, val kind: SceneKind = SceneKin
  * plus short action clips Muse made for it. No HTML or three.js scenes: the room is video.
  */
 object RoomControls {
+    const val FOLDER = "room"
     /** The empty room a 960x480 screen shows before Muse makes one (also in res/drawable-nodpi/room_empty.webp). */
     /** An example pair of base pictures a Muse made: the room alone, then with the Muse in it. */
     const val EXAMPLE_EMPTY_URL = "https://raw.githubusercontent.com/muserooms/android/main/docs/images/room-example-empty.png"
@@ -66,7 +67,7 @@ object RoomControls {
     }
 
     fun load(ctx: Context) {
-        val d = File(ctx.filesDir, "room").also { it.mkdirs() }
+        val d = File(ctx.filesDir, FOLDER).also { it.mkdirs() }
         File(d, "actions").mkdirs()
         dir = d
         renameOldClips()

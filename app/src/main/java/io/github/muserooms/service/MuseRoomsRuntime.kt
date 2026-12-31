@@ -24,6 +24,7 @@ import io.github.muserooms.command.DeviceCommandHandler
 import io.github.muserooms.command.DeviceGuide
 import io.github.muserooms.command.Features
 import io.github.muserooms.command.MuseCommands
+import io.github.muserooms.command.OwnerData
 import io.github.muserooms.link.AvatarRounds
 import io.github.muserooms.link.BlePairingRadio
 import io.github.muserooms.link.ChatFile
@@ -31,7 +32,6 @@ import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.MuseLink
 import io.github.muserooms.link.NetworkReturn
-import io.github.muserooms.link.OwnerData
 import io.github.muserooms.link.Pairing
 import io.github.muserooms.link.SavedOwner
 import io.github.muserooms.muse.audio.SoundPlayer
@@ -314,7 +314,7 @@ object MuseRoomsRuntime {
                 readScreenGeometry(ctx)
                 EarconPlayer.loadClips(ctx)
                 WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
-                Features.all.forEach { it.load(ctx) }
+                Features.load(ctx)
                 AppUpdater.load(ctx)
                 AppUpdater.start(scope) { updateBusy() }
                 VoiceOutput.choose(ctx)
@@ -340,7 +340,7 @@ object MuseRoomsRuntime {
                 // What Muse made for this owner goes when the pairing does, so the next owner never sees it.
                 store = GadgetStateStore(
                     dir,
-                    ownerData = OwnerData.files(ctx.filesDir),
+                    ownerData = Features.ownerFiles(ctx.filesDir),
                     // The SDK token and the device's tokens stay encrypted on disk, with a key kept in Android Keystore.
                     sealer = AndroidKeystoreSealer(SecretKeyMove.ALIAS),
                     onOwnerGone = {
