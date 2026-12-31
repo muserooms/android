@@ -3,15 +3,27 @@ package io.github.muserooms.ui.settings
 import android.graphics.Bitmap
 import android.view.View
 import io.github.muserooms.FakeControls
+import io.github.muserooms.R
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.phone.CallOut
+import io.github.muserooms.phone.recording.RecordAsk
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.wake.WakeAsk
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +53,7 @@ class OwnerScreensTest {
 
     @After
     fun done() {
+        OwnerAsk.callTarget = null
         owners.release()
         scope.cancel()
     }
@@ -65,6 +78,92 @@ class OwnerScreensTest {
         enter("1234")
         assertFalse(owners.pinOpen)
         assertTrue(owners.settingsOpen)
+    }
+
+    @Test
+    fun `the update and the wake word open at their place, behind the PIN too`() {
+        owners.openUpdate()
+        screen.settle()
+        assertTrue(screen.texts().toString(), "アップデート" in screen.texts().toString())
+        owners.closeSettings()
+        pin.set("1234")
+        owners.openWakeWord()
+        screen.settle()
+        assertFalse(owners.settingsOpen)
+        enter("1234")
+        assertTrue(owners.settingsOpen)
+        assertFalse("アップデート" in screen.texts().toString())
+        assertTrue(screen.texts().toString(), screen.activity.getString(R.string.settings_row_chat) in screen.texts())
+    }
+
+    @Test
+    fun `a call Muse is asked to make is answered aloud, and wakes the screen`() {
+        owners.follow()
+        screen.settle()
+        told.clear()
+        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        screen.settle()
+        assertEquals(listOf("wake", "close page", "changed"), told)
+        OwnerAsk.callTarget!!(true)
+        screen.settle()
+        assertNull("answered", CallOut.card.value)
+        assertNull(OwnerAsk.callTarget)
+    }
+
+    @Test
+    fun `with a PIN a yes said aloud makes no call, a no counts`() {
+        pin.set("1234")
+        owners.follow()
+        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        screen.settle()
+        OwnerAsk.callTarget!!(true)
+        screen.settle()
+        assertNotNull("still asked", CallOut.card.value)
+        OwnerAsk.callTarget!!(false)
+        screen.settle()
+        assertNull(CallOut.card.value)
+    }
+
+    @Test
+    fun `what Muse wants to read is asked, and goes with its question`() {
+        owners.follow()
+        val asking = scope.launch { runCatching { MuseReadGate.pass(MuseReads.NOTICES) } }
+        screen.settle()
+        assertTrue(owners.cover)
+        assertTrue("wake" in told)
+        assertTrue(screen.activity.getString(R.string.dialog_muse_reads_title) in screen.texts())
+        asking.cancel()
+        screen.settle()
+        assertNull(screen.dialog)
+        assertFalse(owners.cover)
+    }
+
+    @Test
+    fun `recording calls is turned on for Muse only with a press`() {
+        owners.follow()
+        val set = mutableListOf<Boolean>()
+        scope.launch { RecordAsk.set(on = true, isOn = false) { set += it } }
+        screen.settle()
+        assertTrue(set.isEmpty())
+        screen.tap(screen.activity.getString(R.string.dialog_record_calls_on))
+        assertEquals(listOf(true), set)
+        assertTrue("not a switch of its own", controls.asked.isEmpty())
+        assertNull(screen.dialog)
+    }
+
+    @Test
+    fun `the voice goes to Muse only with a press, and a call that comes in is no answer`() {
+        owners.follow()
+        val answers = mutableListOf<Boolean?>()
+        fun ask() { scope.launch { answers += WakeAsk.ask(WakeAsk.What.SEND, "ねえミューズ", 40_000L) }; screen.settle() }
+        ask()
+        screen.tap(screen.activity.getString(R.string.wake_send_yes))
+        ask()
+        screen.tap(screen.activity.getString(R.string.dialog_cancel))
+        ask()
+        owners.closeAll()
+        screen.settle()
+        assertEquals(listOf(true, false, null), answers)
     }
 
     @Test

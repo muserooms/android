@@ -6,7 +6,10 @@ import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.muse.protocol.MuseVmEntry
+import io.github.muserooms.muse.protocol.ServiceConnection
 import io.github.muserooms.muse.protocol.ServiceEvent
+import io.github.muserooms.muse.protocol.ServicePolicy
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.ServiceEventsTest
@@ -30,8 +33,13 @@ class MuseLinkTest {
     private class Room : MuseLink.Room {
         val calls = mutableListOf<String>()
         override val inCall = false
-        override val started = false
-        override fun newService(store: GadgetStateStore, onEvent: (ServiceEvent) -> Unit): GadgetService = error("not started")
+        override var started = false
+        val services = mutableListOf<GadgetService>()
+        override fun newService(store: GadgetStateStore, onEvent: (ServiceEvent) -> Unit): GadgetService {
+            check(started)
+            // Offline it asks nothing of the network and only waits.
+            return GadgetService(store, MuseRoomsRuntime.buildDeviceDescription("test"), onEvent = onEvent, policy = ServicePolicy(isNetworkAvailable = { false })).also { services += it }
+        }
         override fun closeSoundPlayer() { calls += "sound" }
         override fun clearWifiWarning() { calls += "wifi" }
         override fun serviceWaits(reason: WaitReason) { calls += "waits $reason" }
@@ -101,6 +109,67 @@ class MuseLinkTest {
         assertEquals("", state.value.errorMessage)
         assertFalse(state.value.linkConnected)
         assertTrue(state.value.linkStatusText.contains("reconnecting"))
+    }
+
+    private fun until(what: String, done: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (!done()) { check(System.nanoTime() < end) { what }; Thread.sleep(5) }
+    }
+
+    @Test fun oneServiceRunsUntilItIsStopped() {
+        room.started = true
+        link.ensureService()
+        until("it waits for the network") { link.waiting }
+        link.ensureService()
+        link.connectNewOwner("owner")
+        link.reconnect()
+        assertEquals("the same one goes on", 1, room.services.size)
+        link.stopService()
+        assertFalse(link.waiting)
+        assertFalse(room.services.single().isRunning)
+        link.ensureService()
+        assertEquals(2, room.services.size)
+        link.stopService()
+    }
+
+    @Test fun aRegisteredConnectionIsTheLinkAndItsOwnersName() {
+        state.value = state.value.copy(linkConnected = false, linkResting = true)
+        val opened = OpenSession("vm-2")
+        val pairing = store.loadPairing()!!
+        val vm = MuseVmEntry("", "token", "", "vm-2", isDefault = true)
+        // Only the SDK makes one.
+        val connection = ServiceConnection::class.java.declaredConstructors.first { it.parameterCount == 5 }
+            .newInstance(pairing, vm, "vm-2", "localhost", opened.session) as ServiceConnection
+        link.onServiceEvent(ServiceEvent.Registered("vm-2", "Sample", connection))
+        assertSame(opened.session, link.control?.session)
+        assertEquals("Sample connected", state.value.linkStatusText)
+        assertEquals("user", state.value.pairedUsername)
+        assertFalse(state.value.linkResting)
+        assertEquals("vm-2", links.cachedVmTarget?.vmId)
+    }
+
+    @Test fun whyItWaitsIsSaidToWhomItConcerns() {
+        link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.NO_VM))
+        assertFalse(state.value.linkConnected)
+        assertEquals("Waiting for VM", state.value.linkStatusText)
+        // Paired: that the service waits for a pairing is only a moment's.
+        link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.UNPAIRED))
+        assertEquals("Waiting for VM", state.value.linkStatusText)
+
+        state.value = MuseRoomsUiState(isPaired = false)
+        for (reason in listOf(WaitReason.OFFLINE, WaitReason.TOKEN, WaitReason.NO_VM)) link.onServiceEvent(ServiceEvent.Waiting(2_000, reason))
+        assertEquals("setting up, none of them shows", MuseRoomsUiState(isPaired = false), state.value)
+        link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.UNPAIRED))
+        assertEquals("Unpaired", state.value.linkStatusText)
+    }
+
+    @Test fun whatOnlyTheLogIsToldLeavesTheScreenAlone() {
+        val before = state.value
+        for (event in listOf(ServiceEvent.Connecting("vm"), ServiceEvent.SdkTokenChanged, ServiceEvent.CommandsOmitted(setOf("a")), ServiceEvent.Registered("vm", "Muse"))) {
+            link.onServiceEvent(event)
+        }
+        assertEquals(before, state.value)
+        assertNull(link.control)
     }
 
     /** [Room.newService] fails the test if it is asked. */
