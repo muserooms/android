@@ -88,7 +88,7 @@ class CallCoordinatorTest {
         val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING, museCalling = museCalling))
         val did = mutableListOf<String>()
         val call = CallCoordinator(state, { true }, CallSilenceTimer {}, onEndWord = { did += "end" }, onQuickAction = { did += "quick"; takesQuick },
-            onThinking = { did += "thinks" }, onMuseAnswer = { did += "answer $it" }) {}
+            onMuseAnswer = { did += "answer $it" }) {}
         private var id = 0
         fun says(words: String) = call.onVoice(VoiceCallEvent.UserTranscript("u${id++}", words))
         fun muse(words: String) = call.onVoice(VoiceCallEvent.TranscriptDone("r${id++}", words))
@@ -155,14 +155,12 @@ class CallCoordinatorTest {
         Talk().run { says(""); assertEquals(emptyList<String>(), did) }
     }
 
-    @Test fun thinkingIsToldOnceAndEndsInListening() {
+    @Test fun thinkingEndsInListening() {
         Talk().run {
             call.onVoice(VoiceCallEvent.WorkingChanged(true))
             assertEquals(CallPhase.THINKING, state.value.callPhase)
             call.onVoice(VoiceCallEvent.WorkingChanged(false))
             assertEquals(CallPhase.LISTENING, state.value.callPhase)
-            call.onVoice(VoiceCallEvent.WorkingChanged(true))
-            assertEquals(listOf("thinks"), did)
         }
     }
 

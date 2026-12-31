@@ -25,8 +25,6 @@ internal class CallCoordinator(
     private val onQuickAction: (String) -> Boolean = { false },
     /** The user asked for another chat ("back to main"), at any point; true when the device took it. */
     private val onChatWords: (String) -> Boolean = { false },
-    /** Muse started working on what was said, the first time in this call. */
-    private val onThinking: () -> Unit = {},
     /** Muse started speaking, or the user said more: the conversation shows. */
     private val onTalk: () -> Unit = {},
     /** The user said more than the first words: not a quick action any more, whatever Muse runs. */
@@ -36,7 +34,6 @@ internal class CallCoordinator(
     private val playReady: () -> Unit,
 ) {
     private val transcript = CallTranscript()
-    private var thought = false
 
     /** A message Muse wrote in this chat; false when it was spoken. */
     fun onMessage(m: ThreadMessages.Message): Boolean {
@@ -75,7 +72,6 @@ internal class CallCoordinator(
         when (ev) {
             is VoiceCallEvent.Ready -> ready()
             is VoiceCallEvent.WorkingChanged -> { if (ev.working) transcript.userSpoke(); updateCall { state ->
-                if (ev.working && !thought && state.callPhase != CallPhase.SPEAKING) { thought = true; onThinking() }
                 when {
                     ev.working && state.callPhase != CallPhase.SPEAKING -> state.copy(callPhase = CallPhase.THINKING)
                     !ev.working && state.callPhase == CallPhase.THINKING -> state.copy(callPhase = CallPhase.LISTENING)

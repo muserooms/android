@@ -38,10 +38,10 @@ data class RoomBackground(val file: File? = null, val kind: SceneKind = SceneKin
  */
 object RoomControls {
     const val FOLDER = "room"
-    /** The empty room a 960x480 screen shows before Muse makes one (also in res/drawable-nodpi/room_empty.webp). */
     /** An example pair of base pictures a Muse made: the room alone, then with the Muse in it. */
     const val EXAMPLE_EMPTY_URL = "https://raw.githubusercontent.com/muserooms/android/main/docs/images/room-example-empty.png"
     const val EXAMPLE_WITH_MUSE_URL = "https://raw.githubusercontent.com/muserooms/android/main/docs/images/room-example-with-muse.png"
+    /** The empty room a 960x480 screen shows before Muse makes one (also in res/drawable-nodpi/room_empty.webp). */
     const val EMPTY_ROOM_URL = "https://raw.githubusercontent.com/muserooms/android/main/docs/images/empty-room-base-1440x480.png"
 
     private const val MAX_IMAGE = 8 * 1024 * 1024
@@ -141,10 +141,6 @@ object RoomControls {
 
     @Volatile private var actionCache: Pair<Long, List<File>>? = null
 
-    /**
-     * The saved clips, listed again only when the folder changes (its time moves on every save,
-     * rename or delete): the screen asks on every render during a call.
-     */
     /** A clip's length in ms, or 0 if it cannot be read. */
     private fun clipMs(f: File): Long = runCatching {
         val r = android.media.MediaMetadataRetriever()
@@ -152,6 +148,10 @@ object RoomControls {
         finally { r.release() }
     }.getOrDefault(0L)
 
+    /**
+     * The saved clips, listed again only when the folder changes (its time moves on every save,
+     * rename or delete): the screen asks on every render during a call.
+     */
     private fun actionFiles(): List<File>? {
         val d = dir?.let { File(it, "actions") } ?: return null
         val stamp = d.lastModified()
