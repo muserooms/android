@@ -8,9 +8,6 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
-import io.github.muserooms.phone.AskedPhone
-import io.github.muserooms.phone.PhoneCommands
-import io.github.muserooms.phone.PhoneNearby
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +23,7 @@ import org.json.JSONObject
 
 /**
  * The light, the screen's brightness and whether the owner is near: now, and every [EVERY_MS] into a log of the last day.
- * The log stays on this device, encrypted. Muse gets the light and the nearness each with a yes of its own ([LightCommands], [PhoneCommands]).
+ * The log stays on this device, encrypted. Muse gets the light and the nearness each with a yes of its own ([LightCommands] and the commands of the phone).
  */
 object Sensors {
     /** With the question on the screen: Muse wants the log, not the values of the moment. */
@@ -48,7 +45,7 @@ object Sensors {
     private var file: SealedFile? = null
     private var job: Job? = null
     private lateinit var scope: CoroutineScope
-    private lateinit var phone: AskedPhone
+    private lateinit var owner: suspend () -> OwnerSeen?
     /** The screen rests now. */
     private lateinit var resting: () -> Boolean
 
@@ -57,10 +54,10 @@ object Sensors {
     val logging: StateFlow<Boolean> = _logging
 
     @Synchronized
-    internal fun start(ctx: Context, scope: CoroutineScope, phone: AskedPhone, resting: () -> Boolean) {
+    internal fun start(ctx: Context, scope: CoroutineScope, owner: suspend () -> OwnerSeen?, resting: () -> Boolean) {
         if (context != null) return
         this.scope = scope
-        this.phone = phone
+        this.owner = owner
         this.resting = resting
         // Last: with it, the others may be used.
         context = ctx.applicationContext
@@ -134,8 +131,8 @@ object Sensors {
     /** Measures now; null before the app is ready. */
     internal suspend fun now(): SensorReading? {
         val ctx = context ?: return null
-        val look = phone.takeIf { it.address != null }?.let { PhoneNearby.look(it) }
-        return SensorReading(System.currentTimeMillis(), LightSensor.read(ctx), screen(ctx), look?.owner.orEmpty(), look?.found?.dbm)
+        val seen = owner()
+        return SensorReading(System.currentTimeMillis(), LightSensor.read(ctx), screen(ctx), seen?.place.orEmpty(), seen?.dbm)
     }
 
     internal data class Light(val lux: Int?, val screen: Int?)

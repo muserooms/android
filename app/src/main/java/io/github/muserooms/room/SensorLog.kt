@@ -1,6 +1,5 @@
 package io.github.muserooms.room
 
-import io.github.muserooms.phone.PhoneNearby
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -13,10 +12,13 @@ internal data class SensorReading(
     val lux: Int?,
     /** How bright the screen was, in percent. */
     val screen: Int?,
-    /** Where the owner was, as [PhoneNearby.Look.owner] says it; empty when no phone is set. */
+    /** Where the owner was, as [OwnerSeen.place] says it; empty when no phone is set. */
     val owner: String,
     val dbm: Int?,
 )
+
+/** Where the owner was found, in the word phone.nearby uses, and how strong their phone's signal was. */
+internal class OwnerSeen(val place: String, val dbm: Int?)
 
 /** The readings of the last day, oldest first. For one thread at a time. */
 internal class SensorLog {

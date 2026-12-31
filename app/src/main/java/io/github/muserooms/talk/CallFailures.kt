@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity

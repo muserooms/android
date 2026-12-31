@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.link
 
 import android.os.SystemClock
 import android.util.Log

@@ -9,10 +9,10 @@ import android.widget.Switch
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.kiosk.Kiosk
+import io.github.muserooms.kiosk.OwnerPin
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.OwnerPin
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState

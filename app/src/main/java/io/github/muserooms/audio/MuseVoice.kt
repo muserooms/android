@@ -1,18 +1,18 @@
-package io.github.muserooms.talk
+package io.github.muserooms.audio
 
-import io.github.muserooms.audio.LoudVoice
-import io.github.muserooms.audio.VoiceOutput
 import android.media.AudioAttributes
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
+import io.github.muserooms.audio.LoudVoice
+import io.github.muserooms.audio.VoiceOutput
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /** Plays one recorded message at a time. */
 internal interface RecordedVoice {

@@ -17,7 +17,6 @@ import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.EndCallSender
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference

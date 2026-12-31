@@ -25,7 +25,7 @@
 | 動画を生成する前に、Museが作る内容をユーザーと話して決め、「こんな感じでいい？」と確かめて了承をもらってから作り始めるよう、説明に書いた。作り直しも同じ | `room/RoomControls.kt` |
 | 説明の最初に、何より優先する条件を3つ書いた。キャラクターの大きさ、背景の全景のフレーミングの一致、キャラクターのデザインの一致。1つでも外れた動画は作り直す。ただし体の大きさは、参照画像から身長の6%ほど（この画面で24px）までのずれは同じとみなす。作り直しは1本につき2回までにして、トークンを使いすぎないようにする | `room/RoomControls.kt` |
 | フォーク元の待機中の動き（`StandbyMotion.kt`）を削除した | — |
-| 左上のMuseのマークで、接続中、切断、休止中を表す。Museが端末のコマンドを使っている間と、聞き取っている間は、マークの中の色が動く | `ui/mark/MarkState.kt`、`ui/mark/MuseMark.kt`、`service/MuseBusy.kt` |
+| 左上のMuseのマークで、接続中、切断、休止中を表す。Museが端末のコマンドを使っている間と、聞き取っている間は、マークの中の色が動く | `ui/mark/MarkState.kt`、`ui/mark/MuseMark.kt`、`state/MuseBusy.kt` |
 | MuseのVMが休止中のときは、Museが寝ている動画と控えめな案内を表示する。再接続のループではVMを起こさない | `ui/rest/SuspendedScreen.kt`、`service/MuseRoomsRuntime.kt` |
 | 休んでいる間は、画面の明るさを10%に下げる | `ui/rest/RestDim.kt` |
 
@@ -51,7 +51,7 @@
 | `sound.speak`で、通話の外でもMuseの読み上げの声のMP3を流し、その間は部屋を話している動画（`speak`）にする。声は会話のときと同じ通話の音量で鳴らし、その間はスマホの音楽を小さくする。作っていたものができたときなど、伝えるだけのときに使う（会話は`muserooms.call`）。どちらも、Museは先に持ち主が近くにいるかを確認できる（`phone.nearby`）。SDKではなくアプリのコマンド | `talk/MuseSpeech.kt`、`ui/SceneLoop.kt` |
 | `muserooms.call`で、Museから持ち主に電話をかけられる（続けて話したいとき用）。着信カードにアバターの名前と用件を出し、Museが作った録音（用件を簡潔に入れ、はいかいいえで答えられる声がけのMP3）を流す。Museは同じ言葉を先にチャットにも書き、チャットのログが声がけから始まるようにする。録音が終わると、着信カードを出したままマイクを15秒開いて返事を聞く。最初の言葉が「いいよ」（うん、はい、どうぞ）で、待って・忙しい・あとでのような先延ばしの言葉がなければ（「いいよ、どうした？」も可）、その通話のまま会話にする（セッションは1つ）。断る言葉、ほかの言葉、無言なら切る。応答のボタンでは、返事なしですぐ会話にする。録音の間は部屋の音はMuseに届かない | `talk/MuseRing.kt`、`talk/CallCoordinator.kt`、`ask/OwnerAsk.kt`、`ui/call/RingCard.kt` |
 | 「Hey Muse、次の曲」「天気予報を表示して」のように決まった言葉だけを言うと、会話の画面を開かずに操作して通話を終える。言葉はMuseに頼んで登録もできる（[quick-actions.md](quick-actions.md)） | `talk/QuickActions.kt`、`music/QuickMusic.kt` |
-| 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `talk/PendingEndCalls.kt` |
+| 送信できなかった通話終了の通知を、あとで再送する（フォーク元のPR #39から） | `link/PendingEndCalls.kt` |
 | 接続の前にペアリング情報を読み込んでおき、通話を早く始める | `talk/Conversation.kt` |
 | マイクを実際のサンプリングレート（Echo Show 5では16kHz）で開き、24kHzへの変換はSDKで行う。Androidの線形補間によるリサンプリングを通すと、日本語の発音の「Hey Muse」を逃しやすい | `wake/AudioCaptureLoop.kt` |
 | 通話の終了処理が（名前解決の待ちなどで）8秒を超えたら、完了を待たずに、次の通話とウェイクワードの聞き取りを始められるようにする | `talk/ActiveCall.kt` |

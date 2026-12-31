@@ -11,7 +11,6 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
-import io.github.muserooms.talk.CallThread
 import io.github.muserooms.words.SameWords
 import java.io.File
 import java.net.HttpURLConnection
@@ -185,7 +184,7 @@ internal object PhoneNotices {
     @Volatile private var logFile: SealedFile? = null
     /** The Muse app on the iPhone. */
     private const val MUSE_APP = "com.facebook.hatch"
-    /** Longer than [CallThread] takes to show a message. */
+    /** Longer than the conversation takes to show a message. */
     private const val CONVERSATION_WAIT_MS = 6_000L
     private const val READ_AGAIN_MS = 30_000L
     const val LOG_FILE = "phone_notices.sealed"

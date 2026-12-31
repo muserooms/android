@@ -2,7 +2,7 @@ package io.github.muserooms.ui.settings
 
 import android.app.Activity
 import io.github.muserooms.R
-import io.github.muserooms.service.OwnerPin
+import io.github.muserooms.kiosk.OwnerPin
 import io.github.muserooms.state.MuseRoomsUiState
 
 /** Whether the person at the screen is the owner: asks on [pad] for the [pin] when nothing else tells. [onPinSet]: a new one was saved. */
