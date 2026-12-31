@@ -1,5 +1,6 @@
 package io.github.muserooms.update
 
+import io.github.muserooms.base.HttpsFiles
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -31,11 +32,11 @@ class AppUpdaterDownloadTest {
         override fun getInputStream() = body.inputStream()
     }
 
-    private val network = AppUpdater.connect
+    private val network = HttpsFiles.connect
     private val site = HashMap<String, (URL) -> HttpURLConnection>()
     private val asked = mutableListOf<String>()
     private val base = "https://github.com/x/y/releases/download/v99.0.0"
-    private val release = AppUpdater.Release("99.0.0", "$base/app.apk", "app.apk", "$base/SHA256SUMS")
+    private val release = Releases.Release("99.0.0", "$base/app.apk", "app.apk", "$base/SHA256SUMS")
     private val good = ByteArray(200_000) { (it * 7).toByte() }
     private val apk by lazy { File(temp.root, "update/update.apk") }
 
@@ -47,57 +48,57 @@ class AppUpdaterDownloadTest {
         (MessageDigest.getInstance("SHA-256").digest(of).joinToString("") { "%02x".format(it) } + "  $name\n").toByteArray()
 
     @Before fun answer() {
-        AppUpdater.connect = { url -> asked += url.toString(); site[url.toString()]?.invoke(url) ?: Answer(url, 404, ByteArray(0), null, 0) }
+        HttpsFiles.connect = { url -> asked += url.toString(); site[url.toString()]?.invoke(url) ?: Answer(url, 404, ByteArray(0), null, 0) }
         page(release.sumsUrl, sums(good))
         page(release.apkUrl, good)
     }
 
-    @After fun network() { AppUpdater.connect = network }
+    @After fun network() { HttpsFiles.connect = network }
 
     @Test fun theRightFileIsTaken() {
         // GitHub keeps the files elsewhere.
         page(release.apkUrl, status = 302, to = "https://files.example.com/app")
         page("https://files.example.com/app", good)
-        assertNull(AppUpdater.fetch(release, apk))
+        assertNull(Releases.fetch(release, apk))
         assertArrayEquals(good, apk.readBytes())
     }
 
     @Test fun aChangedOrCutOffFileIsNot() {
         page(release.apkUrl, good.copyOf().also { it[100_000]++ })
-        assertEquals("checksum does not match", AppUpdater.fetch(release, apk))
+        assertEquals("checksum does not match", Releases.fetch(release, apk))
         page(release.apkUrl, good.copyOf(100_000), length = good.size.toLong())
-        assertEquals("checksum does not match", AppUpdater.fetch(release, apk))
+        assertEquals("checksum does not match", Releases.fetch(release, apk))
     }
 
     @Test fun withoutAChecksumNothingIsDownloaded() {
         page(release.sumsUrl, sums(good, "other.apk"))
-        assertEquals("no checksum for app.apk", AppUpdater.fetch(release, apk))
+        assertEquals("no checksum for app.apk", Releases.fetch(release, apk))
         assertFalse(release.apkUrl in asked)
     }
 
     @Test fun aHalfDownloadOfBeforeIsGone() {
         apk.parentFile!!.mkdirs()
         val old = File(apk.parentFile, "old.apk").apply { writeText("half") }
-        assertNull(AppUpdater.fetch(release, apk))
+        assertNull(Releases.fetch(release, apk))
         assertFalse(old.exists())
     }
 
     @Test fun itNeverLeavesHttps() {
         page(release.apkUrl, status = 302, to = "http://files.example.com/app")
         page("http://files.example.com/app", good)
-        assertThrows(IOException::class.java) { AppUpdater.fetch(release, apk) }
+        assertThrows(IOException::class.java) { Releases.fetch(release, apk) }
         assertFalse("http://files.example.com/app" in asked)
     }
 
     @Test fun endlessRedirectsErrorsAndHugeFilesStopIt() {
         page(release.apkUrl, status = 302, to = "app.apk")
-        assertThrows(IOException::class.java) { AppUpdater.fetch(release, apk) }
+        assertThrows(IOException::class.java) { Releases.fetch(release, apk) }
         page(release.apkUrl, status = 500)
-        assertThrows(IOException::class.java) { AppUpdater.fetch(release, apk) }
+        assertThrows(IOException::class.java) { Releases.fetch(release, apk) }
         page(release.apkUrl, good, length = 1L shl 30)
-        assertThrows(IOException::class.java) { AppUpdater.fetch(release, apk) }
+        assertThrows(IOException::class.java) { Releases.fetch(release, apk) }
         page(release.sumsUrl, ByteArray(100_000))
-        assertThrows(IOException::class.java) { AppUpdater.fetch(release, apk) }
+        assertThrows(IOException::class.java) { Releases.fetch(release, apk) }
     }
 
     @Test fun aNewReleaseIsFoundAndAskedForOnce() = runBlocking {
