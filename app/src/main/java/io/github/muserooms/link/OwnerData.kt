@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import io.github.muserooms.command.Feature
 import io.github.muserooms.command.Features
+import io.github.muserooms.notice.AppIcons
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.room.Sensors
@@ -69,6 +70,7 @@ internal class OwnerData(
         fun files(filesDir: File) = listOf(
             File(filesDir, "room"), File(filesDir, "widgets"), File(filesDir, "notices.json"),
             File(filesDir, PhoneNotices.LOG_FILE), File(filesDir, PhoneNotices.PLAIN_LOG_FILE),
+            File(filesDir, AppIcons.FOLDER),
             File(filesDir, VoiceRecorder.FOLDER), File(filesDir, WakeWords.FILE),
             File(filesDir, QuickActions.FILE), File(filesDir, Sensors.LOG_FILE), File(filesDir, Sensors.PLAIN_LOG_FILE),
         )

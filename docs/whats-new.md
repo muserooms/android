@@ -80,6 +80,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - "Bye" also ends a conversation with a word or your avatar's name around it, for example "OK, bye".
 - "Call mode" no longer goes back to voice after a restart or an update.
 - Muse's voice no longer has noise in it during a conversation with video.
+- When you remove the pairing, the icons of your iPhone's apps are now deleted from the device too.
 
 ## 0.5.0 - 2026-12-30
 
