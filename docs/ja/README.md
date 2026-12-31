@@ -74,6 +74,7 @@ Android 11以降がもう動いていて、アプリだけを入れたいとき�
 | 文書 | 内容 |
 | --- | --- |
 | [development.md](development.md) | ビルド、フォルダ構成、デバッグ用のコマンド、リリースの出し方 |
+| [devices.md](devices.md) | 端末ごとの部品（チップ、画面、マイク） |
 | [CHANGELOG.md](../../CHANGELOG.md) | リリースごとの変更（英語） |
 | [sdk.md](sdk.md) | SDKの取り込み方と更新の手順 |
 | [muse-sdk-gaps.md](muse-sdk-gaps.md) | 公式のSDKと違うところ |

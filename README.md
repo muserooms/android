@@ -69,6 +69,7 @@ For developers:
 | Document | Contents |
 | --- | --- |
 | [docs/development.md](docs/development.md) | Building, the repository layout, debug commands, releases |
+| [docs/devices.md](docs/devices.md) | The parts inside each device: chips, screens, microphones |
 | [CHANGELOG.md](CHANGELOG.md) | Changes, by release |
 | [AGENTS.md](AGENTS.md) | Rules for working on this repository |
 
