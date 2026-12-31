@@ -9,7 +9,7 @@ internal class WidgetStack(
     /** The music card's entry, or null while there is none ([MusicFront.entry]). */
     private val music: (front: Boolean) -> Widget?,
     private val memo: () -> Widget?,
-    private val howTo: () -> Widget,
+    private val howTo: () -> Widget?,
 ) {
     /** The widget for this [look], before the owner's pick in the stack. */
     fun base(look: HomeLook, home: Boolean, cardAside: Boolean, nowMs: Long, now: LocalTime): Widget? = when {
