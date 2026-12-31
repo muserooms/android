@@ -18,6 +18,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import io.github.muserooms.room.SpaceControls
+import java.util.WeakHashMap
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -26,7 +28,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * of them are gone.
  */
 @SuppressLint("SetJavaScriptEnabled")
-internal class WebPages(private val context: Context, private val place: FrameLayout, private val host: Host) {
+internal class WebPages(private val context: Context, private val place: FrameLayout, private val host: Host, private var desktop: Boolean = false) {
     interface Host {
         /** Another page shows, or the one shown is somewhere else. */
         fun pageChanged()
@@ -36,10 +38,15 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         fun leaveFull()
         /** All pages are gone; [url] is the one to open again, or null when it should not be. */
         fun crashed(url: String?)
+        /** [site] wants to play a protected video; [answer] is given once, unless the job returned is cancelled. */
+        fun askToPlay(site: String, answer: (Boolean) -> Unit): Job?
     }
 
     private val stack = ArrayList<WebView>()
     private val shown: WebView? get() = stack.lastOrNull()
+    private val identities = WeakHashMap<WebView, SiteIdentity>()
+    /** The videos that wait for the owner's answer. */
+    private val videos = HashMap<PermissionRequest, Pair<WebView, Job?>>()
     /** Whether the page shown is still loading. */
     private var loading = false
     /** Scripts that wait for their answer: a page that crashed never gives one. */
@@ -58,6 +65,13 @@ internal class WebPages(private val context: Context, private val place: FrameLa
 
     /** Loads [url] in the page shown. */
     fun go(url: String) { shown?.loadUrl(url) }
+
+    /** Asks sites for their pages for computers from now on ([on]), or for phones; the page shown loads anew. */
+    fun setDesktop(on: Boolean) {
+        desktop = on
+        stack.forEach { identities[it]?.use(on) }
+        shown?.reload()
+    }
 
     /** Runs [script] in the page shown; null when there is none. */
     suspend fun eval(script: String): String? {
@@ -107,6 +121,7 @@ internal class WebPages(private val context: Context, private val place: FrameLa
 
     private fun discard(view: WebView) {
         stack.remove(view)
+        forgetVideos { it === view }
         place.removeView(view)
         view.stopLoading()
         view.destroy()
@@ -128,9 +143,27 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         host.leaveFull()
         stack.forEach { place.removeView(it); it.destroy() }
         stack.clear()
+        forgetVideos { true }
         loading = false
         asked.toList().also { asked.clear() }.forEach { it(null) }
         host.crashed(url)
+    }
+
+    private fun forgetVideos(of: (WebView) -> Boolean) {
+        videos.filterValues { of(it.first) }.forEach { (request, asked) -> videos -= request; asked.second?.cancel() }
+    }
+
+    /** Only a protected video, and only for a site whose name is certain. Never the camera or the microphone. */
+    private fun decide(view: WebView, request: PermissionRequest) {
+        val site = request.origin.takeIf { it.scheme == "https" }?.host
+        if (site == null || PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID !in request.resources) return request.deny()
+        var now: Boolean? = null
+        val job = host.askToPlay(site) { yes ->
+            now = yes
+            videos -= request
+            if (yes) request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)) else request.deny()
+        }
+        if (now == null) videos[request] = view to job
     }
 
     private fun newWebView(): WebView = WebView(context).apply {
@@ -144,9 +177,8 @@ internal class WebPages(private val context: Context, private val place: FrameLa
             javaScriptCanOpenWindowsAutomatically = true
             allowFileAccess = false
             allowContentAccess = false
-            // A plain Chrome user agent: some sign-in pages refuse ones marked as an in-app WebView.
-            userAgentString = userAgentString.replace("; wv)", ")").replace(Regex("Version/\\S+ "), "")
         }
+        identities[this] = SiteIdentity(settings).also { it.use(desktop) }
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
         webViewClient = object : WebViewClient() {
             // Any http(s) page; app links (intent:, market:) would leave the kiosk, so they do nothing.
@@ -200,7 +232,8 @@ internal class WebPages(private val context: Context, private val place: FrameLa
                 if (stack.size > 1 && stack.last() === window) pop()
             }
             // No camera or microphone for the web page; the device's own call handles voice.
-            override fun onPermissionRequest(request: PermissionRequest) = request.deny()
+            override fun onPermissionRequest(request: PermissionRequest) = decide(this@apply, request)
+            override fun onPermissionRequestCanceled(request: PermissionRequest) { videos.remove(request)?.second?.cancel() }
             override fun onProgressChanged(view: WebView, newProgress: Int) = setProgress(view, newProgress)
             // A video's full screen button: the video covers the whole screen until it leaves.
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {

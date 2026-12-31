@@ -8,8 +8,10 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.EditText
+import io.github.muserooms.R
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +59,22 @@ class MuseWebPanelTest {
         open()
         assertEquals("example.com", address.text.toString())
         assertEquals("https://example.com/news", shadowOf(pages.single()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `the desktop switch reloads the page and stays as it was left`() {
+        open()
+        panel.looksLike("browser-bar")
+        val name = screen.activity.getString(R.string.browser_desktop)
+        screen.tap(name)
+        assertTrue("X11" in pages.single().settings.userAgentString)
+        panel.looksLike("browser-desktop")
+        val next = MuseWebPanel(screen.activity, screen.geo) {}.also { screen.root.addView(it); it.open("https://example.org/") }
+        assertTrue("X11" in all(next).filterIsInstance<WebView>().single().settings.userAgentString)
+        next.release()
+        screen.root.removeView(next)
+        screen.tap(name)
+        assertFalse("X11" in pages.single().settings.userAgentString)
     }
 
     @Test

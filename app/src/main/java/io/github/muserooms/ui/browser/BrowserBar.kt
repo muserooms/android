@@ -23,7 +23,7 @@ import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
 
 /**
- * The bar over the page: back, the address, the switch that lets Muse work the page, and close. The settings screen's look (its
+ * The bar over the page: back, the address, the switch for desktop pages, the one that lets Muse work the page, and close. The settings screen's look (its
  * colour, round outlined buttons, line icons), kept low ([tall] px) for the page.
  */
 internal class BrowserBar(context: Context, private val geo: ScreenGeometry, private val host: Host) : FrameLayout(context) {
@@ -33,6 +33,7 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
         fun back()
         fun go(url: String)
         fun switchControl()
+        fun switchDesktop()
         fun close()
     }
 
@@ -52,6 +53,9 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
     /** The switch "let Muse do it", between the address and close. */
     private val control = TextView(context)
 
+    /** The switch for the pages sites make for computers, beside the address. */
+    private val desktop = ImageView(context)
+
     private fun outline(radius: Float) = GradientDrawable().apply {
         cornerRadius = radius
         setColor(0x12FFFFFF)
@@ -64,7 +68,7 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
         addView(View(context).apply { setBackgroundColor(0x14FFFFFF) }, LayoutParams(LayoutParams.MATCH_PARENT, maxOf(1, geo.px(1))).apply { topMargin = height - maxOf(1, geo.px(1)) })
         val size = geo.px(40)
         val top = (height - size) / 2
-        fun button(icon: Int, description: String, action: () -> Unit) = ImageView(context).apply {
+        fun button(icon: Int, description: String, view: ImageView = ImageView(context), action: () -> Unit) = view.apply {
             setImageResource(icon)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             val pad = geo.px(10)
@@ -122,13 +126,16 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
                 true
             }
         }
-        // Back, the address, the control button and close, 8 apart.
+        // Back, the address, the desktop and control buttons and close, 8 apart.
         val gap = geo.px(8)
         val controlW = geo.px(150)
         val closeLeft = geo.widthPx - geo.px(12) - size
         val controlLeft = closeLeft - gap - controlW
+        val desktopLeft = controlLeft - gap - size
         val addressLeft = geo.px(12) + size + gap
-        addView(address, LayoutParams(controlLeft - gap - addressLeft, size).apply { leftMargin = addressLeft; topMargin = top })
+        addView(address, LayoutParams(desktopLeft - gap - addressLeft, size).apply { leftMargin = addressLeft; topMargin = top })
+        addView(button(R.drawable.ic_desktop, context.getString(R.string.browser_desktop), desktop) { host.switchDesktop() },
+            LayoutParams(size, size).apply { leftMargin = desktopLeft; topMargin = top })
         control.apply {
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_PX, geo.pxF(15f))
@@ -174,6 +181,13 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
         control.setTextColor(if (on) Color.WHITE else 0xB3FFFFFF.toInt())
         control.background = if (on) GradientDrawable().apply { cornerRadius = r; setColor(MUSE_BLUE) } else outline(r)
         control.isSelected = on
+    }
+
+    /** The desktop switch as it stands: blue while on. */
+    fun showDesktop(on: Boolean) {
+        val r = geo.pxF(20f)
+        desktop.background = if (on) GradientDrawable().apply { cornerRadius = r; setColor(MUSE_BLUE) } else outline(r)
+        desktop.isSelected = on
     }
 
     /** Points at the switch: a touch on the page did nothing because Muse works it. */

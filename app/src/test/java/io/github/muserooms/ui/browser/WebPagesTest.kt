@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import io.github.muserooms.ui.OnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
@@ -34,6 +35,9 @@ class WebPagesTest {
     private val place = FrameLayout(screen.activity).also { screen.show(it) }
     private val crashes = mutableListOf<String?>()
     private var percent = -1
+    private val sites = mutableListOf<String>()
+    private var reply: (Boolean) -> Unit = {}
+    private var asking: Job? = null
     private var full: View? = null
     private val pages = WebPages(screen.activity, place, object : WebPages.Host {
         override fun pageChanged() = Unit
@@ -41,6 +45,7 @@ class WebPagesTest {
         override fun showFull(view: View, done: WebChromeClient.CustomViewCallback) { full = view }
         override fun leaveFull() { full = null }
         override fun crashed(url: String?) { crashes += url }
+        override fun askToPlay(site: String, answer: (Boolean) -> Unit): Job { sites += site; reply = answer; return Job().also { asking = it } }
     })
 
     @After
@@ -193,6 +198,70 @@ class WebPagesTest {
         top.chrome.onProgressChanged(top, 40)
         page.chrome.onProgressChanged(page, 90)
         assertEquals(40, percent)
+    }
+
+    private class Wish(private val from: String, private vararg val wants: String) : PermissionRequest() {
+        var granted: List<String>? = null
+        var denied = false
+        override fun getOrigin(): Uri = Uri.parse(from)
+        override fun getResources() = arrayOf(*wants)
+        override fun grant(resources: Array<out String>) { check(!denied && granted == null); granted = resources.toList() }
+        override fun deny() { check(granted == null); denied = true }
+    }
+
+    @Test
+    fun `a protected video plays only after a yes, and nothing else comes with it`() {
+        pages.open("https://a.example/")
+        val video = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+        val yes = Wish("https://a.example/", video, PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        top.chrome.onPermissionRequest(yes)
+        assertEquals(listOf("a.example"), sites)
+        assertTrue("it waits", yes.granted == null && !yes.denied)
+        reply(true)
+        assertEquals("not the camera", listOf(video), yes.granted)
+        val no = Wish("https://a.example/", video)
+        top.chrome.onPermissionRequest(no); reply(false)
+        assertTrue(no.denied)
+        // Anyone on the way could stand in for a site without https.
+        val plain = Wish("http://a.example/", video)
+        top.chrome.onPermissionRequest(plain)
+        assertTrue(plain.denied)
+        assertEquals(2, sites.size)
+    }
+
+    @Test
+    fun `the question goes with the page that asked`() {
+        pages.open("https://a.example/")
+        val wish = Wish("https://a.example/", PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)
+        top.chrome.onPermissionRequest(wish)
+        top.chrome.onPermissionRequestCanceled(wish)
+        assertTrue(asking!!.isCancelled)
+        top.chrome.onPermissionRequest(Wish("https://a.example/", PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID))
+        assertFalse(asking!!.isCancelled)
+        pages.free()
+        assertTrue(asking!!.isCancelled)
+    }
+
+    @Test
+    fun `desktop pages are asked for by the page shown, the popups and the next page`() {
+        pages.open("https://a.example/")
+        val phone = top.settings.userAgentString
+        popup(byPerson = true)
+        pages.setDesktop(true)
+        for (view in views()) {
+            assertTrue(view.settings.userAgentString, "X11; Linux x86_64" in view.settings.userAgentString && view.settings.useWideViewPort)
+        }
+        pages.setDesktop(false)
+        assertEquals(phone, top.settings.userAgentString)
+        assertFalse(top.settings.useWideViewPort)
+    }
+
+    @Test
+    fun `the user agent of a computer has nothing of the device`() {
+        val device = "Mozilla/5.0 (Linux; Android 11; Echo Show 5 (2nd Generation) Build/X; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/146.0.0.0 Mobile Safari/537.36"
+        val phone = SiteIdentity.plainChrome(device)
+        assertEquals("Mozilla/5.0 (Linux; Android 11; Echo Show 5 (2nd Generation) Build/X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36", phone)
+        assertEquals("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36", SiteIdentity.computer(phone))
     }
 
     @Test
