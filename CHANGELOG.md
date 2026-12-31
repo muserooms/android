@@ -174,6 +174,9 @@ All notable changes to this fork are recorded here. The format follows
   ended after 20 seconds without its second try, a new side chat that got no answer said nothing, and a timed-out step kept the last owner's data
   from being deleted to the end. Also: hanging up during a change of the chat still waits for the last conversation to close, a voice of Muse that was
   stopped as it began stays silent, and a wake word recording ends after 90 seconds without a word also with the microphone switched off.
+- The recordings for the owner's own wake word are deleted only when the owner presses Cancel (`WakeAsk`). A phone call that took the question
+  away counted as a no. Muse calling off a recording (`wakeword.delete_recordings`) also stops one that waits for the end of the conversation, and
+  a file for the chat is not sent to the main one when the chosen chat cannot be read.
 
 ## [0.5.0] - 2026-12-30
 

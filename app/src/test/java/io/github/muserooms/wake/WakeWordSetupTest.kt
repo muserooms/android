@@ -9,8 +9,10 @@ import io.github.muserooms.voice.WakeCourse
 import io.github.muserooms.voice.WakeWish
 import io.github.muserooms.voice.wakeFile
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
@@ -54,7 +56,7 @@ class WakeWordSetupTest {
     private fun recorded() { word.mkdirs(); File(word, "01.sealed").writeText("a voice") }
 
     /** Runs [step] and presses [yes] at its question; what Muse is told when it is refused. */
-    private fun pressing(yes: Boolean, what: WakeAsk.What, step: suspend () -> Unit): String? = runBlocking {
+    private fun pressing(yes: Boolean?, what: WakeAsk.What, step: suspend () -> Unit): String? = runBlocking {
         val run = async { runCatching { step() } }
         val q = WakeAsk.question.first { it != null }!!
         assertEquals(what, q.what)
@@ -72,6 +74,34 @@ class WakeWordSetupTest {
         assertEquals("declined", WakeWordSetup.status(app).getString("setup"))
         // Muse asking once more finds nothing to send.
         assertEquals("not_found", refusal { WakeWordSetup.send(app, room) })
+    }
+
+    /** A phone call takes the card away; nobody said no. */
+    @Test fun aQuestionThatWentWithoutAPressKeepsTheRecordings() {
+        recorded()
+        assertEquals("no_answer", pressing(null, WakeAsk.What.SEND) { WakeWordSetup.send(app, room) })
+        assertEquals(1, VoiceRecorder.count(WakeCourse.KINDS))
+        assertNull(WakeAsk.question.value)
+    }
+
+    @Test fun recordingsThatDoNotReachTheChatStayForAnotherTry() {
+        recorded()
+        val failing = object : WakeWordSetup.Room by room {
+            override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) = withTimeout(1) { delay(60_000) }
+        }
+        assertEquals("failed", pressing(true, WakeAsk.What.SEND) { WakeWordSetup.send(app, failing) })
+        assertEquals(1, VoiceRecorder.count(WakeCourse.KINDS))
+    }
+
+    /** "Never mind" in the same conversation: the recording must not open when it ends. */
+    @Test fun deletingTheRecordingsCallsOffTheOneThatWaits() {
+        WakeWordSetup.record(app, WakeWish.of("ねえミューズ", "ねえ ミューズ"), room)
+        assertEquals("waiting", WakeWordSetup.status(app).getString("setup"))
+        WakeWordSetup.deleteRecordings(app)
+        assertEquals("none", WakeWordSetup.status(app).getString("setup"))
+        // Another may be asked for at once.
+        WakeWordSetup.record(app, WakeWish.of("ねえミューズ", "ねえ ミューズ"), room)
+        WakeWordSetup.forget(app)
     }
 
     @Test fun anotherQuestionOnScreenIsNoYesAndLosesNothing() = runBlocking {

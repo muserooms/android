@@ -47,4 +47,11 @@ class PhoneRecordingsTest {
         takesCalls = false
         assertRefused("unavailable") { runBlocking { appStarts().send(closedSession(), 1) } }
     }
+
+    /** The file with the owner's chats is damaged: the main chat is not what they chose. */
+    @Test fun whileTheChosenChatIsUnknownNothingIsSent() {
+        val recordings = appStarts()
+        state.value = MuseRoomsUiState(chats = null)
+        assertRefused("unavailable") { runBlocking { recordings.send(closedSession(), 1) } }
+    }
 }

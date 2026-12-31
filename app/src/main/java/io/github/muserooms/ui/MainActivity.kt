@@ -280,7 +280,7 @@ class MainActivity : Activity() {
         uiScope.launch { WakeWords.state.collect { settings.renderWakeWord(it); renderNow() } }
         uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
         uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
-        uiScope.launch { WakeAsk.question.collect { consents.askWakeWord(it) } }
+        uiScope.launch { WakeAsk.question.collect { q -> pinPad.drop(q); consents.askWakeWord(q) } }
         uiScope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }
         // A newer version found: the standby pill says so, and the settings row follows.
         uiScope.launch {

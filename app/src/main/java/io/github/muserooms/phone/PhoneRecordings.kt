@@ -53,7 +53,8 @@ internal class PhoneRecordings(
     suspend fun send(session: LinkSession, number: Int): JSONObject {
         val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         if (!takesCalls()) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
-        return CallSummary.send(ctx, number, session, _state.value.chats?.threadId)
+        val chats = _state.value.chats ?: throw CommandFailure("unavailable", "The Echo Show cannot read which chat the owner chose. Ask them to choose one in the settings (会話先).")
+        return CallSummary.send(ctx, number, session, chats.threadId)
     }
 
     private companion object {
