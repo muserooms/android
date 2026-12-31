@@ -10,7 +10,7 @@ import android.os.SystemClock
 internal object QuickMusic {
     /** The music command [text] asks for on its own (次の曲, 音楽ちょっと止めて, stop the music), or null. */
     fun match(text: String): String? =
-        QuickIntent.parse(text, emptyList(), emptyMap())?.act?.command?.takeIf { it.startsWith("media.") }
+        QuickIntent.parse(text, emptyList())?.act?.command?.takeIf { it.startsWith("media.") }
 
     private val lock = Any()
     private var ranAt = 0L

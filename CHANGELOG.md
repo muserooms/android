@@ -186,6 +186,9 @@ All notable changes to this fork are recorded here. The format follows
 - What the last owner said does not stay behind: the talk card forgets the last conversation (`LastTalk`), an open page closes, and the page of a
   pinned note is deleted. The app's own widget pages are written again when Android cleared its cache, and a full disk no longer stops the app there
   (`OwnWidgets`). The glow at the edge no longer jumps when the clock is set.
+- What a widget is called comes from Muse alone (`words` of `widget.save`): the app no longer guesses it from the widget's name. A request by
+  any other name goes to Muse, which shows the widget, and the conversation closes by itself (`QuickRequests.museRan`).
+  With `word` of `widget.show` Muse says what the owner called it, and the device shows it at once the next time.
 
 ## [0.5.0] - 2026-12-30
 

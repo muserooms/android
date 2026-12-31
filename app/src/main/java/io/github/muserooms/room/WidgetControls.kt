@@ -1,8 +1,10 @@
 package io.github.muserooms.room
 
 import android.content.Context
+import android.util.Log
 import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.base.becomes
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
@@ -264,10 +266,12 @@ object WidgetControls {
         return "OK: showing $name"
     }
 
-    private const val MAX_WORDS = 5
+    private const val MAX_WORDS = 10
     private const val MAX_WORD = 16
+    /** Muse knows what the owner may call it; the app does not guess. */
+    private const val NO_WORDS = "This widget has no words, so only you can show it when the owner asks. Give it some with widget.words, and the device shows it at once."
 
-    /** The owner's names for a widget, as widget.save and widget.words take them: up to 5 short words. */
+    /** The owner's names for a widget, as widget.save and widget.words take them: a few short words. */
     internal fun parseWords(raw: Any?): List<String> {
         val arr = raw as? JSONArray ?: return emptyList()
         return (0 until arr.length()).mapNotNull { arr.optString(it).trim().takeIf { w -> w.isNotEmpty() && w.length <= MAX_WORD } }
@@ -304,7 +308,7 @@ object WidgetControls {
                 "size" to Parameter(JsonType.STRING, "card (default, ${cssSize(geo, false)} under the clock) or full (${cssSize(geo, true)}, the whole side column under the Muse mark; the clock is hidden)."),
                 "hosts" to Parameter(JsonType.ARRAY, "Outside hosts the page needs, e.g. [\"api.open-meteo.com\"] (HTTPS only, up to ${WidgetHosts.MAX_HOSTS}). " +
                     "Everything else is blocked. The owner is asked on the screen to allow each host for this widget; until then requests to it fail."),
-                "words" to Parameter(JsonType.ARRAY, "What the owner would call it in their language, e.g. [\"天気予報\",\"週間天気\"] (up to $MAX_WORDS, $MAX_WORD characters each). \"Hey Muse, 天気予報を表示して\" then shows it without a call. Always give them; kept when left out on an update."),
+                "words" to Parameter(JsonType.ARRAY, "What the owner may call it in their language, short forms too, e.g. [\"天気予報\",\"天気\"] (up to $MAX_WORDS, $MAX_WORD characters each). \"Hey Muse, 天気予報を表示して\" then shows it without a call. Always give them; kept when left out on an update."),
             ),
             timeoutMs = 120_000L,
         ) { params ->
@@ -331,6 +335,7 @@ object WidgetControls {
             optional = mapOf(
                 "seconds" to Parameter(JsonType.INTEGER, "How long, 5 to $MAX_SECONDS seconds. Default in a call: $CALL_SECONDS."),
                 "minutes" to Parameter(JsonType.INTEGER, "How long on the home screen, 1 to $MAX_MINUTES minutes; default 10. Ignored when seconds is given."),
+                "word" to Parameter(JsonType.STRING, "What the owner just called it, when that names this widget (天気図, not それ) and is not in its words yet: the device adds it, and next time shows the widget at once without you."),
             ),
         ) { params ->
             guard()
@@ -344,8 +349,18 @@ object WidgetControls {
             }
             if (!player) _shown.value = Shown(name, System.currentTimeMillis() + seconds * 1000L)
             else if (!BluetoothMusic.showPlayer(seconds * 1000L)) throw CommandFailure("not_connected", "No phone is connected for music, so there is no player to show.")
+            val word = if (player) emptyList() else parseWords(JSONArray(listOf(params.optString("word"))))
+            // It is on the screen already: a word that cannot be kept changes nothing about that.
+            if (word.isNotEmpty()) try {
+                setWords(name) { (it + word).distinct().take(MAX_WORDS) }
+            } catch (e: Exception) {
+                e.throwIfStopped()
+                Log.w("MuseRooms", "A widget's word is not kept: ${e.javaClass.simpleName}")
+            }
             ran("widget.show")
-            JSONObject().put("showing", name).put("seconds", seconds)
+            JSONObject().put("showing", name).put("seconds", seconds).apply {
+                if (!player && _widgets.value.any { it.name == name && it.words.isEmpty() }) put("note", NO_WORDS)
+            }
         },
         Command(
             name = "widget.hide",
@@ -372,7 +387,7 @@ object WidgetControls {
         },
         Command(
             name = "widget.words",
-            description = "Set what the owner calls a saved widget, e.g. [\"天気予報\",\"週間天気\"]: \"Hey Muse, 天気予報を表示して\" then shows it without a call. Give words to every widget that has none.",
+            description = "Set what the owner calls a saved widget, e.g. [\"天気予報\",\"天気\"]: \"Hey Muse, 天気予報を表示して\" then shows it without a call. Give words to every widget that has none.",
             required = mapOf(
                 "name" to Parameter(JsonType.STRING, "Widget name."),
                 "words" to Parameter(JsonType.ARRAY, "Up to $MAX_WORDS words, $MAX_WORD characters each; an empty array clears them."),
@@ -381,17 +396,8 @@ object WidgetControls {
             guard()
             val name = checkName(params.optString("name", ""))
             if (_widgets.value.none { it.name == name }) throw CommandFailure("not_found", "No widget named $name")
-            val d = dir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
             val words = parseWords(params.opt("words"))
-            withContext(Dispatchers.IO) {
-                val metaFile = File(d, "$name.json")
-                synchronized(metaLock) {
-                    val meta = runCatching { JSONObject(metaFile.readText()) }.getOrNull() ?: JSONObject()
-                    if (words.isEmpty()) meta.remove("words") else meta.put("words", JSONArray(words))
-                    writeMeta(metaFile, meta)
-                }
-            }
-            reload()
+            setWords(name) { words }
             JSONObject().put("name", name).put("words", JSONArray(words))
         },
         Command(
@@ -407,6 +413,21 @@ object WidgetControls {
             JSONObject().put("removed", gone)
         },
     )
+
+    /** The words [name] has are now what [change] makes of them. */
+    private suspend fun setWords(name: String, change: (List<String>) -> List<String>) {
+        val d = dir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+        withContext(Dispatchers.IO) {
+            val metaFile = File(d, "$name.json")
+            synchronized(metaLock) {
+                val meta = runCatching { JSONObject(metaFile.readText()) }.getOrNull() ?: JSONObject()
+                val words = change(parseWords(meta.opt("words")))
+                if (words.isEmpty()) meta.remove("words") else meta.put("words", JSONArray(words))
+                writeMeta(metaFile, meta)
+            }
+        }
+        reload()
+    }
 
     private suspend fun save(session: LinkSession, params: JSONObject, guard: () -> Unit, geo: ScreenGeometry): JSONObject {
         val name = checkName(params.optString("name", ""))
@@ -540,6 +561,7 @@ Widgets on the same side form a stack, like on iPhone: the owner swipes up or do
 ### When it shows
 - `widget.save` with a daily from/to window (HH:mm) shows it at that time every day; without one it waits in the stack.
 - `widget.show` shows one now for some minutes; `widget.hide` ends that.
+- When the owner asked for one by a name it does not have yet, give that as `word` of `widget.show`: next time the device shows it at once, without you.
 - `widget.list`, `widget.remove`. For content rebuilt every day at a set time (morning news, weather), use a notice (`muserooms.guide` topic notices): it asks you then and you send fresh data with `widget.save_data`.
 
 ### Good widgets

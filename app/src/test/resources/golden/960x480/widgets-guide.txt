@@ -52,6 +52,7 @@ Widgets on the same side form a stack, like on iPhone: the owner swipes up or do
 ### When it shows
 - `widget.save` with a daily from/to window (HH:mm) shows it at that time every day; without one it waits in the stack.
 - `widget.show` shows one now for some minutes; `widget.hide` ends that.
+- When the owner asked for one by a name it does not have yet, give that as `word` of `widget.show`: next time the device shows it at once, without you.
 - `widget.list`, `widget.remove`. For content rebuilt every day at a set time (morning news, weather), use a notice (`muserooms.guide` topic notices): it asks you then and you send fresh data with `widget.save_data`.
 
 ### Good widgets

@@ -48,17 +48,6 @@ internal object Japanese : SpokenLanguage {
         tails = listOf("お願いします", "お願い", "ください", "ちょうだい", "して", "です", "ね", "よ"),
     )
 
-    override val topics = mapOf(
-        "天気" to listOf("weather", "tenki"), "天気予報" to listOf("weather", "tenki"), "週間天気" to listOf("weather"),
-        "予報" to listOf("weather", "forecast"), "気温" to listOf("weather", "temp"), "雨" to listOf("rain", "weather"),
-        "ニュース" to listOf("news"), "予定" to listOf("calendar", "schedule", "agenda"),
-        "カレンダー" to listOf("calendar"), "スケジュール" to listOf("schedule", "calendar"),
-        "時計" to listOf("clock"), "株" to listOf("stock"), "株価" to listOf("stock"), "為替" to listOf("fx", "currency", "rate"),
-        "電車" to listOf("train", "transit"), "運行" to listOf("train", "transit"), "ゴミ" to listOf("garbage", "trash"),
-        "ごみ" to listOf("garbage", "trash"), "献立" to listOf("menu", "recipe"), "レシピ" to listOf("recipe"),
-        "メモ" to listOf("memo", "note"), "やること" to listOf("todo", "task"), "タスク" to listOf("task", "todo"),
-    )
-
     override val mainChat = listOf("メイン")
     override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_START$name(の)?((サイド)?チャット)$chatWord(に|へ)?$CHAT_GO$CHAT_ASK")
 

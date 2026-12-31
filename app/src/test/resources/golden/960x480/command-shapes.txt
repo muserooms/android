@@ -21,7 +21,7 @@ scene.list 30000
 scene.remove_action 30000 name:STRING
 widget.save 120000 name:STRING path:STRING [from:STRING] [to:STRING] [side:STRING] [size:STRING] [hosts:ARRAY] [words:ARRAY]
 widget.save_data 60000 name:STRING path:STRING
-widget.show 30000 name:STRING [seconds:INTEGER] [minutes:INTEGER]
+widget.show 30000 name:STRING [seconds:INTEGER] [minutes:INTEGER] [word:STRING]
 widget.hide 30000
 widget.list 30000
 widget.words 30000 name:STRING words:ARRAY

@@ -79,9 +79,9 @@ internal object QuickIntent {
 
     /**
      * The quick action [raw] asks for, or null. [widgets]: saved widgets, newest last, with what
-     * the owner calls them; [topicWords]: topic words (天気) and the name parts they stand for.
+     * the owner calls them.
      */
-    fun parse(raw: String, widgets: List<QuickActions.WidgetRef>, topicWords: Map<String, List<String>>): Intent? {
+    fun parse(raw: String, widgets: List<QuickActions.WidgetRef>): Intent? {
         val lower = raw.lowercase()
         if (talkWords.any { lower.contains(it) } || talkWhole.containsMatchIn(lower.replace("'", ""))) return null
         var t = SpokenWords.asked(raw)
@@ -100,10 +100,6 @@ internal object QuickIntent {
         widgets.forEach { w ->
             w.words.forEach { tokens[EndWords.normalise(it)] = "w:${w.name}" }
             tokens[w.name.replace("-", "").replace("_", "")] = "w:${w.name}"
-        }
-        topicWords.forEach { (word, keys) ->
-            val name = widgets.lastOrNull { w -> keys.any { w.name.contains(it) } }?.name
-            tokens.putIfAbsent(word, if (name != null) "w:$name" else "topic")
         }
         val found = ArrayList<String>()
         // Of two as long, the one said first: 一つ前 before 前の曲 in 一つ前の曲.
@@ -148,7 +144,6 @@ internal object QuickIntent {
         }
         if (VOLUME in found || LIGHT in found) return null
         val named = found.filter { it.startsWith("w:") }.map { it.removePrefix("w:") }.distinct()
-        if ("topic" in found) return null // a topic no saved widget is about
         val music = MUSIC in found
         val widget = WIDGET in found
         val player = PLAYER in found || (music && widget)

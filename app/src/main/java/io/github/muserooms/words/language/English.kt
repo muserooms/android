@@ -36,12 +36,6 @@ internal object English : SpokenLanguage {
         talkWhole = listOf("what", "whats", "which", "who", "when", "why", "how", "tell", "about"),
     )
 
-    override val topics = mapOf(
-        "weather" to listOf("weather"), "forecast" to listOf("weather", "forecast"), "news" to listOf("news"),
-        "calendar" to listOf("calendar"), "schedule" to listOf("schedule", "calendar"), "clock" to listOf("clock"),
-        "train" to listOf("train"), "stocks" to listOf("stock"), "todo" to listOf("todo", "task"),
-    )
-
     override val mainChat = listOf("main")
     override fun chatRequests(name: String, chatWord: String) =
         listOf("$CHAT_GO$name((side)?chat)$chatWord$CHAT_ASK", "$CHAT_GO((side)?chat)$name$CHAT_ASK")

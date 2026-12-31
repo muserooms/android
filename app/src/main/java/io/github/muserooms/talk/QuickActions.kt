@@ -9,12 +9,8 @@ import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.words.EndWords
 import io.github.muserooms.words.SpokenWords
-import io.github.muserooms.words.language.Chinese
-import io.github.muserooms.words.language.English
-import io.github.muserooms.words.language.Japanese
 import io.github.muserooms.words.language.SpokenLanguage
 import java.io.File
-import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
@@ -24,7 +20,8 @@ import org.json.JSONObject
  * Quick actions: "Hey Muse" and then only a set phrase runs something on the device and
  * closes the call, so no conversation card opens. Three kinds, tried in this order:
  * phrases the owner registered through Muse (quick.add), the music controls ([QuickMusic]),
- * and showing or closing a widget by what it is about ("天気予報を表示して", "ウィジェット閉じて").
+ * and showing or closing a widget by what Muse says the owner calls it ("天気予報を表示して", "ウィジェット閉じて").
+ * Anything else goes to Muse, which may do it: then the call closes too ([QuickRequests.museRan]).
  */
 object QuickActions {
     /** One step of a registered action: a device command and its parameters. */
@@ -138,22 +135,6 @@ object QuickActions {
 
     private val tails = SpokenLanguage.all.flatMap { it.quickWords.tails }
 
-    /**
-     * What to say for a widget: what the owner calls it, else a topic word its name holds, in the language of the
-     * screen (ニュース for morning-news).
-     */
-    fun spokenName(w: WidgetRef, locale: Locale): String? {
-        val words = when (locale.language) {
-            "ja" -> Japanese.topics
-            "zh" -> if (android.icu.util.ULocale.addLikelySubtags(android.icu.util.ULocale.forLocale(locale)).script == "Hant") Chinese.traditionalTopics else Chinese.simplifiedTopics
-            else -> English.topics
-        }
-        return w.words.firstOrNull() ?: words.entries.firstOrNull { (_, keys) -> keys.any { w.name.contains(it) } }?.key
-    }
-
-    /** What a widget may be about, as the spoken words arrive: normalised like them (ニュース reads ニュス). */
-    private val normalTopics by lazy { SpokenLanguage.all.flatMap { it.topics.entries }.associate { (word, keys) -> EndWords.normalise(word) to keys } }
-
     /** The phrase as compared: letters and digits only, no polite tail. */
     internal fun key(text: String): String {
         var t = SpokenWords.asked(text)
@@ -175,7 +156,7 @@ object QuickActions {
 
     /** The built-in phrases: music controls and widgets, read by [QuickIntent] in any wording. */
     internal fun builtIn(said: String, musicActive: Boolean, widgets: List<WidgetRef>, anyOn: Boolean = true, hideOn: Boolean = true): Match? {
-        val intent = QuickIntent.parse(said, widgets, normalTopics) ?: return null
+        val intent = QuickIntent.parse(said, widgets) ?: return null
         val command = intent.act.command
         return when (intent.act) {
             QuickIntent.Act.SHOW -> {

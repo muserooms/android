@@ -86,6 +86,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed settings such as scheduled notices and quick actions sometimes being lost when the power was cut just after a change, and a notice being skipped when the app restarted just before its time.
 - Fixed an incoming call sometimes appearing twice in the call history.
 - Fixed the last conversation and an open web page still being visible after the Echo Show was paired with someone else.
+- Ask for a widget by any name you like. When the Echo Show does not know the name yet, Muse shows the widget, and from the next time it shows at once.
 
 ## 0.5.0 - 2026-12-30
 

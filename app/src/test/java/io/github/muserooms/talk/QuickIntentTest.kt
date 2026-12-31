@@ -9,10 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickIntentTest {
-    private val widgets = listOf(QuickActions.WidgetRef("morning-news"), QuickActions.WidgetRef("weather-week", listOf("天気予報")))
-    private val topics = mapOf("天気" to listOf("weather"), "ニュス" to listOf("news"), "予定" to listOf("calendar"), "weather" to listOf("weather"))
+    private val widgets = listOf(QuickActions.WidgetRef("morning-news", listOf("ニュース")),
+        QuickActions.WidgetRef("weather-week", listOf("天気予報", "天気", "weather")))
 
-    private fun act(said: String) = QuickIntent.parse(said, widgets, topics)
+    private fun act(said: String) = QuickIntent.parse(said, widgets)
 
     @Test fun musicInManyWordings() {
         val cases = mapOf(
@@ -87,7 +87,7 @@ class QuickIntentTest {
             "volume up a little" to Act.VOLUME_UP, "too loud" to Act.VOLUME_DOWN,
             "画面をちょっと明るく" to Act.BRIGHTER, "screen a little darker" to Act.DARKER,
         )
-        said.forEach { (words, act) -> assertEquals(words, act, QuickIntent.parse(words, emptyList(), emptyMap())?.act) }
+        said.forEach { (words, act) -> assertEquals(words, act, QuickIntent.parse(words, emptyList())?.act) }
     }
 
     /** Every phrase the Chinese screens name, and some more. */
@@ -100,10 +100,10 @@ class QuickIntentTest {
             "调高音量" to Act.VOLUME_UP, "調低音量" to Act.VOLUME_DOWN, "音量调高一点" to Act.VOLUME_UP, "太吵了" to Act.VOLUME_DOWN, "把音量調低" to Act.VOLUME_DOWN,
             "调亮屏幕" to Act.BRIGHTER, "調暗螢幕" to Act.DARKER, "显示小组件" to Act.SHOW, "關閉小工具" to Act.HIDE, "关闭小组件" to Act.HIDE,
         )
-        for ((said, want) in cases) assertEquals(said, want, QuickIntent.parse(said, emptyList(), emptyMap())?.act)
-        assertEquals(true, QuickIntent.parse("音量调高一点", emptyList(), emptyMap())?.small)
-        for (said in listOf("显示音乐播放器", "顯示音樂播放器")) assertEquals(said, WidgetControls.PLAYER, QuickIntent.parse(said, emptyList(), emptyMap())?.widget)
-        for (said in listOf("今天天气怎么样", "下一首是什么歌", "播放周杰伦的歌", "可以暂停吗", "关闭电视")) assertNull(said, QuickIntent.parse(said, emptyList(), emptyMap()))
+        for ((said, want) in cases) assertEquals(said, want, QuickIntent.parse(said, emptyList())?.act)
+        assertEquals(true, QuickIntent.parse("音量调高一点", emptyList())?.small)
+        for (said in listOf("显示音乐播放器", "顯示音樂播放器")) assertEquals(said, WidgetControls.PLAYER, QuickIntent.parse(said, emptyList())?.widget)
+        for (said in listOf("今天天气怎么样", "下一首是什么歌", "播放周杰伦的歌", "可以暂停吗", "关闭电视")) assertNull(said, QuickIntent.parse(said, emptyList()))
     }
 
     @Test fun onlyAShortRequestMayBecomeAQuickAction() {
