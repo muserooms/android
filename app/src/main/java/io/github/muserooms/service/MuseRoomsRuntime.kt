@@ -22,6 +22,7 @@ import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.command.DeviceCommandHandler
 import io.github.muserooms.command.DeviceGuide
+import io.github.muserooms.command.FeatureHome
 import io.github.muserooms.command.Features
 import io.github.muserooms.command.MuseCommands
 import io.github.muserooms.command.OwnerData
@@ -145,7 +146,15 @@ object MuseRoomsRuntime {
     private val calls = ActiveCall()
     private val texts = AppTexts { appContext }
     private val notes = PinnedNotes { appContext?.getSharedPreferences("pinned_notice", Context.MODE_PRIVATE) }
-    private val ownerData = OwnerData(_state, notes)
+    /** What the features may use of all this. */
+    private val featureHome = object : FeatureHome {
+        override val phone get() = askedPhone
+        override val wakeWord get() = wakeWordRoom
+        override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
+        override fun deleteOwnWakeWord() = wake.deleteOwn()
+        override fun ran(name: String) = quick.museRan(name)
+    }
+    private val ownerData = OwnerData(_state, notes, featureHome)
     private val music = MusicUnderTalk(_state)
     private val speech: MuseSpeech = MuseSpeech(_state, sound, MuseVoice, music, { appContext }, { isCallActive }, { phone.calls.ownerOnPhone })
 
@@ -487,7 +496,6 @@ object MuseRoomsRuntime {
     /** By the wake word, or the button on the call card. */
     fun talkInPhoneCall() = phone.calls.talkInCall()
     fun setRecordCalls(on: Boolean) = phone.recordings.setAll(on)
-    internal suspend fun sendRecording(session: LinkSession, number: Int): JSONObject = phone.recordings.send(session, number)
     /** The owner's phone, for what Muse asks of it. */
     internal val askedPhone: AskedPhone get() = phone
     internal fun onPhoneCalls(calls: PhoneCalls) = phone.onNoticedCalls(calls)
@@ -519,9 +527,6 @@ object MuseRoomsRuntime {
     /** Starts a conversation with Muse, see [Conversation.start]; false when none can start now. */
     fun startVoiceCall(threadId: String? = null, wakeGeneration: Long? = null, greeting: Boolean = false, answering: Boolean = false, inPhoneCall: Boolean = false): Boolean =
         conversation.start(threadId, wakeGeneration, greeting, answering, inPhoneCall)
-
-    /** Muse ran [name], see [QuickRequests.museRan]. */
-    internal fun museRanQuick(name: String) = quick.museRan(name)
 
     fun bargeInCall() = conversation.bargeIn()
 
@@ -572,14 +577,12 @@ object MuseRoomsRuntime {
 
     private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, notes::save)
 
-    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom())
+    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom(), featureHome)
 
     private fun commandsRoom(): MuseCommands.Room = object : MuseCommands.Room {
-        override val takesCalls get() = echoPhone != null
         override suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)?) = speech.speak(session, path, onlyIf)
         override suspend fun ring(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit) = ring.call(topic, speak)
         override fun updateApp() = updateAppAsync()
-        override fun ran(name: String) = museRanQuick(name)
     }
 
     internal fun buildDeviceCommands(session: LinkSession, ownerKey: String, player: SoundPlayer): List<Command> =

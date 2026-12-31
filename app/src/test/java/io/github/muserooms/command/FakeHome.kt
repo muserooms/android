@@ -1,0 +1,22 @@
+package io.github.muserooms.command
+
+import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.phone.FakeAskedPhone
+import io.github.muserooms.voice.VoiceEnrollment
+import io.github.muserooms.wake.WakeWordSetup
+import io.github.muserooms.wake.WakeWords
+import org.json.JSONObject
+
+/** An app with a phone and nothing going on; it remembers what the features did. */
+internal class FakeHome(private val onRan: (String) -> Unit = {}) : FeatureHome {
+    override val phone = FakeAskedPhone()
+    override val wakeWord = object : WakeWordSetup.Room {
+        override val readyToRecord = false
+        override fun record(lines: List<VoiceEnrollment.Line>) = false
+        override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) = Unit
+        override fun use(word: ByteArray) = Unit
+    }
+    override suspend fun sendRecording(session: LinkSession, number: Int) = JSONObject().put("sent", number)
+    override fun deleteOwnWakeWord() = WakeWords.delete()
+    override fun ran(name: String) = onRan(name)
+}
