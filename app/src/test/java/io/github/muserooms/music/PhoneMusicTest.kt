@@ -2,7 +2,7 @@ package io.github.muserooms.music
 
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
-import io.github.muserooms.admin.PreviewSamples
+import io.github.muserooms.base.PreviewSamples
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

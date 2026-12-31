@@ -1,4 +1,4 @@
-package io.github.muserooms.command
+package io.github.muserooms.ask
 
 import android.content.Context
 import io.github.muserooms.R

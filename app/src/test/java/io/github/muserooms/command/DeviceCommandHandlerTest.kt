@@ -2,6 +2,7 @@ package io.github.muserooms.command
 
 import android.content.Context
 import io.github.muserooms.FakeContext
+import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing

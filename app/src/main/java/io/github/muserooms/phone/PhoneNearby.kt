@@ -1,8 +1,8 @@
 package io.github.muserooms.phone
 
 import android.os.SystemClock
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.room.SensorLog
 import io.github.muserooms.room.Sensors

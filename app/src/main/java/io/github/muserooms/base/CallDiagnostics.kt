@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.base
 
 import android.util.Log
 import java.time.Instant

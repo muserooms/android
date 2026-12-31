@@ -4,7 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
-import io.github.muserooms.command.matchesPairing
+import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.muse.protocol.EndCallResult
 import io.github.muserooms.muse.protocol.GadgetStateStore

@@ -1,7 +1,5 @@
-package io.github.muserooms.command
+package io.github.muserooms.ask
 
-import io.github.muserooms.talk.AnswerTiming
-import io.github.muserooms.talk.ChineseAnswers
 
 /**
  * The owner's answer to a question on the screen (Muse reading the iPhone's notices, a widget

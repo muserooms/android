@@ -1,8 +1,8 @@
-package io.github.muserooms.admin
+package io.github.muserooms.base
 
 import java.util.Locale
 
-/** The made-up texts of the sample screens ([UiPreview]), in the language of the screen. */
+/** The made-up texts of the sample screens, in the language of the screen. */
 internal class PreviewSamples(
     val question: String,
     val answer: String,

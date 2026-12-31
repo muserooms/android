@@ -1,6 +1,5 @@
-package io.github.muserooms.talk
+package io.github.muserooms.ask
 
-import io.github.muserooms.command.OwnerAsk
 
 /**
  * The owner's yes and no in Chinese, simplified and traditional. Whole answers only, never a word inside a longer

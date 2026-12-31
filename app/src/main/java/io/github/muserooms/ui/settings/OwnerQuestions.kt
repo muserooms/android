@@ -8,9 +8,9 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.muserooms.R
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
-import io.github.muserooms.command.OwnerAsk
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls

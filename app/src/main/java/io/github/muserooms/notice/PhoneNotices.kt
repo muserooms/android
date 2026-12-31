@@ -7,9 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.talk.CallThread
 import io.github.muserooms.talk.SameWords

@@ -4,11 +4,11 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.phone.CallAside
-import io.github.muserooms.service.CallDiagnostics
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsUiState

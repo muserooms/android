@@ -3,10 +3,10 @@ package io.github.muserooms.room
 import android.content.Context
 import android.provider.Settings
 import android.util.Log
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.base.oneRound
-import io.github.muserooms.command.MuseReadGate
-import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.PhoneCommands
