@@ -10,10 +10,10 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.music.Music
 import io.github.muserooms.music.MediaControls
+import io.github.muserooms.music.Music
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.QuickMusic
+import io.github.muserooms.talk.quick.QuickMusic
 import io.github.muserooms.talk.sanitizeDisplayText
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -15,9 +15,9 @@ import io.github.muserooms.R
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
-import io.github.muserooms.ui.Fades
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundedBg
 
 internal const val MIC_HINT_W = 260
 /**

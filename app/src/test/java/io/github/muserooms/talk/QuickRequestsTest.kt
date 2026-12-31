@@ -2,11 +2,13 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.command.Features
-import io.github.muserooms.talk.QuickMusic
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.talk.quick.QuickMusic
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /** A short request the device cannot read itself: Muse may run it, and then the conversation closes. */
 class QuickRequestsTest {

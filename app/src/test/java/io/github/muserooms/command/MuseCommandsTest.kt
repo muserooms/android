@@ -13,9 +13,9 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.ChatCommands
-import io.github.muserooms.talk.ChatController
-import io.github.muserooms.talk.ChatMove
+import io.github.muserooms.talk.chat.ChatCommands
+import io.github.muserooms.talk.chat.ChatController
+import io.github.muserooms.talk.chat.ChatMove
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

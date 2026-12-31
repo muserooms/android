@@ -1,6 +1,6 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.phone.PhoneCallList
+import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
 import org.junit.Assert.assertEquals

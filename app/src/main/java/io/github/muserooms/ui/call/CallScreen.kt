@@ -13,9 +13,9 @@ import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
-import io.github.muserooms.ui.Fades
-import io.github.muserooms.ui.mint
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.mint
+import io.github.muserooms.ui.common.place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 

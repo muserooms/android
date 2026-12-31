@@ -13,7 +13,7 @@ import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.ui.MUSE_BLUE
+import io.github.muserooms.ui.common.MUSE_BLUE
 
 private const val WORK_SWEEP_MS = 1800L
 /** Slower than "working": trying to connect is a wait, not Muse at work. */

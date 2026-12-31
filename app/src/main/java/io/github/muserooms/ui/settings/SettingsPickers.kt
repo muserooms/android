@@ -16,7 +16,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
-import io.github.muserooms.ui.mint
+import io.github.muserooms.ui.common.mint
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope

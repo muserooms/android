@@ -10,9 +10,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import io.github.muserooms.ui.SegmentedChoice
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.SegmentedChoice
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundedBg
 
 /** The groups down the left ([rail]); the chosen group's rows on the right ([scroll]), scrolling under the title. */
 internal class SettingsPane(private val context: Context, private val onTouch: () -> Unit) {

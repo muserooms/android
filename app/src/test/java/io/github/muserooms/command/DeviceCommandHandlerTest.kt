@@ -7,7 +7,7 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.QuickMusic
+import io.github.muserooms.talk.quick.QuickMusic
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 import org.junit.After

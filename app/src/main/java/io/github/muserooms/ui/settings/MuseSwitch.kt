@@ -2,7 +2,7 @@ package io.github.muserooms.ui.settings
 
 import android.content.Context
 import android.graphics.Color
-import io.github.muserooms.ui.MUSE_BLUE
+import io.github.muserooms.ui.common.MUSE_BLUE
 
 /** A settings switch: Muse blue with a white knob when on, a dim grey track when off. */
 internal fun Context.museSwitch(description: String, onChange: (Boolean) -> Unit) = android.widget.Switch(this).apply {

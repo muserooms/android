@@ -8,12 +8,12 @@ import android.view.View
 import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.Fades
-import io.github.muserooms.ui.INK
-import io.github.muserooms.ui.icon
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.mint
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.INK
+import io.github.muserooms.ui.common.icon
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.mint
+import io.github.muserooms.ui.common.roundedBg
 
 private const val MAX_W = 840
 

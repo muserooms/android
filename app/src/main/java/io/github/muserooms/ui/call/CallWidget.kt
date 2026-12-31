@@ -14,7 +14,7 @@ import io.github.muserooms.music.Music
 import io.github.muserooms.room.Widget
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.Fades
+import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.standby.CARD_RADIUS
 import io.github.muserooms.ui.standby.CardGlass
 import io.github.muserooms.ui.standby.MusicFront

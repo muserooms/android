@@ -11,7 +11,7 @@ import io.github.muserooms.R
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.music.QueueEntry
-import io.github.muserooms.ui.label
+import io.github.muserooms.ui.common.label
 
 /** The playlist on the now-playing card: up next only, as many rows as fit ([fits]); nothing scrolls. */
 internal class QueueList(private val context: Context, private val fits: Int, private val onPick: (Int) -> Unit) {

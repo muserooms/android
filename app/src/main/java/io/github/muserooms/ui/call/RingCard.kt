@@ -8,9 +8,9 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import io.github.muserooms.R
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.phone.Callee
-import io.github.muserooms.phone.ContactPhotos
 import io.github.muserooms.phone.PhoneControls
+import io.github.muserooms.phone.contacts.Callee
+import io.github.muserooms.phone.contacts.ContactPhotos
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
@@ -18,12 +18,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.talk.TalkControls
-import io.github.muserooms.ui.CallAction
-import io.github.muserooms.ui.CallArrival
-import io.github.muserooms.ui.CallCard
-import io.github.muserooms.ui.CallLook
-import io.github.muserooms.ui.CallerPhoto
-import io.github.muserooms.ui.roundButton
+import io.github.muserooms.ui.common.roundButton
 import io.github.muserooms.ui.standby.SIDE_CARD_IN_DELAY_MS
 import io.github.muserooms.ui.standby.SIDE_CARD_IN_MS
 import io.github.muserooms.ui.standby.SIDE_CARD_OUT_MS
