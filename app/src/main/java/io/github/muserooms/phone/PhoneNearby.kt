@@ -4,6 +4,7 @@ import android.os.SystemClock
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.room.OwnerSeen
 import io.github.muserooms.room.SensorLog
 import io.github.muserooms.room.Sensors
 import kotlinx.coroutines.delay
@@ -32,6 +33,12 @@ internal object PhoneNearby {
     internal data class Look(val found: Nearness.Found?, val connected: Boolean) {
         /** In the word phone.nearby uses. */
         val owner: String get() = found?.place?.name?.lowercase() ?: if (connected) "unknown" else "away"
+    }
+
+    /** For the log of [Sensors]; null when no phone is set. */
+    suspend fun seen(phone: AskedPhone): OwnerSeen? {
+        if (phone.address == null) return null
+        return look(phone).let { OwnerSeen(it.owner, it.found?.dbm) }
     }
 
     /** Measures, in about 5 s, or some more when the iPhone has to be called first. For the device itself: Muse goes through the owner's yes. */

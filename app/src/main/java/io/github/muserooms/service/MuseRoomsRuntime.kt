@@ -13,6 +13,7 @@ import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.audio.MuseVoice
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
@@ -26,6 +27,7 @@ import io.github.muserooms.command.MuseCommands
 import io.github.muserooms.link.AvatarRounds
 import io.github.muserooms.link.BlePairingRadio
 import io.github.muserooms.link.ChatFile
+import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.MuseLink
 import io.github.muserooms.link.NetworkReturn
@@ -52,6 +54,7 @@ import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.BondedPhone
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.OwnerPhone
+import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.room.ScreenRest
 import io.github.muserooms.room.Sensors
@@ -76,13 +79,11 @@ import io.github.muserooms.talk.ChatController
 import io.github.muserooms.talk.ChatMove
 import io.github.muserooms.talk.ChatMoveRoom
 import io.github.muserooms.talk.Conversation
-import io.github.muserooms.talk.EndCallSender
 import io.github.muserooms.talk.FreshSessions
 import io.github.muserooms.talk.LiveVideo
 import io.github.muserooms.talk.MuseRing
 import io.github.muserooms.talk.MuseSound
 import io.github.muserooms.talk.MuseSpeech
-import io.github.muserooms.talk.MuseVoice
 import io.github.muserooms.talk.MusicUnderTalk
 import io.github.muserooms.talk.QuickRequests
 import io.github.muserooms.talk.VmSessions
@@ -359,7 +360,7 @@ object MuseRoomsRuntime {
             phone.start(ctx)
         }
         BluetoothMusic.start(ctx)
-        Sensors.start(ctx, scope, phone) { _state.value.resting }
+        Sensors.start(ctx, scope, { PhoneNearby.seen(phone) }) { _state.value.resting }
         // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
         if (ownerLeft) scope.launch { ownerData.forget(ctx) }
         ensureBackgroundLoops()

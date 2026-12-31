@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.HttpStatusException
 import io.github.muserooms.muse.protocol.SavedPairing

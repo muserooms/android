@@ -43,12 +43,12 @@ import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
 import io.github.muserooms.service.MediaAccessService
-import io.github.muserooms.service.MuseBusy
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.runtimeControls
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.call.CallFailureCard
@@ -885,7 +885,7 @@ class MainActivity : Activity() {
         }, pageCrashes.wait(SystemClock.elapsedRealtime()))
     }
 
-    private val ownerPin by lazy { io.github.muserooms.service.OwnerPin.of(this) }
+    private val ownerPin by lazy { io.github.muserooms.kiosk.OwnerPin.of(this) }
     private val restTime by lazy { RestTime(getSharedPreferences("display", MODE_PRIVATE)) }
 
     // The settings and the questions to the owner, over the other screens. Each is made once, when first needed.

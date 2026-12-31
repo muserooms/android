@@ -14,7 +14,6 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.kiosk.ApkInstaller
 import io.github.muserooms.kiosk.DeviceOwner
-import io.github.muserooms.service.BootReceiver
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -40,7 +39,7 @@ import kotlinx.coroutines.sync.withLock
  * ([autoOn], [autoHour]). It downloads the APK and SHA256SUMS, and installs the APK only when the checksum
  * matches, the package is this app, the version code is higher and the signing certificate is the
  * one this app is signed with. It installs only when nothing would be cut off ([UpdateMoment]); as the device owner the app
- * installs without asking. After the install, [BootReceiver] starts the new version
+ * installs without asking. After the install, `BootReceiver` starts the new version
  * (MY_PACKAGE_REPLACED).
  */
 object AppUpdater {

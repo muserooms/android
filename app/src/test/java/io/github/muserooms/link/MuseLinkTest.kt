@@ -12,7 +12,6 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.ServiceEventsTest
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.EndCallSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

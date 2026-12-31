@@ -1,4 +1,4 @@
-package io.github.muserooms.service
+package io.github.muserooms.state
 
 import android.os.SystemClock
 import kotlinx.coroutines.flow.MutableStateFlow
