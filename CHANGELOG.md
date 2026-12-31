@@ -191,6 +191,8 @@ All notable changes to this fork are recorded here. The format follows
   With `word` of `widget.show` Muse says what the owner called it, and the device shows it at once the next time.
 - The OK key of the PIN pad is in line with its row (it was aligned by its smaller letters), and the setup's second heading has room above it when
   the text before it takes two lines.
+- A video this device has no decoder for (10-bit, 4:2:2 or 4:4:4 colour) is refused with `not_playable` and how to encode it, instead of taking the
+  place of the room or the action that was there.
 
 ## [0.5.0] - 2026-12-30
 

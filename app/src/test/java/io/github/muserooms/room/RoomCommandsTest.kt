@@ -136,6 +136,9 @@ class RoomCommandsTest {
         }
         media.frames = List(3) { FakeMedia.grey(80) }
         refused("still")
+        media.frames = emptyList(); media.plays = false
+        refused("not_playable")
+        media.plays = true
         media.size = 720 to 480
         refused("wrong_size")
         assertRefused("wrong_size") { commands.run("display.set_scene", "path" to "w/room.png") }

@@ -1,6 +1,9 @@
 package io.github.muserooms.room
 
 import android.graphics.Bitmap
+import android.media.MediaCodecList
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import io.github.muserooms.muse.protocol.CommandFailure
 import java.io.File
@@ -16,8 +19,8 @@ internal interface SceneMedia {
     fun lengthMs(file: File): Long
 }
 
-/** A video: [frames] are small ones of its course, each as its pixels. */
-internal class Clip(val width: Int?, val height: Int?, val frames: List<IntArray>)
+/** A video: [frames] are small ones of its course, each as its pixels. [plays]: this device has a decoder for it. */
+internal class Clip(val width: Int?, val height: Int?, val frames: List<IntArray>, val plays: Boolean = true)
 
 internal object ClipCheck {
     /** Two frames that differ by less, of 255, show the same picture. */
@@ -26,6 +29,12 @@ internal object ClipCheck {
     fun size(clip: Clip): Pair<Int, Int> {
         if (clip.width == null || clip.height == null) throw CommandFailure("not_video", "The file has no playable video track")
         return clip.width to clip.height
+    }
+
+    /** Refuses what would show nothing here, such as 10-bit colour: it would take the place of a clip that plays. */
+    fun plays(clip: Clip) {
+        if (!clip.plays) throw CommandFailure("not_playable",
+            "The Echo Show cannot play this video's format. Encode it as H.264 with 8-bit 4:2:0 colour (ffmpeg: -c:v libx264 -pix_fmt yuv420p)")
     }
 
     /** Refuses a still picture saved as a video: it looks frozen on the screen. */
@@ -55,7 +64,9 @@ internal object DeviceMedia : SceneMedia {
 
     override fun clip(file: File): Clip = try {
         reading(file) { r ->
-            Clip(r.number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt(), r.number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt(), frames(r))
+            val frames = frames(r)
+            Clip(r.number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt(), r.number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt(),
+                frames, plays = frames.isNotEmpty() || hasDecoder(file))
         }
     } catch (_: Exception) {
         throw CommandFailure("not_video", "Could not read the video")
@@ -63,6 +74,18 @@ internal object DeviceMedia : SceneMedia {
 
     override fun lengthMs(file: File): Long =
         runCatching { reading(file) { it.number(MediaMetadataRetriever.METADATA_KEY_DURATION) } }.getOrNull() ?: 0L
+
+    /** Asked only where no frame could be read, which can also be for want of memory. */
+    private fun hasDecoder(file: File): Boolean {
+        val tracks = MediaExtractor()
+        return try {
+            tracks.setDataSource(file.absolutePath)
+            val video = (0 until tracks.trackCount).map(tracks::getTrackFormat).firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+            video == null || MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(video) != null
+        } catch (_: Exception) {
+            true
+        } finally { tracks.release() }
+    }
 
     /** From a fifth, half and four fifths of the way through. */
     private fun frames(r: MediaMetadataRetriever): List<IntArray> {

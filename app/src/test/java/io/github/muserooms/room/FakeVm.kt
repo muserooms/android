@@ -20,9 +20,9 @@ internal class FakeVm(var files: Map<String, ByteArray>? = null) {
 }
 
 /** Reads every picture and video as what a test says. */
-internal class FakeMedia(var size: Pair<Int, Int>? = 1440 to 480, var frames: List<IntArray> = listOf(grey(10), grey(200))) : SceneMedia {
+internal class FakeMedia(var size: Pair<Int, Int>? = 1440 to 480, var frames: List<IntArray> = listOf(grey(10), grey(200)), var plays: Boolean = true) : SceneMedia {
     override fun picture(file: File) = size ?: throw io.github.muserooms.muse.protocol.CommandFailure("not_image", "Could not decode the picture")
-    override fun clip(file: File) = Clip(size?.first, size?.second, frames)
+    override fun clip(file: File) = Clip(size?.first, size?.second, frames, plays)
     override fun lengthMs(file: File) = 2_540L
 
     companion object {
