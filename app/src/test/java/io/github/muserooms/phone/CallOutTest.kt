@@ -62,7 +62,7 @@ class CallOutTest {
         CallOut.begun()
         assertSame(asked, CallOut.card.value)
         assertTrue(phone.placed.isEmpty())
-        CallOut.answer(asked, true)
+        asked.answer(true)
         assertEquals("calling", call.await().getOrThrow().getString("result"))
         assertEquals(listOf("09000000001"), phone.placed)
         assertTrue(CallOut.card.value!!.placing)
@@ -73,7 +73,7 @@ class CallOutTest {
     @Test
     fun `a no calls nobody`() = runBlocking {
         val call = call("090-0000-0001")
-        CallOut.answer(card(), false)
+        card().answer(false)
         assertEquals("declined", call.await().refusal())
         assertTrue(phone.placed.isEmpty())
         assertNull(CallOut.card.value)
@@ -84,7 +84,7 @@ class CallOutTest {
         val call = call("090-0000-0001")
         val asked = card()
         phone.problem = "The owner is on the phone already."
-        CallOut.answer(asked, true)
+        asked.answer(true)
         assertEquals("unavailable", call.await().refusal())
         assertTrue(phone.placed.isEmpty())
         assertNull(CallOut.card.value)
@@ -96,7 +96,7 @@ class CallOutTest {
         val asked = card()
         assertEquals("busy", call("090-0000-0002").await().refusal())
         assertSame(asked, CallOut.card.value)
-        CallOut.answer(asked, true)
+        asked.answer(true)
         first.await()
         assertEquals(listOf("09000000001"), phone.placed)
     }
@@ -109,8 +109,8 @@ class CallOutTest {
         assertNull("nobody is asked any more", CallOut.card.value)
         val next = call("090-0000-0002")
         val asked = card()
-        CallOut.answer(old, true)
-        CallOut.answer(asked, false)
+        old.answer(true)
+        asked.answer(false)
         assertEquals("declined", next.await().refusal())
         assertTrue(phone.placed.isEmpty())
     }

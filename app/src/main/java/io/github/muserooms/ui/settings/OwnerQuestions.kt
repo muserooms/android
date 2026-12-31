@@ -55,7 +55,7 @@ internal class OwnerQuestions(
         }
         dialog = ownerQuestion(title, lead,
             onDismiss = { if (readsDialog === dialog) readsDialog = null; askWidgetHosts() },
-            question = question, onPinCancel = { MuseReadGate.answer(question, OwnerAsk.Answer.DENY) }) { MuseReadGate.answer(question, it) }
+            question = question, onPinCancel = { question.answer(OwnerAsk.Answer.DENY) }) { question.answer(it) }
         readsDialog = dialog
     }
 

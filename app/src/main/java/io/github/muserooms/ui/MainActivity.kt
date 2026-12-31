@@ -939,7 +939,7 @@ class MainActivity : Activity() {
             // The card is under a web page.
             if (musePanel.isOpen) SpaceControls.close()
             // A yes said aloud needs an owner no PIN is needed for.
-            OwnerAsk.callTarget = { yes -> if (!yes || owner.trusted()) CallOut.answer(card, yes) }
+            OwnerAsk.callTarget = { yes -> if (!yes || owner.trusted()) card.answer(yes) }
         }
         renderNow()
         if (card == null) questions.askWidgetHosts()
