@@ -885,7 +885,7 @@ class MainActivity : Activity() {
         }, pageCrashes.wait(SystemClock.elapsedRealtime()))
     }
 
-    private val ownerPin by lazy { io.github.muserooms.kiosk.OwnerPin.of(this) }
+    private val ownerPin by lazy { io.github.muserooms.ask.OwnerPin.of(this) }
     private val restTime by lazy { RestTime(getSharedPreferences("display", MODE_PRIVATE)) }
 
     // The settings and the questions to the owner, over the other screens. Each is made once, when first needed.

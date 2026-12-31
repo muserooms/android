@@ -2,7 +2,7 @@ package io.github.muserooms.admin
 
 import android.content.BroadcastReceiver
 import android.content.Context
-import io.github.muserooms.kiosk.OwnerPin
+import io.github.muserooms.ask.OwnerPin
 
 /** The kiosk and the settings PIN from ADB. */
 internal val KIOSK_ADMIN: Map<String, AdminCommand> = mapOf(

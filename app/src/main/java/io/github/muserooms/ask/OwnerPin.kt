@@ -1,4 +1,4 @@
-package io.github.muserooms.kiosk
+package io.github.muserooms.ask
 
 import android.content.Context
 import java.security.MessageDigest

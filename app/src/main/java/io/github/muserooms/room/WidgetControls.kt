@@ -210,7 +210,7 @@ object WidgetControls {
         if (_widgets.value.none { it.name == name && it.bundle } || !folder.isDirectory) {
             throw CommandFailure("not_found", "No zip widget named $name; data goes into a widget saved from a zip")
         }
-        val got = RoomControls.fetch(session, path, MAX_DATA, d, "json")
+        val got = VmFiles.fetch(session, path, MAX_DATA, d, "json")
         val tmp = got.file
         withContext(Dispatchers.IO) {
             try {
@@ -437,7 +437,7 @@ object WidgetControls {
         if (_widgets.value.none { it.name == name } && _widgets.value.size >= MAX_WIDGETS) {
             throw CommandFailure("full", "Up to $MAX_WIDGETS widgets; remove one first")
         }
-        val got = RoomControls.fetch(session, path, if (zip) MAX_ZIP else if (html) MAX_HTML else MAX_IMAGE, d, ext)
+        val got = VmFiles.fetch(session, path, if (zip) MAX_ZIP else if (html) MAX_HTML else MAX_IMAGE, d, ext)
         val tmp = got.file
         val info = withContext(Dispatchers.IO) {
             try { guard() } catch (e: Throwable) { tmp.delete(); throw e }

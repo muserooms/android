@@ -18,7 +18,6 @@ import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CompletableDeferred
@@ -58,6 +57,8 @@ internal class CallTalk(
         /** The answer to Muse's call: yes, no, or null when they do not say which. */
         fun answerMuse(yes: Boolean?, callGen: Long)
         fun hangUp(reason: String)
+        /** A message of the chat came on the screen: the phone's notification of it is not needed. */
+        fun messageShown()
     }
 
     /** The parts that stay the same when the connection is opened again. */
@@ -179,7 +180,7 @@ internal class CallTalk(
             session = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session },
             speaking = { _state.value.callPhase == CallPhase.SPEAKING },
             show = { m ->
-                (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
+                (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) words.messageShown() }
             },
             // By voice they come with the call.
             heard = if (media.video) media.events::onHeard else null,

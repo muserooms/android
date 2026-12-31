@@ -172,11 +172,11 @@ class DeviceControlsTest {
     }
 
     @Test fun roundsToNearestDeviceStep() {
-        assertEquals(0, MuseRoomsRuntime.levelForPercent(0, 15))
-        assertEquals(5, MuseRoomsRuntime.levelForPercent(30, 15))
-        assertEquals(15, MuseRoomsRuntime.levelForPercent(100, 15))
-        assertEquals(128, MuseRoomsRuntime.levelForPercent(50, 255))
-        assertEquals(255, MuseRoomsRuntime.levelForPercent(100, 255))
+        assertEquals(0, levelForPercent(0, 15))
+        assertEquals(5, levelForPercent(30, 15))
+        assertEquals(15, levelForPercent(100, 15))
+        assertEquals(128, levelForPercent(50, 255))
+        assertEquals(255, levelForPercent(100, 255))
     }
 
     @Test fun runtimeSoundPlayerRecoversAfterClose() {

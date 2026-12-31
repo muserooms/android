@@ -8,7 +8,6 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
-import io.github.muserooms.muse.protocol.NoiseHeader
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
@@ -18,8 +17,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -58,7 +55,6 @@ object RoomControls {
     val background: StateFlow<RoomBackground> = _background
     private val _cues = MutableSharedFlow<RoomCue>(extraBufferCapacity = 16)
     val cues: SharedFlow<RoomCue> = _cues
-    private val downloading = Mutex()
     private var dir: File? = null
 
     private fun kindOf(ext: String) = when (ext.lowercase()) {
@@ -348,19 +344,16 @@ object RoomControls {
         val d = actionsDir()
         val existing = actionNames()
         if (name !in existing && existing.size >= MAX_ACTIONS) throw CommandFailure("full", "Up to $MAX_ACTIONS actions; remove one first")
-        if (!downloading.tryLock()) throw CommandFailure("busy", "Another file is being downloaded")
-        try {
-            val got = receive(session, path, MAX_VIDEO, d, ext)
+        return VmFiles.alone {
+            val got = VmFiles.receive(session, path, MAX_VIDEO, d, ext)
             val tmp = got.file
-            return withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
                 val info = checkVideo(tmp)
                 d.listFiles()?.filter { it.nameWithoutExtension == name }?.forEach { it.delete() }
                 if (!tmp.becomes(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the action") }
                 info.put("saved", name).put("bytes", got.size)
             }
-        } finally {
-            downloading.unlock()
         }
     }
 
@@ -370,10 +363,9 @@ object RoomControls {
         val ext = path.substringAfterLast('.', "").lowercase()
         val kind = kindOf(ext) ?: throw CommandFailure("unsupported", "Use an MP4 video (or a PNG, JPEG or WebP picture); HTML scenes are not used")
         val d = dir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        if (!downloading.tryLock()) throw CommandFailure("busy", "Another file is being downloaded")
-        try {
+        return VmFiles.alone {
             val max = when (kind) { SceneKind.VIDEO -> MAX_VIDEO; SceneKind.IMAGE -> MAX_IMAGE }
-            val got = receive(session, path, max, d, ext)
+            val got = VmFiles.receive(session, path, max, d, ext)
             val tmp = got.file
             val info = withContext(Dispatchers.IO) {
                 try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
@@ -390,58 +382,10 @@ object RoomControls {
                 _background.value = pick()
                 info
             }
-            return info.put("saved", if (night) "night" else "day").put("shown_now", _background.value.file == File(d, "$prefix$ext")).put("kind", kind.name.lowercase()).put("bytes", got.size)
+            info.put("saved", if (night) "night" else "day").put("shown_now", _background.value.file == File(d, "$prefix$ext")).put("kind", kind.name.lowercase()).put("bytes", got.size)
                 .put("screen", screenNote(ScreenGeometry.current))
-        } finally {
-            downloading.unlock()
         }
     }
-
-    /** Temp files older than this are leftovers of a save that died on the way. */
-    private const val STALE_INCOMING_MS = 60 * 60_000L
-
-    /** A downloaded file, still under its hidden temp name in the folder it was fetched for. */
-    internal class Incoming(val file: File, val size: Long)
-
-    /** Downloads a file from the VM for another feature, one download at a time. */
-    internal suspend fun fetch(session: LinkSession, path: String, max: Int, d: File, ext: String): Incoming {
-        if (!downloading.tryLock()) throw CommandFailure("busy", "Another file is being downloaded")
-        try { return receive(session, path, max, d, ext) } finally { downloading.unlock() }
-    }
-
-    /**
-     * Streams a file from the VM straight into a fresh hidden temp file in [d] (listings skip
-     * hidden files), so a large video never sits in memory. Clears leftovers from a failed
-     * earlier save (an hour old) first, and checks for room once the size is known. The caller holds
-     * [downloading]; on any failure the temp file is gone.
-     */
-    private suspend fun receive(session: LinkSession, path: String, max: Int, d: File, ext: String): Incoming =
-        withContext(Dispatchers.IO) {
-            // Only stale leftovers: another feature may still be unpacking or renaming its fresh one.
-            val staleBefore = System.currentTimeMillis() - STALE_INCOMING_MS
-            d.listFiles()?.filter { it.name.startsWith(".incoming") && it.lastModified() < staleBefore }
-                ?.forEach { it.deleteRecursively() }
-            val tmp = File(d, ".incoming-${System.nanoTime()}.$ext")
-            try {
-                Incoming(tmp, tmp.outputStream().buffered().use { out -> download(session, path, max, d, out) })
-            } catch (e: Throwable) {
-                tmp.delete()
-                throw e
-            }
-        }
-
-    /** A small file from the VM, whole, such as an MP3 for `sound.speak`. [d] is where the space is checked. */
-    internal suspend fun fetch(session: LinkSession, path: String, max: Int, d: File): ByteArray = withContext(Dispatchers.IO) {
-        java.io.ByteArrayOutputStream().also { download(session, path, max, d, it) }.toByteArray()
-    }
-
-    private suspend fun download(session: LinkSession, path: String, max: Int, d: File, out: java.io.OutputStream): Long =
-        VmDownload.receive(max, d::getUsableSpace, out) { range, buffer, consume ->
-            session.streamHttp(method = "GET", path = "/fs/raw/" + VmDownload.encode(path), headers = listOf(NoiseHeader("Range", range)),
-                maxBufferBytes = buffer) { status, stream ->
-                consume(VmDownload.Reply(status, stream.responseHeaders.firstOrNull { it.key.equals("Content-Range", true) }?.value, stream::readChunk))
-            }
-        }
 
     const val GUIDE = """
 ## Your scene on the screen

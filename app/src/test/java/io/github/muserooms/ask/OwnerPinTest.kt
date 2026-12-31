@@ -1,4 +1,4 @@
-package io.github.muserooms.kiosk
+package io.github.muserooms.ask
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

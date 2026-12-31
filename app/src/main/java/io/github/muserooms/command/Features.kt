@@ -27,6 +27,7 @@ import android.content.Context
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import io.github.muserooms.room.VmFiles
 import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -170,7 +171,7 @@ private object WakeWordFeature : Feature {
     override fun guide() = WakeWordCommands.GUIDE
     override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.wakeWordRoom) { path ->
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        RoomControls.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
+        VmFiles.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
     }
     override fun ownerFiles(filesDir: File) = listOf(VoiceRecorder.FOLDER, WakeWords.FILE).map { File(filesDir, it) }
     override suspend fun forgetOwner(context: Context) = forgetEach(
