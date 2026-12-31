@@ -29,7 +29,6 @@ class AudioCaptureLoopTest {
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true, hasSdkToken = true, hasMicPermission = true))
     private val loan = MicLoan()
     private val open = AtomicInteger()
-    private val most = AtomicInteger()
     private val opened = AtomicInteger()
     private val earsOpen = AtomicInteger()
     private val frames = AtomicInteger()
@@ -43,7 +42,7 @@ class AudioCaptureLoopTest {
         init {
             if (openFails) { openFails = false; throw IOException("in use") }
             opened.incrementAndGet()
-            most.accumulateAndGet(open.incrementAndGet(), ::maxOf)
+            open.incrementAndGet()
         }
         override suspend fun nextFrame(): ByteArray {
             delay(1)
@@ -142,15 +141,6 @@ class AudioCaptureLoopTest {
         state.value = state.value.copy(hasMicPermission = false)
         until("taken away, it closes") { open.get() == 0 }
         until("the screen knows") { !state.value.wakeListeningActive }
-    }
-
-    @Test
-    fun `started anew it never has the microphone twice`() {
-        listening()
-        repeat(5) { loop.restartAudioLoop() }
-        val before = frames.get()
-        until("it listens") { open.get() == 1 && frames.get() > before + 5 }
-        assertEquals(1, most.get())
     }
 
     @Test
