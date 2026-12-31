@@ -1,0 +1,147 @@
+package io.github.muserooms.ui.call
+
+import android.graphics.Bitmap
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.FrameLayout
+import io.github.muserooms.music.MusicState
+import io.github.muserooms.room.Widget
+import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.screen.Box
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.standby.HomeLook
+import io.github.muserooms.ui.standby.HomeScreen
+import io.github.muserooms.ui.standby.MuseWidgets
+import io.github.muserooms.ui.standby.MusicFront
+import io.github.muserooms.ui.standby.NowPlayingCard
+import io.github.muserooms.ui.standby.MusicSource
+import io.github.muserooms.ui.standby.WidgetCard
+import io.github.muserooms.ui.standby.WidgetPages
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What Muse shows beside a conversation, on the screen. */
+@RunWith(RobolectricTestRunner::class)
+class CallWidgetViewTest {
+    @get:Rule val disk = TemporaryFolder()
+    private val screen = OnScreen()
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private var inCall = true
+    private var dimmed = 0
+    private val noGlass = object : CardGlass {
+        override fun frost(card: FrameLayout, radius: Float, tint: Int) = card
+        override fun forget(card: FrameLayout) = Unit
+    }
+    private val home = object : HomeScreen {
+        override val state = MuseRoomsUiState()
+        override val callEngaged get() = inCall
+        override val ringShown = false
+        override val talkLook = false
+        override val clear = true
+        override val widgetShown: Widget? = null
+        override var lastInteractionMs = 0L
+        override val pillTrace = ""
+        override fun leaveTalkLook() = Unit
+        override fun updateWidget() = Unit
+        override fun render(st: MuseRoomsUiState) = Unit
+        override fun showPlayerInCall() = Unit
+        override fun putPlayerAwayInCall() = Unit
+        override fun postDelayed(what: Runnable, ms: Long) = Unit
+        override fun removeCallbacks(what: Runnable) = Unit
+    }
+    private val song = object : MusicSource {
+        override val state = MusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")
+        override val art: Bitmap? = null
+        override val voicePaused = false
+        override val stopping = false
+        override val askedMs: Long? = null
+        override fun previous() = Unit
+        override fun togglePlay() = Unit
+        override fun next() = Unit
+        override fun playItem(index: Int) = Unit
+    }
+    private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), song, scope, { 0L }) {}
+    private val pages = WidgetPages(screen.activity, scope, 448, {}, {})
+    private val standby = WidgetCard(screen.activity, noGlass, pages, player, {}, {}, {}).also { screen.show(it.view) }
+    private val music = MusicFront(song, MuseWidgets, home, HomeLook(), player, File("cache"), scope) { 0L }
+    private val call = CallWidget(screen.activity, screen.geo, noGlass, Fades(), pages, standby, player, music, { inCall }, { dimmed++ })
+        .also { screen.show(it.scrim); screen.show(it.view) }
+
+    @Before
+    fun saved() {
+        for (name in listOf("memo", "weather")) File(disk.root, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
+        WidgetControls.attachDirForTest(disk.root)
+        assertEquals("the widgets are read", listOf("memo", "weather"), WidgetControls.widgets.value.map { it.name }.sorted())
+    }
+
+    @After
+    fun done() { call.destroy(); standby.destroy(); WidgetControls.hideShown(); WidgetControls.attachDirForTest(null); scope.cancel() }
+
+    private fun muse(name: String) { WidgetControls.showFor(name, 60); call.refresh(); screen.settle() }
+    private val web get() = (0 until call.view.childCount).map(call.view::getChildAt).filterIsInstance<WebView>().singleOrNull()
+
+    @Test
+    fun `one Muse shows stands on the left, and the room steps back`() {
+        muse("memo")
+        assertEquals("memo", call.shown?.name)
+        assertEquals(View.VISIBLE to 0f, call.view.visibility to call.view.translationX)
+        assertEquals(screen.geo.widgetBox(full = false).x, call.view.left)
+        assertEquals(View.VISIBLE, call.scrim.visibility)
+        muse("weather")
+        assertEquals("the room does not blink between two", 1, dimmed)
+    }
+
+    @Test
+    fun `tapped away it stays away until the next conversation`() {
+        muse("memo")
+        call.view.performClick()
+        screen.pass(1_000)
+        assertNull(call.shown)
+        assertNull("Muse's wish is over too", WidgetControls.shown.value)
+        assertEquals(View.GONE to View.GONE, call.view.visibility to call.scrim.visibility)
+        muse("memo")
+        assertNull(call.shown)
+        inCall = false; call.refresh()
+        inCall = true; muse("memo")
+        assertEquals("memo", call.shown?.name)
+    }
+
+    @Test
+    fun `with the conversation the widget and its page go`() {
+        muse("memo")
+        assertTrue(web != null)
+        inCall = false
+        call.refresh()
+        screen.pass(1_000)
+        assertNull(call.shown)
+        assertNull(web)
+    }
+
+    /** There is one player: beside the conversation, then back on the home screen. */
+    @Test
+    fun `the player is lent to the conversation and goes by itself`() {
+        call.showPlayer()
+        screen.settle()
+        assertTrue(call.playerShown)
+        assertSame(call.view, player.view.parent as ViewGroup)
+        screen.pass(60_000)
+        assertSame(standby.view, player.view.parent as ViewGroup)
+    }
+}
