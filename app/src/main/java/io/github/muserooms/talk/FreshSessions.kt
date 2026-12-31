@@ -15,8 +15,8 @@ import io.github.muserooms.muse.protocol.MuseVmEntry
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServerHosts
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -75,7 +75,7 @@ internal class VmSessions(
             val updated = refreshToken(pairing)
             if (!on() || !st.matchesPairing(ownerKey)) return null
             if (!updated) {
-                warn { texts.get(R.string.error_token_refresh_failed, "Could not refresh token. Please try again shortly.") }
+                warn { Problem(Problem.Kind.OTHER, texts.get(R.string.error_token_refresh_failed, "Could not refresh token. Please try again shortly.")) }
                 return null
             }
             val refreshed = st.loadPairing()?.takeIf { it.pairingId == ownerKey } ?: return null
@@ -87,13 +87,13 @@ internal class VmSessions(
         if (vms.isEmpty()) {
             warn {
                 if (isNetworkOnline()) {
-                    texts.format(
+                    Problem(Problem.Kind.OTHER, texts.format(
                         R.string.error_fetch_vms_failed,
                         "Could not fetch Muse VMs (HTTP %1\$s)",
                         status ?: texts.get(R.string.error_connection_failed_short, "connection failed"),
-                    )
+                    ))
                 } else {
-                    texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")
+                    Problem(Problem.Kind.NO_WIFI, texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected"))
                 }
             }
             return null
@@ -102,7 +102,7 @@ internal class VmSessions(
             else requireNotNull(MuseApi.selectVm(vms, pairing.preferredVmId))
         val targetVmId = MuseApi.vmSessionId(targetVm)
         if (targetVmId.isEmpty()) {
-            warn { texts.get(R.string.error_vm_id_unresolved, "Could not resolve target Muse VM ID") }
+            warn { Problem(Problem.Kind.OTHER, texts.get(R.string.error_vm_id_unresolved, "Could not resolve target Muse VM ID")) }
             return null
         }
         return links.cacheVmTarget(ownerKey, targetVmId, targetVm.vmAuthToken, ServerHosts.noiseHost(pairing.noiseHost))
@@ -142,7 +142,7 @@ internal class VmSessions(
                 if (attempt == 1) target = targetAfterWaking(target) ?: return null
             }
         }
-        warn { texts.get(R.string.error_vm_connect_timeout, "Timed out connecting to Muse VM. Please try again shortly.") }
+        warn { Problem(Problem.Kind.OTHER, texts.get(R.string.error_vm_connect_timeout, "Timed out connecting to Muse VM. Please try again shortly.")) }
         return null
     }
 
@@ -162,7 +162,7 @@ internal class VmSessions(
         } else s
     }
 
-    private fun warn(message: () -> String) = _state.update { s ->
-        if (on()) s.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = message()) else s
+    private fun warn(problem: () -> Problem) = _state.update { s ->
+        if (on()) s.copy(problem = problem()) else s
     }
 }

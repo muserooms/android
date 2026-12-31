@@ -7,8 +7,8 @@ import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.ChatTargets
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -102,8 +102,7 @@ internal class SavedOwner(
                 } else {
                     texts.format(R.string.status_waiting_connection, "%1\$s waiting to connect", effectiveName)
                 },
-                errorSeverity = if (pairing != null && prev.errorSeverity == ErrorSeverity.AUTH_REQUIRED) ErrorSeverity.NONE else prev.errorSeverity,
-                errorMessage = if (pairing != null && prev.errorSeverity == ErrorSeverity.AUTH_REQUIRED) "" else prev.errorMessage,
+                problem = prev.problem.takeUnless { pairing != null && it?.kind == Problem.Kind.PAIR_AGAIN },
             )
         }
     }

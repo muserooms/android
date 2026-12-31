@@ -16,6 +16,7 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
@@ -106,7 +107,8 @@ internal class Conversation(
         if (state.pairedOwnerKey != pairing.pairingId) return false
         val chats = state.chats
         if (threadId == null && chats == null) {
-            _state.update { it.copy(errorMessage = texts.get(R.string.error_cannot_load_chats, "Cannot start call because chat destinations could not be loaded")) }
+            _state.update { if (it.errorSeverity != ErrorSeverity.NONE) it else it.copy(
+                problem = Problem(Problem.Kind.NOTE, texts.get(R.string.error_cannot_load_chats, "Cannot start call because chat destinations could not be loaded"))) }
             return false
         }
         val callGen = calls.begin(pairing.pairingId) { armCapture(wakeGeneration) }
@@ -168,10 +170,7 @@ internal class Conversation(
         }
         if (!_state.value.hasMicPermission) {
             _state.update {
-                it.copy(
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = texts.get(R.string.error_mic_permission, "Microphone permission is not granted"),
-                )
+                it.copy(problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_mic_permission, "Microphone permission is not granted")))
             }
             return null
         }
@@ -208,8 +207,7 @@ internal class Conversation(
                 transcriptText = "",
                 liveVideoActive = false,
                 videoTransport = "",
-                errorSeverity = ErrorSeverity.NONE,
-                errorMessage = "",
+                problem = null,
                 callFailure = null,
             )
         } else s
@@ -229,8 +227,7 @@ internal class Conversation(
             CallDiagnostics.record("call", "timeout")
             if (calls.isOn(callGen)) _state.update {
                 if (ends.showsWarning(it)) it else it.copy(
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = texts.get(R.string.error_call_timeout, "Call processing timed out"),
+                    problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_call_timeout, "Call processing timed out")),
                 )
             }
         } catch (_: CancellationException) {
@@ -241,8 +238,7 @@ internal class Conversation(
             if (calls.isOn(callGen)) {
                 _state.update {
                     if (ends.showsWarning(it)) it else it.copy(
-                        errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                        errorMessage = texts.format(R.string.error_call_failed, "Call error: %1\$s", e.message ?: texts.get(R.string.error_disconnected_short, "disconnected")),
+                        problem = Problem(Problem.Kind.OTHER, texts.format(R.string.error_call_failed, "Call error: %1\$s", e.message ?: texts.get(R.string.error_disconnected_short, "disconnected"))),
                     )
                 }
             }

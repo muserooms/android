@@ -10,8 +10,8 @@ import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.muse.protocol.EndCallResult
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.sendEndCall
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
@@ -41,9 +41,6 @@ internal class EndCallSender(
     private val pendingEndCalls = PendingEndCalls(
         currentOwner = { store()?.let { it.loadPairing()?.pairingId.orEmpty() } },
     )
-    // Text as shown, so the warning is still recognized after a device locale change.
-    @Volatile
-    private var endWarningText: String = ""
     private val endCallFlushMutex = Mutex()
 
     val paused get() = pendingEndCalls.paused
@@ -57,15 +54,17 @@ internal class EndCallSender(
     fun snapshot(ownerKey: String, vmId: String) = pendingEndCalls.snapshot(ownerKey, vmId)
 
     fun showsWarning(s: MuseRoomsUiState) =
-        s.errorMessage.isNotEmpty() && s.errorMessage == endWarningText
+        s.problem?.kind == Problem.Kind.END_PENDING
 
     /** No error, or the warning that the wake word is paused, for as long as it is. */
     fun withoutError(s: MuseRoomsUiState) =
-        if (pendingEndCalls.paused && endWarningText.isNotEmpty()) s.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = endWarningText)
-        else s.copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "")
+        s.copy(problem = if (pendingEndCalls.paused) warning() else null)
+
+    private fun warning() = Problem(Problem.Kind.END_PENDING,
+        texts.get(R.string.error_end_call_pending, "Could not confirm call end; wake-word listening is paused"))
 
     private fun clearWarning(s: MuseRoomsUiState) =
-        if (showsWarning(s)) s.copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "") else s
+        if (showsWarning(s)) s.copy(problem = null) else s
 
     fun enqueue(
         ownerKey: String,
@@ -76,13 +75,9 @@ internal class EndCallSender(
     ) {
         if (!pendingEndCalls.enqueue(ownerKey, vmId, callId, bodyBytes)) return
         Log.w(TAG, "Waiting for end-call acknowledgement")
-        val warning = texts.get(R.string.error_end_call_pending, "Could not confirm call end; wake-word listening is paused")
-        endWarningText = warning
+        val warning = warning()
         _state.update { s ->
-            if (s.pairedOwnerKey != ownerKey) s else s.copy(
-                wakeListeningActive = false, errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                errorMessage = warning,
-            )
+            if (s.pairedOwnerKey != ownerKey) s else s.copy(wakeListeningActive = false, problem = warning)
         }
         if (autoFlush) scope.launch { keepSending(ownerKey) }
     }

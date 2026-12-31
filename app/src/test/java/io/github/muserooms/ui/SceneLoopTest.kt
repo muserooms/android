@@ -3,9 +3,9 @@ package io.github.muserooms.ui
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.PerimeterFrameView.SignalMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,14 +58,14 @@ class SceneLoopTest {
 class EdgeLightTest {
     private val looks = mutableListOf<Long>()
     private val edge = EdgeLight { looks += it }
-    private val broken = homeState.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "No link")
+    private val broken = homeState.copy(problem = Problem(Problem.Kind.OTHER, "No link"))
 
     @Test
     fun `an error glows red for a moment, once`() {
         assertEquals(SignalMode.ERROR, edge.follow(broken, 1_000))
         val again = 1_000 + looks.single()
         assertEquals(SignalMode.OFF, edge.follow(broken, again))
-        assertEquals("another one glows anew", SignalMode.ERROR, edge.follow(broken.copy(errorMessage = "Other"), again))
+        assertEquals("another one glows anew", SignalMode.ERROR, edge.follow(broken.copy(problem = Problem(Problem.Kind.OTHER, "Other")), again))
         assertEquals(SignalMode.OFF, edge.follow(homeState, again + 1))
     }
 

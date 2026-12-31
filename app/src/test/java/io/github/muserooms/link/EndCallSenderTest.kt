@@ -5,6 +5,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.audio.WakeCallGuard
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,7 @@ class EndCallSenderTest {
         assertFalse(state.value.wakeListeningActive)
         assertTrue(ends.showsWarning(state.value))
         // Another error took its place: once that is over, this one is back.
-        val other = state.value.copy(errorMessage = "Wi-Fi is disconnected")
+        val other = state.value.copy(problem = Problem(Problem.Kind.NO_WIFI, "Wi-Fi is disconnected"))
         assertFalse(ends.showsWarning(other))
         assertTrue(ends.showsWarning(ends.withoutError(other)))
         ends.clear()

@@ -5,12 +5,11 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.R
-import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +20,6 @@ import kotlinx.coroutines.launch
 internal class NetworkReturn(
     private val scope: CoroutineScope,
     private val _state: MutableStateFlow<MuseRoomsUiState>,
-    private val texts: AppTexts,
     private val context: () -> Context?,
     private val link: Link,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
@@ -113,8 +111,7 @@ internal class NetworkReturn(
 
     /** Clears only the Wi-Fi warning: a pending call end must keep saying why the wake word is paused. */
     fun clearWarning() {
-        val wifi = texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")
-        _state.update { if (it.errorMessage == wifi) it.copy(errorSeverity = ErrorSeverity.NONE, errorMessage = "") else it }
+        _state.update { if (it.problem?.kind == Problem.Kind.NO_WIFI) it.copy(problem = null) else it }
     }
 
     fun isOnline(): Boolean {
