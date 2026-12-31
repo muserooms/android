@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.command.Features
 import io.github.muserooms.talk.QuickMusic
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.run
@@ -41,7 +42,7 @@ class QuickRequestsTest {
 
     @get:Rule val temp = TemporaryFolder()
 
-    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root)); QuickMusic.resetForTest() }
+    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), Features.quickSteps); QuickMusic.resetForTest() }
 
     @After fun clean() {
         scope.cancel()
