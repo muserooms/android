@@ -12,9 +12,9 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.muserooms.R
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.Fades
 import io.github.muserooms.ui.label
 import io.github.muserooms.ui.roundedBg

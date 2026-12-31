@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.state.ChatTargets
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

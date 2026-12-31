@@ -3,6 +3,8 @@ package io.github.muserooms.phone
 import io.github.muserooms.notice.Ancs
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.phone.CallRecord.Outcome
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

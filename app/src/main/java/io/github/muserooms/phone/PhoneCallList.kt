@@ -1,39 +1,15 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.notice.AncsCalls
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 
-/** Who is calling, as the phone shows it. */
-data class PhoneCaller(
-    /** Empty when the phone gives no name. */
-    val name: String,
-    /** What the phone shows under the name, such as the number's area or "mobile"; may be empty. */
-    val detail: String = "",
-    /** As written for reading; empty where only the notification tells of the call, or when withheld. */
-    val number: String = "",
+/** Together with what the hands-free connection tells, for a phone that does not share its notifications. */
+internal fun PhoneCalls.with(line: HandsFreeState) = PhoneCalls(
+    ringing = ringing ?: if (line.ringing) PhoneCaller("") else null,
+    talking = talking || line.active,
+    dialing = line.dialing,
 )
-
-/** The set phone's calls at one moment. */
-data class PhoneCalls(
-    /** The call that rings now, or null. */
-    val ringing: PhoneCaller? = null,
-    /** A call is going on: answered, or made from the phone. */
-    val talking: Boolean = false,
-    /** The owner made a call and waits for the other end to pick up. */
-    val dialing: Boolean = false,
-) {
-    /** The owner is busy with the phone. */
-    val busy: Boolean get() = ringing != null || talking || dialing
-
-    /** For the log and dumpsys: never a name. */
-    internal val forLog: String get() = when { ringing != null -> "call ringing"; talking -> "call going on"; else -> "no call" }
-
-    /** Together with what the hands-free connection tells, for a phone that does not share its notifications. */
-    internal fun with(line: HandsFreeState) = PhoneCalls(
-        ringing = ringing ?: if (line.ringing) PhoneCaller("") else null,
-        talking = talking || line.active,
-        dialing = line.dialing,
-    )
-}
 
 /**
  * Keeps the phone's calls by notification id and tells [onChange] when what they add up to changes.

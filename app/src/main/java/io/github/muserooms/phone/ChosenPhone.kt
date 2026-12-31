@@ -3,7 +3,7 @@ package io.github.muserooms.phone
 import android.content.SharedPreferences
 import android.util.Log
 import io.github.muserooms.base.oneRound
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

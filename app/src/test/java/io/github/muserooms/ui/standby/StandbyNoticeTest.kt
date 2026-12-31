@@ -2,11 +2,11 @@ package io.github.muserooms.ui.standby
 
 import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.AvatarAssets
-import io.github.muserooms.phone.CallFace
-import io.github.muserooms.phone.PhoneCaller
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.standby.StandbyNotice.Icon
 import io.github.muserooms.ui.standby.StandbyNotice.Kind

@@ -1,8 +1,8 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.FakePrefs
-import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.Pauses
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

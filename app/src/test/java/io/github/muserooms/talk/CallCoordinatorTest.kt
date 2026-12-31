@@ -4,9 +4,9 @@ import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.USER_LINE
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.USER_LINE
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.*

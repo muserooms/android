@@ -5,7 +5,7 @@ import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.ble.AndroidBlePairingServer
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

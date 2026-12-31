@@ -5,7 +5,7 @@ import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.service.AdminCommandReceiver
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test

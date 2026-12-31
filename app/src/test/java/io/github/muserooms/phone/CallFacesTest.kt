@@ -1,5 +1,8 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

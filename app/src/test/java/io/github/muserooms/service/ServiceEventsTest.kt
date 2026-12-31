@@ -5,6 +5,8 @@ import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before

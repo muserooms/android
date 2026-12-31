@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.standby
 
 import io.github.muserooms.R
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 
 /** What the notice line can tell of, besides the state of the app. */
 internal data class NoticeFacts(

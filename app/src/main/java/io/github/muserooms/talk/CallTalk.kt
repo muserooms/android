@@ -16,8 +16,8 @@ import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

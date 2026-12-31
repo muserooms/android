@@ -12,10 +12,10 @@ import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.service.OwnerPin
 import io.github.muserooms.service.ScreenControls
-import io.github.muserooms.talk.ChatTargets
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.ui.SegmentedChoice
 import io.github.muserooms.ui.label

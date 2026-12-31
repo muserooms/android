@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 
 /**
  * Any link outage (no Wi-Fi, or Wi-Fi up but Muse out of reach) that has lasted a while.

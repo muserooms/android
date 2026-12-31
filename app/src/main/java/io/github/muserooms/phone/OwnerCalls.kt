@@ -1,10 +1,11 @@
 package io.github.muserooms.phone
 
-import android.util.Log
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCalls
 import io.github.muserooms.wake.VoiceRecorder
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

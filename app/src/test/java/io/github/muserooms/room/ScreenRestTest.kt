@@ -1,7 +1,7 @@
 package io.github.muserooms.room
 
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals

@@ -6,7 +6,7 @@ import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.CancellationException

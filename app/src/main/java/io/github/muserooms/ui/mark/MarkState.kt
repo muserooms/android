@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.mark
 
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 
 /** What Muse's mark tells. */
 internal enum class MarkState {

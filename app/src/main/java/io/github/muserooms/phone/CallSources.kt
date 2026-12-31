@@ -1,7 +1,8 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.notice.PhoneNotice
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCalls
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

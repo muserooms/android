@@ -1,9 +1,9 @@
 package io.github.muserooms.ui.rest
 
 import android.util.Log
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.IdleScreen
 
 private const val TAG = "MuseRoomsRest"

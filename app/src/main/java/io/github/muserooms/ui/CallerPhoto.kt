@@ -1,7 +1,7 @@
 package io.github.muserooms.ui
 
 import android.graphics.Bitmap
-import io.github.muserooms.phone.PhoneCaller
+import io.github.muserooms.state.PhoneCaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

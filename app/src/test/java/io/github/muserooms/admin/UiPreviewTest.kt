@@ -2,10 +2,10 @@ package io.github.muserooms.admin
 
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.base.AppTexts
-import io.github.muserooms.phone.CallFace
-import io.github.muserooms.phone.PhoneCaller
 import io.github.muserooms.room.PinnedNotes
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

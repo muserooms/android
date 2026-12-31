@@ -2,8 +2,8 @@ package io.github.muserooms.ui.setup
 
 import android.content.Context
 import io.github.muserooms.link.PairingControls
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 
 /** Setup screens with a number: token, pairing, passcode. The done screen comes after them. */
 internal const val SETUP_STEPS = 3

@@ -2,7 +2,7 @@ package io.github.muserooms.ui.setup
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.link.PairingControls
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

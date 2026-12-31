@@ -1,9 +1,9 @@
 package io.github.muserooms.wake
 
 import io.github.muserooms.room.ScreenRest
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.talk.MuseVoice
 import io.github.muserooms.voice.VoiceEnrollment
 import kotlinx.coroutines.flow.StateFlow

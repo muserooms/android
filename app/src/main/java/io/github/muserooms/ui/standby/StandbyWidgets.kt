@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.standby
 
 import android.os.SystemClock
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.ScreenStage
 
 /** Puts the widget due now on [card], and lets the owner flip through its stack. */
 internal class StandbyWidgets(

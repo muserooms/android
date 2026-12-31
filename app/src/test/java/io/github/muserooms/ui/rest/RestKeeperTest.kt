@@ -1,9 +1,9 @@
 package io.github.muserooms.ui.rest
 
 import android.view.MotionEvent
-import io.github.muserooms.phone.CallFace
-import io.github.muserooms.phone.PhoneCaller
-import io.github.muserooms.service.CallPhase
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.input.TouchGate
 import org.junit.Assert.assertEquals

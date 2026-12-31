@@ -3,8 +3,8 @@ package io.github.muserooms.talk
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

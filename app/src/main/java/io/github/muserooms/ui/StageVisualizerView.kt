@@ -6,7 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.util.TypedValue
 import android.view.View
-import io.github.muserooms.service.CallPhase
+import io.github.muserooms.state.CallPhase
 import kotlin.math.sin
 
 class StageVisualizerView(context: android.content.Context) : View(context) {

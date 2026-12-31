@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.call
 
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 
 /**
  * Whether the call screen is up. Right after the wake word the home screen stays as it

@@ -1,13 +1,14 @@
 package io.github.muserooms.service
 
-import android.view.Surface
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.phone.BondedPhone
 import io.github.muserooms.phone.PhoneControls
-import io.github.muserooms.talk.ChatAction
+import io.github.muserooms.state.ChatAction
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.wake.WakeControls
+import android.view.Surface
 import kotlinx.coroutines.flow.StateFlow
 
 /**

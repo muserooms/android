@@ -8,11 +8,11 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.room.PinnedNotes
-import io.github.muserooms.service.ErrorSeverity
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.ActiveCall
-import io.github.muserooms.talk.ChatTargets
 import io.github.muserooms.talk.EndCallSender
 import io.github.muserooms.wake.WakeCallGuard
 import java.io.File

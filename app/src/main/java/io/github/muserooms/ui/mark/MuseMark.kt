@@ -12,7 +12,7 @@ import android.view.animation.LinearInterpolator
 import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.service.MuseBusy
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.MUSE_BLUE
 
 private const val WORK_SWEEP_MS = 1800L

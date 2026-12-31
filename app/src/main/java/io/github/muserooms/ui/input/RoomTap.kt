@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.input
 
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
-import io.github.muserooms.service.ScreenStage
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.ScreenStage
 
 /** What a tap on the room does. */
 internal sealed interface RoomTap {

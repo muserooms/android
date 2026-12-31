@@ -1,8 +1,8 @@
 package io.github.muserooms.ui
 
-import io.github.muserooms.phone.CallFace
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
 
 /** Which of the loops Muse made for its room is due; "idle" is the room itself. */
 internal class SceneLoop {

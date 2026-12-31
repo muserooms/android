@@ -21,7 +21,7 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.canvasParams
 import io.github.muserooms.ui.place

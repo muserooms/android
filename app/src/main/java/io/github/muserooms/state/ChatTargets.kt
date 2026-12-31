@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.state
 
 import io.github.muserooms.muse.protocol.CommandFailure
 import kotlinx.coroutines.delay

@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.mark
 
-import io.github.muserooms.service.CallPhase
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.talking
 import org.junit.Assert.assertEquals
@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarkStateTest {
-    private fun mark(st: io.github.muserooms.service.MuseRoomsUiState, commands: Boolean = false, shown: Boolean = true) =
+    private fun mark(st: io.github.muserooms.state.MuseRoomsUiState, commands: Boolean = false, shown: Boolean = true) =
         MarkState.of(st, commands, shown)
 
     @Test

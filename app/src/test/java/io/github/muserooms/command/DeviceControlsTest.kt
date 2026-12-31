@@ -6,7 +6,7 @@ import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.talk.ChatTargets
+import io.github.muserooms.state.ChatTargets
 import java.io.Closeable
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject

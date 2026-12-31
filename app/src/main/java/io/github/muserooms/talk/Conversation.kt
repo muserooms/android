@@ -1,7 +1,5 @@
 package io.github.muserooms.talk
 
-import android.os.SystemClock
-import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
@@ -9,10 +7,14 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.phone.CallAside
-import io.github.muserooms.service.CallPhase
-import io.github.muserooms.service.ErrorSeverity
-import io.github.muserooms.service.MuseRoomsUiState
+import io.github.muserooms.state.CallFailure
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.wake.WakeCallGuard
+import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
