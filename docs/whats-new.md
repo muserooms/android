@@ -85,6 +85,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed the recordings for your own wake word being deleted when a phone call came in while the Echo Show asked whether to send them.
 - Fixed settings such as scheduled notices and quick actions sometimes being lost when the power was cut just after a change, and a notice being skipped when the app restarted just before its time.
 - Fixed an incoming call sometimes appearing twice in the call history.
+- Fixed the last conversation and an open web page still being visible after the Echo Show was paired with someone else.
 
 ## 0.5.0 - 2026-12-30
 

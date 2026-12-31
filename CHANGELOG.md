@@ -183,6 +183,9 @@ All notable changes to this fork are recorded here. The format follows
 - A call whose notification comes again over the iPhone's other link is kept once in the call history (`CallJournal`). After the clock was set
   back, the wait after wrong passcodes comes to an end (`OwnerPin`). The browser's address bar shows the site itself, not a name written before an "@"
   (`SpaceControls.label`).
+- What the last owner said does not stay behind: the talk card forgets the last conversation (`LastTalk`), an open page closes, and the page of a
+  pinned note is deleted. The app's own widget pages are written again when Android cleared its cache, and a full disk no longer stops the app there
+  (`OwnWidgets`). The glow at the edge no longer jumps when the clock is set.
 
 ## [0.5.0] - 2026-12-30
 
