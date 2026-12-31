@@ -4,10 +4,14 @@ import android.view.View
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
+import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.homeState
+import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,17 +21,21 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** The parts of the home screen together: who makes room for whom. */
 @RunWith(RobolectricTestRunner::class)
 class StandbyScreenTest {
+    @get:Rule val disk = TemporaryFolder()
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
     private val state = MutableStateFlow(homeState.copy(previewTime = LocalDateTime.of(2030, 1, 1, 10, 9)))
     private val told = mutableListOf<String>()
+    private var allowed = true
     private val noGlass = object : CardGlass {
         override fun frost(card: FrameLayout, radius: Float, tint: Int) = card
         override fun forget(card: FrameLayout) = Unit
@@ -36,7 +44,7 @@ class StandbyScreenTest {
         override val playerShown = false
         override fun showPlayer() { told += "player in the call" }
         override fun putPlayerAway() = Unit
-        override fun forgetPlayer() = Unit
+        override fun forgetPlayer() { told += "forget the player" }
         override fun letGo(gone: WebView) = false
         override fun reload() = Unit
     }
@@ -44,7 +52,7 @@ class StandbyScreenTest {
         override val conversing = false
         override var ringShown = false
         override val pageOpen = false
-        override val noticesAllowed = true
+        override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"
         override val inCall = call
@@ -62,6 +70,8 @@ class StandbyScreenTest {
     @After
     fun done() {
         standby.release()
+        WidgetControls.hideShown()
+        WidgetControls.attachDirForTest(null)
         scope.cancel()
     }
 
@@ -128,6 +138,57 @@ class StandbyScreenTest {
         assertEquals(true, standby.side)
         standby.lookAtTalk(true)
         assertEquals(null, standby.side)
+    }
+
+    /** The offsets a swipe rests at: a side's widgets, Muse in the middle, the talk card. */
+    @Test
+    fun `where a swipe rests decides what shows`() {
+        standby.snapped(230f); screen.settle()
+        assertEquals("the left side's widgets", false, standby.side)
+        standby.snapped(-230f); screen.settle()
+        assertEquals(null, standby.side)
+        assertTrue(standby.talkCard.open)
+        standby.snapped(0f); screen.settle()
+        assertFalse(standby.talkCard.open)
+    }
+
+    private fun widgets(dir: File) {
+        for (name in listOf("memo", "weather")) File(dir, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
+        WidgetControls.attachDirForTest(dir)
+    }
+
+    @Test
+    fun `a widget asked for by name comes over the talk card`() {
+        widgets(disk.root)
+        standby.follow(scope); screen.settle()
+        standby.lookAtTalk(true); screen.settle()
+        WidgetControls.showFor("weather", 60); screen.settle()
+        assertEquals("weather", standby.widget?.name)
+        assertFalse(standby.talkCard.open)
+        assertTrue("the player in a conversation makes room", "forget the player" in told)
+        WidgetControls.hideShown(); screen.pass(1_000)
+        assertFalse(standby.widget?.name == "weather")
+    }
+
+    @Test
+    fun `there is always something to look at on the left, on the right only a widget made for it`() {
+        assertTrue(standby.hasWidget(right = false))
+        assertFalse(standby.hasWidget(right = true))
+    }
+
+    @Test
+    fun `the phone's notices show only where they are allowed`() {
+        val notice = PhoneNotice(1, "com.example.app", "Example", "Alex", "See you at ten")
+        try {
+            standby.follow(scope)
+            PhoneNotices.sample(notice); screen.settle()
+            assertTrue(standby.noticeSide != null)
+            allowed = false
+            standby.renderNotices(); screen.pass(1_000)
+            assertEquals(null, standby.noticeSide)
+        } finally {
+            PhoneNotices.remove(notice.uid)
+        }
     }
 
     private companion object {
