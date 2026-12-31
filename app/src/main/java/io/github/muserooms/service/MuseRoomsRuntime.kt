@@ -94,6 +94,7 @@ import io.github.muserooms.update.UpdateMoment
 import io.github.muserooms.update.UpdateNews
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.AudioCaptureLoop
+import io.github.muserooms.wake.Hearing
 import io.github.muserooms.wake.MicSharing
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.VoiceTaking
@@ -104,6 +105,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -264,39 +266,38 @@ object MuseRoomsRuntime {
     }
 
     @Volatile private var micSharing: MicSharing? = null
-    private val capture = AudioCaptureLoop(
-        micLoan,
-        scope, _state, preRollBuffer, wakeCalls, { isCallActive },
-        {
-            when {
-                calls.closingHolds() -> "call_closing"
-                endCalls.paused -> "end_unconfirmed"
-                VoiceRecorder.enrollment.active -> "voice_recording"
-                else -> null
-            }
-        },
-        { micSharing?.taken() == true },
-        { micSharing?.cameBack() == true },
-        { generation ->
+    private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls, object : Hearing.Room {
+        private var repair: Job? = null
+        override val callActive get() = isCallActive
+        override val block get() = when {
+            calls.closingHolds() -> "call_closing"
+            endCalls.paused -> "end_unconfirmed"
+            VoiceRecorder.enrollment.active -> "voice_recording"
+            else -> null
+        }
+        override fun micTaken() = micSharing?.taken() == true
+        override fun micCameBack() = micSharing?.cameBack() == true
+        override fun woke(generation: Long) {
             if (!startVoiceCall(wakeGeneration = generation)) {
                 Log.i(TAG, "Wake word heard, no call started")
                 CallDiagnostics.note("wake heard, no call")
             }
-        },
-        { frameReady.trySend(Unit) },
-        VoiceRecorder.enrollment::hear,
-        onWakeAlone = {
+        }
+        override fun wokeAlone() {
             preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + callDevice.startSoundMs())
             EarconPlayer.playWakeChime()
-        },
-        onOverflow = {
+        }
+        override fun frameForCall() { frameReady.trySend(Unit) }
+        override fun overflow() {
             hangupCall("input_overflow")
             _state.update {
                 it.copy(problem = Problem(Problem.Kind.OTHER,
                     texts.get(R.string.error_input_overflow, "Recording buffer limit exceeded while waiting for call connection")))
             }
-        },
-    )
+        }
+        override fun heard(pcm: ByteArray?) { if (pcm == null) VoiceRecorder.enrollment.endedIdle() else VoiceRecorder.enrollment.hear(pcm) }
+        override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { WakeWords.repair() } }
+    })
 
     private fun updateBusy(): Boolean = UpdateMoment.mustWait(
         _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = VoiceRecorder.enrollment.active)
