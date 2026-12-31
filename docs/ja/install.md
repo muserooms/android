@@ -6,7 +6,7 @@ MuseRoomsを使う人に向けた、インストールとペアリングの手�
 
 ## 用意するもの
 
-- Echo Show 5の第1世代か第2世代。アンロックして、Android 11以降（このフォークはLineageOS 18.1で確かめています）を入れ、開発者向けオプションでUSBデバッグをオンにしておきます。アンロックの方法は、このリポジトリでは扱いません。そのあとのLineageOSの導入からキオスクにするまでは、[muserooms/echoの手順](https://github.com/muserooms/echo/blob/main/docs/ja/README.md)で通して行えます。MuseRoomsもその中で入ります。
+- Echo Show 5の第1世代か第2世代。アンロックして、Android 11以降（MuseRoomsはLineageOS 18.1で確かめています）を入れ、開発者向けオプションでUSBデバッグをオンにしておきます。アンロックの方法は、このリポジトリでは扱いません。そのあとのLineageOSの導入からキオスクにするまでは、[muserooms/echoの手順](https://github.com/muserooms/echo/blob/main/docs/ja/README.md)で通して行えます。MuseRoomsもその中で入ります。
 - `adb`が使えるパソコン（Android SDK Platform-Tools）。
 - Museのアカウントと、スマホのMuseアプリ。
 

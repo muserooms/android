@@ -6,7 +6,7 @@ Steps to install and pair MuseRooms, for people who use it. To build it yourself
 
 ## What you need
 
-- An Echo Show 5, 1st or 2nd generation. Unlock it, install Android 11 or later (this fork is tested on LineageOS 18.1), and turn on USB debugging in Developer options. This repository does not cover how to unlock the device. For everything after that, from installing LineageOS to making the device a kiosk, follow the guide in [muserooms/echo](https://github.com/muserooms/echo); it also installs MuseRooms.
+- An Echo Show 5, 1st or 2nd generation. Unlock it, install Android 11 or later (MuseRooms is tested on LineageOS 18.1), and turn on USB debugging in Developer options. This repository does not cover how to unlock the device. For everything after that, from installing LineageOS to making the device a kiosk, follow the guide in [muserooms/echo](https://github.com/muserooms/echo); it also installs MuseRooms.
 - A computer that can run `adb` (Android SDK Platform-Tools).
 - A Muse account and the Muse app on your phone.
 

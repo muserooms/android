@@ -5,7 +5,7 @@ Rules for anyone (people or coding agents) changing this repository.
 ## What this is
 
 The MuseRooms Android app, for an Echo Show 5 1st generation (`checkers`) on LineageOS 18.1, used as a
-kiosk. A fork of nuitsjp/echo-muse.
+kiosk. It began as a fork of nuitsjp/echo-muse and is developed on its own.
 
 - `main` is the working branch. `upstream` mirrors nuitsjp's `main`; never commit to it.
 - The Muse Gadget SDK is muserooms/muse-gadget-android, taken from JitPack at the version `museGadget` in
