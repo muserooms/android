@@ -1,0 +1,19 @@
+package io.github.muserooms.command
+
+import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.phone.AskedPhone
+import io.github.muserooms.wake.WakeWordSetup
+import org.json.JSONObject
+
+/** What the features need of the running app. */
+internal interface FeatureHome {
+    /** The owner's phone, for what Muse asks of it. */
+    val phone: AskedPhone
+    val wakeWord: WakeWordSetup.Room
+    /** Sends the recording of the phone call [number] (1: the latest) to Muse. */
+    suspend fun sendRecording(session: LinkSession, number: Int): JSONObject
+    /** The device wakes to "Hey Muse" again, and the owner's own word is gone. */
+    fun deleteOwnWakeWord()
+    /** Muse ran the command [name]. */
+    fun ran(name: String)
+}
