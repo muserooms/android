@@ -28,10 +28,12 @@ internal class OwnerPhone(
     private val prefs: () -> SharedPreferences?,
     private val mic: MicLoan,
     private val room: Room,
-) {
+) : AskedPhone {
     /** The conversation with Muse, as the phone needs it. */
     interface Room {
         val inTalk: Boolean
+        /** What Muse said and wrote in the conversation that is open now; null with none open. */
+        fun museLines(): List<String>?
         /** Starts one inside a phone call. */
         fun startTalk(): Boolean
         fun hangUp(reason: String, expectedCall: Long? = null)
@@ -45,8 +47,7 @@ internal class OwnerPhone(
     private var signal: PhoneSignal? = null
     /** The music stays off while the owner is on the phone. */
     private var quiet: PhoneQuiet? = null
-    /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
-    @Volatile var echo: EchoPhone? = null
+    @Volatile override var echo: EchoPhone? = null
         private set
 
     val calls = OwnerCalls(scope, _state, { echo?.let(::EchoLine) }, object : OwnerCalls.Room {
@@ -66,7 +67,7 @@ internal class OwnerPhone(
 
     fun start(ctx: Context) {
         watcher = PhoneWatcher(ctx, chosen::onConnection).also { it.start() }
-        PhoneNotices.initialize(ctx)
+        PhoneNotices.initialize(ctx, room::museLines)
         val main = Handler(Looper.getMainLooper())
         val later: (Long, () -> Unit) -> Unit = { ms, step -> main.postDelayed(step, ms) }
         val sources = CallSources(_state, SystemClock::elapsedRealtime, System::currentTimeMillis, later,
@@ -101,11 +102,14 @@ internal class OwnerPhone(
     /** Android lets only a privileged app ask a device to connect. */
     fun canReach(): Boolean = context()?.checkSelfPermission("android.permission.BLUETOOTH_PRIVILEGED") == PackageManager.PERMISSION_GRANTED
 
-    /** How strong the set iPhone's signal is, in dBm; null when it is not connected. */
-    suspend fun readSignal(): Int? = signal?.read()
-
-    /** Makes sure there is a signal to read, if the iPhone answers within a few seconds. */
-    suspend fun reach() { signal?.reach() }
+    override val address get() = chosen.address
+    override val connected get() = chosen.connected
+    override val recordsCalls get() = _state.value.recordCalls
+    override fun recordCalls(on: Boolean) = recordings.setAll(on)
+    override suspend fun readSignal(): Int? = signal?.read()
+    override suspend fun reach() { signal?.reach() }
+    override fun outProblem(): String? = calls.outProblem()
+    override fun place(digits: String) = calls.place(digits)
 
     /** The iPhone notice link's state and its last events, for dumpsys. */
     fun dump(): List<String> = ancs?.dump().orEmpty() + listOfNotNull(signal?.dump())

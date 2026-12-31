@@ -45,7 +45,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
             val seconds = intent.getIntExtra("seconds", 60).coerceIn(1, 300)
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                 repeat(seconds) {
-                    android.util.Log.i("MuseRoomsSignal", "phone signal " + (MuseRoomsRuntime.phoneSignal()?.let { "$it dBm" } ?: "none"))
+                    android.util.Log.i("MuseRoomsSignal", "phone signal " + (MuseRoomsRuntime.askedPhone.readSignal()?.let { "$it dBm" } ?: "none"))
                     kotlinx.coroutines.delay(1_000)
                 }
             }
@@ -54,7 +54,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
         // --es to NAME or number: as phone.call does, with the question to the owner.
         "call" -> {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                val r = runCatching { CallOut.call(context, intent.getStringExtra("to").orEmpty()) }
+                val r = runCatching { CallOut.call(context, intent.getStringExtra("to").orEmpty(), MuseRoomsRuntime.askedPhone) }
                 android.util.Log.i("MuseRooms", "Test call out: " + (r.exceptionOrNull()?.message ?: "calling"))
             }
             true
@@ -117,7 +117,7 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
                 when {
                     sensors == "light" -> LightCommands.now()
                     sensors == "light_log" -> LightCommands.log()
-                    sensors == "nearby" -> PhoneNearby.tell()
+                    sensors == "nearby" -> PhoneNearby.tell(MuseRoomsRuntime.askedPhone)
                     sensors == "nearby_log" -> PhoneNearby.log()
                     intent.getBooleanExtra("calls", false) -> PhoneCommands.calls(context, null, query.orEmpty(), 100)
                     query != null -> PhoneCommands.contacts(context, query)

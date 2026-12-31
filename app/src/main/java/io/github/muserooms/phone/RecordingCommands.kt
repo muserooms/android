@@ -5,11 +5,10 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.service.MuseRoomsRuntime
 
 /** What Muse can do about the recordings of calls, besides asking for one (phone.recording). */
 internal object RecordingCommands {
-    fun commands(guard: () -> Unit, context: () -> Context?): List<Command> = listOf(
+    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone): List<Command> = listOf(
         Command(
             name = "phone.delete_recording",
             description = "Delete recordings of phone calls from the Echo Show, for さっきの録音消して or 録音全部消して. Only when the owner asks. It cannot be undone. Delete the recordings and copies you have, too.",
@@ -19,7 +18,7 @@ internal object RecordingCommands {
             ),
         ) { params ->
             guard()
-            CallSummary.delete(ready(context), (params.opt("call") as? Number)?.toInt()?.coerceIn(1, 5) ?: 1, params.optBoolean("all", false))
+            CallSummary.delete(ready(context, phone), (params.opt("call") as? Number)?.toInt()?.coerceIn(1, 5) ?: 1, params.optBoolean("all", false))
         },
         Command(
             name = "phone.auto_record",
@@ -28,13 +27,13 @@ internal object RecordingCommands {
             timeoutMs = 60_000L,
         ) { params ->
             guard()
-            ready(context)
-            RecordAsk.set(params.getBoolean("on"), MuseRoomsRuntime.state.value.recordCalls, MuseRoomsRuntime::setRecordCalls)
+            ready(context, phone)
+            RecordAsk.set(params.getBoolean("on"), phone.recordsCalls, phone::recordCalls)
         },
     )
 
-    private fun ready(context: () -> Context?): Context {
-        if (MuseRoomsRuntime.echoPhone == null) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
+    private fun ready(context: () -> Context?, phone: AskedPhone): Context {
+        if (phone.echo == null) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
         return context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
     }
 }

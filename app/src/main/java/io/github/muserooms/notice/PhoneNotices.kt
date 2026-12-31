@@ -13,7 +13,6 @@ import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.phone.CallRecord
 import io.github.muserooms.phone.PastCall
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.talk.CallThread
 import io.github.muserooms.talk.SameWords
 import java.io.File
@@ -199,8 +198,12 @@ internal object PhoneNotices {
     private val _icons = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
     val icons: StateFlow<Map<String, Bitmap>> = _icons
 
-    fun initialize(ctx: Context) {
+    /** What Muse said and wrote in the conversation that is open now; null with none open. */
+    @Volatile private var museLines: () -> List<String>? = { null }
+
+    fun initialize(ctx: Context, museLines: () -> List<String>?) {
         if (context != null) return
+        this.museLines = museLines
         context = ctx.applicationContext
         val p = prefs() ?: return
         _enabled.value = p.getBoolean("enabled", true)
@@ -315,7 +318,7 @@ internal object PhoneNotices {
         if (!_enabled.value || _apps.value.any { it.id == n.app && !it.on }) return
         keep(NoticeLog.Entry(System.currentTimeMillis(), false, n.app, n.appName, n.title, n.body.ifEmpty { n.message },
             n.subtitle, n.date, n.category))
-        if (n.app == MUSE_APP && MuseRoomsRuntime.conversationOpen) {
+        if (n.app == MUSE_APP && museLines() != null) {
             // The conversation may show the same message itself in a moment.
             waiting += n.uid
             main.postDelayed({ if (waiting.remove(n.uid) && !inConversation(n)) show(n) }, CONVERSATION_WAIT_MS)
@@ -329,7 +332,7 @@ internal object PhoneNotices {
     private val waiting = HashSet<Int>()
 
     private fun inConversation(n: PhoneNotice) = n.app == MUSE_APP &&
-        SameWords.covered(n.body.ifEmpty { n.message }, MuseRoomsRuntime.conversationLines())
+        SameWords.covered(n.body.ifEmpty { n.message }, museLines().orEmpty())
 
     /** The conversation shows a new message: its card goes. */
     fun dropShownInConversation() {
