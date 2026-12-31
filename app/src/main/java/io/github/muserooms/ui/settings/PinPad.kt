@@ -89,8 +89,8 @@ internal class PinPad(
         fun showDots() { dots.text = if (pin.isEmpty()) "–" else "●".repeat(pin.length) }
         showDots()
         val keys = GridLayout(activity).apply { columnCount = 3 }
-        fun addKey(text: String, filled: Boolean = false, onTap: () -> Unit) {
-            keys.addView(key(text, filled, onTap), GridLayout.LayoutParams().apply {
+        fun addKey(text: String, filled: Boolean = false, description: String? = null, onTap: () -> Unit) {
+            keys.addView(key(text, filled, onTap).apply { contentDescription = description }, GridLayout.LayoutParams().apply {
                 width = s(84); height = s(84)
                 setMargins(s(14), s(8), s(14), s(8))
             })
@@ -101,7 +101,7 @@ internal class PinPad(
             showDots()
         }
         ('1'..'9').forEach { d -> addKey(d.toString()) { digit(d) } }
-        addKey("⌫") { if (pin.isNotEmpty()) pin.setLength(pin.length - 1); showDots() }
+        addKey("⌫", description = activity.getString(R.string.dialog_muse_access_forget)) { if (pin.isNotEmpty()) pin.setLength(pin.length - 1); showDots() }
         addKey("0") { digit('0') }
         addKey("OK", filled = true) {
             val entered = pin.toString()

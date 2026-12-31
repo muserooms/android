@@ -79,7 +79,6 @@ object BluetoothMusicModel {
         return next.copy(playingSeenAt = seen)
     }
 
-    /** Whether the now-playing card belongs on the home screen at [now]. */
     /** What names the track, to see it change: title and artist. */
     fun trackKey(s: BluetoothMusicState): String? = s.title?.takeIf { it.isNotBlank() }?.let { "$it\u0000${s.artist.orEmpty()}" }
 
