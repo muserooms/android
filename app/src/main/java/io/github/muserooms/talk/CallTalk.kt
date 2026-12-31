@@ -180,9 +180,11 @@ internal class CallTalk(
         val thread = CallThread(
             session = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session },
             speaking = { _state.value.callPhase == CallPhase.SPEAKING },
-        ) { m ->
-            (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
-        }
+            show = { m ->
+                (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
+            },
+            heard = { said -> if (media.video) media.events.onHeard(said) },
+        )
         val following = appScope.launch { thread.follow(request.destination) }
         val reason = try {
             call.run(media.source, VoiceLevel.Tap(media.sink))

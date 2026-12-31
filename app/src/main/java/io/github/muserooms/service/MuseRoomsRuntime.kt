@@ -346,7 +346,7 @@ object MuseRoomsRuntime {
             }
         }
         refreshStateFromDisk()
-        callPrefs()?.getInt("silence_length", 1)?.let { v -> _state.update { it.copy(silenceLength = v) } }
+        callPrefs()?.let { p -> _state.update { it.copy(silenceLength = p.getInt("silence_length", 1), videoCallEnabled = p.getBoolean("video", false)) } }
         VoiceRecorder.initialize(ctx)
         WakeWords.initialize(ctx)
         wake.restore()
@@ -380,7 +380,9 @@ object MuseRoomsRuntime {
     }
 
     fun toggleVideoCallMode() {
-        _state.update { it.copy(videoCallEnabled = !it.videoCallEnabled) }
+        val on = !_state.value.videoCallEnabled
+        callPrefs()?.edit()?.putBoolean("video", on)?.apply()
+        _state.update { it.copy(videoCallEnabled = on) }
     }
 
     internal fun attachStoreForTest(
