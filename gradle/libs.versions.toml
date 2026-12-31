@@ -10,6 +10,8 @@ junit = "4.13.2"
 json = "20240303"
 webkit = "1.18.0"
 litert = "2.5.0"
+robolectric = "4.18.1"
+roborazzi = "1.85.0"
 
 [libraries]
 muse-gadget-mediartc = { module = "com.github.muserooms.muse-gadget-android:media-rtc", version.ref = "museGadget" }
@@ -19,6 +21,8 @@ coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-androi
 junit = { module = "junit:junit", version.ref = "junit" }
 json = { module = "org.json:json", version.ref = "json" }
 litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 
 [plugins]

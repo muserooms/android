@@ -22,6 +22,15 @@ An APK you build yourself is signed with your own key. Its signature differs fro
 
 Meta's sounds (`res/raw/earcon_*.wav`) and the Muse logo (`res/drawable/ic_wave.png`, the mark on the screen) are in the repository. The app icon (`res/drawable-nodpi/ic_launcher_foreground.webp`) is made from a picture of Jolly that Muse made, and is listed there too. They are copyrighted works of Meta Platforms, Inc., not under the MIT License ([third-party-notices.md](third-party-notices.md)). `app/src/debug/` holds only local settings and is not committed.
 
+## Testing the screens
+
+The unit tests also draw screens on the computer, with [Robolectric](https://robolectric.org) (Android 11, the size of the Echo Show 5) and [Roborazzi](https://github.com/takahirom/roborazzi). The first run downloads about 130 MB of Android.
+
+- Start with `@RunWith(RobolectricTestRunner::class)` and `OnScreen()`: `show` puts a view up, `tap` presses what has a text, and `texts` tells what can be read. `FakeControls` stands in for the features and keeps what the screen asked of them.
+- `view.looksLike("name")` compares the view with `app/src/test/screens/name.png`. When they differ, the test fails and the comparison is in `app/build/outputs/roborazzi/`.
+- After a change that is meant, draw the pictures anew and look at each one before the commit: `./gradlew :app:testDebugUnitTest -Pscreens=record`. Use only made-up names and texts.
+- Video, the frosted glass and web pages are not drawn there. Look at them on the Echo Show.
+
 ## Folders
 
 | Path | Contents |

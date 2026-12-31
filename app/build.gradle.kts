@@ -100,6 +100,13 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // The pictures of the screens are compared; -Pscreens=record draws them anew.
+            it.systemProperty("roborazzi.test.${providers.gradleProperty("screens").getOrElse("verify")}", "true")
+            // Robolectric loads the app's classes itself, without a place they come from.
+            it.extensions.configure<JacocoTaskExtension> { isIncludeNoLocationClasses = true; excludes = listOf("jdk.internal.*") }
+        }
     }
 }
 
@@ -161,4 +168,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    // The screens, drawn on the computer.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
 }
