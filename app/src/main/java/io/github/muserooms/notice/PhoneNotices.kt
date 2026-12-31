@@ -1,17 +1,19 @@
 package io.github.muserooms.notice
 
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.base.SealedFile
+import io.github.muserooms.base.forgetEach
+import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
+import io.github.muserooms.words.SameWords
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.ask.MuseReadGate
-import io.github.muserooms.ask.MuseReads
-import io.github.muserooms.base.SealedFile
-import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
-import io.github.muserooms.words.SameWords
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** The notices on screen, newest first, and what the owner chose about them. Pure; [PhoneNotices] holds one. */
@@ -235,21 +238,26 @@ internal object PhoneNotices {
     /** How many are kept now. */
     fun logSize(): Int = synchronized(log) { log.prune(System.currentTimeMillis()); log.entries.size }
 
-    /** Drops what was kept: the owner's button, or a new owner. */
+    /** The owner's button: drops what was kept. */
     fun forgetLog() {
         synchronized(log) { log.clear() }
-        // First, so that a text not read yet does not come back.
-        logFile?.let { f -> scope.launch(writer) { f.delete() } }
+        scope.launch { runCatching { deleteLog() }.onFailure { Log.w(TAG, "log not deleted") } }
+    }
+
+    /** Throws when it is still on the disk. */
+    private suspend fun deleteLog() {
+        withContext(writer) { if (logFile?.delete() == false) throw IOException("the log is still there") }
+        // What came meanwhile.
         save()
     }
 
     /** A new owner: nothing of the last one's is kept, their iPhone's apps included, and Muse may not read until they allow it. */
-    fun forgetOwner() {
-        forgetLog()
+    suspend fun forgetOwner() = forgetEach({ synchronized(log) { log.clear() } }, { dropApps() }, { deleteLog() }, { appIcons.forget() })
+
+    private fun dropApps() {
         prefs()?.edit()?.remove("names")?.remove("off")?.apply()
         _apps.value = readApps()
         MuseReadGate.forgetOwner()
-        appIcons.forget()
     }
 
     /** For the log; from here for the notifications, and a call that is over from the phone. */

@@ -16,3 +16,18 @@ internal suspend fun oneRound(tag: String, what: String, work: suspend () -> Uni
         Log.w(tag, "$what failed this time", e)
     }
 }
+
+/** Does every step, also when one before it fails; then throws the first failure. */
+internal suspend fun forgetEach(vararg steps: suspend () -> Unit) {
+    var failed: Exception? = null
+    for (step in steps) {
+        try {
+            step()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (failed == null) failed = e
+        }
+    }
+    failed?.let { throw it }
+}

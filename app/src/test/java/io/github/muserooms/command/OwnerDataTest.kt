@@ -1,14 +1,12 @@
-package io.github.muserooms.link
+package io.github.muserooms.command
 
-import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
-import io.github.muserooms.command.Feature
-import io.github.muserooms.command.FeatureScope
-import io.github.muserooms.command.forgetEach
+import io.github.muserooms.base.forgetEach
+import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.phone.CallRecordings
@@ -17,6 +15,7 @@ import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
+import android.content.Context
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +53,7 @@ class OwnerDataTest {
     }
 
     @Test fun theirFilesGoWithThePairingAndTheDevicesStay() {
-        val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = OwnerData.files(temp.root))
+        val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = Features.ownerFiles(temp.root))
         store.saveNewPairing(testPairing("owner"))
         // By name, as they are on devices that are in use.
         val folders = listOf("room", "widgets", "voice-samples", "app_icons").map { File(temp.root, it) }

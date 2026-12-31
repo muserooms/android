@@ -1,17 +1,9 @@
-package io.github.muserooms.link
+package io.github.muserooms.command
 
 import android.content.Context
 import android.util.Log
-import io.github.muserooms.command.Feature
-import io.github.muserooms.command.Features
-import io.github.muserooms.notice.AppIcons
-import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.room.PinnedNotes
-import io.github.muserooms.room.Sensors
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.QuickActions
-import io.github.muserooms.wake.VoiceRecorder
-import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -65,14 +57,5 @@ internal class OwnerData(
         private const val TAG = "MuseRooms"
         private const val MARK = "owner-gone"
         private val RETRY_MS = listOf(1_000L, 10_000L)
-
-        /** Deleted by the store with the pairing. Device settings (display, calls, kiosk) stay with the device. */
-        fun files(filesDir: File) = listOf(
-            File(filesDir, "room"), File(filesDir, "widgets"), File(filesDir, "notices.json"),
-            File(filesDir, PhoneNotices.LOG_FILE), File(filesDir, PhoneNotices.PLAIN_LOG_FILE),
-            File(filesDir, AppIcons.FOLDER),
-            File(filesDir, VoiceRecorder.FOLDER), File(filesDir, WakeWords.FILE),
-            File(filesDir, QuickActions.FILE), File(filesDir, Sensors.LOG_FILE), File(filesDir, Sensors.PLAIN_LOG_FILE),
-        )
     }
 }

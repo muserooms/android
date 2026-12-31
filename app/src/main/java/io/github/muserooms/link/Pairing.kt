@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Who this device belongs to: takes over a new pairing, lets go of what the last owner had open, and takes the device
- * back to the setup when the pairing is gone. What is saved of an owner is the store's to delete ([OwnerData]).
+ * back to the setup when the pairing is gone. What is saved of an owner is the store's to delete (`OwnerData`).
  */
 internal class Pairing(
     scope: CoroutineScope,

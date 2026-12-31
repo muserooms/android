@@ -37,7 +37,7 @@ class PhoneNoticesTest {
 
     @After fun forget() {
         talk = null
-        PhoneNotices.forgetOwner()
+        runBlocking { PhoneNotices.forgetOwner() }
         PhoneNotices.setEnabled(true)
         for (uid in 1..9) PhoneNotices.remove(uid)
     }
@@ -85,7 +85,7 @@ class PhoneNoticesTest {
         MuseReadGate.setAlways(MuseReads.NOTICES, true)
         PhoneNotices.add(notice(1, CHAT, "Alice"))
         PhoneNotices.setAppOn(CHAT, false)
-        PhoneNotices.forgetOwner()
+        runBlocking { PhoneNotices.forgetOwner() }
         assertEquals(0, PhoneNotices.logSize())
         assertTrue(PhoneNotices.apps.value.isEmpty())
         assertTrue(MuseReadGate.always.value.isEmpty())

@@ -49,10 +49,12 @@ internal class SealedFile(private val file: File, private val plain: File, priva
         plain.delete()
     }
 
-    fun delete() {
+    /** False when some of it is still there. */
+    fun delete(): Boolean {
         waiting = false
         file.delete()
         plain.delete()
+        return !file.exists() && !plain.exists()
     }
 
     /** It will never open: cut off, changed, or sealed with a key that is gone. */
