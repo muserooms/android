@@ -1,6 +1,5 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.phone.PhoneCalls
 import java.time.LocalDateTime
 
 /**
@@ -18,7 +17,7 @@ internal class AncsLink(
     private val note: (String) -> Unit,
     /** The phone shares its notifications. */
     private val onShared: () -> Unit,
-    onCalls: (PhoneCalls) -> Unit,
+    calls: AncsCalls,
     onNews: (PhoneNotice) -> Unit,
     onGone: (Int) -> Unit,
     onCallSeen: (PhoneNotice) -> Unit,
@@ -45,11 +44,7 @@ internal class AncsLink(
     private val router = AncsRouter(
         ask = asks::add,
         later = { ms, step -> clock.after(ms, step) },
-        onCalls = { calls ->
-            note(when { calls.ringing != null -> "call ringing"; calls.talking -> "call going on"; else -> "no call" })
-            onCalls(calls)
-        },
-        onNews = onNews, onGone = onGone, onCallSeen = onCallSeen, wantsNews = wantsNews, clock = timeOfDay,
+        calls = calls, onNews = onNews, onGone = onGone, onCallSeen = onCallSeen, wantsNews = wantsNews, clock = timeOfDay,
     )
 
     private val setup = AncsSetup(clock, object : AncsSetup.Link {

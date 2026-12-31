@@ -1,22 +1,19 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.phone.PhoneCallList
-import io.github.muserooms.phone.PhoneCaller
-import io.github.muserooms.phone.PhoneCalls
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
  * What the iPhone's notification events and answers mean, without the Bluetooth: which to ask about,
- * when a call rings, goes on and ends ([PhoneCallList]), and which notices to hand on (with their app's name once the phone
+ * when a call rings, goes on and ends ([AncsCalls]), and which notices to hand on (with their app's name once the phone
  * gave it). [ask] queues a command for the control point; [later] runs a step after a delay (a
  * Handler on the device, a clock in tests). Not thread-safe: call it from one thread.
  */
 internal class AncsRouter(
     private val ask: (ByteArray) -> Unit,
     private val later: (Long, () -> Unit) -> Unit,
-    onCalls: (PhoneCalls) -> Unit,
+    private val calls: AncsCalls,
     private val onNews: (PhoneNotice) -> Unit = {},
     private val onGone: (Int) -> Unit = {},
     /** Everything the phone said about a call, to keep. */
@@ -33,7 +30,6 @@ internal class AncsRouter(
     private val appNames = HashMap<String, String>()
     /** Notifications waiting for their app's name, by bundle id. */
     private val waiting = HashMap<String, MutableList<Ancs.Attributes>>()
-    private val calls = PhoneCallList(onCalls)
     /** Raised by [reset], so steps scheduled before it do nothing. */
     private var generation = 0
     /** When the link broke that is up again now, or null after a start or a long absence. */
@@ -118,7 +114,7 @@ internal class AncsRouter(
     private fun onAttributes(a: Ancs.Attributes) {
         val category = pending.remove(a.uid) ?: return
         if (Ancs.isRinging(category)) {
-            calls.rings(id(a.uid), PhoneCaller(a.title.trim(), a.subtitle.trim()))
+            calls.rings(id(a.uid), a.title.trim(), a.subtitle.trim())
             onCall(a, category, RING_MAX_MS)
             return
         }

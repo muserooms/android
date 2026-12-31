@@ -1,7 +1,5 @@
 package io.github.muserooms.notice
 
-import io.github.muserooms.phone.PhoneSignal
-
 /**
  * Which of the phone's two radios to ask for its notices, and how long to wait for it. They are also there over the link
  * that carries its sound (BR/EDR), which is up by the time the phone counts as connected: that comes first, unless LE is
@@ -15,7 +13,7 @@ internal class AncsRadio(
         private set
     private var retryMs = FIRST_RETRY_MS
 
-    /** Whether the phone has an LE link now ([PhoneSignal]). */
+    /** Whether the phone has an LE link now. */
     val leIsUp: Boolean get() = leUp()
 
     /** Whether [overLe] is what the phone uses now. */

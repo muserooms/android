@@ -173,7 +173,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
             val names = ContactList(ctx).names()
             val list = CallList(ctx)
             val copied = list.read()
-            val all = CallHistory.merge(copied, PhoneNotices.calls())
+            val all = CallHistory.merge(copied, PhoneNotices.calls().map { it.toPastCall() })
                 .map { c -> names[ContactSearch.digits(c.number)]?.takeIf { c.number.isNotEmpty() }?.let { c.copy(name = it) } ?: c }
             callsJson(CallHistory.pick(all, kind, query), limit, ZoneId.systemDefault(), System.currentTimeMillis()).apply {
                 if (list.allowed && copied.isEmpty()) put("note", LIST_NOT_HERE)

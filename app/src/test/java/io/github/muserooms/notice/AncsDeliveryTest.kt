@@ -263,7 +263,6 @@ class AncsDeliveryTest {
         clock.pass(60_000)
         assertEquals(1, bench.calls.size)
         assertEquals(1, bench.news.size)
-        assertTrue("call ringing" in bench.notes)
         for (secret in listOf("佐藤", "夕飯", "Chat", "Sato", "jp.example", AncsBench.ADDRESS)) {
             assertTrue(secret, bench.notes.none { secret in it })
         }

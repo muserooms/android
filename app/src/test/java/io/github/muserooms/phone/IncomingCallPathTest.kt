@@ -22,7 +22,7 @@ class IncomingCallPathTest {
     private val arrival = CallArrival()
     private fun later(ms: Long, step: () -> Unit) { steps += now + ms to step }
     private val card = CallFaces({ now }, ::later) { faces += it; arrivals += arrival.follow(it) }
-    private val router = AncsRouter({ asked += it }, ::later, onCalls = card::phone, onNews = { news += it }, wantsNews = { true })
+    private val router = AncsRouter({ asked += it }, ::later, calls = PhoneCallList(card::phone), onNews = { news += it }, wantsNews = { true })
     private val reply = Ancs.Answer()
 
     private fun pass(ms: Long) {

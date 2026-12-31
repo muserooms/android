@@ -1,5 +1,6 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.notice.AncsCalls
 
 /** Who is calling, as the phone shows it. */
 data class PhoneCaller(
@@ -23,6 +24,9 @@ data class PhoneCalls(
     /** The owner is busy with the phone. */
     val busy: Boolean get() = ringing != null || talking || dialing
 
+    /** For the log and dumpsys: never a name. */
+    internal val forLog: String get() = when { ringing != null -> "call ringing"; talking -> "call going on"; else -> "no call" }
+
     /** Together with what the hands-free connection tells, for a phone that does not share its notifications. */
     internal fun with(line: HandsFreeState) = PhoneCalls(
         ringing = ringing ?: if (line.ringing) PhoneCaller("") else null,
@@ -35,7 +39,7 @@ data class PhoneCalls(
  * Keeps the phone's calls by notification id and tells [onChange] when what they add up to changes.
  * Pure; not thread-safe.
  */
-internal class PhoneCallList(private val onChange: (PhoneCalls) -> Unit) {
+internal class PhoneCallList(private val onChange: (PhoneCalls) -> Unit) : AncsCalls {
     /** Oldest first. */
     private val ringing = LinkedHashMap<Any, PhoneCaller>()
     private val talking = HashSet<Any>()
@@ -45,28 +49,28 @@ internal class PhoneCallList(private val onChange: (PhoneCalls) -> Unit) {
     var now = PhoneCalls()
         private set
 
-    fun rings(id: Any, caller: PhoneCaller) {
+    override fun rings(id: Any, name: String, detail: String) {
         forgetAged()
         ringing.remove(id)
-        ringing[id] = caller
+        ringing[id] = PhoneCaller(name, detail)
         update()
     }
 
-    fun talks(id: Any) {
+    override fun talks(id: Any) {
         forgetAged()
         talking += id
         update()
     }
 
-    fun ended(id: Any) {
+    override fun ended(id: Any) {
         ringing.remove(id)
         talking.remove(id)
         update()
     }
 
-    fun age() { aged.addAll(ringing.keys); aged.addAll(talking) }
+    override fun age() { aged.addAll(ringing.keys); aged.addAll(talking) }
 
-    fun dropAged() { forgetAged(); update() }
+    override fun dropAged() { forgetAged(); update() }
 
     private fun forgetAged() {
         ringing.keys.removeAll(aged)
@@ -74,7 +78,7 @@ internal class PhoneCallList(private val onChange: (PhoneCalls) -> Unit) {
         aged.clear()
     }
 
-    fun clear() {
+    override fun clear() {
         ringing.clear()
         talking.clear()
         aged.clear()

@@ -5,12 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.phone.PhoneCalls
-import io.github.muserooms.phone.PhoneSignal
 
 /**
  * Keeps a link to the set phone while it is connected, and reports what an iPhone says: its calls
- * ([onCalls], at each change), and, while [wantsNews], each new notification
+ * ([calls]), and, while [wantsNews], each new notification
  * ([onNews]) and its removal ([onGone]); [AncsRouter] decides what they mean. A phone without ANCS
  * (an Android phone) is asked again now and then. Names and messages never go to the log.
  *
@@ -18,13 +16,13 @@ import io.github.muserooms.phone.PhoneSignal
  */
 internal class AncsClient(
     context: Context,
-    onCalls: (PhoneCalls) -> Unit,
+    calls: AncsCalls,
     onNews: (PhoneNotice) -> Unit = {},
     onGone: (Int) -> Unit = {},
     /** Everything the phone said about a call, to keep. */
     onCallSeen: (PhoneNotice) -> Unit = {},
     wantsNews: () -> Boolean = { false },
-    /** Whether the phone has an LE link now ([PhoneSignal]). */
+    /** Whether the phone has an LE link now. */
     leUp: () -> Boolean = { false },
 ) {
     private val main = Handler(Looper.getMainLooper())
@@ -38,9 +36,10 @@ internal class AncsClient(
     }
 
     private val link = AncsLink(AncsBluetooth(context, main)::phone, clock, leUp, ::note, PhoneNotices::markShared,
-        onCalls, onNews, onGone, onCallSeen, wantsNews)
+        calls, onNews, onGone, onCallSeen, wantsNews)
 
-    private fun note(what: String) {
+    /** Never a name or a message. */
+    fun note(what: String) {
         Log.i(TAG, what)
         val line = java.time.LocalTime.now().withNano(0).toString() + " " + what
         synchronized(events) { events.addLast(line); while (events.size > 12) events.removeFirst() }
