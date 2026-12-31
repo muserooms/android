@@ -132,8 +132,8 @@ private object PhoneFeature : Feature {
     override val topic = "phone"
     override fun guide() = PhoneCommands.GUIDE
     override fun commands(scope: FeatureScope) =
-        PhoneCommands.commands(scope.checkPaired, scope.context) { MuseRoomsRuntime.sendRecording(scope.session, it) } +
-            RecordingCommands.commands(scope.checkPaired, scope.context)
+        PhoneCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone) { MuseRoomsRuntime.sendRecording(scope.session, it) } +
+            RecordingCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone)
     override suspend fun forgetOwner(context: Context) = forgetEach(
         { PhoneNotices.forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.

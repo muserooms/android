@@ -44,6 +44,7 @@ import io.github.muserooms.music.CallVolume
 import io.github.muserooms.music.MusicUnderTalk
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.notice.NoticeSender
+import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.BondedPhone
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.MicLoan
@@ -133,12 +134,6 @@ object MuseRoomsRuntime {
     fun answerMuseCall() = ring.accept()
     /** The decline button on Muse's call. */
     fun declineMuseCall() = ring.decline()
-
-    /** What Muse said and wrote in the conversation that is open now. */
-    internal fun conversationLines(): List<String> = _state.value.let { st ->
-        if (st.callPhase == CallPhase.IDLE) emptyList() else st.transcriptText.split("\n\n").filter { it.isNotBlank() && !it.startsWith(USER_LINE) }
-    }
-    internal val conversationOpen: Boolean get() = _state.value.callPhase != CallPhase.IDLE
 
     private val calls = ActiveCall()
     private val texts = AppTexts { appContext }
@@ -244,6 +239,8 @@ object MuseRoomsRuntime {
 
     private fun phoneRoom(): OwnerPhone.Room = object : OwnerPhone.Room {
         override val inTalk get() = isCallActive
+        override fun museLines(): List<String>? = _state.value.takeIf { it.callPhase != CallPhase.IDLE }
+            ?.transcriptText?.split("\n\n")?.filter { it.isNotBlank() && !it.startsWith(USER_LINE) }
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
         override fun hangUp(reason: String, expectedCall: Long?) = hangupCall(reason, expectedCall)
         override fun stopVoice() = speech.stop()
@@ -456,14 +453,10 @@ object MuseRoomsRuntime {
     fun talkInPhoneCall() = phone.calls.talkInCall()
     fun setRecordCalls(on: Boolean) = phone.recordings.setAll(on)
     internal suspend fun sendRecording(session: LinkSession, number: Int): JSONObject = phone.recordings.send(session, number)
-    internal fun callOutProblem(): String? = phone.calls.outProblem()
-    internal fun placeCall(digits: String) = phone.calls.place(digits)
+    /** The owner's phone, for what Muse asks of it. */
+    internal val askedPhone: AskedPhone get() = phone
     internal fun onPhoneCalls(calls: PhoneCalls) = phone.onNoticedCalls(calls)
     internal fun onPhoneConnection(address: String?, connected: Boolean) = phone.chosen.onConnection(address, connected)
-    fun phoneAddress(): String? = phone.chosen.address
-    internal fun phoneConnected(): Boolean = phone.chosen.connected
-    internal suspend fun phoneSignal(): Int? = phone.readSignal()
-    internal suspend fun reachPhone() = phone.reach()
     fun ancsDump(): List<String> = phone.dump()
     fun bondedPhones(): List<BondedPhone> = phone.bonded()
     fun setPhoneRequired(on: Boolean) = phone.chosen.setRequired(on)

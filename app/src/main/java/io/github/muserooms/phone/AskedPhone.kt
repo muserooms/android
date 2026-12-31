@@ -1,0 +1,21 @@
+package io.github.muserooms.phone
+
+/** The owner's phone, as far as Muse's commands and the sensor log ask something of it. [OwnerPhone] is the real one. */
+internal interface AskedPhone {
+    /** The phone set on this Echo Show; null when none is. */
+    val address: String?
+    val connected: Boolean
+    /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
+    val echo: EchoPhone?
+    /** Every call is recorded. */
+    val recordsCalls: Boolean
+    fun recordCalls(on: Boolean)
+    /** Makes sure there is a signal to read, if the iPhone answers within a few seconds. */
+    suspend fun reach()
+    /** How strong its signal is, in dBm; null when there is none to read. */
+    suspend fun readSignal(): Int?
+    /** Why no call can be made now, in words for Muse; null when one can. */
+    fun outProblem(): String?
+    /** Ends the conversation with Muse and calls [digits]. */
+    fun place(digits: String)
+}

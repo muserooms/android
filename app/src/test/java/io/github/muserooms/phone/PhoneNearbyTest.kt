@@ -1,7 +1,10 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.muse.protocol.CommandFailure
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,5 +26,35 @@ class PhoneNearbyTest {
         assertEquals("away", told.getString("owner"))
         assertFalse(told.has("distance"))
         assertTrue("its Bluetooth is off" in told.getString("note"))
+    }
+
+    private val phone = FakeAskedPhone()
+    private val pauses = mutableListOf<Long>()
+    private fun look() = runBlocking { PhoneNearby.look(phone) { pauses += it } }
+
+    @Test fun itReadsTheSignalSeveralTimes() {
+        repeat(Nearness.READINGS) { phone.signal += -50 }
+        val look = look()
+        assertEquals(1, phone.reached)
+        assertTrue(phone.signal.isEmpty())
+        assertEquals(Nearness.READINGS - 1, pauses.size)
+        assertEquals(look.found!!.place.name.lowercase(), look.owner)
+    }
+
+    @Test fun aSignalThatStopsIsNotWaitedFor() {
+        look()
+        assertTrue(pauses.isEmpty())
+    }
+
+    @Test fun aPhoneThatIsNotConnectedIsNotMeasured() {
+        phone.connected = false
+        assertEquals("away", look().owner)
+        assertEquals(0, phone.reached)
+    }
+
+    @Test fun withNoPhoneSetTheOwnerIsNotEvenAsked() {
+        phone.address = null
+        val e = assertThrows(CommandFailure::class.java) { runBlocking { PhoneNearby.tell(phone) } }
+        assertTrue("No phone is set" in e.message.orEmpty())
     }
 }

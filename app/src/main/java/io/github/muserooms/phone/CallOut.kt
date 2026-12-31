@@ -6,7 +6,6 @@ import io.github.muserooms.admin.PreviewSamples
 import io.github.muserooms.command.MuseReadGate
 import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,9 +46,9 @@ internal object CallOut {
     fun begun() { _card.value?.let { if (it.placing) _card.compareAndSet(it, null) } }
 
     /** Asks the owner about calling [to], a name or a number, and calls. Several people go back to Muse instead. */
-    suspend fun call(context: Context?, to: String): JSONObject {
+    suspend fun call(context: Context?, to: String, phone: AskedPhone): JSONObject {
         val ctx = context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        problem()
+        refuseWhenItCannot(phone)
         val wanted = to.trim().take(40)
         val found = withContext(Dispatchers.IO) { choices(ctx, wanted) }
         val callee = found.singleOrNull() ?: run {
@@ -59,9 +58,9 @@ internal object CallOut {
         val digits = Dialing.digits(callee.number) ?: throw CommandFailure("invalid_params", "This number cannot be called.")
         ask(callee)
         // Something may have rung while the question was up.
-        problem()
+        refuseWhenItCannot(phone)
         showPlacing(callee)
-        MuseRoomsRuntime.placeCall(digits)
+        phone.place(digits)
         return JSONObject().put("result", "calling").put("note", "The owner said yes; the conversation ends now and the call begins. Say nothing more.")
     }
 
@@ -78,7 +77,7 @@ internal object CallOut {
         .put("note", "Nobody was called yet: these all match. If what the owner said makes clear whom they mean, take that one; else ask them " +
             "aloud, briefly, by name or by kind (mobile, home, work), not by reading out numbers. Then call phone.call again with that number as to.")
 
-    private fun problem() { MuseRoomsRuntime.callOutProblem()?.let { throw CommandFailure("unavailable", it) } }
+    private fun refuseWhenItCannot(phone: AskedPhone) { phone.outProblem()?.let { throw CommandFailure("unavailable", it) } }
 
     private fun choices(ctx: Context, to: String): List<Callee> {
         val list = ContactList(ctx)

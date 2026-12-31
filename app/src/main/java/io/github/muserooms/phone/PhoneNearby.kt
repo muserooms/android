@@ -6,7 +6,6 @@ import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.room.SensorLog
 import io.github.muserooms.room.Sensors
-import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,11 +18,11 @@ internal object PhoneNearby {
     private val measuring = Mutex()
 
     /** The answer to phone.nearby. */
-    suspend fun tell(): JSONObject {
-        if (MuseRoomsRuntime.phoneAddress() == null)
+    suspend fun tell(phone: AskedPhone): JSONObject {
+        if (phone.address == null)
             throw CommandFailure("unavailable", "No phone is set on this Echo Show. The owner sets it in 設定, スマホ連携.")
         MuseReadGate.pass(MuseReads.NEARBY)
-        return look().let { answer(it.found, it.connected) }
+        return look(phone).let { answer(it.found, it.connected) }
     }
 
     /** The answer to phone.nearby_log. */
@@ -36,17 +35,17 @@ internal object PhoneNearby {
     }
 
     /** Measures, in about 5 s, or some more when the iPhone has to be called first. For the device itself: Muse goes through the owner's yes. */
-    internal suspend fun look(): Look {
-        if (!MuseRoomsRuntime.phoneConnected()) return Look(null, false)
+    internal suspend fun look(phone: AskedPhone, pause: suspend (Long) -> Unit = ::delay): Look {
+        if (!phone.connected) return Look(null, false)
         return measuring.withLock {
-            MuseRoomsRuntime.reachPhone()
+            phone.reach()
             val readings = mutableListOf<Int>()
             for (i in 1..Nearness.READINGS) {
                 // Without its signal there is nothing to wait for.
-                readings += MuseRoomsRuntime.phoneSignal() ?: break
-                if (i < Nearness.READINGS) delay(APART_MS)
+                readings += phone.readSignal() ?: break
+                if (i < Nearness.READINGS) pause(APART_MS)
             }
-            Look(nearness.of(readings, SystemClock.elapsedRealtime()), MuseRoomsRuntime.phoneConnected())
+            Look(nearness.of(readings, SystemClock.elapsedRealtime()), phone.connected)
         }
     }
 

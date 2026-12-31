@@ -18,13 +18,16 @@ class PhoneNoticesTest {
     private companion object {
         const val CHAT = "com.example.chat"
         const val NEWS = "com.example.news"
+        const val MUSE = "com.facebook.hatch"
+        /** What Muse says in the conversation; null with none open. */
+        var talk: List<String>? = null
 
         /** The app takes the first one only, and works on in the background: it stays until the end. */
         val app = FakeContext(Files.createTempDirectory("notices").toFile()).also { ctx ->
             java.lang.Runtime.getRuntime().addShutdownHook(Thread { ctx.filesDir.deleteRecursively() })
             // With an icon there, none is asked for over the network.
             for (id in listOf(CHAT, NEWS)) File(ctx.filesDir, "app_icons/$id.png").apply { parentFile!!.mkdirs(); writeText("") }
-            PhoneNotices.initialize(ctx)
+            PhoneNotices.initialize(ctx) { talk }
         }
     }
 
@@ -33,6 +36,7 @@ class PhoneNoticesTest {
     @Before fun aNewOwner() { app; forget() }
 
     @After fun forget() {
+        talk = null
         PhoneNotices.forgetOwner()
         PhoneNotices.setEnabled(true)
         for (uid in 1..9) PhoneNotices.remove(uid)
@@ -88,6 +92,16 @@ class PhoneNoticesTest {
         // Turned off by the last owner, not by this one.
         PhoneNotices.add(notice(2, CHAT, "Dave"))
         assertEquals(1, PhoneNotices.logSize())
+    }
+
+    @Test fun musesMessageWaitsWhileTheConversationMayShowIt() {
+        talk = emptyList()
+        PhoneNotices.add(notice(1, MUSE, "Muse"))
+        PhoneNotices.add(notice(2, CHAT, "Alice"))
+        assertEquals(listOf("Alice"), shown)
+        talk = null
+        PhoneNotices.add(notice(3, MUSE, "Muse"))
+        assertEquals(listOf("Muse", "Alice"), shown)
     }
 
     @Test fun aNoticeSentAgainReplacesItself() {

@@ -128,7 +128,7 @@ object Sensors {
     /** Measures now; null before the app is ready. */
     internal suspend fun now(): SensorReading? {
         val ctx = context ?: return null
-        val look = if (MuseRoomsRuntime.phoneAddress() == null) null else PhoneNearby.look()
+        val look = MuseRoomsRuntime.askedPhone.takeIf { it.address != null }?.let { PhoneNearby.look(it) }
         return SensorReading(System.currentTimeMillis(), LightSensor.read(ctx), screen(ctx), look?.owner.orEmpty(), look?.found?.dbm)
     }
 

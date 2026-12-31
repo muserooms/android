@@ -8,7 +8,6 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.service.MuseRoomsRuntime
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -47,7 +46,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
 - Others may be in the room. Read out only what was asked, briefly, and a number only when asked for it. Do not keep names or numbers in your memory or notes unless the owner asks you to.
 """
 
-    fun commands(guard: () -> Unit, context: () -> Context?, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
+    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
         Command(
             name = "phone.notifications",
             description = "List the owner's iPhone notifications of the last week that the Echo Show kept, newest first: time, minutes_ago, " +
@@ -113,7 +112,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
             timeoutMs = 60_000L,
         ) {
             guard()
-            PhoneNearby.tell()
+            PhoneNearby.tell(phone)
         },
         Command(
             name = "phone.nearby_log",
@@ -139,7 +138,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
             timeoutMs = 50_000L,
         ) { params ->
             guard()
-            CallOut.call(context(), params.optString("to"))
+            CallOut.call(context(), params.optString("to"), phone)
         },
         Command(
             name = "phone.hang_up",
@@ -149,7 +148,7 @@ The iPhone tells the Echo Show about its notifications and calls over Bluetooth.
                 "In a call the owner can say Hey Muse: the call is held, and you and the other person do not hear each other. End the conversation soon, so the call goes on.",
         ) {
             guard()
-            CallEnd.end(MuseRoomsRuntime.echoPhone?.line)
+            CallEnd.end(phone.echo?.line)
         },
         Command(
             name = "phone.recording",
