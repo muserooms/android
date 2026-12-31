@@ -1,33 +1,25 @@
 package io.github.muserooms.words
 
+import io.github.muserooms.words.language.EndWordList
+import io.github.muserooms.words.language.SpokenLanguage
+
 /**
  * Words that, said on their own, end the call. Goodbyes end it at any point; softer ones
  * ("never mind", "stop") only as the first thing said, where they cannot mean "stop talking".
+ * The words themselves are in `language/`, one file for each language.
  */
 internal object EndWords {
     /** A goodbye with all that may be around it is no longer than this. */
     private const val LONGEST = 40
-    private val goodbyes = setOf(
-        "バイバイ", "ばいばい", "バイ", "さようなら", "さよなら", "じゃあね", "またね",
-        "再见", "再見", "拜拜", "掰掰", "结束对话", "結束對話", "bye", "byebye", "goodbye", "thatsall",
-    )
-    /** In a phone call these may mean that call as well as the talk with Muse. */
-    private val endings = setOf(
-        "終わり", "おわり", "終わって", "終わりで", "終わります", "終わりにして", "終了", "しゅうりょう", "終了して",
-        "おしまい", "切って", "通話終了", "结束", "結束", "endcall", "hangup",
-    )
-    private val firstOnly = setOf(
-        "もういい", "大丈夫", "だいじょうぶ", "なんでもない", "何でもない", "キャンセル", "ストップ", "止めて", "やめて",
-        "間違えた", "間違い", "取消", "没事", "沒事", "没事了", "沒事了", "算了", "stop", "cancel", "nevermind", "nothing",
-    )
-    /** What people say before a goodbye. */
-    private val leads = listOf(
-        "はい", "うん", "ううん", "じゃあ", "じゃ", "それじゃあ", "それじゃ", "それでは", "では", "もう", "ねえ", "ありがとう", "ありがとうございます", "ありがと",
-        "オッケー", "わかった", "分かった", "了解", "おやすみ", "おやすみなさい", "ミューズ", "ヘイミューズ",
-        "ok", "okay", "alright", "well", "yes", "no", "thanks", "thank you", "good night", "muse", "hey muse",
-        "好的", "好", "那", "谢谢", "謝謝", "晚安",
-    ).map(::normalise)
-    private val tails = listOf("です", "ください", "します", "して", "ね", "よ", "な")
+    private val goodbyes = words { it.goodbyes }
+    private val endings = words { it.endings }
+    private val firstOnly = words { it.firstOnly }
+    private val leads = words { it.leads }
+    private val tails = words { it.tails }
+
+    /** Of all languages, as [normalise] leaves them. */
+    private fun words(group: (EndWordList) -> List<String>): Set<String> =
+        SpokenLanguage.all.flatMap { group(it.endWords) }.mapTo(LinkedHashSet(), ::normalise)
 
     /**
      * True when [text] is only an end word; [first] when nothing else was said yet in this call. With [phoneHeld], a phone
