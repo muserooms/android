@@ -18,6 +18,7 @@ import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
+import io.github.muserooms.ui.standby.StandbyScreen
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -258,6 +259,22 @@ class MainActivityTest {
         assertEquals(2, state.setupOverrideStep)
         back()
         assertNull(state.setupOverrideStep)
+    }
+
+    /** The words stay where they are and the conversation comes up around them. */
+    @Test
+    fun `a conversation begun on the talk card takes its place`() {
+        home()
+        tapAt(820f)
+        val hint = activity.getString(R.string.talk_card_hint, "Muse")
+        assertShows(hint)
+        val standby = MainActivity::class.java.getDeclaredField("standby").apply { isAccessible = true }.get(activity) as StandbyScreen
+        // As a tap does once Muse is on the line.
+        standby.talkCard.calledAt = SystemClock.elapsedRealtime()
+        MuseRoomsRuntime.applyUiPreview("conversation"); screen.pass(1_500)
+        assertFalse(standby.talkCard.open)
+        assertEquals(0L, standby.talkCard.calledAt)
+        assertShows(samples.answer)
     }
 
     @Test
