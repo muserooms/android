@@ -69,7 +69,7 @@ internal class MusicFolders(private val onChange: () -> Unit) {
             if (!item.folder) continue
             val id = item.id ?: continue
             when {
-                BluetoothMusicModel.isNowPlayingFolder(id, item.title) -> subscribe(t, id, Folder.NOW_PLAYING)
+                MusicModel.isNowPlayingFolder(id, item.title) -> subscribe(t, id, Folder.NOW_PLAYING)
                 // Under the root: one folder per phone. Below that, only now playing is opened.
                 kind == Folder.ROOT -> subscribe(t, id, Folder.PHONE)
             }

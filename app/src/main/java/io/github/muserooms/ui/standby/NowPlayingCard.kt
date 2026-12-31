@@ -9,8 +9,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.music.BluetoothMusicModel
-import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.MusicModel
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.TextScroller
 import io.github.muserooms.ui.label
@@ -219,13 +219,13 @@ internal class NowPlayingCard(
         artNote.visibility = if (queueShown) View.INVISIBLE else if (cover != null) View.GONE else View.VISIBLE
     }
 
-    private fun bindWords(s: BluetoothMusicState, name: String?) {
+    private fun bindWords(s: MusicState, name: String?) {
         val idle = name == null
         val words = name.orEmpty()
         if (title.text.toString() != words) { title.text = words; title.restartScroll() }
         // Up next needs the playing track in the phone's queue: an iPhone may send another playlist
         // than the one playing. Without it, no button.
-        val hasQueue = BluetoothMusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist) != null
+        val hasQueue = MusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist) != null
         if (!hasQueue) queueShown = false
         queueButton.visibility = if (hasQueue) View.VISIBLE else View.GONE
         val by = (s.artist ?: s.album).takeUnless { idle }
@@ -240,19 +240,19 @@ internal class NowPlayingCard(
         detail.translationY = -closeUp
     }
 
-    private fun bindTime(s: BluetoothMusicState, idle: Boolean, now: Long) {
-        val pos = if (idle) null else BluetoothMusicModel.position(s, now)
+    private fun bindTime(s: MusicState, idle: Boolean, now: Long) {
+        val pos = if (idle) null else MusicModel.position(s, now)
         val dur = s.durationMs?.takeIf { it > 0L }
         val known = pos != null && dur != null
         track.visibility = if (known) View.VISIBLE else View.INVISIBLE
         progress.visibility = track.visibility
         if (known) progress.scaleX = (pos!!.toFloat() / dur!!).coerceIn(0f, 1f)
-        elapsed.text = pos?.let { BluetoothMusicModel.clock(it) }.orEmpty()
-        length.text = dur?.takeIf { known }?.let { BluetoothMusicModel.clock(it) }.orEmpty()
+        elapsed.text = pos?.let { MusicModel.clock(it) }.orEmpty()
+        length.text = dur?.takeIf { known }?.let { MusicModel.clock(it) }.orEmpty()
     }
 
     /** Shows the playlist or the track's details, and fills the playlist rows that fit. */
-    private fun bindQueue(s: BluetoothMusicState) {
+    private fun bindQueue(s: MusicState) {
         val shown = queueShown
         queueButton.background = if (shown) roundedBg(0x33FFFFFF, 22f) else null
         infoViews.forEach { v ->

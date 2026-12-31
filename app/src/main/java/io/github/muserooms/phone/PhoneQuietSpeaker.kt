@@ -6,7 +6,7 @@ import android.media.AudioManager
 import android.util.Log
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.PhoneQuiet
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 
 /** The Echo Show's music stream and the phone's player, for [PhoneQuiet]. */
 internal class PhoneQuietSpeaker(private val context: Context, private val prefs: SharedPreferences) : PhoneQuiet.Speaker {
@@ -30,15 +30,15 @@ internal class PhoneQuietSpeaker(private val context: Context, private val prefs
     private var orders = 0
 
     override fun pauseMusic(): Boolean {
-        val playing = BluetoothMusic.pauseForPhone()
-        orders = BluetoothMusic.orders
+        val playing = Music.pauseForPhone()
+        orders = Music.orders
         return playing
     }
 
     override fun resumeMusic() {
-        val untouched = orders == BluetoothMusic.orders
+        val untouched = orders == Music.orders
         Log.i(TAG, if (untouched) "the music plays on" else "the music was changed in the call; left as it is")
-        if (untouched) BluetoothMusic.resumeAfterPhone()
+        if (untouched) Music.resumeAfterPhone()
     }
 
     private companion object {

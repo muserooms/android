@@ -10,7 +10,7 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.music.MediaControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.MuseRoomsUiState
@@ -45,7 +45,7 @@ internal class DeviceCommandHandler(
                     return JSONObject().put("result", "already done on the device")
                 }
                 // The phone's music over Bluetooth first; it needs no notification access.
-                BluetoothMusic.execute(name, params)?.let { return it }
+                Music.execute(name, params)?.let { return it }
                 val ctx = appContext() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
                 if (!MediaControls.hasAccess(ctx)) {
                     if (name in MediaControls.queueCommands || name == "media.show_queue") {

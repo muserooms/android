@@ -12,7 +12,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.music.BluetoothMusic
+import io.github.muserooms.music.Music
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
 import java.time.LocalTime
@@ -260,8 +260,8 @@ object WidgetControls {
 
     /** Shows a saved widget from an adb broadcast, for checking the screen without Muse. */
     fun showLocally(name: String, minutes: Int): String {
-        if (name == PLAYER) return if (minutes <= 0) { BluetoothMusic.hidePlayer(); "OK: hidden" }
-            else if (BluetoothMusic.showPlayer()) "OK: showing $name" else "ERROR: no phone is connected for music"
+        if (name == PLAYER) return if (minutes <= 0) { Music.hidePlayer(); "OK: hidden" }
+            else if (Music.showPlayer()) "OK: showing $name" else "ERROR: no phone is connected for music"
         if (_widgets.value.none { it.name == name }) return "ERROR: no widget named $name"
         if (minutes <= 0) { _shown.value = null; return "OK: hidden" }
         _shown.value = Shown(name, System.currentTimeMillis() + minutes * 60_000L)
@@ -302,9 +302,9 @@ object WidgetControls {
         ) { params ->
             val seconds = params.optInt("seconds", QUICK_SECONDS).coerceIn(5, 12 * 60 * 60)
             val name = params.optString("name")
-            if (!showFor(name, seconds) && name == PLAYER) BluetoothMusic.showPlayer(seconds * 1000L)
+            if (!showFor(name, seconds) && name == PLAYER) Music.showPlayer(seconds * 1000L)
         },
-        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); BluetoothMusic.hidePlayer() },
+        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); Music.hidePlayer() },
     )
 
     /** [ran] hears widget.show and widget.hide after they ran, so a quick call can close. */
@@ -370,7 +370,7 @@ object WidgetControls {
                 else -> params.optInt("minutes", 10).coerceIn(1, MAX_MINUTES) * 60
             }
             if (!player) _shown.value = Shown(name, System.currentTimeMillis() + seconds * 1000L)
-            else if (!BluetoothMusic.showPlayer(seconds * 1000L)) throw CommandFailure("not_connected", "No phone is connected for music, so there is no player to show.")
+            else if (!Music.showPlayer(seconds * 1000L)) throw CommandFailure("not_connected", "No phone is connected for music, so there is no player to show.")
             val word = if (player) emptyList() else parseWords(JSONArray(listOf(params.optString("word"))))
             // It is on the screen already: a word that cannot be kept changes nothing about that.
             if (word.isNotEmpty()) try {
@@ -391,7 +391,7 @@ object WidgetControls {
             guard()
             val was = _shown.value != null
             _shown.value = null
-            BluetoothMusic.hidePlayer()
+            Music.hidePlayer()
             ran("widget.hide")
             JSONObject().put("hidden", was)
         },
@@ -405,7 +405,7 @@ object WidgetControls {
                 JSONObject().put("name", it.name).put("kind", if (it.bundle) "zip" else if (it.html) "html" else "image").put("side", if (it.right) "right" else "left").put("size", if (it.full) "full" else "card")
                     .put("from", it.from?.toString() ?: JSONObject.NULL).put("to", it.to?.toString() ?: JSONObject.NULL)
                     .put("hosts", it.hosts.report()).put("words", JSONArray(it.words))
-            })).put("built_in", JSONArray(if (BluetoothMusic.state.value.active) listOf(PLAYER) else emptyList<String>())).put("showing", current(System.currentTimeMillis(), now)?.name ?: JSONObject.NULL)
+            })).put("built_in", JSONArray(if (Music.state.value.active) listOf(PLAYER) else emptyList<String>())).put("showing", current(System.currentTimeMillis(), now)?.name ?: JSONObject.NULL)
         },
         Command(
             name = "widget.words",

@@ -72,14 +72,14 @@ internal object MediaControls {
                 )
             }
             if (name == "media.queue") {
-                val current = BluetoothMusicModel.currentIndex(
+                val current = MusicModel.currentIndex(
                     queue, state?.activeQueueItemId, controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
                     controller.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST),
                 )
-                return BluetoothMusicModel.queueJson(queue, current, controller.queueTitle?.toString())
+                return MusicModel.queueJson(queue, current, controller.queueTitle?.toString())
                     .put("package", controller.packageName)
             }
-            val (index, entry) = BluetoothMusicModel.pickEntry(queue, params)
+            val (index, entry) = MusicModel.pickEntry(queue, params)
             if (state != null && state.actions and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM == 0L) {
                 throw CommandFailure("unsupported", "player does not support $name")
             }

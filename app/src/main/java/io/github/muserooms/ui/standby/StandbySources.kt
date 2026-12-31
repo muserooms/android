@@ -1,15 +1,15 @@
 package io.github.muserooms.ui.standby
 
 import android.graphics.Bitmap
-import io.github.muserooms.music.BluetoothMusic
-import io.github.muserooms.music.BluetoothMusicState
+import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.room.Widget
 import io.github.muserooms.room.WidgetControls
 import java.time.LocalTime
 
 /** The phone's music, as the cards see and control it. */
 internal interface MusicSource {
-    val state: BluetoothMusicState
+    val state: MusicState
     val art: Bitmap?
     /** Muse or a voice command paused it. */
     val voicePaused: Boolean
@@ -25,16 +25,16 @@ internal interface MusicSource {
 }
 
 internal object PhoneMusic : MusicSource {
-    override val state get() = BluetoothMusic.state.value
-    override val art get() = BluetoothMusic.art.value
-    override val voicePaused get() = BluetoothMusic.voicePaused.value
-    override val stopping get() = BluetoothMusic.stopping.value
-    override val askedMs get() = BluetoothMusic.askedMs
-    override fun previous() = BluetoothMusic.previous()
-    override fun togglePlay() = BluetoothMusic.togglePlay()
-    override fun next() = BluetoothMusic.next()
+    override val state get() = Music.state.value
+    override val art get() = Music.art.value
+    override val voicePaused get() = Music.voicePaused.value
+    override val stopping get() = Music.stopping.value
+    override val askedMs get() = Music.askedMs
+    override fun previous() = Music.previous()
+    override fun togglePlay() = Music.togglePlay()
+    override fun next() = Music.next()
     override fun playItem(index: Int) {
-        BluetoothMusic.execute("media.play_item", org.json.JSONObject().put("index", index))
+        Music.execute("media.play_item", org.json.JSONObject().put("index", index))
     }
 }
 

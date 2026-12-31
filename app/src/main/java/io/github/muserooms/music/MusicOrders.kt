@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
  * call. Remembers what stopped it. The orders come from any thread; [follow] runs on the main thread.
  */
 internal class MusicOrders(
-    private val state: StateFlow<BluetoothMusicState>,
+    private val state: StateFlow<MusicState>,
     private val session: () -> MusicSession?,
     private val asked: MusicAsked,
     private val renewal: MusicRenewal,
@@ -80,10 +80,10 @@ internal class MusicOrders(
         if (s.playback == "playing") {
             pause(c)
             // What began only now is the ringtone, which the iPhone sends as music.
-            return playsSince?.let { now - it > BluetoothMusicModel.PLAYING_GAP_MS } == true
+            return playsSince?.let { now - it > MusicModel.PLAYING_GAP_MS } == true
         }
         val at = stoppedAt ?: return false
-        return now - at < BluetoothMusicModel.PLAYING_GAP_MS
+        return now - at < MusicModel.PLAYING_GAP_MS
     }
 
     /** Said even if the phone seems to play already: its last word can be from before the call. */

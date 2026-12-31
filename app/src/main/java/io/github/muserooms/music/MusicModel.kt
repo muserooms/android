@@ -6,47 +6,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
-/** One entry of a play queue: from the media session's queue, or from the now-playing folder of the browse tree. */
-data class QueueEntry(
-    val title: String,
-    val artist: String? = null,
-    /** The session's queue id, when the entry came from the session's queue. */
-    val queueId: Long? = null,
-    /** The browse tree's media id, when the entry came from the now-playing folder. */
-    val mediaId: String? = null,
-)
-
-/** What the phone plays over Bluetooth, as [BluetoothMusic] last read it. Times are elapsedRealtime ms. */
-data class BluetoothMusicState(
-    /** MuseRooms is bound to the Bluetooth media browser service and holds its session. */
-    val session: Boolean = false,
-    /** A phone is connected to the Echo Show as an audio source (A2DP sink). */
-    val phoneConnected: Boolean = false,
-    val device: String? = null,
-    /** playing, paused, stopped, buffering, error or unknown, as media.now_playing reports it. */
-    val playback: String = "unknown",
-    val title: String? = null,
-    val artist: String? = null,
-    val album: String? = null,
-    val durationMs: Long? = null,
-    /** The position at [positionAt], moving at [speed] while playing. */
-    val positionMs: Long? = null,
-    val positionAt: Long = 0L,
-    val speed: Float = 1f,
-    val hasArt: Boolean = false,
-    val queue: List<QueueEntry> = emptyList(),
-    val queueTitle: String? = null,
-    /** The session's active queue item, when the phone reports one. */
-    val activeQueueId: Long? = null,
-    /** When playback was last seen playing; the now-playing card stays a while after a pause. */
-    val playingSeenAt: Long? = null,
-) {
-    /** A phone is connected and its session can be controlled. */
-    val active: Boolean get() = session && phoneConnected
-}
-
-/** The parts of the Bluetooth music feature that need no Android: wording, JSON and the card's timing. */
-object BluetoothMusicModel {
+/** The parts of the music that need no Android: wording, JSON and the card's timing. */
+object MusicModel {
     /** How long the now-playing card stays after playback stops being "playing". */
     const val CARD_LINGER_MS = 2 * 60_000L
     /** How long the card stays at the front when the music starts or the track changes; then the centre. */
@@ -67,8 +28,8 @@ object BluetoothMusicModel {
         else -> "unknown"
     }
 
-    /** [next] with [BluetoothMusicState.playingSeenAt] carried over from [prev] and moved to [now] while playing. */
-    fun advance(prev: BluetoothMusicState, next: BluetoothMusicState, now: Long): BluetoothMusicState {
+    /** [next] with [MusicState.playingSeenAt] carried over from [prev] and moved to [now] while playing. */
+    fun advance(prev: MusicState, next: MusicState, now: Long): MusicState {
         val seen = when {
             !next.active -> null
             next.playback == "playing" || next.playback == "buffering" -> now
@@ -80,26 +41,26 @@ object BluetoothMusicModel {
     }
 
     /** What names the track, to see it change: title and artist. */
-    fun trackKey(s: BluetoothMusicState): String? = s.title?.takeIf { it.isNotBlank() }?.let { "$it\u0000${s.artist.orEmpty()}" }
+    fun trackKey(s: MusicState): String? = s.title?.takeIf { it.isNotBlank() }?.let { "$it\u0000${s.artist.orEmpty()}" }
 
     /**
      * Whether the card comes to the front by itself at [now]: while it may show at all, and only
      * until [frontUntil] (set when the music starts, the track changes, or it is asked for).
      */
-    fun cardFront(s: BluetoothMusicState, now: Long, frontUntil: Long): Boolean = now < frontUntil && s.active
+    fun cardFront(s: MusicState, now: Long, frontUntil: Long): Boolean = now < frontUntil && s.active
 
     /** How long a gap in playing (a track change, the phone's updates in between) still counts as playing. */
     const val PLAYING_GAP_MS = 3_000L
 
     /** Playing, or was a moment ago: what the notice line follows, so it does not blink between tracks. */
-    fun playingNow(s: BluetoothMusicState, now: Long): Boolean {
+    fun playingNow(s: MusicState, now: Long): Boolean {
         if (!s.active) return false
         if (s.playback == "playing" || s.playback == "buffering") return true
         val seen = s.playingSeenAt ?: return false
         return now - seen < PLAYING_GAP_MS
     }
 
-    fun cardVisible(s: BluetoothMusicState, now: Long): Boolean {
+    fun cardVisible(s: MusicState, now: Long): Boolean {
         if (!s.active || s.title.isNullOrBlank()) return false
         if (s.playback == "playing" || s.playback == "buffering") return true
         val seen = s.playingSeenAt ?: return false
@@ -107,7 +68,7 @@ object BluetoothMusicModel {
     }
 
     /** The position at [now]: the last reported one, moved on while playing, never past the end. */
-    fun position(s: BluetoothMusicState, now: Long): Long? {
+    fun position(s: MusicState, now: Long): Long? {
         val at = s.positionMs ?: return null
         val moved = if (s.playback == "playing" && s.positionAt > 0L) at + ((now - s.positionAt) * s.speed).toLong() else at
         val end = s.durationMs
@@ -153,7 +114,7 @@ object BluetoothMusicModel {
     }
 
     /** media.now_playing for the phone's music. */
-    fun nowPlayingJson(s: BluetoothMusicState, now: Long): JSONObject {
+    fun nowPlayingJson(s: MusicState, now: Long): JSONObject {
         val json = JSONObject()
             .put("source", "bluetooth")
             .put("device", s.device)
