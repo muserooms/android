@@ -30,8 +30,12 @@ internal object CallSummary {
     @Volatile private var kept: CallRecordings? = null
 
     /** [number]: 1 for the latest call, 2 for the one before. */
-    suspend fun send(context: Context, number: Int, session: LinkSession, chat: String?): JSONObject {
-        val all = withContext(Dispatchers.IO) { recordings(context).list() }
+    suspend fun send(context: Context, number: Int, session: LinkSession, chat: String?): JSONObject =
+        send(context, recordings(context), number) { text, name, ogg -> ChatFile.send(session, chat, text, "audio/ogg", name, ogg) }
+
+    /** [give] puts one part into the chat, with its words and its file's name. */
+    internal suspend fun send(context: Context, kept: CallRecordings, number: Int, give: suspend (text: String, name: String, ogg: ByteArray) -> Unit): JSONObject {
+        val all = withContext(Dispatchers.IO) { kept.list() }
         val call = all.getOrNull(number - 1) ?: throw CommandFailure("not_found",
             if (all.isEmpty()) "No call is recorded. Calls are recorded only while the owner has 通話の自動録音 on in the settings (スマホ連携) or presses 録音 on the call card, and kept for a day."
             else "Only the last ${all.size} are recorded.")
@@ -40,8 +44,8 @@ internal object CallSummary {
         withContext(Dispatchers.IO) {
             call.parts.forEachIndexed { i, file ->
                 val text = words(context, time, call.seconds, i + 1, call.parts.size)
-                val ogg = recordings(context).read(file)
-                ChatFile.send(session, chat, text, "audio/ogg", "phone-call-" + file.name.replace(".sealed", ".ogg"), ogg)
+                val ogg = kept.read(file)
+                give(text, "phone-call-" + file.name.replace(".sealed", ".ogg"), ogg)
                 Log.i("MuseRoomsCall", "recording ${i + 1}/${call.parts.size} sent: ${ogg.size} bytes")
             }
         }
@@ -52,8 +56,9 @@ internal object CallSummary {
     }
 
     /** Deletes the recording [number], or [all] of them, from this device. */
-    suspend fun delete(context: Context, number: Int, all: Boolean): JSONObject = withContext(Dispatchers.IO) {
-        val kept = recordings(context)
+    suspend fun delete(context: Context, number: Int, all: Boolean): JSONObject = delete(recordings(context), number, all)
+
+    internal suspend fun delete(kept: CallRecordings, number: Int, all: Boolean): JSONObject = withContext(Dispatchers.IO) {
         val list = kept.list()
         val gone = if (all) list else listOfNotNull(list.getOrNull(number - 1))
         if (gone.isEmpty()) throw CommandFailure("not_found", if (list.isEmpty()) "No call is recorded." else "Only the last ${list.size} are recorded.")
