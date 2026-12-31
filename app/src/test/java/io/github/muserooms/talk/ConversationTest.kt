@@ -324,4 +324,21 @@ class ConversationTest {
         assertEquals(2, state.value.setupOverrideStep)
         assertTrue(steps.isEmpty())
     }
+
+    @Test fun aTalkThatMuseBeganIsByVoiceAlsoWithCallModeOnVideo() {
+        fun video(greeting: Boolean = false, answering: Boolean = false, ringing: Boolean = false): Boolean {
+            state.update { it.copy(videoCallEnabled = true, museCalling = ringing) }
+            var asked: Boolean? = null
+            talk = { asked = it.video; CompletableDeferred<Unit>().await() }
+            assertTrue(conversation.start(greeting = greeting, answering = answering))
+            assertEquals("the screen shows what it is", asked, state.value.talkHasVideo)
+            conversation.hangUp()
+            state.update { it.copy(postHangupGuardUntilElapsedMs = 0L) }
+            return asked!!
+        }
+        assertTrue(video())
+        assertFalse(video(greeting = true))
+        assertFalse(video(answering = true, ringing = true))
+        assertTrue(video())
+    }
 }

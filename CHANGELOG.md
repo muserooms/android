@@ -166,6 +166,9 @@ All notable changes to this fork are recorded here. The format follows
   before it plays, and again after a gap.
 - An emergency number written with a leading `+` is left to the phone, too (`Dialing`). A widget whose `from` and `to` are the same time is refused; it was
   saved but never shown (`WidgetControls`).
+- Conversations with video, from a review: one that Muse began is by voice, so the room stays in view (`talkHasVideo`). On a change of the chat Muse's picture stands
+  in until the next video, and each video is whitened from its own colors (`VideoStage`). The text the app sends with a recording does not show as the owner's words
+  (`ChatFile`), an endless message does not stop the captions, and after a late connection a "no, I'm fine" does not end the talk (`CallThread`).
 
 ## [0.5.0] - 2026-12-30
 

@@ -95,7 +95,7 @@ internal class CallScreen(
 
     /** [still]: Muse's picture, if any. [hasScene]: Muse has a room to stand in. */
     fun render(st: MuseRoomsUiState, still: Bitmap?, hasScene: Boolean) {
-        onWhite = st.videoCallEnabled
+        onWhite = st.talkHasVideo
         // The edge glow already says listening, thinking or speaking; words only when they help.
         val countdown = st.callPhase == CallPhase.LISTENING && st.hangupSeconds > 0
         window.setStatus(

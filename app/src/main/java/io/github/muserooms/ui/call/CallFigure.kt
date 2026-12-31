@@ -48,7 +48,7 @@ internal class CallFigure(context: Context, private val fades: Fades, private va
 
     /** [still]: Muse's picture, if any. [hasScene]: Muse has a room to stand in. */
     fun render(st: MuseRoomsUiState, still: Bitmap?, hasScene: Boolean) {
-        val elsewhere = st.videoCallEnabled || hasScene || (st.errorSeverity == ErrorSeverity.NONE && st.avatarAssets.hasAnyMedia)
+        val elsewhere = st.talkHasVideo || hasScene || (st.errorSeverity == ErrorSeverity.NONE && st.avatarAssets.hasAnyMedia)
         fades.fade(view, !elsewhere)
         if (still != null) picture.setImageBitmap(still)
         picture.visibility = if (still != null) View.VISIBLE else View.GONE

@@ -44,7 +44,7 @@ class CallOpeningTest {
 
     @Test
     fun `a video call and the answer to Muse's call open it at once`() {
-        follow(listening.copy(videoCallEnabled = true))
+        follow(listening.copy(talkHasVideo = true))
         assertTrue(opening.open)
         val answer = CallOpening()
         answer.follow(listening.copy(museCallTalk = true), false, 1_000L)

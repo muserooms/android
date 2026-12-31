@@ -37,6 +37,7 @@ internal class CallRequest(
     val greeting: Boolean,
     val answering: Boolean,
     val startedAt: Long,
+    val video: Boolean,
 ) {
     val ownerKey: String get() = pairing.pairingId
     /** The chat it runs in; null for the main one. */
@@ -120,7 +121,10 @@ internal class Conversation(
         if (!calls.isOn(callGen)) return false
         CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
         val byWake = wakeGeneration != null
-        val request = CallRequest(callGen, pairing, st, threadId, chats, byWake, greeting, answering, startedAt = elapsedMs())
+        // Muse's first words come on the voice call, which can ask for them. The one that hears the answer to Muse's call
+        // is by voice too: it reads the owner's words.
+        val video = _state.value.run { videoCallEnabled && !museCalling } && !greeting && !answering
+        val request = CallRequest(callGen, pairing, st, threadId, chats, byWake, greeting, answering, startedAt = elapsedMs(), video)
         device.wakeDisplayAndBringToFront()
         if (!byWake) device.playStart()
         showConnecting(request)
@@ -197,6 +201,7 @@ internal class Conversation(
             s.copy(
                 callPhase = CallPhase.CONNECTING,
                 museCallTalk = request.greeting,
+                talkHasVideo = request.video,
                 museConnecting = false,
                 activeChatName = if (request.threadId != null) texts.get(R.string.chat_temporary, "Temporary") else requireNotNull(request.chats).selected,
                 hangupSeconds = 0,

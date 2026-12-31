@@ -43,7 +43,6 @@ internal class UiPreview(
     /** What the samples stand in for, to put back at "reset". */
     private var previewFace: CallFace? = null
     private var previewMuseName: String? = null
-    private var previewVideo: Boolean? = null
     private var previewLink: Boolean? = null
 
     private fun previewSamples() = PreviewSamples.of(context()?.resources?.configuration?.locales?.get(0) ?: Locale.ENGLISH)
@@ -113,10 +112,7 @@ internal class UiPreview(
                 )
             }
             // The conversation as a video call before its picture comes; with "conversation" for the words.
-            "video_call" -> {
-                if (previewVideo == null) previewVideo = _state.value.videoCallEnabled
-                _state.update { it.copy(videoCallEnabled = true, callPhase = CallPhase.SPEAKING) }
-            }
+            "video_call" -> _state.update { it.copy(talkHasVideo = true, callPhase = CallPhase.SPEAKING) }
             // A fixed time and a plain name for screenshots; "reset" shows the real ones again.
             "clock" -> {
                 if (previewMuseName == null) previewMuseName = _state.value.museName
@@ -161,13 +157,12 @@ internal class UiPreview(
                 room.hangUp("ui_preview")
                 val face = previewFace.also { previewFace = null }
                 val name = previewMuseName.also { previewMuseName = null }
-                val video = previewVideo.also { previewVideo = null }
                 val link = previewLink.also { previewLink = null }
                 _state.update {
                     it.copy(
                         callFace = it.callFace.takeIf { now -> now !== face },
                         museName = name ?: it.museName,
-                        videoCallEnabled = video ?: it.videoCallEnabled,
+                        talkHasVideo = false,
                         museCalling = false,
                         museUnclear = false,
                         museCallTopic = "",

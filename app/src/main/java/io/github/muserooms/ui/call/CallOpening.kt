@@ -29,7 +29,7 @@ internal class CallOpening {
             asking -> close()
             // The answer to Muse's call: the conversation opens on the right at once, and closes when it ends.
             st.museCallTalk -> open = true
-            st.videoCallEnabled -> open = true
+            st.talkHasVideo -> open = true
             // A short request Muse may run as a quick action: the card waits; the call may just close.
             st.quickPending -> openAt = 0L
             !open && (st.callPhase == CallPhase.THINKING || st.callPhase == CallPhase.SPEAKING ||

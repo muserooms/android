@@ -110,7 +110,10 @@ data class MuseRoomsUiState(
     val museCallTalk: Boolean = false,
     /** What Muse is calling about, for the ring card. */
     val museCallTopic: String = "",
+    /** "Call mode" in the settings, for the next conversation. */
     val videoCallEnabled: Boolean = false,
+    /** The conversation that is on, or was last, has video. One that Muse began is by voice also with "Call mode" on video. */
+    val talkHasVideo: Boolean = false,
     val avatarAssets: AvatarAssets = AvatarAssets(),
     /** Muse's avatar is being fetched and none is on the device yet (right after pairing). */
     val avatarLoading: Boolean = false,

@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.link.ChatFile
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.words.SameWords
 import java.time.LocalTime
@@ -44,6 +45,17 @@ class ThreadMessagesTest {
         assertEquals(emptyList<String>(), heard("u2", "バイバイ", at = 500))
         assertEquals(emptyList<String>(), heard("u3", "バイバイ", thread = true))
         assertEquals(emptyList<String>(), heard("m1", "バイバイ", name = "message.assistant"))
+    }
+
+    @Test
+    fun `neither what the app wrote nor an endless text is heard, and what follows is`() {
+        val messages = ThreadMessages(null, 1_000, ChatFile::sentHere)
+        fun heard(id: String, text: String) = messages.heard(JSONObject().put("type", "event").put("event", "message.user").put("ts_ms", 2_000).put("seq", ++seq)
+            .put("payload", JSONObject().put("message_id", id).put("content", text)))
+        ChatFile.remember("This is the recording of a call.\n\nWrite a summary.")
+        assertEquals(emptyList<String>(), heard("u1", "This is the recording of a call.\nWrite a summary. "))
+        assertEquals(emptyList<String>(), heard("u2", "x".repeat(70_000)))
+        assertEquals(listOf("This is it"), heard("u3", "This is it"))
     }
 
     @Test

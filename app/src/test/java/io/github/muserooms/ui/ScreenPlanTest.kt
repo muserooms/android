@@ -76,7 +76,7 @@ class ScreenPlanTest {
 
     @Test
     fun `live video has the decoder to itself`() {
-        val video = plan(listening.copy(videoCallEnabled = true), callOpen = true)
+        val video = plan(listening.copy(talkHasVideo = true), callOpen = true)
         assertTrue(video.conversation && video.liveVideo)
         assertFalse(video.roomPlays || video.captions)
     }

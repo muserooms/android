@@ -36,7 +36,7 @@ class CallTalkTest {
     private val store = GadgetStateStore(dir)
     private val pairing = SavedPairing("access", "refresh", "device", "user", "", "", "", 0, "none", "gadget-123abc", pairingId = "owner")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-    private val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.CONNECTING, videoCallEnabled = true))
+    private val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.CONNECTING))
     private val calls = ActiveCall { 0L }
     private val wakeCalls = WakeCallGuard()
     private val device = FakeCallDevice(steps)
@@ -62,7 +62,7 @@ class CallTalkTest {
     private fun session() = links.callSession(LinkCoordinator.CachedVmTarget("owner", "vm", "", "localhost", 0L), "gadget-123abc", store)
 
     private fun talk(greeting: Boolean = false, chats: ChatTargets = ChatTargets()) = CallTalk(
-        CallRequest(gen, pairing, store, null, chats, byWake = false, greeting, answering = false, startedAt = 0L),
+        CallRequest(gen, pairing, store, null, chats, byWake = false, greeting, answering = false, startedAt = 0L, video = !greeting),
         scope, state, calls, links, { control },
         EndCallSender(scope, state, { store }, { null }, wakeCalls, AppTexts { null }, {}),
         QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, { 0L }),
@@ -151,11 +151,5 @@ class CallTalkTest {
         val id = "00000000-0000-4000-8000-000000000001"
         talk(chats = ChatTargets("Cooking", mapOf("Cooking" to id), "vm")).run(this)
         assertEquals(id, setups.single().threadId)
-    }
-
-    @Test fun whileMuseRingsTheAnswerIsHeardByVoiceOnly() = runBlocking {
-        state.value = state.value.copy(museCalling = true)
-        talk().run(this)
-        assertFalse(setups.single().video)
     }
 }

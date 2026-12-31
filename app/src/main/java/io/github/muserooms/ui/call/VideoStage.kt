@@ -21,6 +21,7 @@ import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.canvasParams
@@ -85,6 +86,8 @@ internal class VideoStage(context: Context, private val geo: ScreenGeometry, pri
         place = null
         liveFigure = null
         looks = 0
+        // A look at the video goes through it: the next one is measured as it comes.
+        whiten(null)
         for (v in listOf(cover, picture, orb)) { v.animate().cancel(); v.alpha = 1f }
     }
 
@@ -121,6 +124,8 @@ internal class VideoStage(context: Context, private val geo: ScreenGeometry, pri
         this.picture.visibility = if (picture != null) View.VISIBLE else View.GONE
         orb.visibility = if (picture == null) View.VISIBLE else View.GONE
         if (picture == null) orb.updateState(st.callPhase, st.micRms)
+        // The conversation moves to another chat: not the last frame of this one, but Muse's picture until the next video.
+        if (live && !st.liveVideoActive && st.callPhase == CallPhase.CONNECTING) reset()
         live = st.liveVideoActive
         if (st.liveVideoWidth != videoW || st.liveVideoHeight != videoH) {
             videoW = st.liveVideoWidth

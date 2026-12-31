@@ -130,11 +130,8 @@ internal class CallTalk(
         calls.silenceTimer = silenceTimer
         val events = events(silenceTimer)
 
-        // Muse's first words come on the voice call, which can ask for them.
-        // The call that hears the answer to Muse's call is voice only: it reads the owner's words.
-        val useVideoCall = _state.value.videoCallEnabled && !request.greeting && !request.answering && !_state.value.museCalling
         resetVideo()
-        return Media(pcmSource, louder, silenceTimer, events, useVideoCall)
+        return Media(pcmSource, louder, silenceTimer, events, request.video)
     }
 
     private fun silenceTimer(): CallSilenceTimer {
@@ -185,7 +182,8 @@ internal class CallTalk(
             show = { m ->
                 (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) PhoneNotices.dropShownInConversation() }
             },
-            heard = { said -> if (media.video) media.events.onHeard(said) },
+            // By voice they come with the call.
+            heard = if (media.video) media.events::onHeard else null,
         )
         val following = appScope.launch { thread.follow(request.destination) }
         val reason = try {
