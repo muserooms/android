@@ -20,9 +20,11 @@ import org.robolectric.shadows.ShadowDialog
  * The screen of an Echo Show 5, drawn on the computer (`robolectric.properties`). For the parts made of plain views; video, the
  * frosted glass and web pages are looked at on the device.
  */
-internal class OnScreen {
-    val activity: Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-    val root = FrameLayout(activity).also { activity.setContentView(it) }
+internal class OnScreen private constructor(val activity: Activity, val root: FrameLayout) {
+    /** An empty screen, for the parts put on it. */
+    constructor(activity: Activity = Robolectric.buildActivity(Activity::class.java).setup().get()) :
+        this(activity, FrameLayout(activity).also { activity.setContentView(it) })
+
     val geo = ScreenGeometry(960, 480)
 
     fun show(view: View, w: Int = ViewGroup.LayoutParams.MATCH_PARENT, h: Int = ViewGroup.LayoutParams.MATCH_PARENT) {
@@ -69,6 +71,11 @@ internal class OnScreen {
         if (visibility != View.VISIBLE || alpha == 0f) return
         into += this
         if (this is ViewGroup) for (i in 0 until childCount) getChildAt(i).collect(into)
+    }
+
+    companion object {
+        /** The screen of an [activity] that has put its own things on it. */
+        fun of(activity: Activity) = OnScreen(activity, activity.findViewById(android.R.id.content))
     }
 }
 
