@@ -58,4 +58,11 @@ internal object Japanese : SpokenLanguage {
         "ごみ" to listOf("garbage", "trash"), "献立" to listOf("menu", "recipe"), "レシピ" to listOf("recipe"),
         "メモ" to listOf("memo", "note"), "やること" to listOf("todo", "task"), "タスク" to listOf("task", "todo"),
     )
+
+    override val mainChat = listOf("メイン")
+    override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_START$name(の)?((サイド)?チャット)$chatWord(に|へ)?$CHAT_GO$CHAT_ASK")
+
+    private const val CHAT_START = "(えっと|あの|じゃあ|じゃ|もう|一旦|いったん)*"
+    private const val CHAT_GO = "(戻して|もどして|戻って|もどって|戻る|戻ろう|戻りたい|切り替えて|切りかえて|きりかえて|切替えて|切替て|切り替え|切替|変えて|替えて|換えて|かえて|移動して|移って)"
+    private const val CHAT_ASK = "(ください|下さい|お願いします|お願い|おねがい|くれますか|くれない|くれる|くれ|もらえますか|もらえる|ほしい|ね|よ)*"
 }

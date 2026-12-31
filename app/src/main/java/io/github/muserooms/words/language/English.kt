@@ -41,4 +41,11 @@ internal object English : SpokenLanguage {
         "calendar" to listOf("calendar"), "schedule" to listOf("schedule", "calendar"), "clock" to listOf("clock"),
         "train" to listOf("train"), "stocks" to listOf("stock"), "todo" to listOf("todo", "task"),
     )
+
+    override val mainChat = listOf("main")
+    override fun chatRequests(name: String, chatWord: String) =
+        listOf("$CHAT_GO$name((side)?chat)$chatWord$CHAT_ASK", "$CHAT_GO((side)?chat)$name$CHAT_ASK")
+
+    private const val CHAT_GO = "(please|(can|could|would|will)you(please)?)?(switch|change|go|move|return|takeme)(me|us)?(back|over)?to(the|my)?"
+    private const val CHAT_ASK = "(please|now)*"
 }

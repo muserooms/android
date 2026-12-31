@@ -46,4 +46,9 @@ internal object Chinese : SpokenLanguage {
         "待辦事項" to listOf("todo", "task"), "食譜" to listOf("recipe", "menu"),
     )
     override val topics = simplifiedTopics + traditionalTopics
+
+    override val mainChat = listOf("主聊天", "主对话", "主對話")
+    override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_GO$name(的)?((分支)?(聊天|对话|對話))$chatWord(吧)?")
+
+    private const val CHAT_GO = "(请|請)?(帮我|幫我)?(切换|切換|切|换|換|返回|回)(到|回|去|至)*"
 }
