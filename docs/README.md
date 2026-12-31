@@ -74,6 +74,7 @@ For developers:
 | Document | Contents |
 | --- | --- |
 | [development.md](development.md) | Building, folder layout, debug commands, making a release |
+| [devices.md](devices.md) | The parts inside each device: chips, screens, microphones |
 | [CHANGELOG.md](../CHANGELOG.md) | Changes in each release |
 | [sdk.md](sdk.md) | How the SDK is brought in and how to update it |
 | [muse-sdk-gaps.md](muse-sdk-gaps.md) | Where the app differs from the official SDK |
