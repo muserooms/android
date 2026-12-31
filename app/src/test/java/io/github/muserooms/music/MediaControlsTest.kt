@@ -36,6 +36,21 @@ class MediaControlsTest {
         assertRefused("no_active_media_session") { MediaControls.execute(app, "media.play") }
     }
 
+    /** What the player does with it is the player's; that it can be pressed at all is seen here. */
+    @Test
+    fun `the buttons it allows are pressed, and a list it does not share is not made up`() {
+        val controller = MediaSession(app, "player").controller
+        val can = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO
+        shadowOf(controller).run {
+            setPackageName("org.example.player")
+            setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 0, 0f).setActions(can).build())
+        }
+        shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(controller)
+        for (name in listOf("media.play", "media.next", "media.previous", "media.restart"))
+            assertEquals(name, "sent", MediaControls.execute(app, name).getString("result"))
+        assertFalse(MediaControls.execute(app, "media.queue").getBoolean("available"))
+    }
+
     @Test
     fun `it tells what the active player plays`() {
         val controller = MediaSession(app, "player").controller

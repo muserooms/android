@@ -45,6 +45,7 @@ class SettingsScreenTest {
     private val controls = ScreenControls(app.state, app, phone, app, app) {}
     private val pin = OwnerPin.of(screen.activity)
     private var closed = 0
+    private val rest = RestTime(FakePrefs())
     private val host = object : SettingsHost {
         override fun touched() = Unit
         override fun close() { closed++ }
@@ -59,7 +60,7 @@ class SettingsScreenTest {
         val cards = MuseCards(activity, geo.scale) {}
         val pad = PinPad(activity, root, geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
         SettingsScreen(activity, geo, scope, host, controls, cards, SettingsPickers(activity, scope, controls), TokenDialog(activity, app),
-            OwnerGate(activity, pin, pad, { app.state.value }) {}, pin, RestTime(FakePrefs()), badges)
+            OwnerGate(activity, pin, pad, { app.state.value }) {}, pin, rest, badges)
     }
     private val view = settings.build().also { it.visibility = View.VISIBLE; screen.show(it); render() }
 
@@ -162,6 +163,25 @@ class SettingsScreenTest {
             screen.pass(61_000)
             assertTrue("by itself", check.isEnabled)
         } finally { HttpsFiles.connect = network }
+    }
+
+    @Test
+    fun `when Muse goes to sleep is chosen in minutes`() {
+        screen.tap(screen.activity.getString(R.string.settings_section_screen))
+        screen.tap(screen.activity.getString(R.string.settings_minutes, 30))
+        assertTrue(rest.enabled); assertEquals(30, rest.minutes)
+        screen.tap(screen.activity.getString(R.string.settings_auto_sleep_off))
+        assertFalse(rest.enabled)
+    }
+
+    @Test
+    fun `a new token is asked for over the room`() {
+        screen.tap(screen.activity.getString(R.string.settings_section_muse))
+        val change = screen.activity.getString(R.string.settings_action_change)
+        all(view).filterIsInstance<TextView>().single { it.text == change && it.isShown }.performClick()
+        screen.settle()
+        assertEquals(1, closed)
+        assertNotNull(screen.dialog)
     }
 
     @Test
