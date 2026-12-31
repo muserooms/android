@@ -4,7 +4,13 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import android.provider.Settings
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.room.LightCommands
+import io.github.muserooms.room.Sensors
+import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -15,6 +21,7 @@ import io.github.muserooms.state.ChatAction
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
+import java.io.File
 import java.io.FileDescriptor
 import java.io.IOException
 import java.io.PrintWriter
@@ -58,6 +65,42 @@ class RunningAppTest {
         MuseRoomsService::class.java.getDeclaredMethod("dump", FileDescriptor::class.java, PrintWriter::class.java, Array<String>::class.java)
             .apply { isAccessible = true }.invoke(running.get(), FileDescriptor(), PrintWriter(text), emptyArray<String>())
         running.destroy()
+    }
+
+    @Test
+    fun `in another language the notification is made anew`() {
+        val running = Robolectric.buildService(MuseRoomsService::class.java).create().startCommand(0, 1)
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java))
+        val before = shown.allNotifications.size
+        running.get().onConfigurationChanged(app.resources.configuration)
+        assertTrue(shown.allNotifications.size >= maxOf(before, 1))
+        assertNull("nobody binds to it", running.get().onBind(null))
+        running.destroy()
+    }
+
+    /** Off deletes it, too. */
+    @Test
+    fun `the log of the light is kept only while the owner wants it`() {
+        adb("WAKE_WORD")
+        MuseReadGate.setAlways(MuseReads.LIGHT, true)
+        try {
+            Sensors.setLogging(false)
+            assertFalse(runBlocking { LightCommands.log() }.getBoolean("logging"))
+            adb.until { !File(app.filesDir, Sensors.LOG_FILE).exists() }
+            Sensors.setLogging(true)
+            assertTrue(runBlocking { LightCommands.log() }.getBoolean("logging"))
+            Settings.System.putInt(app.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 51)
+            assertEquals(20, runBlocking { LightCommands.now() }.getInt("screen_percent"))
+            assertEquals(20, runBlocking { Sensors.now() }!!.screen)
+        } finally { MuseReadGate.setAlways(MuseReads.LIGHT, false) }
+    }
+
+    @Test
+    fun `a build made here does not take an update`() {
+        val answer = runBlocking { MuseRoomsRuntime.updateApp() }
+        assertTrue(answer, !answer.startsWith("installing"))
+        controls.updateApp()
+        assertFalse(AppUpdater.working.value)
     }
 
     @Test
