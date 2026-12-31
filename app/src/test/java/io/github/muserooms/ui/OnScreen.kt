@@ -45,6 +45,9 @@ internal class OnScreen {
     /** The texts one can read now, from top to bottom as they were added. */
     fun texts(): List<String> = seen().filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotEmpty() }
 
+    /** The texts that need more height than their place has. */
+    fun cutOff(): List<String> = seen().filterIsInstance<TextView>().filter { v -> v.layout.let { it != null && it.height > v.height } }.map { it.text.toString() }
+
     /** Presses what reads [text], or is described so to those who cannot see it. */
     fun tap(text: String) {
         val named = seen().filter { it.contentDescription == text || (it as? TextView)?.text?.toString() == text }
