@@ -63,6 +63,7 @@ class StandbyNoticeTest {
         val ringing = CallFace.Ringing(PhoneCaller("Hanako"), canAnswer = true)
         for (st in listOf(homeState, phoneAway, homeState.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "")))) {
             assertEquals("", notice(st.copy(callFace = ringing), playing).text)
+            assertEquals("Muse's own call too", "", notice(st.copy(museCalling = true), playing).text)
         }
     }
 
