@@ -10,11 +10,10 @@ import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
-import android.os.SystemClock
 import android.provider.ContactsContract
 import android.provider.ContactsContract.PhoneLookup
 import android.util.Log
-import java.lang.reflect.InvocationTargetException
+import io.github.muserooms.base.HandlerSteps
 
 /**
  * The phone's contacts, to put a name to a number on the screen. Android's Bluetooth copies them here when the
@@ -26,8 +25,7 @@ import java.lang.reflect.InvocationTargetException
 internal class PhoneBook(private val context: Context, private val worker: Handler, private val onChange: () -> Unit) {
     private var client: BluetoothProfile? = null
     private var phone: BluetoothDevice? = null
-    /** Raised by each change of the phone, so a step scheduled before it does nothing. */
-    private var change = 0
+    private val copy = ContactsCopy(HandlerSteps { worker })
 
     /** They change many times a second during the copy. */
     private var telling = false
@@ -45,7 +43,7 @@ internal class PhoneBook(private val context: Context, private val worker: Handl
         // Never answers where the device has no such profile.
         BluetoothAdapter.getDefaultAdapter()?.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) { worker.post { client = proxy; askSoon() } }
-            override fun onServiceDisconnected(profile: Int) { worker.post { client = null } }
+            override fun onServiceDisconnected(profile: Int) { worker.post { client = null; askSoon() } }
         }, PBAP_CLIENT)
     }
 
@@ -65,29 +63,15 @@ internal class PhoneBook(private val context: Context, private val worker: Handl
         }.onFailure { Log.w(TAG, "cannot look up a name: ${it.javaClass.simpleName}") }.getOrNull().orEmpty().trim()
     }
 
-    /** The phone refuses until its owner allows it, so it is asked a few times after it connects. */
-    private fun askSoon() {
-        val mine = ++change
-        if (client == null || phone == null) return
-        ASK_AFTER_MS.forEach { ms -> worker.postAtTime({ if (mine == change) ask() }, SystemClock.uptimeMillis() + ms) }
-    }
+    /** Asks the phone that is connected now, when there is one and Android can. */
+    private fun askSoon() = copy.from(client?.let { book -> phone?.let { AndroidBook(book, it) } })
 
-    private fun ask() {
-        val book = client ?: return
-        val from = phone ?: return
-        if (book.getConnectionState(from) != BluetoothProfile.STATE_DISCONNECTED) return
-        runCatching {
-            val type = book.javaClass
-            when (type.getMethod("getConnectionPolicy", BluetoothDevice::class.java).invoke(book, from)) {
-                // Never decided for this phone: allowing it also connects.
-                UNDECIDED -> type.getMethod("setConnectionPolicy", BluetoothDevice::class.java, Int::class.javaPrimitiveType)
-                    .invoke(book, from, ALLOWED)
-                // Turned off for this phone in Android's settings: connect refuses.
-                else -> type.getMethod("connect", BluetoothDevice::class.java).invoke(book, from)
-            }
-        }
-            .onSuccess { Log.i(TAG, "contacts: ${if (it == false) "refused" else "asked"}") }
-            .onFailure { Log.w(TAG, "contacts: ${((it as? InvocationTargetException)?.targetException ?: it).javaClass.simpleName}") }
+    private class AndroidBook(private val book: BluetoothProfile, private val from: BluetoothDevice) : ContactsCopy.Book {
+        private val type = book.javaClass
+        override val idle get() = book.getConnectionState(from) == BluetoothProfile.STATE_DISCONNECTED
+        override val undecided get() = type.getMethod("getConnectionPolicy", BluetoothDevice::class.java).invoke(book, from) == UNDECIDED
+        override fun allow() = type.getMethod("setConnectionPolicy", BluetoothDevice::class.java, Int::class.javaPrimitiveType).invoke(book, from, ALLOWED) != false
+        override fun connect() = type.getMethod("connect", BluetoothDevice::class.java).invoke(book, from) != false
     }
 
     private companion object {
@@ -98,7 +82,5 @@ internal class PhoneBook(private val context: Context, private val worker: Handl
         /** BluetoothProfile.CONNECTION_POLICY_UNKNOWN and _ALLOWED, hidden too. */
         const val UNDECIDED = -1
         const val ALLOWED = 100
-        /** The first once the sound and call connections have settled. */
-        val ASK_AFTER_MS = longArrayOf(5_000, 60_000, 300_000)
     }
 }

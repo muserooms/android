@@ -21,9 +21,19 @@ import kotlin.concurrent.thread
 internal class CallRecorder(
     private val recordings: CallRecordings,
     private val log: (String) -> Unit,
+    private val newPart: () -> Part = ::OggPart,
     /** It stopped by itself. */
     private val onLost: () -> Unit,
 ) : CallTape {
+    /** One part of a call, on its way to a file. */
+    interface Part : AutoCloseable {
+        fun write(samples: ShortArray)
+        /** The file as it is now; more can be written then. */
+        fun soFar(): ByteArray
+        /** The whole file; nothing can be written then. */
+        fun finish(): ByteArray
+    }
+
     private val mix = TapeMix()
     private val blocks = LinkedBlockingQueue<ShortArray>(MAX_WAITING)
     @Volatile private var closed = false
@@ -51,13 +61,9 @@ internal class CallRecorder(
     private fun write(started: Long) {
         var part = 0
         while (part < MOST_PARTS && !(closed && blocks.isEmpty())) {
-            val memory = Os.memfd_create("call", 0)
-            try {
-                val samples = OggOpus(memory).use { out -> fill(out) { soFar -> keepDraft(started, part, soFar, memory) } }
-                Os.lseek(memory, 0, OsConstants.SEEK_SET)
-                recordings.save(started, part, (samples / CallSound.RATE).toInt(), FileInputStream(memory).readBytes())
-            } finally {
-                Os.close(memory)
+            newPart().use { out ->
+                val samples = fill(out) { soFar -> keepDraft(started, part, soFar, out) }
+                recordings.save(started, part, (samples / CallSound.RATE).toInt(), out.finish())
             }
             part++
         }
@@ -65,25 +71,13 @@ internal class CallRecorder(
     }
 
     /** A recording goes on without its draft. */
-    private fun keepDraft(started: Long, part: Int, samples: Long, memory: FileDescriptor) {
-        try { recordings.draft(started, part, (samples / CallSound.RATE).toInt(), soFar(memory)) }
+    private fun keepDraft(started: Long, part: Int, samples: Long, out: Part) {
+        try { recordings.draft(started, part, (samples / CallSound.RATE).toInt(), out.soFar()) }
         catch (e: Exception) { log("no draft of the recording: ${e.message}") }
     }
 
-    /** What is in [memory] now, without moving the place where the file is written on. */
-    private fun soFar(memory: FileDescriptor): ByteArray {
-        val bytes = ByteArray(Os.fstat(memory).st_size.toInt())
-        var at = 0
-        while (at < bytes.size) {
-            val got = Os.pread(memory, bytes, at, bytes.size - at, at.toLong())
-            if (got <= 0) break
-            at += got
-        }
-        return bytes.copyOf(at)
-    }
-
     /** Fills one part; returns how many samples it has. */
-    private fun fill(out: OggOpus, onDraft: (Long) -> Unit): Long {
+    private fun fill(out: Part, onDraft: (Long) -> Unit): Long {
         var samples = 0L
         var nextDraft = DRAFT_SAMPLES
         while (samples < PART_SAMPLES) {
@@ -108,6 +102,36 @@ internal class CallRecorder(
         /** 64 minutes. */
         const val MOST_PARTS = 8
     }
+}
+
+/** [CallRecorder.Part] as Ogg Opus in memory. */
+private class OggPart : CallRecorder.Part {
+    private val memory: FileDescriptor = Os.memfd_create("call", 0)
+    private var encoder: OggOpus? = try { OggOpus(memory) } catch (e: Exception) { Os.close(memory); throw e }
+
+    override fun write(samples: ShortArray) { encoder!!.write(samples) }
+
+    /** Without moving the place where the file is written on. */
+    override fun soFar(): ByteArray {
+        val bytes = ByteArray(Os.fstat(memory).st_size.toInt())
+        var at = 0
+        while (at < bytes.size) {
+            val got = Os.pread(memory, bytes, at, bytes.size - at, at.toLong())
+            if (got <= 0) break
+            at += got
+        }
+        return bytes.copyOf(at)
+    }
+
+    override fun finish(): ByteArray {
+        endFile()
+        Os.lseek(memory, 0, OsConstants.SEEK_SET)
+        return FileInputStream(memory).readBytes()
+    }
+
+    override fun close() { try { endFile() } finally { Os.close(memory) } }
+
+    private fun endFile() { encoder.also { encoder = null }?.close() }
 }
 
 /** Android's own Opus encoder into an Ogg file. */

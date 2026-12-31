@@ -11,6 +11,9 @@ class FakeAudioManager : AudioManager() {
         if (stream == STREAM_MUSIC) musicMuted = false
         levels[stream] = index
     }
+    override fun adjustStreamVolume(stream: Int, direction: Int, flags: Int) {
+        if (stream == STREAM_MUSIC) musicMuted = if (direction == ADJUST_MUTE) true else if (direction == ADJUST_UNMUTE) false else musicMuted
+    }
     override fun isStreamMute(stream: Int) = stream == STREAM_MUSIC && musicMuted
     override fun getStreamMaxVolume(stream: Int) = if (stream == STREAM_MUSIC) 15 else 5
     override fun getStreamMinVolume(stream: Int) = if (stream == STREAM_MUSIC) 0 else 1

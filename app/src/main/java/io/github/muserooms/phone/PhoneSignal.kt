@@ -7,9 +7,8 @@ import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothProfile
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
+import io.github.muserooms.base.MainSteps
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -22,21 +21,39 @@ import kotlinx.coroutines.withTimeoutOrNull
  * phone sends. So once in a while, and when somebody [reach]es for the phone, it calls: it listens for half of the time,
  * for a few seconds.
  */
-@SuppressLint("MissingPermission")
 internal class PhoneSignal(
-    private val context: Context,
+    private val radio: Radio,
+    private val main: MainSteps,
     /** Whether the radio is needed for sound now: then it only waits. */
     private val busy: () -> Boolean,
     /** The LE link came up or went down; on the main thread. */
     private val onLink: () -> Unit = {},
 ) {
-    private val main = Handler(Looper.getMainLooper())
+    interface Radio {
+        /** Opens a link to [phone], by calling it or else by waiting for it; null when that is not possible now. */
+        fun open(phone: String, call: Boolean, events: Events): Link?
+    }
+
+    interface Link {
+        /** Asks how strong the signal is; false when that cannot be asked. */
+        fun ask(): Boolean
+        fun close()
+    }
+
+    /** What the radio tells of one link; from any thread. */
+    interface Events {
+        fun changed(up: Boolean, status: Int)
+        fun strength(dbm: Int?)
+    }
+
     private var address: String? = null
-    private var gatt: BluetoothGatt? = null
+    private var link: Link? = null
+    /** What is told about [link]; about an earlier one nothing counts. */
+    private var events: Events? = null
     /** Whether the iPhone is on LE now. */
     @Volatile var up = false
         private set
-    /** Whether [gatt] calls the phone, rather than waits for it. */
+    /** Whether [link] calls the phone, rather than waits for it. */
     private var calling = false
     private val reaches = mutableListOf<CompletableDeferred<Unit>>()
     private val asks = mutableListOf<CompletableDeferred<Int?>>()
@@ -44,7 +61,7 @@ internal class PhoneSignal(
     /** For the service's dumpsys. */
     fun dump(): String = "signal link " + when {
         up -> "up"
-        gatt == null -> "idle"
+        link == null -> "idle"
         calling -> "calling the phone"
         else -> "waiting for the phone"
     }
@@ -53,7 +70,7 @@ internal class PhoneSignal(
     fun follow(phone: String?, connected: Boolean) {
         main.post {
             val target = phone?.uppercase()?.takeIf { connected }
-            if (target == address && (gatt != null || target == null)) return@post
+            if (target == address && (link != null || target == null)) return@post
             close()
             address = target
             open(call = !busy())
@@ -79,7 +96,7 @@ internal class PhoneSignal(
         main.post {
             asks.add(asked)
             // One reading answers everyone who waits.
-            if (!up || (asks.size == 1 && gatt?.readRemoteRssi() != true)) tell(null)
+            if (!up || (asks.size == 1 && link?.ask() != true)) tell(null)
         }
         return try { withTimeoutOrNull(READ_WAIT_MS) { asked.await() } } finally { main.post { asks.remove(asked) } }
     }
@@ -89,53 +106,52 @@ internal class PhoneSignal(
         asks.clear()
     }
 
-    private val reopen = Runnable { if (gatt == null) open(call = false) }
+    private val reopen = Runnable { if (link == null) open(call = false) }
     /** From waiting to calling, and back. */
     private val turn = Runnable {
-        if (up || gatt == null) return@Runnable
+        if (up || link == null) return@Runnable
         val call = !calling && !busy()
         if (call == calling) { nextTurn(); return@Runnable }
         close()
         open(call)
     }
 
-    private fun nextTurn() { main.postDelayed(turn, if (calling) CALL_MS else REST_MS) }
+    private fun nextTurn() { main.after(if (calling) CALL_MS else REST_MS, turn) }
 
     private fun open(call: Boolean) {
-        val device = address?.let { runCatching { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(it) }.getOrNull() } ?: return
+        val phone = address ?: return
         calling = call
-        gatt = device.connectGatt(context.applicationContext, !call, callback, BluetoothDevice.TRANSPORT_LE)
-        if (gatt == null) main.postDelayed(reopen, REOPEN_MS) else nextTurn()
+        val mine = Told()
+        events = mine
+        link = radio.open(phone, call, mine)
+        if (link == null) main.after(REOPEN_MS, reopen) else nextTurn()
     }
 
     private fun close() {
-        main.removeCallbacks(reopen)
-        main.removeCallbacks(turn)
+        main.cancel(reopen)
+        main.cancel(turn)
         calling = false
         up = false
         tell(null)
-        gatt?.let { it.disconnect(); it.close() }
-        gatt = null
+        events = null
+        link?.close()
+        link = null
     }
 
-    private val callback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            main.post {
-                if (g != gatt) return@post
-                up = newState == BluetoothProfile.STATE_CONNECTED
-                Log.i(TAG, if (up) "signal link up" else "signal link down ($status)")
-                if (up) {
-                    main.removeCallbacks(turn)
-                    reaches.forEach { it.complete(Unit) }
-                    reaches.clear()
-                } else { close(); main.postDelayed(reopen, REOPEN_MS) }
-                onLink()
-            }
+    private inner class Told : Events {
+        override fun changed(up: Boolean, status: Int) = main.post {
+            if (events !== this) return@post
+            this@PhoneSignal.up = up
+            Log.i(TAG, if (up) "signal link up" else "signal link down ($status)")
+            if (up) {
+                main.cancel(turn)
+                reaches.forEach { it.complete(Unit) }
+                reaches.clear()
+            } else { close(); main.after(REOPEN_MS, reopen) }
+            onLink()
         }
 
-        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
-            main.post { if (g == gatt) tell(rssi.takeIf { status == BluetoothGatt.GATT_SUCCESS }) }
-        }
+        override fun strength(dbm: Int?) = main.post { if (events === this) tell(dbm) }
     }
 
     private companion object {
@@ -145,5 +161,23 @@ internal class PhoneSignal(
         const val CALL_MS = 8_000L
         /** Between two calls. */
         const val REST_MS = 50_000L
+    }
+}
+
+/** [PhoneSignal.Radio] on Android's Bluetooth LE. */
+@SuppressLint("MissingPermission")
+internal class LeRadio(private val context: Context) : PhoneSignal.Radio {
+    override fun open(phone: String, call: Boolean, events: PhoneSignal.Events): PhoneSignal.Link? {
+        val device = runCatching { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(phone) }.getOrNull() ?: return null
+        val gatt = device.connectGatt(context.applicationContext, !call, object : BluetoothGattCallback() {
+            override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) =
+                events.changed(newState == BluetoothProfile.STATE_CONNECTED, status)
+            override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) =
+                events.strength(rssi.takeIf { status == BluetoothGatt.GATT_SUCCESS })
+        }, BluetoothDevice.TRANSPORT_LE) ?: return null
+        return object : PhoneSignal.Link {
+            override fun ask() = gatt.readRemoteRssi()
+            override fun close() { gatt.disconnect(); gatt.close() }
+        }
     }
 }
