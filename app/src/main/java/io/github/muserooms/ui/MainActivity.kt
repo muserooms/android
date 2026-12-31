@@ -30,6 +30,7 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.OwnerAsk
+import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
@@ -379,7 +380,7 @@ class MainActivity : Activity() {
         volume.listen()
         renderNow()
         applyImmersiveFullscreen()
-        io.github.muserooms.kiosk.Kiosk.enter(this)
+        Kiosk.of(this).enter(Kiosk.ActivityScreen(this))
         MuseRoomsRuntime.refreshPermissions()
         val permissions = MuseRoomsRuntime.commandPermissions
         permissions.openSettings = ::openCommandSettings
