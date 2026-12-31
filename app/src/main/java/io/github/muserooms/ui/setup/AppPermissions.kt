@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.setup
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
@@ -17,6 +18,8 @@ internal object AppPermissions {
         return true
     }
 
+    /** Those that Android [sdk] knows. */
+    @SuppressLint("InlinedApi")
     internal fun needed(sdk: Int): List<String> = buildList {
         add(Manifest.permission.RECORD_AUDIO)
         if (sdk >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)

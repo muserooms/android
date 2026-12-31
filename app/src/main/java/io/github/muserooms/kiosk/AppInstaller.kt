@@ -5,7 +5,6 @@ import android.content.IntentSender
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
-import android.os.Build
 import kotlinx.coroutines.delay
 import java.io.File
 import java.security.MessageDigest
@@ -28,26 +27,19 @@ internal class OwnerInstaller(private val ctx: Context) : AppInstaller {
 
     override fun problem(apk: File): String? {
         val pm = ctx.packageManager
-        @Suppress("DEPRECATION")
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val candidate = pm.getPackageArchiveInfo(apk.absolutePath, flags) ?: return "not an APK"
         if (candidate.packageName != ctx.packageName) return "another app (${candidate.packageName})"
         val installed = pm.getPackageInfo(ctx.packageName, flags)
-        if (versionCode(candidate) <= versionCode(installed)) return "not a newer version code"
+        if (candidate.longVersionCode <= installed.longVersionCode) return "not a newer version code"
         val a = certificates(candidate)
         if (a.isEmpty() || a != certificates(installed)) return "signed with another certificate"
         return null
     }
 
-    @Suppress("DEPRECATION")
-    private fun versionCode(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
-
-    @Suppress("DEPRECATION")
     private fun certificates(p: PackageInfo): Set<String> {
-        val sigs = if (Build.VERSION.SDK_INT >= 28) {
-            val info = p.signingInfo ?: return emptySet()
-            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
-        } else p.signatures
+        val info = p.signingInfo ?: return emptySet()
+        val sigs = if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
         return sigs.orEmpty().map { s ->
             MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
         }.toSet()
