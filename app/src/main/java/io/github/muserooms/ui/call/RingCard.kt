@@ -177,8 +177,8 @@ internal class RingCard(
         host.touched()
         if (st.callFace == null) {
             CallOut.card.value?.let { card ->
-                if (action == CallAction.CALL) host.withOwner(card) { CallOut.answer(card, true) }
-                if (action == CallAction.CANCEL) CallOut.answer(card, false)
+                if (action == CallAction.CALL) host.withOwner(card) { card.answer(true) }
+                if (action == CallAction.CANCEL) card.answer(false)
             }
             if (action == CallAction.ANSWER) talk.answerMuse()
             if (action == CallAction.DECLINE) talk.declineMuse()

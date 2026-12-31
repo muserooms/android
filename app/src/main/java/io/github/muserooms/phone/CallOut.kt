@@ -4,9 +4,10 @@ import android.content.Context
 import android.util.Log
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerQuestion
+import io.github.muserooms.ask.alreadyAsked
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.muse.protocol.CommandFailure
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,9 +25,7 @@ import org.json.JSONObject
  */
 internal object CallOut {
     /** The one person on the call card: the owner is asked, or has said yes and the call is on its way ([placing]). */
-    class Card internal constructor(val callee: Callee, val placing: Boolean = false) {
-        internal val answer = CompletableDeferred<Boolean>()
-    }
+    class Card internal constructor(val callee: Callee, val placing: Boolean = false) : OwnerQuestion<Boolean>()
 
     private const val TAG = "MuseRoomsCall"
     private const val WAIT_MS = 40_000L
@@ -38,9 +36,6 @@ internal object CallOut {
     private val scope = CoroutineScope(Dispatchers.Default)
     private val _card = MutableStateFlow<Card?>(null)
     val card: StateFlow<Card?> = _card
-
-    /** The owner's answer to [card], and to no other: by the time a PIN is entered another person may show. */
-    fun answer(card: Card, yes: Boolean) { card.answer.complete(yes) }
 
     /** The phone's own call shows from here on. */
     fun begun() { _card.value?.let { if (it.placing) _card.compareAndSet(it, null) } }
@@ -98,9 +93,9 @@ internal object CallOut {
     /** On the call card or by voice; returns only after a yes. */
     private suspend fun ask(callee: Callee) {
         val card = Card(callee)
-        if (!_card.compareAndSet(null, card)) throw CommandFailure("busy", "The owner is already being asked. Wait for that answer.")
+        if (!_card.compareAndSet(null, card)) throw alreadyAsked()
         try {
-            val yes = withTimeoutOrNull(WAIT_MS) { card.answer.await() }
+            val yes = card.awaitAnswer(WAIT_MS)
             Log.i(TAG, "call out: " + when (yes) { true -> "yes"; false -> "no"; null -> "no answer" })
             if (yes == false) throw CommandFailure("declined", "The owner said no to the call. Do not ask again unless they ask you to.")
             if (yes == null) throw CommandFailure("no_answer", "The owner did not answer the question on the Echo Show, so nobody was called.")

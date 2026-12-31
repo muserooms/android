@@ -24,14 +24,14 @@ internal class ConsentCards(
         wakeAskDialog = card.dialog
         var pressed = false
         // Only the button says no: a phone call takes the card away too, and a no deletes the recordings.
-        card.dialog.setOnDismissListener { if (!pressed) WakeAsk.answer(question, null) }
+        card.dialog.setOnDismissListener { if (!pressed) question.answer(null) }
         card.text(activity.getString(if (send) R.string.wake_send_title else R.string.wake_use_title, question.phrase), 26, bold = true)
         card.text(activity.getString(if (send) R.string.wake_send_lead else R.string.wake_use_lead, question.phrase), 20, 0xD9FFFFFF.toInt(), top = 14)
-        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { WakeAsk.answer(question, false); card.dialog.dismiss() },
+        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { question.answer(false); card.dialog.dismiss() },
             card.button(activity.getString(if (send) R.string.wake_send_yes else R.string.wake_use_yes), true) {
                 pressed = true
                 card.dialog.dismiss()
-                owner.withOwner(question, onCancel = { WakeAsk.answer(question, null) }) { WakeAsk.answer(question, true) }
+                owner.withOwner(question, onCancel = { question.answer(null) }) { question.answer(true) }
             })
         card.show(cancelable = false)
         onAsked()
@@ -45,7 +45,7 @@ internal class ConsentCards(
         val card = cards.card(680)
         recordCallsDialog = card.dialog
         var pressed = false
-        fun answer(on: Boolean?) { RecordAsk.question.value?.let { RecordAsk.answer(it, on) } }
+        fun answer(on: Boolean?) { RecordAsk.question.value?.let { it.answer(on) } }
         // The owner put it away: no. Something else did, as a phone call: no answer. After the press the PIN may still be asked for.
         card.dialog.setOnCancelListener { answer(false) }
         card.dialog.setOnDismissListener { if (!pressed) answer(null) }
@@ -57,8 +57,8 @@ internal class ConsentCards(
                 val question = RecordAsk.question.value
                 pressed = true
                 card.dialog.dismiss()
-                owner.withOwner(question, onCancel = { question?.let { RecordAsk.answer(it, false) } }) {
-                    if (question != null) RecordAsk.answer(question, true) else phone.setRecordCalls(true)
+                owner.withOwner(question, onCancel = { question?.let { it.answer(false) } }) {
+                    if (question != null) question.answer(true) else phone.setRecordCalls(true)
                 }
             })
         card.show(cancelable = true)

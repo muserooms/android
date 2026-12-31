@@ -17,7 +17,7 @@ class MuseReadGateTest {
     /** Asks for [what] and gives [answer]; the error's code, or null when Muse may read. */
     private fun ask(what: MuseReads, answer: OwnerAsk.Answer): String? = runBlocking {
         val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { MuseReadGate.pass(what, "Taro") } }
-        MuseReadGate.question.value?.let { assertEquals(what, it.what); assertEquals("Taro", it.detail); MuseReadGate.answer(it, answer) }
+        MuseReadGate.question.value?.let { assertEquals(what, it.what); assertEquals("Taro", it.detail); it.answer(answer) }
         val result = asked.await()
         assertNull(MuseReadGate.question.value)
         (result.exceptionOrNull() as CommandFailure?)?.code
@@ -39,7 +39,7 @@ class MuseReadGateTest {
     @Test fun oneQuestionAtATime() = runBlocking {
         val first = async(start = CoroutineStart.UNDISPATCHED) { MuseReadGate.pass(MuseReads.NOTICES) }
         assertEquals("busy", (runCatching { MuseReadGate.pass(MuseReads.CONTACTS) }.exceptionOrNull() as CommandFailure).code)
-        MuseReadGate.answer(MuseReadGate.question.value!!, OwnerAsk.Answer.ONCE)
+        MuseReadGate.question.value!!.answer(OwnerAsk.Answer.ONCE)
         first.await()
     }
 
@@ -48,11 +48,11 @@ class MuseReadGateTest {
         val old = MuseReadGate.question.value!!
         first.cancelAndJoin()  // its time is over
         val next = async(start = CoroutineStart.UNDISPATCHED) { runCatching { MuseReadGate.pass(MuseReads.NOTICES) } }
-        MuseReadGate.answer(old, OwnerAsk.Answer.ALWAYS)
+        old.answer(OwnerAsk.Answer.ALWAYS)
         yield()
         assertEquals(MuseReads.NOTICES, MuseReadGate.question.value?.what)
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
-        MuseReadGate.answer(MuseReadGate.question.value!!, OwnerAsk.Answer.DENY)
+        MuseReadGate.question.value!!.answer(OwnerAsk.Answer.DENY)
         assertEquals("declined", (next.await().exceptionOrNull() as CommandFailure).code)
     }
 }

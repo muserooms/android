@@ -49,7 +49,7 @@ class PhoneCommandsTest {
         val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneCommands.calls(app, null, "", 20) } }
         val question = MuseReadGate.question.value!!
         assertEquals(MuseReads.CALLS, question.what)
-        MuseReadGate.answer(question, OwnerAsk.Answer.DENY)
+        question.answer(OwnerAsk.Answer.DENY)
         assertEquals("declined", (asked.await().exceptionOrNull() as CommandFailure).code)
     }
 
