@@ -9,6 +9,7 @@ import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +93,7 @@ class CallFailuresTest {
     }
 
     @Test fun closingItEndsItsWarningWhenTheLinkIsUp() {
-        val warned = state.value.copy(callFailure = server, errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "Call error")
+        val warned = state.value.copy(callFailure = server, problem = Problem(Problem.Kind.OTHER, "Call error"))
         state.value = warned
         failures.close()
         assertNull(state.value.callFailure)

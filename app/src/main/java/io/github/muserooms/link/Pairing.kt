@@ -7,8 +7,8 @@ import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.state.ChatTargets
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -95,8 +95,7 @@ internal class Pairing(
                     pairingWindowOpen = false,
                     pairingRemainingSec = 0,
                     setupOverrideStep = 3,
-                    errorSeverity = ErrorSeverity.NONE,
-                    errorMessage = "",
+                    problem = null,
                 )
             }
         }
@@ -140,9 +139,8 @@ internal class Pairing(
                 pinnedNotice = "",
                 transcriptText = "",
                 setupOverrideStep = if (s.hasSdkToken) 2 else 1,
-                errorSeverity = ErrorSeverity.AUTH_REQUIRED,
+                problem = Problem(Problem.Kind.PAIR_AGAIN, message),
                 pairingStatusText = message,
-                errorMessage = message,
             )
         }
     }
@@ -167,8 +165,7 @@ internal class Pairing(
             _state.update {
                 it.copy(
                     setupOverrideStep = if (!it.isPaired) 2 else it.setupOverrideStep,
-                    errorSeverity = ErrorSeverity.NONE,
-                    errorMessage = "",
+                    problem = null,
                 )
             }
             Result.success(Unit)

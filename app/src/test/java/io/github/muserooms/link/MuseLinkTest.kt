@@ -10,8 +10,8 @@ import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.ServiceEventsTest
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,7 +96,7 @@ class MuseLinkTest {
     }
 
     @Test fun reconnectingClearsTheErrorAndSaysSo() {
-        state.value = state.value.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "Wi-Fi is disconnected")
+        state.value = state.value.copy(problem = Problem(Problem.Kind.NO_WIFI, "Wi-Fi is disconnected"))
         link.reconnectNow()
         assertEquals("", state.value.errorMessage)
         assertFalse(state.value.linkConnected)

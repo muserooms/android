@@ -10,8 +10,8 @@ import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import io.github.muserooms.state.USER_LINE
 import java.time.LocalDateTime
 import java.util.Locale
@@ -79,7 +79,7 @@ internal class UiPreview(
                         callPhase = CallPhase.IDLE,
                         hangupSeconds = 0,
                         setupOverrideStep = null,
-                        errorSeverity = ErrorSeverity.NONE,
+                        problem = null,
                     )
                 }
             }
@@ -98,7 +98,7 @@ internal class UiPreview(
                 if (previewLink == null) previewLink = _state.value.linkConnected
                 _state.update { it.copy(linkConnected = false) }
             }
-            "warning" -> _state.update { it.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "preview") }
+            "warning" -> _state.update { it.copy(problem = Problem(Problem.Kind.OTHER, "preview")) }
             // The card shows only with no standby notice, as it does while a phone plays music; the
             // gate itself is untouched, and "reset" shows the real connection again.
             "now_playing" -> _state.update { it.copy(phoneConnected = true) }
@@ -172,8 +172,7 @@ internal class UiPreview(
                         hangupSeconds = 0,
                         transcriptText = "",
                         setupOverrideStep = null,
-                        errorSeverity = ErrorSeverity.NONE,
-                        errorMessage = "",
+                        problem = null,
                         callFailure = null,
                         phoneConnected = room.phoneConnected,
                         // A link lost meanwhile does not come back with it: showSaved looks at the real one.

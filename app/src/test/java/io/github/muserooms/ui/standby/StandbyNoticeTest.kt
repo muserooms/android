@@ -4,9 +4,9 @@ import io.github.muserooms.R
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.CallFace
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.standby.StandbyNotice.Icon
 import io.github.muserooms.ui.standby.StandbyNotice.Kind
@@ -21,7 +21,7 @@ class StandbyNoticeTest {
     private fun words(id: Int) = "text $id"
 
     private val phoneAway = homeState.copy(phoneRequired = true, phoneName = "Phone", phoneConnected = false)
-    private val warning = homeState.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING, errorMessage = "Trouble")
+    private val warning = homeState.copy(problem = Problem(Problem.Kind.OTHER, "Trouble"))
     private val playing = NoticeFacts(track = "Song  ·  Singer")
 
     @Test
@@ -40,7 +40,7 @@ class StandbyNoticeTest {
         assertEquals("", notice(warning).text)
         val long = NoticeFacts(outage = true)
         assertEquals(words(R.string.standby_no_link), notice(warning, long).text)
-        val wifi = warning.copy(errorMessage = words(R.string.error_wifi_disconnected))
+        val wifi = warning.copy(problem = Problem(Problem.Kind.NO_WIFI, words(R.string.error_wifi_disconnected)))
         assertEquals(words(R.string.standby_no_wifi), notice(wifi, long).text)
         assertEquals(Tap.RECONNECT, notice(wifi, long).tap)
     }
@@ -53,15 +53,15 @@ class StandbyNoticeTest {
 
     @Test
     fun `a pairing Muse no longer knows leads back to pairing`() {
-        val lost = homeState.copy(errorSeverity = ErrorSeverity.AUTH_REQUIRED)
+        val lost = homeState.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, ""))
         assertEquals(words(R.string.standby_action_repair) to Tap.PAIR_AGAIN, notice(lost, playing).let { it.text to it.tap })
-        assertEquals("Pair once more", notice(lost.copy(errorMessage = "Pair once more")).text)
+        assertEquals("Pair once more", notice(lost.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "Pair once more"))).text)
     }
 
     @Test
     fun `a call has the whole screen`() {
         val ringing = CallFace.Ringing(PhoneCaller("Hanako"), canAnswer = true)
-        for (st in listOf(homeState, phoneAway, homeState.copy(errorSeverity = ErrorSeverity.AUTH_REQUIRED))) {
+        for (st in listOf(homeState, phoneAway, homeState.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "")))) {
             assertEquals("", notice(st.copy(callFace = ringing), playing).text)
         }
     }
@@ -85,7 +85,7 @@ class StandbyNoticeTest {
             notice(facts = NoticeFacts(avatarWaited = true)))
         assertEquals(emptyList<Kind>(), quiet.filter { it.real }.map { it.kind })
         val loud = listOf(notice(phoneAway), notice(warning, NoticeFacts(outage = true)),
-            notice(homeState.copy(errorSeverity = ErrorSeverity.AUTH_REQUIRED)), notice(homeState.copy(avatarAssets = AvatarAssets())))
+            notice(homeState.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, ""))), notice(homeState.copy(avatarAssets = AvatarAssets())))
         assertEquals(emptyList<Kind>(), loud.filterNot { it.real }.map { it.kind })
     }
 
@@ -135,7 +135,7 @@ class LinkOutageTest {
 
     @Test
     fun `a sleeping VM and a needed pairing are no outage`() {
-        for (st in listOf(down.copy(linkResting = true), down.copy(suspendedVmId = "vm"), down.copy(errorSeverity = ErrorSeverity.AUTH_REQUIRED))) {
+        for (st in listOf(down.copy(linkResting = true), down.copy(suspendedVmId = "vm"), down.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "")))) {
             assertFalse(outage.long(st, 1_000))
             assertFalse(outage.long(st, 900_000))
         }

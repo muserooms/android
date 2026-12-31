@@ -2,6 +2,7 @@ package io.github.muserooms.state
 
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.wakeword.WakeSensitivity
+import io.github.muserooms.state.Problem
 
 /** Starts a caption paragraph that the user said; Muse's paragraphs carry no mark. */
 const val USER_LINE = '\u2063'
@@ -20,12 +21,6 @@ enum class CallPhase {
     LISTENING,
     THINKING,
     SPEAKING,
-}
-
-enum class ErrorSeverity {
-    NONE,
-    NETWORK_WARNING,
-    AUTH_REQUIRED,
 }
 
 data class MuseRoomsUiState(
@@ -121,19 +116,21 @@ data class MuseRoomsUiState(
     val liveVideoWidth: Int = 0,
     val liveVideoHeight: Int = 0,
     val videoTransport: String = "",
-    val errorSeverity: ErrorSeverity = ErrorSeverity.NONE,
-    val errorMessage: String = "",
+    val problem: Problem? = null,
     /** The last conversation did not open or broke off, and the owner has not closed the card that says so. */
     val callFailure: CallFailure? = null,
     val setupOverrideStep: Int? = null,
     val postHangupGuardUntilElapsedMs: Long = 0L,
 ) {
+    val errorSeverity: ErrorSeverity get() = problem?.kind?.severity ?: ErrorSeverity.NONE
+    val errorMessage: String get() = problem?.message.orEmpty()
+
     internal fun observeVm(owner: String, vmId: String, suspended: Boolean): MuseRoomsUiState {
         if (!isPaired || pairedOwnerKey != owner || linkConnected) return this
         // Keep the notice until the control link registers, even if the VM is already starting.
         if (suspendedVmId == vmId) return this
         if (!suspended) return copy(suspendedVmId = null)
-        return copy(suspendedVmId = vmId, errorSeverity = ErrorSeverity.NONE, errorMessage = "")
+        return copy(suspendedVmId = vmId, problem = null)
     }
 
     /**

@@ -15,8 +15,8 @@ import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.state.ChatTargets
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -211,16 +211,14 @@ internal class MuseLink(
                 if (!it.isPaired) it else it.copy(
                     linkConnected = false,
                     linkStatusText = texts.get(R.string.status_wifi_disconnected, "Wi-Fi disconnected"),
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected"),
+                    problem = Problem(Problem.Kind.NO_WIFI, texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")),
                 )
             }
             WaitReason.TOKEN -> _state.update {
                 if (!it.isPaired) it else it.copy(
                     linkConnected = false,
                     linkStatusText = texts.get(R.string.status_waiting_auth_refresh, "Waiting to refresh auth"),
-                    errorSeverity = ErrorSeverity.NETWORK_WARNING,
-                    errorMessage = texts.get(R.string.error_token_refresh_temp, "Temporary token refresh failure. Retrying."),
+                    problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_token_refresh_temp, "Temporary token refresh failure. Retrying.")),
                 )
             }
             WaitReason.NO_VM -> _state.update {

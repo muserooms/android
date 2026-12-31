@@ -2,8 +2,8 @@ package io.github.muserooms.ui.input
 
 import android.view.KeyEvent
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.talking
 import org.junit.Assert.assertEquals
@@ -117,13 +117,13 @@ class TalkTapTest {
         assertEquals(TalkTap.START, TalkTap.of(homeState))
         val muted = homeState.copy(hardwareMicMuted = true)
         assertEquals(TalkTap.MIC_HINT, TalkTap.of(muted))
-        assertEquals(TalkTap.MIC_HINT, TalkTap.of(muted.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING)))
+        assertEquals(TalkTap.MIC_HINT, TalkTap.of(muted.copy(problem = Problem(Problem.Kind.OTHER, ""))))
     }
 
     @Test
     fun `no second call, and none that could not reach Muse`() {
         assertEquals(TalkTap.NOTHING, TalkTap.of(talking(CallPhase.LISTENING)))
-        assertEquals(TalkTap.NOTHING, TalkTap.of(homeState.copy(errorSeverity = ErrorSeverity.AUTH_REQUIRED)))
+        assertEquals(TalkTap.NOTHING, TalkTap.of(homeState.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, ""))))
     }
 }
 

@@ -3,6 +3,7 @@ package io.github.muserooms.ui.standby
 import io.github.muserooms.R
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 
 /** What the notice line can tell of, besides the state of the app. */
 internal data class NoticeFacts(
@@ -61,7 +62,7 @@ internal data class StandbyNotice(
                     Kind.NONE -> ""
                     Kind.PAIR_AGAIN -> st.errorMessage.ifEmpty { string(R.string.standby_action_repair) }
                     Kind.OUTAGE -> string(
-                        if (st.errorMessage == string(R.string.error_wifi_disconnected)) R.string.standby_no_wifi else R.string.standby_no_link)
+                        if (st.problem?.kind == Problem.Kind.NO_WIFI) R.string.standby_no_wifi else R.string.standby_no_link)
                     Kind.AVATAR_ON_ITS_WAY -> string(R.string.standby_avatar_loading)
                     Kind.NO_ROOM -> string(R.string.standby_room_hint)
                     Kind.PHONE_AWAY -> string(R.string.standby_phone_away)

@@ -2,8 +2,8 @@ package io.github.muserooms.ui
 
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.MuseStand.BESIDE_CARD
 import io.github.muserooms.ui.MuseStand.BESIDE_LEFT_WIDGET
@@ -124,7 +124,7 @@ class ScreenPlanTest {
         assertFalse(alone(homeState.copy(avatarAssets = AvatarAssets())))
         assertFalse(alone(scene = true))
         assertFalse(alone(widget = true))
-        assertFalse(alone(homeState.copy(errorSeverity = ErrorSeverity.NETWORK_WARNING)))
+        assertFalse(alone(homeState.copy(problem = Problem(Problem.Kind.OTHER, ""))))
     }
 
     @Test
