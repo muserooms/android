@@ -1,5 +1,6 @@
 package io.github.muserooms.words
 
+import io.github.muserooms.words.language.SpokenLanguage
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +30,27 @@ class EndWordsTest {
     @Test fun sentencesWithEndWordsAreNot() {
         for (t in listOf("終わりの時間を教えて", "今日の予定は？", "ストップウォッチ", "")) {
             assertFalse(t, EndWords.matches(t))
+        }
+    }
+
+    /** Whatever language the screen is in, and with the words written as people write them. */
+    @Test fun everyWordOfEveryLanguageCounts() {
+        for (words in SpokenLanguage.all.map { it.endWords }) {
+            assertTrue(words.goodbyes.isNotEmpty() && words.endings.isNotEmpty() && words.firstOnly.isNotEmpty())
+            for (t in words.goodbyes) assertTrue(t, EndWords.matches(t, first = false, phoneHeld = true))
+            for (t in words.endings) {
+                assertTrue(t, EndWords.matches(t, first = false))
+                assertTrue(t, EndWords.mayMeanCall(t))
+                assertFalse(t, EndWords.matches(t, phoneHeld = true))
+            }
+            for (t in words.firstOnly) {
+                assertTrue(t, EndWords.matches(t))
+                assertFalse(t, EndWords.matches(t, first = false))
+            }
+            for (t in words.leads) {
+                assertFalse(t, EndWords.matches(t, first = false))
+                assertTrue(t, EndWords.matches("$t, ${words.goodbyes[0]}", first = false))
+            }
         }
     }
 
