@@ -82,9 +82,12 @@ internal class CallJournal(
             c == null -> keep(CallRecord(clock(), n, "", CallRecord.Outcome.UNKNOWN))
             known == null -> c.notice = n
             // A second call beside the first: what comes of it cannot be told apart.
-            Ancs.isRinging(n.category) && n.uid != known.uid -> keep(CallRecord(clock(), n, "", CallRecord.Outcome.UNKNOWN))
+            Ancs.isRinging(n.category) && n.uid != known.uid && !known.sameCall(n) -> keep(CallRecord(clock(), n, "", CallRecord.Outcome.UNKNOWN))
         }
     }
+
+    /** The phone gives its notices new numbers when they move to its other link. */
+    private fun PhoneNotice.sameCall(n: PhoneNotice) = app == n.app && title == n.title && subtitle == n.subtitle
 
     /** The sound can pass by here for a moment when the call is answered on the phone. */
     private fun followSound(c: Call, here: Boolean, time: Long) {
