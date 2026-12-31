@@ -9,8 +9,20 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The phone's contacts for Muse, once the owner has let it look: only those that match what it looks for. */
-internal class ContactList(private val context: Context) {
-    val allowed: Boolean get() = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+internal class ContactList(private val source: Source) {
+    constructor(context: Context) : this(AndroidContacts(context))
+
+    interface Source {
+        /** MuseRooms may read them. */
+        val allowed: Boolean
+        /** Null when they cannot be read now. */
+        fun rows(): List<Row>?
+    }
+
+    /** One number of a contact, as Android keeps it. */
+    class Row(val id: Long, val name: String?, val reading: String?, val number: String?, val type: Int)
+
+    val allowed: Boolean get() = source.allowed
 
     fun find(query: String): List<Contact> {
         val all = read()
@@ -35,14 +47,9 @@ internal class ContactList(private val context: Context) {
     fun names(): Map<String, String> = if (allowed) ContactSearch.names(read()) else emptyMap()
 
     private fun read(): List<ContactNumber> {
-        val columns = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.PHONETIC_NAME, Phone.NUMBER, Phone.TYPE)
-        return context.contentResolver.query(Phone.CONTENT_URI, columns, null, null, null)?.use { c ->
-            buildList {
-                while (c.moveToNext()) {
-                    add(ContactNumber(c.getLong(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(), CallerNumber.of(c.getString(3)), kind(c.getInt(4))))
-                }
-            }.filter { it.number.isNotEmpty() }
-        } ?: throw CommandFailure("unavailable", "The contacts cannot be read now. Try again shortly.")
+        val rows = source.rows() ?: throw CommandFailure("unavailable", "The contacts cannot be read now. Try again shortly.")
+        return rows.map { ContactNumber(it.id, it.name.orEmpty(), it.reading.orEmpty(), CallerNumber.of(it.number), kind(it.type)) }
+            .filter { it.number.isNotEmpty() }
     }
 
     private fun kind(type: Int) = when (type) {
@@ -50,5 +57,16 @@ internal class ContactList(private val context: Context) {
         Phone.TYPE_HOME -> "home"
         Phone.TYPE_WORK, Phone.TYPE_WORK_MOBILE -> "work"
         else -> "other"
+    }
+}
+
+private class AndroidContacts(private val context: Context) : ContactList.Source {
+    override val allowed get() = context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+    override fun rows(): List<ContactList.Row>? {
+        val columns = arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.PHONETIC_NAME, Phone.NUMBER, Phone.TYPE)
+        return context.contentResolver.query(Phone.CONTENT_URI, columns, null, null, null)?.use { c ->
+            buildList { while (c.moveToNext()) add(ContactList.Row(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getInt(4))) }
+        }
     }
 }

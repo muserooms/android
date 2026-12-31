@@ -41,11 +41,11 @@ internal object CallOut {
     fun begun() { _card.value?.let { if (it.placing) _card.compareAndSet(it, null) } }
 
     /** Asks the owner about calling [to], a name or a number, and calls. Several people go back to Muse instead. */
-    suspend fun call(context: Context?, to: String, phone: AskedPhone): JSONObject {
+    suspend fun call(context: Context?, to: String, phone: AskedPhone, contactsOf: (Context) -> ContactList = ::ContactList): JSONObject {
         val ctx = context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         refuseWhenItCannot(phone)
         val wanted = to.trim().take(40)
-        val found = withContext(Dispatchers.IO) { choices(ctx, wanted) }
+        val found = withContext(Dispatchers.IO) { choices(contactsOf(ctx), wanted) }
         val callee = found.singleOrNull() ?: run {
             MuseReadGate.pass(MuseReads.CONTACTS, wanted)
             return choiceJson(found)
@@ -74,8 +74,7 @@ internal object CallOut {
 
     private fun refuseWhenItCannot(phone: AskedPhone) { phone.outProblem()?.let { throw CommandFailure("unavailable", it) } }
 
-    private fun choices(ctx: Context, to: String): List<Callee> {
-        val list = ContactList(ctx)
+    private fun choices(list: ContactList, to: String): List<Callee> {
         if (to.none(Char::isLetter)) {
             val digits = Dialing.digits(to) ?: throw CommandFailure("invalid_params", "to is a name or a phone number")
             if (Dialing.isEmergency(digits)) throw CommandFailure("unsupported", "Emergency numbers are not called from here. Tell the owner to call from the iPhone at once.")

@@ -2,7 +2,11 @@ package io.github.muserooms.phone
 
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.provider.ContactsContract.CommonDataKinds.Phone
 import io.github.muserooms.FakeContext
+import io.github.muserooms.FakePrefs
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
 import kotlinx.coroutines.CoroutineScope
@@ -124,6 +128,60 @@ class CallOutTest {
         refused("unavailable", "Hanako")
         assertRefused("unavailable") { runBlocking { CallOut.call(null, "090-0000-0001", phone) } }
         assertNull(CallOut.card.value)
+        assertTrue(phone.placed.isEmpty())
+    }
+
+    private var rows = listOf(
+        ContactList.Row(1, "Hanako Sample", null, "090-0000-0001", Phone.TYPE_MOBILE),
+        ContactList.Row(1, "Hanako Sample", null, "03-0000-0001", Phone.TYPE_HOME),
+        ContactList.Row(2, "Taro Sample", null, "090-0000-0002", Phone.TYPE_MOBILE),
+    )
+    private val contacts = ContactList(object : ContactList.Source {
+        override val allowed = true
+        override fun rows() = this@CallOutTest.rows
+    })
+    private fun CoroutineScope.callByName(to: String): Deferred<Result<JSONObject>> = async { runCatching { CallOut.call(app, to, phone) { contacts } } }
+
+    @Test
+    fun `one person of that name is asked about by name`() = runBlocking {
+        val call = callByName("taro")
+        val asked = card()
+        assertEquals("Taro Sample 090-0000-0002", "${asked.callee.name} ${asked.callee.number}")
+        asked.answer(true)
+        call.await().getOrThrow()
+        assertEquals(listOf("09000000002"), phone.placed)
+    }
+
+    @Test
+    fun `a number of a contact is asked about by name`() = runBlocking {
+        val call = callByName("0900000 0001")
+        val asked = card()
+        assertEquals("Hanako Sample", asked.callee.name)
+        asked.answer(true)
+        call.await().getOrThrow()
+        assertEquals("the number that was asked for", listOf("09000000001"), phone.placed)
+    }
+
+    /** Muse then has to tell them apart; who they are needs the owner's yes, as with all contacts. */
+    @Test
+    fun `when several match nobody is called`() = runBlocking {
+        MuseReadGate.load(FakePrefs())
+        try {
+            MuseReadGate.setAlways(MuseReads.CONTACTS, true)
+            val json = callByName("Sample").await().getOrThrow()
+            assertEquals("choose", json["result"])
+            assertEquals(3, json.getJSONArray("people").length())
+            assertEquals("the same for one person with two numbers", "choose", callByName("Hanako").await().getOrThrow()["result"])
+            assertTrue(phone.placed.isEmpty())
+            assertNull(CallOut.card.value)
+        } finally { MuseReadGate.forgetOwner() }
+    }
+
+    @Test
+    fun `nobody and too many are told apart`() = runBlocking {
+        assertEquals("not_found", callByName("Jiro").await().refusal())
+        rows = List(9) { ContactList.Row(it.toLong(), "Sample $it", null, "090-0000-000$it", Phone.TYPE_MOBILE) }
+        assertEquals("ambiguous", callByName("Sample").await().refusal())
         assertTrue(phone.placed.isEmpty())
     }
 }
