@@ -68,7 +68,7 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
   (`docs/muse-protocol-scope.md` is an English document from the original repository.)
 - The two READMEs stay short: what it is, screenshots, devices, installing the release APK, and links.
   Details go to documents for people who use it (`install.md`, `user-guide.md`, `kiosk.md`, the topic
-  pages) and for developers (`development.md`, `sdk.md`, `fork-changes.md`). Recommend the release APK
+  pages) and for developers (`development.md`, `sdk.md`). Recommend the release APK
   to people who only use it.
 - Write Japanese plainly, for people: short sentences, who does what. Say "バージョン", not "版", and
   "アドバタイズ" for BLE advertising, not "広告"; 「フィンガープリント」 for a key or certificate fingerprint, not 「指紋」. Write 「リポジトリ」, 「フォーク」 and 「フォーク元」 (not repo, fork, 本家),

@@ -2,9 +2,7 @@
 
 All notable changes to this fork are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases are on
-[GitHub Releases](https://github.com/muserooms/android/releases). For every difference from
-[nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse), see
-[docs/ja/fork-changes.md](docs/ja/fork-changes.md) (Japanese).
+[GitHub Releases](https://github.com/muserooms/android/releases).
 
 ## [Unreleased]
 

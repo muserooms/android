@@ -8,8 +8,7 @@ listed; each carries its own license and notices.
 ## nuitsjp/echo-muse
 
 This repository is a fork of [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse),
-copyright (c) 2026 Atsushi Nakamura, under the [MIT License](../LICENSE). The fork's
-changes are listed in [ja/fork-changes.md](ja/fork-changes.md) (Japanese).
+copyright (c) 2026 Atsushi Nakamura, under the [MIT License](../LICENSE).
 
 ## Gradle Wrapper
 

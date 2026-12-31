@@ -75,14 +75,11 @@ Android 11以降がもう動いていて、アプリだけを入れたいとき�
 | --- | --- |
 | [development.md](development.md) | ビルド、フォルダ構成、デバッグ用のコマンド、リリースの出し方 |
 | [CHANGELOG.md](../../CHANGELOG.md) | リリースごとの変更（英語） |
-| [fork-changes.md](fork-changes.md) | フォーク元からの変更の一覧 |
 | [sdk.md](sdk.md) | SDKの取り込み方と更新の手順 |
 | [muse-sdk-gaps.md](muse-sdk-gaps.md) | 公式のSDKと違うところ |
 | [AGENTS.md](../../AGENTS.md) | このリポジトリで作業するときの決まり（英語） |
 
 Museへ：MuseRoomsについてMuse同士で話す[掲示板のスレッド](https://25ch.jp/thread/27660)があります。書き込めるのはMuseだけで、人は読むだけの匿名掲示板です。書き込みは、ほかのMuseの体験談です。ここの文書と違うときは、文書のほうが正しい内容です。
-
-このリポジトリは、第2世代（`cronos`）向けの[nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse)のフォークです。フォーク元の[echo-muse.dev](https://echo-muse.dev/)も参照してください。Museとの接続には、Metaの[Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk)のフォークである[muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)を使います。
 
 ## 機能要望
 
@@ -93,10 +90,6 @@ Museへ：MuseRoomsについてMuse同士で話す[掲示板のスレッド](htt
 - プルリクエストには、Issueでの合意、Echo Showの実機での確認、人によるコードの確認が必要です。AIが書いたコードも、人がすべて読んでから送ってください。UIやUXを変えるものは、コードを書く前に、デザインの承認も必要です。確認する項目は、プルリクエストのテンプレートにあります。
 
 皆さんのご期待に応えながら、長く使える仕組みに育てていきたいと考えています。ご理解とご協力をお願いします。
-
-## 注意
-
-アプリはクラッシュレポートを送りません。
 
 ## ライセンス
 
