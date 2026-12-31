@@ -1,8 +1,11 @@
 package io.github.muserooms.ui.settings
 
 import io.github.muserooms.FakeControls
+import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.notice.NoticeLog
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import org.junit.After
@@ -29,6 +32,21 @@ class MuseAccessCardTest {
         assertFalse(MuseReads.LIGHT in MuseReadGate.always.value)
         assertEquals(0, screen.texts().count { it == "今後も許可" })
         assertFalse("nothing left to take back", "取り消す" in screen.texts())
+    }
+
+    /** What is gone cannot come back: the button asks once more. */
+    @Test
+    fun `the notices kept for Muse are deleted at the second press`() {
+        PhoneNotices.forgetLog()
+        PhoneNotices.keep(NoticeLog.Entry(System.currentTimeMillis(), false, "org.example.chat", "Chat", "Hanako", "Hello"))
+        val kept = PhoneNotices.logSize()
+        card.show(); screen.settle()
+        val delete = screen.activity.getString(R.string.dialog_muse_access_forget)
+        assertEquals(1, kept)
+        screen.tap(delete)
+        assertEquals("not yet", 1, PhoneNotices.logSize())
+        screen.tap(screen.activity.getString(R.string.dialog_muse_access_forget_confirm))
+        assertEquals(0, PhoneNotices.logSize())
     }
 
     /** They are only there on an Echo Show set up to take the phone's calls. */

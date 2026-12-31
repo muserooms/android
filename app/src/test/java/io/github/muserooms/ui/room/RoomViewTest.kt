@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import io.github.muserooms.ui.OnScreen
 import java.io.File
+import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -152,6 +153,33 @@ class RoomViewTest {
         assertPlays(wave)
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(10_000, 0) }
         screen.pass(30_000)
+        assertPlays(loop)
+    }
+
+    /** Robolectric's player tells no size by itself. */
+    private fun MediaPlayer.tellSize(w: Int, h: Int) =
+        (MediaPlayer::class.java.getDeclaredField("mOnVideoSizeChangedListener").apply { isAccessible = true }.get(this) as MediaPlayer.OnVideoSizeChangedListener).onVideoSizeChanged(this, w, h)
+
+    @Test
+    fun `a video covers the room whatever its shape`() {
+        room.setScene(clip("loop.mp4"), isVideo = true); screen.settle()
+        for ((w, h) in listOf(1680 to 720, 1280 to 720, 720 to 720)) {
+            playing!!.tellSize(w, h)
+            shadowOf(playing!!).invokeInfoListener(MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START, 0)
+            screen.settle()
+            val box = room.sceneBox()!!
+            assertTrue("$w x $h: $box", box.h >= 479f)
+            assertEquals("not pulled out of shape", w / h.toFloat(), box.w / box.h, 0.02f)
+        }
+    }
+
+    @Test
+    fun `a clip that cannot be opened is not the end of the room`() {
+        val loop = clip("loop.mp4"); val broken = clip("broken.mp4")
+        ShadowMediaPlayer.addException(DataSource.toDataSource(broken.absolutePath), IOException("broken"))
+        room.setScene(loop, isVideo = true); screen.settle()
+        room.playAction(broken)
+        screen.pass(100)
         assertPlays(loop)
     }
 

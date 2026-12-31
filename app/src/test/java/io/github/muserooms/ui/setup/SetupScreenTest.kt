@@ -3,6 +3,7 @@ package io.github.muserooms.ui.setup
 import android.graphics.Bitmap
 import android.view.View
 import io.github.muserooms.FakeControls
+import io.github.muserooms.R
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
@@ -65,6 +66,26 @@ class SetupScreenTest {
         screen.tap("あとで")
         assertEquals(listOf("setup 4"), app.asked)
         assertFalse(host.pinIsSet)
+    }
+
+    @Test
+    fun `a passcode is set here, and can be changed before going on`() {
+        val step = app.state.value.copy(hasSdkToken = true, isPaired = true, setupOverrideStep = 3)
+        shows(step)
+        screen.tap("パスコードを設定")
+        assertEquals(listOf("setup 4"), app.asked)
+        shows(step)
+        assertTrue(screen.texts().toString(), "変更" in screen.texts())
+        screen.tap("変更")
+        screen.tap(screen.activity.getString(R.string.setup_next))
+        assertEquals(listOf("setup 4", "setup 4"), app.asked)
+    }
+
+    @Test
+    fun `back from the pairing goes to the token, and stops it`() {
+        shows(app.state.value.copy(hasSdkToken = true))
+        screen.tap("戻る")
+        assertEquals(listOf("stop pairing", "setup 1"), app.asked)
     }
 
     @Test

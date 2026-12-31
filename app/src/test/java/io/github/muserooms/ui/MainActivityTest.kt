@@ -1,17 +1,27 @@
 package io.github.muserooms.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import io.github.muserooms.R
+import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.music.Music
+import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.Problem
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +30,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The whole app on the computer, from its start to its end, with the samples for screenshots in place of Muse and the
@@ -40,6 +53,7 @@ class MainActivityTest {
     fun close() {
         SpaceControls.close()
         MuseRoomsRuntime.setResting(false)
+        MuseRoomsRuntime.attachStoreForTest(null, null, MuseRoomsUiState())
         show("reset")
         running.pause().stop().destroy()
     }
@@ -210,6 +224,102 @@ class MainActivityTest {
         for (step in 1..4) { show("setup$step"); assertFalse("step $step", has("10:08")) }
         back()
         assertShows("10:08")
+    }
+
+    /** The state as the link, the phone or the microphone would make it. */
+    private fun become(change: MuseRoomsUiState.() -> MuseRoomsUiState) { MuseRoomsRuntime.attachStoreForTest(null, null, state.change()); screen.pass(1_500) }
+
+    @Test
+    fun `with the microphone off a tap points at its button`() {
+        home()
+        become { copy(hardwareMicMuted = true) }
+        val hint = activity.getString(R.string.mic_hint_press)
+        assertFalse(has(hint))
+        tapAt(480f)
+        assertShows(hint)
+        screen.pass(5_000)
+        assertFalse(has(hint))
+        // The notice line and the talk card say the same.
+        screen.tap("タップして話す")
+        assertShows(hint)
+        screen.pass(5_000)
+        tapAt(820f)
+        screen.tap(activity.getString(R.string.talk_card_hint, "Muse")); screen.pass(1_000)
+        assertShows(hint)
+        become { copy(hardwareMicMuted = false) }
+        assertFalse(has(hint))
+    }
+
+    @Test
+    fun `a pairing that is over is made anew from the notice line`() {
+        home()
+        become { copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "")) }
+        screen.tap(activity.getString(R.string.standby_action_repair))
+        assertEquals(2, state.setupOverrideStep)
+        back()
+        assertNull(state.setupOverrideStep)
+    }
+
+    @Test
+    fun `the passcode is asked for before the settings, and back closes the pad`() {
+        home()
+        OwnerPin.of(activity).set("1234")
+        try {
+            screen.tap("設定"); screen.pass(1_000)
+            assertFalse(has("自動終了（無音時）"))
+            assertTrue(screen.texts().containsAll(listOf("1", "9", "OK")))
+            back()
+            assertFalse("OK" in screen.texts())
+            assertShows("10:08")
+        } finally { OwnerPin.of(activity).clear() }
+    }
+
+    @Test
+    fun `the setup asks for the token and a passcode`() {
+        home()
+        become { copy(hasSdkToken = false, isPaired = false) }
+        screen.tap("画面で入力")
+        assertTrue("where it is typed", screen.dialog != null)
+        ShadowDialog.getLatestDialog().dismiss()
+        become { copy(hasSdkToken = true, isPaired = true, setupOverrideStep = 3) }
+        screen.tap("パスコードを設定")
+        assertTrue(screen.texts().containsAll(listOf("1", "9", "OK")))
+        back()
+        assertFalse("OK" in screen.texts())
+    }
+
+    /** Muse may not call anybody by itself. */
+    @Test
+    fun `a call Muse is asked to make waits for the owner's yes`() {
+        home()
+        val asked = CoroutineScope(Dispatchers.Main).launch { CallOut.sample(samples) }
+        screen.pass(1_500)
+        assertShows(samples.people.first())
+        screen.tap(activity.getString(R.string.dialog_call_out_call))
+        screen.until { asked.isCompleted }
+        assertNull(CallOut.card.value)
+        screen.pass(1_500)
+        assertShows("10:08")
+    }
+
+    @Test
+    fun `the edge lights while Muse listens and speaks`() {
+        home()
+        fun edge() = Bitmap.createBitmap(960, 480, Bitmap.Config.ARGB_8888).also { activity.window.decorView.draw(Canvas(it)) }.getPixel(480, 1)
+        val calm = edge()
+        show("listening")
+        val listens = edge()
+        show("speaking")
+        val speaks = edge()
+        assertEquals("three colours", 3, setOf(calm, listens, speaks).size)
+    }
+
+    @Test
+    fun `Android's answer about the permissions reaches the app`() {
+        home()
+        while (shadowOf(RuntimeEnvironment.getApplication()).nextStartedService != null) Unit
+        activity.onRequestPermissionsResult(1, emptyArray(), IntArray(0))
+        assertEquals(MuseRoomsService::class.java.name, shadowOf(RuntimeEnvironment.getApplication()).nextStartedService.component!!.className)
     }
 
     @Test

@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -132,6 +133,18 @@ class CallWidgetViewTest {
         screen.pass(1_000)
         assertNull(call.shown)
         assertNull(web)
+    }
+
+    /** Android can take the pages' renderer away. */
+    @Test
+    fun `a page that is of no use any more is let go, and made anew`() {
+        muse("memo")
+        val old = web!!
+        assertFalse("another page", call.letGo(WebView(screen.activity)))
+        assertTrue(call.letGo(old))
+        call.view.removeView(old)
+        call.reload()
+        assertTrue(web != null && web !== old)
     }
 
     /** There is one player: beside the conversation, then back on the home screen. */
