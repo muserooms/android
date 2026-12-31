@@ -12,13 +12,10 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.base.CallDiagnostics
-import io.github.muserooms.kiosk.ApkInstaller
-import io.github.muserooms.kiosk.DeviceOwner
+import io.github.muserooms.kiosk.AppInstaller
+import io.github.muserooms.kiosk.OwnerInstaller
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -36,17 +33,14 @@ import kotlinx.coroutines.sync.withLock
  *
  * Now and then it reads the latest release; a newer one shows on the standby screen ([available]).
  * It installs when the owner taps Update in the settings, or by itself at the hour the owner set
- * ([autoOn], [autoHour]). It downloads the APK and SHA256SUMS, and installs the APK only when the checksum
+ * ([autoOn], [autoHour]). [Releases] finds and downloads it. The APK is installed only when the checksum
  * matches, the package is this app, the version code is higher and the signing certificate is the
  * one this app is signed with. It installs only when nothing would be cut off ([UpdateMoment]); as the device owner the app
  * installs without asking. After the install, `BootReceiver` starts the new version
  * (MY_PACKAGE_REPLACED).
  */
-object AppUpdater {
+internal object AppUpdater {
     private const val TAG = "AppUpdater"
-    /** Leads to the page of the latest release. Not GitHub's API: that takes 60 requests an hour from all devices of a network together. */
-    private const val LATEST = "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/releases/latest"
-    private const val SUMS = "SHA256SUMS"
     private const val INSTALLING = "installing"
     private const val FIRST_CHECK_MS = 3 * 60_000L
     private const val CHECK_EVERY_MS = 6 * 60 * 60_000L
@@ -57,17 +51,11 @@ object AppUpdater {
     const val DEFAULT_HOUR = 3
     const val OFF = -1
     private const val IDLE_POLL_MS = 30_000L
-    private const val MAX_APK = 64L * 1024 * 1024
-    private const val MAX_SUMS = 64 * 1024
-    private const val FREE_MARGIN = 32L * 1024 * 1024
-    private const val TIMEOUT_MS = 30_000
     private const val PREFS = "app_update"
     private const val KEY_HOUR = "auto_hour"
     private const val KEY_ON = "auto_on"
     private const val KEY_DAY = "auto_day"
     private const val STATUS_ACTION = "io.github.muserooms.UPDATE_STATUS"
-
-    data class Release(val version: String, val apkUrl: String, val apkName: String, val sumsUrl: String, val date: String = "")
 
     /** A newer version and the day it was released ("2026-12-28", or empty). */
     data class Found(val version: String, val date: String)
@@ -91,6 +79,8 @@ object AppUpdater {
     @Volatile private var asked = false
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
+    /** Who puts the new version on the device. */
+    var installer: (Context) -> AppInstaller = ::OwnerInstaller
     private val running = Mutex()
     private var loop: Job? = null
 
@@ -115,7 +105,7 @@ object AppUpdater {
     }
 
     /** Whether this app can update itself: a release build that is the device owner. */
-    fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { DeviceOwner.isThisApp(it) } == true
+    fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { installer(it).allowed } == true
 
     /**
      * Checks a few minutes after start and then every six hours; at the hour the owner set, once
@@ -162,11 +152,11 @@ object AppUpdater {
      * The latest release when it is newer, or null; sets [available]. GitHub is asked at most once in [ASK_AGAIN_MS],
      * whoever wants to know (the settings, Muse, an update): until then the last answer stands, a failure too.
      */
-    suspend fun check(): Release? = checking.withLock {
+    suspend fun check(): Releases.Release? = checking.withLock {
         lastAnswer?.takeIf { waitMs(it.at, SystemClock.elapsedRealtime()) > 0 }?.let { return@withLock it.release.getOrThrow() }
         _working.value = true
         try {
-            val answer = try { Result.success(latest()) } catch (e: IOException) { Result.failure(e) }
+            val answer = try { Result.success(Releases.latest()) } catch (e: IOException) { Result.failure(e) }
             lastAnswer = Answer(SystemClock.elapsedRealtime(), answer)
             answer.onSuccess { newer ->
                 _available.value = newer?.let { Found(it.version, it.date) }
@@ -176,7 +166,7 @@ object AppUpdater {
         } finally { _working.value = running.isLocked }
     }
 
-    private class Answer(val at: Long, val release: Result<Release?>)
+    private class Answer(val at: Long, val release: Result<Releases.Release?>)
     private val checking = Mutex()
     @Volatile private var lastAnswer: Answer? = null
 
@@ -184,17 +174,6 @@ object AppUpdater {
     fun checkAgainInMs(): Long = lastAnswer?.let { waitMs(it.at, SystemClock.elapsedRealtime()) } ?: 0L
 
     fun waitMs(askedAt: Long, now: Long): Long = (askedAt + ASK_AGAIN_MS - now).coerceIn(0L, ASK_AGAIN_MS)
-
-    /** The latest release when it is newer than this app and has what an update needs, else null. */
-    private fun latest(): Release? {
-        val page = follow(LATEST) { TAG_PAGE.matches(it) } ?: return null
-        val version = versionOf(page) ?: return null
-        if (!isNewer(version, BuildConfig.VERSION_NAME)) return null
-        val sumsUrl = page.replace("/releases/tag/", "/releases/download/") + "/$SUMS"
-        val c = open(sumsUrl)
-        val day = c.lastModified
-        return releaseFrom(version, sumsUrl, read(c, MAX_SUMS).toString(Charsets.UTF_8), day)
-    }
 
     /** [update] because the owner asked: when it ends without an install, [notInstalled] tells. */
     suspend fun updateAsked(busy: () -> Boolean) {
@@ -216,17 +195,18 @@ object AppUpdater {
 
     private suspend fun doUpdate(busy: () -> Boolean): String {
         val ctx = appContext ?: return "not ready"
-        if (!DeviceOwner.isThisApp(ctx)) return note("skipped: not the device owner, so it cannot install by itself")
+        val installer = installer(ctx)
+        if (!installer.allowed) return note("skipped: not the device owner, so it cannot install by itself")
         val release = check() ?: return "up to date (${BuildConfig.VERSION_NAME})"
         _working.value = true
         val apk = File(File(ctx.cacheDir, "update"), "update.apk")
         try {
-            val problem = fetch(release, apk) ?: ApkInstaller.problem(ctx, apk)
+            val problem = Releases.fetch(release, apk) ?: installer.problem(apk)
             if (problem != null) return note("${release.version}: $problem")
             // Never in the middle of something: the install restarts the app.
             while (busy()) delay(IDLE_POLL_MS)
             note("$INSTALLING ${release.version}")
-            ApkInstaller.install(ctx, apk, busy) { id -> statusSender(ctx, id) }
+            installer.install(apk, busy) { id -> statusSender(ctx, id) }
             return "$INSTALLING ${release.version}"
         } finally {
             // The installer has its own copy once the session is committed.
@@ -234,135 +214,10 @@ object AppUpdater {
         }
     }
 
-    /** Downloads [release] to [apk], in a folder made anew. Null when it is the file its checksum is for, else what is wrong. */
-    internal fun fetch(release: Release, apk: File): String? {
-        val sums = get(release.sumsUrl, MAX_SUMS).toString(Charsets.UTF_8)
-        val want = checksumFor(sums, release.apkName) ?: return "no checksum for ${release.apkName}"
-        val dir = apk.parentFile!!.apply { deleteRecursively(); mkdirs() }
-        return if (download(release.apkUrl, apk, dir).equals(want, ignoreCase = true)) null else "checksum does not match"
-    }
-
     private fun note(text: String): String {
         Log.i(TAG, text)
         CallDiagnostics.note("update $text")
         return text
-    }
-
-    private val TAG_PAGE = Regex("https://github\\.com/[^/?#]+/[^/?#]+/releases/tag/[^/?#]+")
-
-    /** The version a release's page is for (".../releases/tag/v1.2.3"), or null for any other address. */
-    fun versionOf(page: String): String? =
-        page.takeIf { TAG_PAGE.matches(it) }?.substringAfterLast('/')?.removePrefix("v")?.takeIf { parseVersion(it) != null }
-
-    /** The release from its list of checksums, which names the APK; null when it lists none. [publishedMs]: 0 when unknown. */
-    fun releaseFrom(version: String, sumsUrl: String, sums: String, publishedMs: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Release? {
-        val apk = Regex("^[0-9a-fA-F]{64} [ *]([A-Za-z0-9._-]+\\.apk)$", RegexOption.MULTILINE).find(sums.replace("\r", ""))?.groupValues?.get(1) ?: return null
-        // The day is the device's (a release at 0:30 in Tokyo is that day).
-        val date = if (publishedMs > 0) java.time.Instant.ofEpochMilli(publishedMs).atZone(zone).toLocalDate().toString() else ""
-        return Release(version, sumsUrl.substringBeforeLast('/') + "/" + apk, apk, sumsUrl, date)
-    }
-
-    /** "1.2.3" as numbers; null for anything else. */
-    fun parseVersion(v: String): List<Int>? {
-        val parts = v.split('.')
-        if (parts.size != 3) return null
-        return parts.map { p -> p.toIntOrNull()?.takeIf { it >= 0 && p == it.toString() } ?: return null }
-    }
-
-    fun isNewer(candidate: String, current: String): Boolean {
-        val a = parseVersion(candidate) ?: return false
-        val b = parseVersion(current) ?: return false
-        for (i in 0..2) if (a[i] != b[i]) return a[i] > b[i]
-        return false
-    }
-
-    /** The SHA-256 for [name] in a sha256sum listing ("<hex>  <name>" or "<hex> *<name>"). */
-    fun checksumFor(sums: String, name: String): String? = sums.lineSequence().mapNotNull { line ->
-        val m = Regex("^([0-9a-fA-F]{64}) [ *](.+)$").find(line.trim()) ?: return@mapNotNull null
-        m.groupValues[1].takeIf { m.groupValues[2] == name }
-    }.firstOrNull()
-
-    /** The first address [url] leads to that is [wanted], without reading it; null when it leads elsewhere. */
-    private fun follow(url: String, wanted: (String) -> Boolean): String? {
-        var found: String? = null
-        val c = open(url) { next -> wanted(next).also { if (it) found = next } }
-        c?.disconnect()
-        return found
-    }
-
-    private fun open(url: String): HttpURLConnection = open(url) { false }!!
-
-    /** How an address is reached; tests answer in place of the network. */
-    internal var connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
-
-    /** Opens [url] over https, through its redirects; null when [stop] says so for one of them. */
-    private fun open(url: String, stop: (String) -> Boolean): HttpURLConnection? {
-        var target = URL(url)
-        repeat(5) {
-            if (target.protocol != "https") throw IOException("not https: ${target.host}")
-            val c = connect(target)
-            c.instanceFollowRedirects = false
-            c.connectTimeout = TIMEOUT_MS
-            c.readTimeout = TIMEOUT_MS
-            c.setRequestProperty("User-Agent", "muse-rooms-updater")
-            c.setRequestProperty("Accept", "*/*")
-            when (c.responseCode) {
-                in 200..299 -> return c
-                301, 302, 303, 307, 308 -> {
-                    val next = c.getHeaderField("Location") ?: throw IOException("redirect without a location")
-                    c.disconnect()
-                    target = URL(target, next)
-                    if (stop(target.toString())) return null
-                }
-                else -> { c.disconnect(); throw IOException("HTTP ${c.responseCode} from ${target.host}") }
-            }
-        }
-        throw IOException("too many redirects")
-    }
-
-    /** What [url] answers over https, up to [max] bytes. */
-    internal fun get(url: String, max: Int): ByteArray = read(open(url), max)
-
-    private fun read(c: HttpURLConnection, max: Int): ByteArray {
-        try {
-            c.inputStream.use { input ->
-                val out = java.io.ByteArrayOutputStream()
-                val buf = ByteArray(16 * 1024)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    if (out.size() > max) throw IOException("response too large")
-                }
-                return out.toByteArray()
-            }
-        } finally { c.disconnect() }
-    }
-
-    /** Saves [url] to [dest] and returns its SHA-256 in hex. */
-    private fun download(url: String, dest: File, dir: File): String {
-        val c = open(url)
-        try {
-            val length = c.contentLengthLong
-            if (length > MAX_APK) throw IOException("APK too large")
-            if (dir.usableSpace < maxOf(length, 0L) + FREE_MARGIN) throw IOException("not enough free space")
-            val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            c.inputStream.use { input ->
-                dest.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        total += n
-                        if (total > MAX_APK) throw IOException("APK too large")
-                        digest.update(buf, 0, n)
-                        out.write(buf, 0, n)
-                    }
-                }
-            }
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        } finally { c.disconnect() }
     }
 
     private fun statusSender(ctx: Context, id: Int): IntentSender {

@@ -8,15 +8,15 @@ import org.junit.Test
 
 class AppUpdaterTest {
     @Test fun newerVersions() {
-        assertTrue(AppUpdater.isNewer("0.1.3", "0.1.2"))
-        assertTrue(AppUpdater.isNewer("0.2.0", "0.1.9"))
-        assertTrue(AppUpdater.isNewer("1.0.0", "0.10.10"))
-        assertTrue(AppUpdater.isNewer("0.1.10", "0.1.9"))
-        assertFalse(AppUpdater.isNewer("0.1.2", "0.1.2"))
-        assertFalse(AppUpdater.isNewer("0.1.1", "0.1.2"))
-        assertFalse(AppUpdater.isNewer("0.1.3-rc1", "0.1.2"))
-        assertFalse(AppUpdater.isNewer("0.1", "0.1.2"))
-        assertFalse(AppUpdater.isNewer("0.01.3", "0.1.2"))
+        assertTrue(Releases.isNewer("0.1.3", "0.1.2"))
+        assertTrue(Releases.isNewer("0.2.0", "0.1.9"))
+        assertTrue(Releases.isNewer("1.0.0", "0.10.10"))
+        assertTrue(Releases.isNewer("0.1.10", "0.1.9"))
+        assertFalse(Releases.isNewer("0.1.2", "0.1.2"))
+        assertFalse(Releases.isNewer("0.1.1", "0.1.2"))
+        assertFalse(Releases.isNewer("0.1.3-rc1", "0.1.2"))
+        assertFalse(Releases.isNewer("0.1", "0.1.2"))
+        assertFalse(Releases.isNewer("0.01.3", "0.1.2"))
     }
 
     @Test fun autoHourOncePerDay() {
@@ -32,23 +32,23 @@ class AppUpdaterTest {
         val a = "a".repeat(64)
         val b = "b".repeat(64)
         val sums = "$a  muse-rooms-v0.1.3.apk\n$b *other.apk\n"
-        assertEquals(a, AppUpdater.checksumFor(sums, "muse-rooms-v0.1.3.apk"))
-        assertEquals(b, AppUpdater.checksumFor(sums, "other.apk"))
-        assertNull(AppUpdater.checksumFor(sums, "missing.apk"))
-        assertNull(AppUpdater.checksumFor("short  x.apk", "x.apk"))
+        assertEquals(a, Releases.checksumFor(sums, "muse-rooms-v0.1.3.apk"))
+        assertEquals(b, Releases.checksumFor(sums, "other.apk"))
+        assertNull(Releases.checksumFor(sums, "missing.apk"))
+        assertNull(Releases.checksumFor("short  x.apk", "x.apk"))
     }
 
 
     private val sumsUrl = "https://github.com/x/y/releases/download/v0.1.3/SHA256SUMS"
 
     @Test fun releaseFromItsPageAndChecksums() {
-        assertEquals("0.1.3", AppUpdater.versionOf("https://github.com/x/y/releases/tag/v0.1.3"))
+        assertEquals("0.1.3", Releases.versionOf("https://github.com/x/y/releases/tag/v0.1.3"))
         val published = java.time.Instant.parse("2026-12-27T15:37:08Z").toEpochMilli()
         val sums = "a".repeat(64) + "  muse-rooms-v0.1.3.apk\n"
-        val r = AppUpdater.releaseFrom("0.1.3", sumsUrl, sums, published, java.time.ZoneId.of("Asia/Tokyo"))!!
+        val r = Releases.releaseFrom("0.1.3", sumsUrl, sums, published, java.time.ZoneId.of("Asia/Tokyo"))!!
         assertEquals("2026-12-28", r.date)
-        assertEquals("2026-12-27", AppUpdater.releaseFrom("0.1.3", sumsUrl, sums, published, java.time.ZoneOffset.UTC)!!.date)
-        assertEquals("", AppUpdater.releaseFrom("0.1.3", sumsUrl, sums, 0)!!.date)
+        assertEquals("2026-12-27", Releases.releaseFrom("0.1.3", sumsUrl, sums, published, java.time.ZoneOffset.UTC)!!.date)
+        assertEquals("", Releases.releaseFrom("0.1.3", sumsUrl, sums, 0)!!.date)
         assertEquals("muse-rooms-v0.1.3.apk", r.apkName)
         assertEquals("https://github.com/x/y/releases/download/v0.1.3/muse-rooms-v0.1.3.apk", r.apkUrl)
         assertEquals(sumsUrl, r.sumsUrl)
@@ -57,11 +57,11 @@ class AppUpdaterTest {
     @Test fun releasesItCannotUse() {
         for (page in listOf("https://github.com/x/y/releases", "https://github.com/x/y/releases/tag/latest", "https://github.com/x/y/releases/tag/v1.0.0-beta",
             "https://evil.example/x/y/releases/tag/v1.0.0", "https://github.com.evil.example/x/y/releases/tag/v1.0.0", "http://github.com/x/y/releases/tag/v1.0.0"))
-            assertNull(page, AppUpdater.versionOf(page))
+            assertNull(page, Releases.versionOf(page))
         // No APK in the list, or a name that would lead to another address.
-        assertNull(AppUpdater.releaseFrom("0.1.3", sumsUrl, "", 0))
-        assertNull(AppUpdater.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  notes.txt\n", 0))
-        assertNull(AppUpdater.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  ../../v9/x.apk\n", 0))
+        assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "", 0))
+        assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  notes.txt\n", 0))
+        assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  ../../v9/x.apk\n", 0))
     }
 
     @Test fun asksOnceAMinute() {
