@@ -1,5 +1,6 @@
 package io.github.muserooms.service
 
+import io.github.muserooms.FakeContext
 import io.github.muserooms.command.Features
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
@@ -7,13 +8,18 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.room.RoomControls
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.room.WidgetGuide
+import io.github.muserooms.room.widgetSize
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.talk.quick.QuickActions
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * What the app tells Muse about the screen. The golden files under resources/golden/960x480
@@ -21,6 +27,10 @@ import org.junit.Test
  * text must stay exactly as it was.
  */
 class ScreenTextGoldenTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    /** The commands name the steps a quick action may take. */
+    @Before fun offered() = QuickActions.load(FakeContext(temp.root), Features.quickSteps)
     @After fun reset() { ScreenGeometry.current = ScreenGeometry.ECHO_SHOW_5 }
 
     @Suppress("UNCHECKED_CAST")
@@ -36,7 +46,7 @@ class ScreenTextGoldenTest {
             .replace("MuseRooms v${io.github.muserooms.BuildConfig.VERSION_NAME} ", "MuseRooms vX.Y.Z ")
         texts["scene-brief"] = RoomControls.brief(geo)
         texts["scene-guide"] = RoomControls.GUIDE
-        texts["widgets-guide"] = WidgetControls.guide(geo)
+        texts["widgets-guide"] = WidgetGuide.text(geo)
         texts["notices-guide"] = NoticeControls.GUIDE
         val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
         val player = object : SoundPlayer {
@@ -75,8 +85,8 @@ class ScreenTextGoldenTest {
         assertEquals("960x480 panel, filled by height; wider scenes pan", RoomControls.screenNote(geo))
         assertEquals("This is 960x480. Scenes and clips must be 1440x480 (3:1): remake it as a wide panorama, see scene.brief",
             RoomControls.wrongSize(960, 480, geo))
-        assertEquals("448x280", WidgetControls.cssSize(geo, false))
-        assertEquals("448x360", WidgetControls.cssSize(geo, true))
+        assertEquals("448x280", geo.widgetSize(false))
+        assertEquals("448x360", geo.widgetSize(true))
     }
 
     @Test fun otherScreensGetTheirOwnSizes() {

@@ -7,7 +7,7 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.room.widgetSize
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
 import java.time.DayOfWeek
@@ -171,7 +171,7 @@ object NoticeControls {
                 "until" to Parameter(JsonType.STRING, "When to stop showing it, HH:MM; default three hours after time."),
                 "days" to Parameter(JsonType.STRING, "Days, e.g. mon,tue,wed,thu,fri; default every day."),
                 "side" to Parameter(JsonType.STRING, "left (default) or right."),
-                "size" to Parameter(JsonType.STRING, "card (default, ${WidgetControls.cssSize(geo, false)}) or full (${WidgetControls.cssSize(geo, true)})."),
+                "size" to Parameter(JsonType.STRING, "card (default, ${geo.widgetSize(false)}) or full (${geo.widgetSize(true)})."),
             ),
         ) { params ->
             guard()

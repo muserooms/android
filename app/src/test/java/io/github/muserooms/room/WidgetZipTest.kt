@@ -29,24 +29,24 @@ class WidgetZipTest {
     }
 
     @Test fun unpacksIndexAndFiles() {
-        val out = WidgetControls.unpack(zip("index.html" to "<p>hi</p>", "js/app.js" to "1", "data.json" to "{}"), dir)
+        val out = WidgetZip.unpack(zip("index.html" to "<p>hi</p>", "js/app.js" to "1", "data.json" to "{}"), dir)
         assertTrue(File(out, "index.html").isFile)
         assertTrue(File(out, "js/app.js").isFile)
     }
 
     @Test fun liftsASingleFolder() {
-        val out = WidgetControls.unpack(zip("news/index.html" to "x", "news/data.json" to "{}"), dir)
+        val out = WidgetZip.unpack(zip("news/index.html" to "x", "news/data.json" to "{}"), dir)
         assertTrue(File(out, "index.html").isFile)
         assertTrue(File(out, "data.json").isFile)
     }
 
     @Test fun refusesPathsThatClimbOut() {
-        refused("invalid_zip") { WidgetControls.unpack(zip("index.html" to "x", "../evil.txt" to "x"), dir) }
+        refused("invalid_zip") { WidgetZip.unpack(zip("index.html" to "x", "../evil.txt" to "x"), dir) }
         assertTrue(!File(dir.parentFile, "evil.txt").exists())
     }
 
     @Test fun needsAnIndex() {
-        refused("no_index") { WidgetControls.unpack(zip("page.html" to "x"), dir) }
+        refused("no_index") { WidgetZip.unpack(zip("page.html" to "x"), dir) }
         assertTrue(dir.listFiles()!!.none { it.name.startsWith(".incoming") })
     }
 }
