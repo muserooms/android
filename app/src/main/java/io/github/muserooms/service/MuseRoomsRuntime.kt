@@ -453,7 +453,9 @@ object MuseRoomsRuntime {
         override fun record(lines: List<VoiceEnrollment.Line>) = voiceTaking.begin(lines)
         override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
             val session = link.control?.session ?: throw java.io.IOException("not connected to Muse")
-            ChatFile.send(session, _state.value.chats?.threadId, text, mime, name, bytes)
+            // Without the list of chats the main one is not the owner's choice.
+            val chats = _state.value.chats ?: throw java.io.IOException("the chosen chat cannot be read")
+            ChatFile.send(session, chats.threadId, text, mime, name, bytes)
         }
         override fun use(word: ByteArray) = wake.replaceOwn(word)
     }

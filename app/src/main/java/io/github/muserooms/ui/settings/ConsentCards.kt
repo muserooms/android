@@ -23,15 +23,15 @@ internal class ConsentCards(
         val card = cards.card(680)
         wakeAskDialog = card.dialog
         var pressed = false
-        // Whatever takes the card away is a no, unless the button was pressed: then the PIN may still be asked for.
-        card.dialog.setOnDismissListener { if (!pressed) WakeAsk.answer(question, false) }
+        // Only the button says no: a phone call takes the card away too, and a no deletes the recordings.
+        card.dialog.setOnDismissListener { if (!pressed) WakeAsk.answer(question, null) }
         card.text(activity.getString(if (send) R.string.wake_send_title else R.string.wake_use_title, question.phrase), 26, bold = true)
         card.text(activity.getString(if (send) R.string.wake_send_lead else R.string.wake_use_lead, question.phrase), 20, 0xD9FFFFFF.toInt(), top = 14)
-        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
+        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { WakeAsk.answer(question, false); card.dialog.dismiss() },
             card.button(activity.getString(if (send) R.string.wake_send_yes else R.string.wake_use_yes), true) {
                 pressed = true
                 card.dialog.dismiss()
-                owner.withOwner { WakeAsk.answer(question, true) }
+                owner.withOwner(question, onCancel = { WakeAsk.answer(question, null) }) { WakeAsk.answer(question, true) }
             })
         card.show(cancelable = false)
         onAsked()
@@ -45,11 +45,13 @@ internal class ConsentCards(
         val card = cards.card(680)
         recordCallsDialog = card.dialog
         var pressed = false
-        // Whatever takes the card away is a no, unless the button was pressed: then the PIN may still be asked for.
-        card.dialog.setOnDismissListener { if (!pressed) RecordAsk.question.value?.let { RecordAsk.answer(it, false) } }
+        fun answer(on: Boolean?) { RecordAsk.question.value?.let { RecordAsk.answer(it, on) } }
+        // The owner put it away: no. Something else did, as a phone call: no answer. After the press the PIN may still be asked for.
+        card.dialog.setOnCancelListener { answer(false) }
+        card.dialog.setOnDismissListener { if (!pressed) answer(null) }
         card.text(activity.getString(R.string.dialog_record_calls_title), 26, bold = true)
         card.text(activity.getString(R.string.dialog_record_calls_lead), 20, 0xD9FFFFFF.toInt(), top = 14)
-        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
+        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { card.dialog.cancel() },
             card.button(activity.getString(R.string.dialog_record_calls_on), true) {
                 // Muse's question sets it itself.
                 val question = RecordAsk.question.value

@@ -82,6 +82,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Muse's voice no longer has noise in it during a conversation with video.
 - When you remove the pairing, the icons of your iPhone's apps are now deleted from the device too.
 - Fixed conversations sometimes failing with a timeout when Muse was just starting. The Echo Show now tries once more.
+- Fixed the recordings for your own wake word being deleted when a phone call came in while the Echo Show asked whether to send them.
 
 ## 0.5.0 - 2026-12-30
 

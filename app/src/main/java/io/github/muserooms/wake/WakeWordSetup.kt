@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.WakeCourse
@@ -140,7 +141,8 @@ internal object WakeWordSetup {
                 room.sendToChat(ctx.getString(R.string.wake_recordings_message, wish.phrase, wish.reading), "application/zip", "wake-word-voice.zip", zip)
                 Log.i(TAG, "recordings sent: ${zip.size} bytes")
             }
-        } catch (e: IOException) {
+        } catch (e: Exception) {
+            e.throwIfStopped()
             throw CommandFailure("failed", "The recordings did not reach the chat (${e.message}). They are still on the Echo Show: try wakeword.send.")
         }
         go(ctx, Step.SENT)
@@ -179,8 +181,11 @@ internal object WakeWordSetup {
         prefs(ctx).edit().clear().apply()
     }
 
+    @Synchronized
     fun deleteRecordings(ctx: Context): JSONObject {
         if (VoiceRecorder.enrollment.active) throw CommandFailure("busy", "The owner is recording just now.")
+        // One that waits for the end of this conversation does not begin any more.
+        job?.cancel()
         val gone = VoiceRecorder.count(WakeCourse.KINDS)
         VoiceRecorder.delete(WakeCourse.KINDS)
         if (step(ctx) != Step.IN_USE) go(ctx, Step.NONE)

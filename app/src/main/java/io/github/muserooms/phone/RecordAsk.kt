@@ -12,14 +12,14 @@ import org.json.JSONObject
  * people they talk to, and nothing said or written to Muse may start it.
  */
 internal object RecordAsk {
-    class Question { internal val answer = CompletableDeferred<Boolean>() }
+    class Question { internal val answer = CompletableDeferred<Boolean?>() }
 
     private const val WAIT_MS = 40_000L
     private val _question = MutableStateFlow<Question?>(null)
     val question: StateFlow<Question?> = _question
 
-    /** The owner's answer to [q], and to no other. */
-    fun answer(q: Question, on: Boolean) { q.answer.complete(on) }
+    /** The owner's answer to [q], and to no other; null when it went without one, for example under a phone call. */
+    fun answer(q: Question, on: Boolean?) { q.answer.complete(on) }
 
     suspend fun set(on: Boolean, isOn: Boolean, apply: (Boolean) -> Unit): JSONObject {
         if (on && !isOn) confirm()

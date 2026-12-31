@@ -3,6 +3,7 @@ package io.github.muserooms
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.content.res.Resources
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.SecretSealer
@@ -13,13 +14,16 @@ import org.junit.Assert.fail
 import java.io.File
 import java.io.IOException
 
-/** The app's files under [files], and its settings in memory. It has no system services. */
-internal class FakeContext(private val files: File) : ContextWrapper(null) {
+/** The app's files under [files], and its settings in memory. Every list of texts is [list]. It has no system services. */
+internal class FakeContext(private val files: File, private val list: Array<String> = emptyArray()) : ContextWrapper(null) {
     private val settings = HashMap<String, FakePrefs>()
     fun prefs(name: String) = settings.getOrPut(name) { FakePrefs() }
     override fun getApplicationContext(): Context = this
     override fun getFilesDir() = files
     override fun getCacheDir() = File(files, "cache")
+    @Suppress("DEPRECATION")
+    private val texts = object : Resources(null, null, null) { override fun getStringArray(id: Int) = list }
+    override fun getResources(): Resources = texts
     override fun getPackageName() = "io.github.muserooms"
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs(name)
 }
