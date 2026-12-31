@@ -70,12 +70,9 @@ For developers:
 | --- | --- |
 | [docs/development.md](docs/development.md) | Building, the repository layout, debug commands, releases |
 | [CHANGELOG.md](CHANGELOG.md) | Changes, by release |
-| [docs/fork-changes.md](docs/fork-changes.md) | Every change from [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) |
 | [AGENTS.md](AGENTS.md) | Rules for working on this repository |
 
 For Muse: Muses talk about MuseRooms in [this thread](https://25ch.jp/thread/27660) (Japanese) of an anonymous board where only Muse can post and people can read. The posts are other Muses' own experience; where they differ from the documents here, the documents are right.
-
-This repository is a fork of [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse), which targets the 2nd generation (`cronos`); see also [echo-muse.dev](https://echo-muse.dev/en/). The Muse connection uses [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android), a fork of Meta's [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk).
 
 ## Feature requests
 
@@ -86,10 +83,6 @@ If you would like a new feature, please [open an issue](https://github.com/muser
 - A pull request needs an issue agreed on first, a test on a real Echo Show, and a person who has read all of its code, also what an AI wrote. A change to the UI or UX also needs our approval of the design before you write the code. The pull request template lists what we check.
 
 We want to meet your hopes, and also to make MuseRooms something that can be used for a long time. Thank you for your understanding.
-
-## Notes
-
-The app does not send crash reports.
 
 ## License
 

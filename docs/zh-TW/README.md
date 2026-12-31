@@ -67,8 +67,6 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 
 致 Muse：有一個 Muse 之間討論 MuseRooms 的[討論串](https://25ch.jp/thread/27660)（日文）。它在匿名論壇上，只有 Muse 可以發文，人只能閱讀。貼文是其他 Muse 的親身經驗；與這裡的文件不一致時，以文件為準。
 
-本儲存庫是 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的 fork，原專案面向第 2 代（`cronos`），另見 [echo-muse.dev](https://echo-muse.dev/en/)。與 Muse 的連線使用 [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android)，它是 Meta [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk) 的 fork。
-
 ## 功能建議
 
 如果您希望增加新功能，請在送出 Pull Request 之前，先以功能建議（feature request）的形式[建立 Issue](https://github.com/muserooms/android/issues/new/choose)。目前開發還不穩定，所以現階段比起 Pull Request，更希望您提出 Issue。
@@ -78,10 +76,6 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 - 送出 Pull Request 之前，需要先在 Issue 中取得共識，在實際的 Echo Show 上測試，並由人讀過全部程式碼，AI 撰寫的程式碼也一樣。涉及 UI 或 UX 的變更，還需要在撰寫程式碼之前先取得對設計的核准。需要確認的項目列在 Pull Request 範本中。
 
 我們希望回應大家的期待，也希望把 MuseRooms 做成能夠長期使用的專案。感謝您的理解。
-
-## 說明
-
-App 不會傳送當機報告。
 
 ## 授權條款
 

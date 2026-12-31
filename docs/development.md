@@ -103,7 +103,7 @@ To add a language, copy `res/values/strings.xml` to `res/values-<language>/strin
 
 ## Connection to Muse
 
-`GadgetService` in [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android) handles the connection to Muse. It is a fork that can be used on its own, matching the official SDK's behaviour and names. Where it differs from the official SDK is in [muse-sdk-gaps.md](muse-sdk-gaps.md), and the changes from the upstream repository are in [fork-changes.md](fork-changes.md).
+`GadgetService` in [muserooms/muse-gadget-android](https://github.com/muserooms/muse-gadget-android) handles the connection to Muse. It is a fork that can be used on its own, matching the official SDK's behaviour and names. Where it differs from the official SDK is in [muse-sdk-gaps.md](muse-sdk-gaps.md).
 
 ## Commands from ADB
 
