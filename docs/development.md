@@ -69,7 +69,7 @@ To add a language, copy `res/values/strings.xml` to `res/values-<language>/strin
 - Keep every text on the screen in the string files, not in the code. Build a sentence as one string with placeholders, not by joining parts.
 - Write placeholders with their number (`%1$s`) inside `<xliff:g id="…" example="…">`, so translators see what goes there and can change the order.
 - Use `<plurals>` for a text that counts something, with the quantities the language needs.
-- A phrase the screen tells people to say must be one the app understands: add the words of the language to `QuickIntent`, `QuickActions`, `EndWords`, `PhoneWords` and the answers of `OwnerAsk`, with tests.
+- A phrase the screen tells people to say must be one the app understands: add the words of the language to its file in `words/language/` and to the answers of `OwnerAsk`, with tests.
 - Take dates and lists of words from Android's own formats for the language.
 
 `lintDebug` fails when a language lacks a text or its placeholders do not match, and CI runs it. Debug builds also have two pseudolocales, shown with `ACTION_PREVIEW_LOCALE`: `en-XA` (longer text) and `ar-XB` (right to left).

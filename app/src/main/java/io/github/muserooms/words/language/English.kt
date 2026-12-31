@@ -1,6 +1,9 @@
 package io.github.muserooms.words.language
 
 internal object English : SpokenLanguage {
+    override val heys = listOf("hey")
+    override val museNames = listOf("muse")
+
     override val endWords = EndWordList(
         goodbyes = listOf("bye", "bye bye", "goodbye", "that's all"),
         endings = listOf("end call", "hang up"),
@@ -34,6 +37,13 @@ internal object English : SpokenLanguage {
         ),
         talk = listOf("?"),
         talkWhole = listOf("what", "whats", "which", "who", "when", "why", "how", "tell", "about"),
+    )
+
+    private const val CALL = "(the|this|my)?(phonecall|phone|call)"
+    private const val ASK = "(please|(can|could|would|will)you(please)?)?"
+    override val phoneCallWords = PhoneCallWords(
+        named = "$ASK(hangup$CALL|(end|disconnect)$CALL)(please|now|forme)*",
+        short = "${ASK}hangup(please|now)*",
     )
 
     override val mainChat = listOf("main")

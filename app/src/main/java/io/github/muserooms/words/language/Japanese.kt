@@ -1,6 +1,9 @@
 package io.github.muserooms.words.language
 
 internal object Japanese : SpokenLanguage {
+    override val heys = listOf("ヘイ", "へい", "ねえ", "ネエ", "ねぇ", "ね")
+    override val museNames = listOf("ミュズ", "みゅず")
+
     override val endWords = EndWordList(
         goodbyes = listOf("バイバイ", "ばいばい", "バイ", "さようなら", "さよなら", "じゃあね", "またね"),
         endings = listOf(
@@ -46,6 +49,15 @@ internal object Japanese : SpokenLanguage {
         ),
         talk = listOf("？", "何", "なに", "なん", "教えて", "について", "どう", "どんな", "誰", "いつ", "なぜ", "どこ"),
         tails = listOf("お願いします", "お願い", "ください", "ちょうだい", "して", "です", "ね", "よ"),
+    )
+
+    /** Also as the transcript may write what was heard: 通話切って came as "つわきって". */
+    private const val PHONE = "電話|通話|でんわ|つうわ|つわ"
+    private const val END = "切って|きって|きっちゃって|きっといて|きる|おわって|おわりにして|おわり|切っちゃって|切っといて|切っておいて|切る|切ろう|切りたい|終わって|終わりにして|終わらせて|終わり|終了|終了して|やめて|止めて"
+    private const val ASK = "(ください|下さい|お願いします|お願い|おねがい|くれますか|くれない|くれる|くれ|もらえますか|もらえる|もらっていい|ほしい|です|ね|よ)*"
+    override val phoneCallWords = PhoneCallWords(
+        named = "(えっと|あの|じゃあ|じゃ|もう|この|今の)*($PHONE)(を|は|も)?(もう)?($END)$ASK",
+        short = "(もう|この|今の)?(切って|きって|終話|終話して)$ASK",
     )
 
     override val mainChat = listOf("メイン")
