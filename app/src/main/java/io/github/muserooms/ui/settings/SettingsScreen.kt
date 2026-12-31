@@ -16,11 +16,11 @@ import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.QuickActions
-import io.github.muserooms.ui.SegmentedChoice
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.place
-import io.github.muserooms.ui.roundButton
+import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.ui.common.SegmentedChoice
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.place
+import io.github.muserooms.ui.common.roundButton
 import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 

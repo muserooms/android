@@ -15,9 +15,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.MUSE_BLUE
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundButton
+import io.github.muserooms.ui.common.MUSE_BLUE
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

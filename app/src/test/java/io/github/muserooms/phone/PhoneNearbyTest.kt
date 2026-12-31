@@ -1,6 +1,7 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.phone.nearby.Nearness
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

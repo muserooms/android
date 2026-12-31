@@ -15,7 +15,7 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.MediaControls
 import io.github.muserooms.state.MuseBusy
-import io.github.muserooms.talk.ChatCommands
+import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.WhatsNew

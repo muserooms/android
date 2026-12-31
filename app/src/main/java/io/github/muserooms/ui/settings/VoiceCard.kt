@@ -7,8 +7,8 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.mint
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.mint
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CoroutineScope

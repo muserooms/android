@@ -9,10 +9,9 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import io.github.muserooms.R
-import io.github.muserooms.ui.LastTalkView
 import io.github.muserooms.ui.call.CAPTION_FADE_PX
 import io.github.muserooms.ui.call.emphasiseLatest
-import io.github.muserooms.ui.label
+import io.github.muserooms.ui.common.label
 
 /**
  * The talk card: where a call's captions sit, with the last conversation and a tap to talk ([onTap]).

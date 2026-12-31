@@ -8,6 +8,10 @@ import io.github.muserooms.ask.OwnerQuestion
 import io.github.muserooms.ask.alreadyAsked
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.phone.contacts.Callee
+import io.github.muserooms.phone.contacts.CallerNumber
+import io.github.muserooms.phone.contacts.ContactList
+import io.github.muserooms.phone.contacts.Dialing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

@@ -13,11 +13,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.screen.Box
-import io.github.muserooms.ui.Fades
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.mint
-import io.github.muserooms.ui.place
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.mint
+import io.github.muserooms.ui.common.place
+import io.github.muserooms.ui.common.roundedBg
 import kotlinx.coroutines.CoroutineScope
 
 private const val HEADER_ALPHA = 0.62f

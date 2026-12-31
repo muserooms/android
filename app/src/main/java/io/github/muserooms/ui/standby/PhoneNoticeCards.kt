@@ -14,8 +14,8 @@ import android.widget.LinearLayout
 import io.github.muserooms.R
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.place
 
 /** iPhone notices: up to two cards where the clock stands, over the widget's column, newest below. */
 internal class PhoneNoticeCards(

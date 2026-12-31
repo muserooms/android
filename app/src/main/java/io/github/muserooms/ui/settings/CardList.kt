@@ -11,8 +11,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.ui.label
-import io.github.muserooms.ui.roundedBg
+import io.github.muserooms.ui.common.label
+import io.github.muserooms.ui.common.roundedBg
 
 /**
  * A list for a [MuseCard] that scrolls ([scrollWithHints]): headed groups of rows with a title, an

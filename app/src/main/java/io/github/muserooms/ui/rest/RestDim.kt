@@ -5,7 +5,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import io.github.muserooms.room.Sensors
-import io.github.muserooms.ui.Fades
+import io.github.muserooms.ui.common.Fades
 
 /** The dark of a resting screen: the panel's brightness, a [scrim] over everything and a [shade] over the room. */
 internal class RestDim(context: Context, private val window: Window, private val fades: Fades) {

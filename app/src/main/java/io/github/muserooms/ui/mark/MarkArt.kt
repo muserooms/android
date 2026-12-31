@@ -11,7 +11,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Shader
 import io.github.muserooms.R
-import io.github.muserooms.ui.MUSE_BLUE
+import io.github.muserooms.ui.common.MUSE_BLUE
 
 /** The light end of the working sweep on the mark. */
 internal const val MARK_GLOW = 0xFF9BE3FF.toInt()

@@ -202,7 +202,7 @@ object CallVolume {
     /** The volume of a chime's player, for the same. */
     internal fun chimeVolume(): Float = LoudVoice.share(voiceTrimDb)
 
-    /** The caller's level in a phone call, on the music's scale ([io.github.muserooms.phone.CallLoudness]); null outside one. */
+    /** The caller's level in a phone call, on the music's scale ([io.github.muserooms.phone.sound.CallLoudness]); null outside one. */
     @Volatile internal var callLevel: Int? = null
 
     private var raise: Runnable? = null

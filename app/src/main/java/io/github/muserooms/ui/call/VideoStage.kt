@@ -24,8 +24,8 @@ import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
-import io.github.muserooms.ui.canvasParams
-import io.github.muserooms.ui.place
+import io.github.muserooms.ui.common.canvasParams
+import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.standby.roundedOutline
 import kotlin.math.hypot
 

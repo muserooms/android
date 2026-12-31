@@ -2,7 +2,7 @@ package io.github.muserooms.ui.standby
 
 import io.github.muserooms.screen.Box
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.ui.chromeInkDark
+import io.github.muserooms.ui.common.chromeInkDark
 
 /** A little more room between the Muse mark and the time than [ScreenGeometry.MARK_ROOM] keeps. */
 private const val CLOCK_AFTER_MARK = 8

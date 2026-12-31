@@ -5,6 +5,8 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.command.Features
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
+import io.github.muserooms.talk.quick.QuickActions
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -17,7 +19,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 /** Phrases Muse registers: only harmless steps, only while the owner has them on, and gone with the owner. */
 class QuickActionCommandsTest {
