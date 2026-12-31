@@ -114,10 +114,20 @@ class CallJournalTest {
         phone(PhoneCalls(talking = true))
         journal.seen(notice(1, category = 12))
         phone(PhoneCalls(PhoneCaller("Taro"), talking = true))
-        journal.seen(notice(2))
+        journal.seen(notice(2).copy(title = "Taro"))
         phone(PhoneCalls())
         pass(CallJournal.GAP_MS)
         assertEquals(listOf(2 to Outcome.UNKNOWN, 1 to Outcome.OUTGOING), kept.map { it.notice?.uid to it.outcome })
+    }
+
+    /** The notices move to the phone's other link while it rings, and come again with new numbers. */
+    @Test
+    fun theSameCallWithANewNumberIsKeptOnce() {
+        ring(1)
+        journal.seen(notice(7))
+        phone(PhoneCalls())
+        pass(CallJournal.GAP_MS)
+        assertEquals(listOf(1), kept.map { it.notice?.uid })
     }
 
     @Test

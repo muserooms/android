@@ -74,5 +74,8 @@ class OwnerPinTest {
         // The clock was days ahead and is put right: the wait it saved is far in the future.
         clock -= 3 * 24 * 60 * 60_000L
         assertTrue(pin.waitMs() <= OwnerPin.MAX_WAIT_MS)
+        // And it does come to its end.
+        clock += OwnerPin.MAX_WAIT_MS
+        assertEquals(OwnerPin.Result.Ok, pin.check("2580"))
     }
 }
