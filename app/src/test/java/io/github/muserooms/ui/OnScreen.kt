@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import com.dropbox.differ.SimpleImageComparator
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.muserooms.screen.ScreenGeometry
@@ -79,7 +80,11 @@ internal class OnScreen private constructor(val activity: Activity, val root: Fr
     }
 }
 
-private val nearly = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
+/**
+ * One pixel in a thousand may differ. Colours less than 2% apart are the same: a Mac and Linux round them differently,
+ * at the edges of letters and where one colour fades into another.
+ */
+private val nearly = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f, imageComparator = SimpleImageComparator(maxDistance = 0.02f)))
 
 /** Compares this with its picture in `src/test/screens`; `-Pscreens=record` draws the pictures anew. Only made-up people and texts. */
 internal fun View.looksLike(name: String) {
