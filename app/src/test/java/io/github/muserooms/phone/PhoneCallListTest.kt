@@ -8,8 +8,13 @@ import org.junit.Test
 class PhoneCallListTest {
     private val told = mutableListOf<PhoneCalls>()
     private val list = PhoneCallList { told += it }
+
+    private fun PhoneCallList.rings(id: Any, who: PhoneCaller) = rings(id, who.name, who.detail)
     private val sato = PhoneCaller("Sato", "mobile")
     private val kato = PhoneCaller("Kato")
+
+    @Test fun theLogNamesNobody() = assertEquals(listOf("call ringing", "call going on", "no call"),
+        listOf(PhoneCalls(sato, talking = true), PhoneCalls(talking = true), PhoneCalls()).map { it.forLog })
 
     @Test fun aCallRingsThenGoesOnThenEnds() {
         list.rings(1, sato); list.ended(1); list.talks(2); list.ended(2)

@@ -1,5 +1,6 @@
 package io.github.muserooms.notice
 
+import io.github.muserooms.phone.PhoneCallList
 import io.github.muserooms.phone.PhoneCalls
 import java.time.LocalDateTime
 
@@ -110,7 +111,7 @@ internal class AncsBench {
     val link = AncsLink(
         phoneAt = { asked += it; phone.takeIf { bluetooth } },
         clock = clock, leUp = { leUp }, note = { notes += it }, onShared = { shared++ },
-        onCalls = { calls += it }, onNews = { news += it }, onGone = { gone += it }, onCallSeen = {},
+        calls = PhoneCallList { calls += it }, onNews = { news += it }, onGone = { gone += it }, onCallSeen = {},
         wantsNews = { true }, timeOfDay = { start.plusNanos(clock.now() * 1_000_000) },
     )
 

@@ -71,7 +71,7 @@ internal class OwnerPhone(
         val main = Handler(Looper.getMainLooper())
         val later: (Long, () -> Unit) -> Unit = { ms, step -> main.postDelayed(step, ms) }
         val sources = CallSources(_state, SystemClock::elapsedRealtime, System::currentTimeMillis, later,
-            { echo?.recording == true }, PhoneNotices::recordCall, calls::follow)
+            { echo?.recording == true }, { PhoneNotices.keep(it.toEntry()) }, calls::follow)
         onNoticed = { calls -> main.post { sources.noticed(calls) } }
         echo = EchoPhone.install(ctx, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
             main.post { sources.line(now, muted) }
@@ -81,7 +81,7 @@ internal class OwnerPhone(
         signal = PhoneSignal(ctx,
             busy = { echo?.line?.inCall == true || BluetoothMusic.state.value.let { it.active && it.playback == "playing" } },
             onLink = { ancs?.onLeLink() })
-        ancs = AncsClient(ctx, ::onNoticedCalls, PhoneNotices::add, PhoneNotices::remove, { n -> main.post { sources.seen(n) } },
+        ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), PhoneNotices::add, PhoneNotices::remove, { n -> main.post { sources.seen(n) } },
             wantsNews = PhoneNotices::wanted, leUp = { signal?.up == true })
         chosen.restore()
         recordings.restore()
@@ -89,6 +89,11 @@ internal class OwnerPhone(
 
     /** The iPhone's notifications tell of its calls. */
     fun onNoticedCalls(calls: PhoneCalls) = onNoticed(calls)
+
+    private fun tellNoticed(calls: PhoneCalls) {
+        ancs?.note(calls.forLog)
+        onNoticedCalls(calls)
+    }
 
     private fun openEar(): CallEar =
         OwnerWakeEar({ WakeWords.open(_state.value.wakeSensitivity) }, onWake = {

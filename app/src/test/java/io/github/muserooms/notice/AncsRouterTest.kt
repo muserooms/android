@@ -1,6 +1,7 @@
 package io.github.muserooms.notice
 
 import io.github.muserooms.phone.PhoneCaller
+import io.github.muserooms.phone.PhoneCallList
 import io.github.muserooms.phone.PhoneCalls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,7 +21,7 @@ class AncsRouterTest {
     private val router = AncsRouter(
         ask = { asked += it },
         later = { ms, step -> steps += ms to step },
-        onCalls = { calls += it },
+        calls = PhoneCallList { calls += it },
         onNews = { news += it },
         onGone = { gone += it },
         onCallSeen = { seen += it },

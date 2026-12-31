@@ -11,8 +11,6 @@ import io.github.muserooms.base.SealedFile
 import io.github.muserooms.command.MuseReadGate
 import io.github.muserooms.command.MuseReads
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
-import io.github.muserooms.phone.CallRecord
-import io.github.muserooms.phone.PastCall
 import io.github.muserooms.talk.CallThread
 import io.github.muserooms.talk.SameWords
 import java.io.File
@@ -58,7 +56,7 @@ internal class NoticeLog(private val max: Int = 500, private val keepMs: Long = 
         val at: Long, val call: Boolean, val app: String, val appName: String, val title: String, val message: String,
         val subtitle: String = "", val phoneTime: String = "", val category: Int = 0,
         val number: String = "",
-        /** What came of a call ([CallRecord.Outcome], in lower case); empty for one kept by an older version. */
+        /** What came of a call, in a word of the phone's part of the app; empty for one kept by an older version. */
         val outcome: String = "", val here: Boolean = false, val talkSeconds: Long = 0,
     ) {
         /** Tells of a call: the phone's own, or one in another app, which comes as an ordinary notification. */
@@ -265,28 +263,14 @@ internal object PhoneNotices {
         MuseReadGate.forgetOwner()
     }
 
-    /** A call that is over, with all the phone said about it, for the log. */
-    fun recordCall(call: CallRecord) {
-        val n = call.notice
-        keep(NoticeLog.Entry(call.at, true, n?.app.orEmpty(), n?.appName.orEmpty(), n?.title.orEmpty(), n?.body.orEmpty(),
-            n?.subtitle.orEmpty(), n?.date.orEmpty(), n?.category ?: 0, call.number, call.outcome.name.lowercase(), call.here,
-            call.talkMs / 1000))
-    }
-
-    private fun keep(e: NoticeLog.Entry) {
+    /** For the log; from here for the notifications, and a call that is over from the phone. */
+    fun keep(e: NoticeLog.Entry) {
         synchronized(log) { log.add(e, System.currentTimeMillis()) }
         save()
     }
 
-    /** The calls kept on the device, for the call history. */
-    internal fun calls(): List<PastCall> = synchronized(log) { log.prune(System.currentTimeMillis()); log.calls() }.map { e ->
-        PastCall(e.at, when (e.outcome) {
-            "answered" -> PastCall.Kind.ANSWERED
-            "not_answered" -> PastCall.Kind.MISSED
-            "outgoing" -> PastCall.Kind.OUTGOING
-            else -> PastCall.Kind.UNKNOWN
-        }, e.number, e.title.ifEmpty { e.message }, if (e.app.isEmpty() || e.app == Ancs.PHONE_APP) "" else e.appName.ifEmpty { e.app }, e.talkSeconds, e.here)
-    }
+    /** The calls kept on the device. */
+    fun calls(): List<NoticeLog.Entry> = synchronized(log) { log.prune(System.currentTimeMillis()); log.calls() }
 
     /** The answer to Muse's phone.notifications. */
     suspend fun listForMuse(limit: Int): JSONObject {
