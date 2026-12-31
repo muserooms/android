@@ -5,6 +5,7 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +23,7 @@ class MicHintTest {
         assertEquals(false, shows)
         hint.flash(); screen.pass(500)
         assertEquals(true, shows)
+        hint.view.looksLike("mic-hint")
         assertEquals("all of it can be read", emptyList<String>(), screen.cutOff())
         screen.pass(4_000)
         assertEquals(false, shows)

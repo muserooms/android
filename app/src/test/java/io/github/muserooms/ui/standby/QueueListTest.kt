@@ -6,6 +6,7 @@ import io.github.muserooms.R
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.music.QueueEntry
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
@@ -28,6 +29,7 @@ class QueueListTest {
     fun `a tapped row plays that song`() {
         plays(1)
         assertEquals(listOf("Song 2", "Song 3", "Song 4"), rows())
+        queue.list.looksLike("queue")
         queue.list.getChildAt(1).performClick()
         assertEquals("the third of the playlist, counted from one", 3, picked)
     }

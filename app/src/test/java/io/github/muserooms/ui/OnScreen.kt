@@ -79,7 +79,7 @@ internal class OnScreen private constructor(val activity: Activity, val root: Fr
     }
 }
 
-private val nearly = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+private val nearly = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
 
 /** Compares this with its picture in `src/test/screens`; `-Pscreens=record` draws the pictures anew. Only made-up people and texts. */
 internal fun View.looksLike(name: String) {

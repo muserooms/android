@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.status
 
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +17,7 @@ class ResultBannerTest {
     fun `it goes after five seconds`() {
         banner.show("保存しました")
         screen.pass(4_900)
+        banner.layer.looksLike("banner")
         assertEquals(listOf("保存しました"), screen.texts())
         screen.pass(200)
         assertEquals(emptyList<String>(), screen.texts())
@@ -36,6 +38,7 @@ class ResultBannerTest {
     fun `a long one stays on the screen`() {
         banner.show("とても長いお知らせです。".repeat(20))
         screen.settle()
+        banner.layer.looksLike("banner-long")
         val shown = banner.layer.getChildAt(0)
         assertEquals("inside the edges", true, shown.left >= 0 && shown.right <= banner.layer.width && shown.bottom <= banner.layer.height)
         assertEquals(emptyList<String>(), screen.cutOff())

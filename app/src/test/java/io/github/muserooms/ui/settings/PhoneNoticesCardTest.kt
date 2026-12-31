@@ -6,6 +6,7 @@ import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class PhoneNoticesCardTest {
         screen.settle()
         assertTrue(PhoneNotices.apps.value.isEmpty())
         assertEquals(1, screen.texts().count { "システム通知を共有" in it })
+        screen.dialog!!.looksLike("notices-none")
         screen.tap("通知を表示する")
         assertFalse(PhoneNotices.enabled.value)
     }
@@ -52,6 +54,7 @@ class PhoneNoticesCardTest {
             PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges).show()
             screen.settle()
             assertTrue(screen.texts().toString(), screen.texts().containsAll(listOf("Chat", "News")))
+            screen.dialog!!.looksLike("notices-apps")
             screen.tap("News")
             assertEquals(mapOf("Chat" to true, "News" to false), PhoneNotices.apps.value.associate { it.name to it.on })
         } finally {

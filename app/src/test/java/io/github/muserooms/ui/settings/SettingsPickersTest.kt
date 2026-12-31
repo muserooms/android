@@ -13,6 +13,7 @@ import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,7 @@ class SettingsPickersTest {
         pickers.showChat(); screen.settle()
         assertEquals(listOf("メイン", "台所", "書斎"), list())
         assertEquals(1, find<ListView>().checkedItemPosition)
+        screen.dialog!!.looksLike("pick-chat")
         pick(2)
         assertEquals(listOf("${ChatAction.SELECT} 書斎"), app.asked)
         assertFalse(pickers.isShowing)
@@ -75,6 +77,7 @@ class SettingsPickersTest {
         pickers.showChat(); screen.settle()
         screen.tap("＋ 新規作成")
         find<EditText>().setText("寝室")
+        screen.dialog!!.looksLike("new-chat")
         screen.tap("作成して切り替え")
         assertEquals(listOf("${ChatAction.CREATE_AND_SELECT} 寝室"), app.asked)
     }
@@ -104,6 +107,7 @@ class SettingsPickersTest {
         paired = emptyList()
         pickers.showPhone(turnOn = true); screen.settle()
         assertTrue(screen.texts().toString(), "Bluetoothの設定でペアリングした端末が、ここに表示されます。" in screen.texts())
+        screen.dialog!!.looksLike("pick-phone-none")
     }
 
     @Test

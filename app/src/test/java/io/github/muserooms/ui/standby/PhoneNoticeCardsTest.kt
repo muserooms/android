@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,6 +51,7 @@ class PhoneNoticeCardsTest {
     fun `the first comes and the last goes with one word to the screen each`() {
         show(notice(1, "花子"))
         show(notice(2, "太郎"), notice(1, "花子"))
+        cards.layer.looksLike("phone-notices")
         assertTrue(cards.up)
         assertEquals(1, changes)
         assertTrue(screen.texts().toString(), screen.texts().containsAll(listOf("花子", "太郎", "3時に集合")))

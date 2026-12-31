@@ -8,6 +8,7 @@ import io.github.muserooms.notice.NoticeLog
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.ui.looksLike
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +29,7 @@ class MuseAccessCardTest {
         MuseReadGate.setAlways(MuseReads.LIGHT, true)
         card.show(); screen.settle()
         assertEquals(1, screen.texts().count { it == "今後も許可" })
+        screen.dialog!!.looksLike("muse-access")
         screen.tap("取り消す")
         assertFalse(MuseReads.LIGHT in MuseReadGate.always.value)
         assertEquals(0, screen.texts().count { it == "今後も許可" })

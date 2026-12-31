@@ -2,6 +2,7 @@ package io.github.muserooms.ui.rest
 
 import android.view.View
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,7 @@ class SuspendedScreenTest {
     fun `without a sleeping clip the words tell that Muse rests`() {
         assertEquals(1, screen.texts().count { it == title })
         assertTrue(screen.cutOff().isEmpty())
+        rest.view.looksLike("suspended")
         rest.view.performClick()
         screen.settle()
         assertEquals("a tap adds nothing", 1, screen.texts().count { it == title })

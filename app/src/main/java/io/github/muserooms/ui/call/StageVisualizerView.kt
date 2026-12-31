@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import io.github.muserooms.state.CallPhase
@@ -28,7 +29,7 @@ class StageVisualizerView(context: android.content.Context) : View(context) {
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val t = System.currentTimeMillis() / 1000.0
+        val t = SystemClock.uptimeMillis() / 1000.0
 
         when (phase) {
             CallPhase.LISTENING -> {

@@ -7,6 +7,7 @@ import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.room.Widget
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.looksLike
 import java.io.File
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -54,6 +55,7 @@ class HomeClockTest {
         assertTrue(date.top >= time.top + time.baseline)
         assertTrue(time.centre() < middle && mic.centre() > middle)
         assertEquals(listOf(false to false), host.placed)
+        layer.looksLike("clock")
     }
 
     @Test
@@ -68,6 +70,7 @@ class HomeClockTest {
         assertTrue(time.centre() > middle && date.centre() > middle && mic.centre() < middle)
         assertEquals(1f, time.alpha)
         assertEquals(true to false, host.placed.last())
+        layer.looksLike("clock-right")
     }
 
     @Test
@@ -106,6 +109,7 @@ class HomeClockTest {
         fun TextView.digitsEnd() = top + baseline + android.graphics.Rect().also { paint.getTextBounds("1", 0, 1, it) }.bottom
         assertEquals(time.digitsEnd(), date.digitsEnd())
         assertEquals(listOf(1f, 1f), listOf(time.alpha, date.alpha))
+        layer.looksLike("clock-beside-widget")
         host.widgetUp = false; clock.placeDate()
         screen.pass(1_000)
         assertEquals(under, date.top)

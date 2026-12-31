@@ -170,6 +170,7 @@ class SettingsScreenTest {
         screen.tap(screen.activity.getString(R.string.settings_section_screen))
         screen.tap(screen.activity.getString(R.string.settings_minutes, 30))
         assertTrue(rest.enabled); assertEquals(30, rest.minutes)
+        view.looksLike("settings-screen")
         screen.tap(screen.activity.getString(R.string.settings_auto_sleep_off))
         assertFalse(rest.enabled)
     }
@@ -177,6 +178,7 @@ class SettingsScreenTest {
     @Test
     fun `a new token is asked for over the room`() {
         screen.tap(screen.activity.getString(R.string.settings_section_muse))
+        view.looksLike("settings-muse")
         val change = screen.activity.getString(R.string.settings_action_change)
         all(view).filterIsInstance<TextView>().single { it.text == change && it.isShown }.performClick()
         screen.settle()
