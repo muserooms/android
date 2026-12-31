@@ -7,4 +7,45 @@ internal object English : SpokenLanguage {
         firstOnly = listOf("stop", "cancel", "never mind", "nothing"),
         leads = listOf("OK", "okay", "alright", "well", "yes", "no", "thanks", "thank you", "good night", "Muse", "Hey Muse"),
     )
+
+    override val quickWords = QuickWordList(
+        next = listOf("next", "skip"),
+        previous = listOf("previous", "back", "go back"),
+        restart = listOf("restart", "start over", "from the start", "from the beginning"),
+        play = listOf("play", "resume", "start"),
+        pause = listOf("stop", "pause"),
+        show = listOf("show", "open", "display"),
+        hide = listOf("close", "hide", "dismiss"),
+        quieter = listOf("too loud", "quiet"),
+        brighter = listOf("brighter"),
+        darker = listOf("darker", "dim"),
+        up = listOf("up", "louder", "raise", "increase", "turn up"),
+        down = listOf("down", "quieter", "lower", "decrease", "turn down"),
+        music = listOf("music", "song", "track", "bgm", "playlist"),
+        playlist = listOf("playlist", "queue", "up next"),
+        volume = listOf("volume", "sound"),
+        light = listOf("brightness", "screen"),
+        widget = listOf("widget", "widgets"),
+        player = listOf("music player", "player", "now playing"),
+        little = listOf("bit", "little", "slightly"),
+        fillers = listOf(
+            "please", "the", "a", "an", "my", "this", "it", "me", "to", "now", "go", "on", "again", "can", "you",
+            "could", "bit", "little", "slightly", "more", "some", "turn",
+        ),
+        talk = listOf("?"),
+        talkWhole = listOf("what", "whats", "which", "who", "when", "why", "how", "tell", "about"),
+    )
+
+    override val topics = mapOf(
+        "weather" to listOf("weather"), "forecast" to listOf("weather", "forecast"), "news" to listOf("news"),
+        "calendar" to listOf("calendar"), "schedule" to listOf("schedule", "calendar"), "clock" to listOf("clock"),
+        "train" to listOf("train"), "stocks" to listOf("stock"), "todo" to listOf("todo", "task"),
+    )
+
+    override val mainChat = listOf("main")
+    override fun chatRequests(name: String, chatWord: String) =
+        listOf("$CHAT_GO$name((side)?chat)$chatWord$CHAT_ASK", "$CHAT_GO((side)?chat)$name$CHAT_ASK")
+
+    private const val CHAT_GO = "(please|(can|could|would|will)you(please)?)?(switch|change|go|move|return|takeme)(me|us)?(back|over)?to(the|my)?"
+    private const val CHAT_ASK = "(please|now)*"
 }
