@@ -61,7 +61,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
     var voiceLevel: (SignalMode) -> Float = { 0f }
     private var voice = 0f
     private var countdownEnd = 0L
-    private var phaseStartMs = System.currentTimeMillis()
+    private var phaseStartMs = SystemClock.uptimeMillis()
 
     // Fade state: level goes 0..1; colour blends from the previous signal to the current one.
     private var level = 0f
@@ -78,14 +78,14 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
     /** A short glow in [rgb] round the edge on top of any signal: in quickly, held, then gone. */
     fun flash(rgb: Int) {
         flashRgb = rgb and 0x00FFFFFF
-        flashStart = android.os.SystemClock.uptimeMillis()
+        flashStart = SystemClock.uptimeMillis()
         invalidate()
     }
 
     /** 0..1 for the flash now: 150 ms in, held to 900 ms, faded out by FLASH_MS. */
     private fun flashLevel(): Float {
         if (flashStart == 0L) return 0f
-        val t = android.os.SystemClock.uptimeMillis() - flashStart
+        val t = SystemClock.uptimeMillis() - flashStart
         return when {
             t < 150L -> t / 150f
             t < 900L -> 1f
@@ -112,14 +112,14 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
     fun setCountdown(seconds: Int) {
         if (seconds == 0 && countdownEnd == 0L) return
         if (seconds > 0 && countdownEnd != 0L) return
-        countdownEnd = if (seconds == 0) 0L else android.os.SystemClock.uptimeMillis() + seconds * 1000L
+        countdownEnd = if (seconds == 0) 0L else SystemClock.uptimeMillis() + seconds * 1000L
         invalidate()
     }
 
     fun setSignal(newMode: SignalMode, nightDim: Boolean) {
         val dim = if (nightDim) 0.55f else 1f
         if (mode == newMode && dimFactor == dim) return
-        val now = System.currentTimeMillis()
+        val now = SystemClock.uptimeMillis()
         if (mode != newMode) {
             pulseFrom = currentPulse(now)
             colorFrom = currentColor(now)
@@ -170,7 +170,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val now = System.currentTimeMillis()
+        val now = SystemClock.uptimeMillis()
         val lv = currentLevel(now)
         val fading = lv != levelTarget || now - colorStartMs < COLOR_FADE_MS
         val flashing = flashLevel()
@@ -181,7 +181,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         val strength = currentPulse(now) * dimFactor * lv
         val rgb = currentColor(now) and 0x00FFFFFF
         val countdown = countdownEnd != 0L && mode == SignalMode.LISTENING
-        val fraction = if (countdown) ((countdownEnd - android.os.SystemClock.uptimeMillis()) / 5000f).coerceIn(0f, 1f) else 1f
+        val fraction = if (countdown) ((countdownEnd - SystemClock.uptimeMillis()) / 5000f).coerceIn(0f, 1f) else 1f
         val voiced = !countdown && (mode == SignalMode.LISTENING || mode == SignalMode.SPEAKING)
         if (voiced) {
             val heard = voiceLevel(mode).coerceIn(0f, 1f)

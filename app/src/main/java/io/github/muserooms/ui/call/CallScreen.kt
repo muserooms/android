@@ -63,9 +63,9 @@ internal class CallScreen(
         visibility = View.GONE
     }
 
-    /** The last conversation's captions, kept in memory only, for the talk card. */
-    var lastTalk = ""
-        private set
+    private val last = LastTalk()
+    /** The last conversation's captions, for the talk card. */
+    val lastTalk get() = last.words
     private var transcript = ""
     /** The white of a conversation with video is behind the window, not the room. */
     var onWhite = false
@@ -104,7 +104,7 @@ internal class CallScreen(
         )
         window.setName(st.sideChatName)
         figure.render(st, still, hasScene)
-        if (st.transcriptText.isNotBlank()) lastTalk = st.transcriptText
+        last.follow(st.pairedOwnerKey, st.transcriptText)
         if (st.transcriptText != transcript) {
             transcript = st.transcriptText
             window.setWords(emphasiseLatest(transcript))

@@ -1,10 +1,14 @@
 package io.github.muserooms.ui.standby
 
 import io.github.muserooms.R
+import io.github.muserooms.base.replaceWith
 import io.github.muserooms.room.Widget
 import java.io.File
 
-/** The app's own pages in the widget stack: the note Muse pinned, and how to get a widget. They are written to [dir]. */
+/**
+ * The app's own pages in the widget stack: the note Muse pinned, and how to get a widget. They are written to [dir], which
+ * Android may clear: then they are written again. With no room to write there is no card.
+ */
 internal class OwnWidgets(
     private val dir: File,
     /** The note Muse pinned with display.card, empty for none. */
@@ -14,18 +18,20 @@ internal class OwnWidgets(
     private var howToCache: Widget? = null
 
     /** The card that says how to get widgets. */
-    fun howTo(): Widget {
-        howToCache?.let { return it }
+    fun howTo(): Widget? {
+        howToCache?.takeIf { it.file.isFile }?.let { return it }
         fun esc(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         val f = File(dir, "howto-widget.html")
-        f.writeText(HOWTO_PAGE
+        val page = HOWTO_PAGE
             .replace("{{TITLE}}", esc(string(R.string.widget_howto_title)))
             .replace("{{LEAD}}", esc(string(R.string.widget_howto_lead)))
             .replace("{{EX1}}", esc(string(R.string.widget_howto_example1)))
-            .replace("{{EX2}}", esc(string(R.string.widget_howto_example2))))
+            .replace("{{EX2}}", esc(string(R.string.widget_howto_example2)))
+        if (!f.replaceWith(page)) return null
         return Widget(HOWTO_NAME, f, html = true, from = null, to = null, stamp = 1L).also { howToCache = it }
     }
 
+    private val memoFile = File(dir, "memo-widget.html")
     private var memoText = ""
     private var memoCache: Widget? = null
 
@@ -35,13 +41,17 @@ internal class OwnWidgets(
      */
     fun memo(): Widget? {
         val text = pinnedNotice().trim()
-        if (text.isEmpty()) { memoText = ""; memoCache = null; return null }
-        if (text == memoText && memoCache != null) return memoCache
+        if (text.isEmpty()) {
+            // Unpinned, or its owner is gone: the words go too.
+            memoFile.delete()
+            memoText = ""; memoCache = null
+            return null
+        }
+        if (text == memoText && memoCache?.file?.isFile == true) return memoCache
         val esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>")
-        val f = File(dir, "memo-widget.html")
-        f.writeText(MEMO_PAGE.replace("{{TEXT}}", esc))
+        if (!memoFile.replaceWith(MEMO_PAGE.replace("{{TEXT}}", esc))) return null
         memoText = text
-        memoCache = Widget(MEMO_NAME, f, html = true, from = null, to = null, stamp = text.hashCode().toLong())
+        memoCache = Widget(MEMO_NAME, memoFile, html = true, from = null, to = null, stamp = text.hashCode().toLong())
         return memoCache
     }
 

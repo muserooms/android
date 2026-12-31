@@ -122,6 +122,8 @@ private object BrowserFeature : Feature {
     override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
     override suspend fun forgetOwner(context: Context) = withContext(Dispatchers.Main) {
+        // An open page would still show what is theirs, and could keep something again.
+        SpaceControls.close()
         WebStorage.getInstance().deleteAllData()
         val cookies = CookieManager.getInstance()
         withTimeout(COOKIES_MS) { suspendCancellableCoroutine { done -> cookies.removeAllCookies { if (done.isActive) done.resume(Unit) } } }
