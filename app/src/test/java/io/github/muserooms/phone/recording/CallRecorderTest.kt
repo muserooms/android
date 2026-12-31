@@ -27,12 +27,15 @@ class CallRecorderTest {
     }
 
     /** A file with a letter for each second written. */
-    private class Letters : CallRecorder.Part {
+    @Volatile private var draftsFail = false
+    private inner class Letters : CallRecorder.Part {
         private var samples = 0
         var ended = false
-        override fun write(samples: ShortArray) { this.samples += samples.size }
-        override fun soFar() = ByteArray(samples / CallSound.RATE) { 'a'.code.toByte() }
-        override fun finish() = soFar()
+        var heard = 0
+        override fun write(samples: ShortArray) { this.samples += samples.size; heard = maxOf(heard, samples.maxOf { it.toInt() }) }
+        override fun soFar(): ByteArray { check(!draftsFail) { "no room" }; return whole() }
+        private fun whole() = ByteArray(samples / CallSound.RATE) { 'a'.code.toByte() }
+        override fun finish() = whole()
         override fun close() { ended = true }
     }
     private val made = java.util.Collections.synchronizedList(mutableListOf<Letters>())
@@ -59,6 +62,26 @@ class CallRecorderTest {
         assertEquals(94, call.seconds)
         assertEquals(94, recordings.read(call.parts.single()).size)
         until("its memory is freed") { made.single().ended }
+    }
+
+    @Test fun `both sides of the call are on it`() {
+        val recordings = CallRecordings(folder.root, FakeSealer())
+        val recorder = recorder(recordings)
+        repeat(20) { recorder.caller(ShortArray(256) { 900 }); recorder.room(ShortArray(256)) }
+        until("the caller") { made.singleOrNull()?.let { it.heard > 300 } == true }
+        recorder.close()
+        until("its memory is freed") { made.single().ended }
+    }
+
+    /** A draft is only for an app that is killed. */
+    @Test fun `without a draft the recording goes on`() {
+        draftsFail = true
+        val recordings = CallRecordings(folder.root, FakeSealer())
+        val recorder = recorder(recordings)
+        repeat(3) { recorder.room(halfMinute) }
+        recorder.close()
+        until("the whole call") { files() == listOf("0-90.sealed") }
+        assertEquals(false, recorder.broken)
     }
 
     @Test fun `a long call is cut into parts that can be sent`() {

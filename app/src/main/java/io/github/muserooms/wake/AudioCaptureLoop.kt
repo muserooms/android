@@ -5,6 +5,7 @@ import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
+import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.voice.DeafEar
 import io.github.muserooms.voice.WakeEar
@@ -26,8 +27,10 @@ internal class AudioCaptureLoop(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val preRollBuffer: PreRollFrameBuffer,
     private val wakeCalls: WakeCallGuard,
-    private val mic: MicOpener,
+    private val openMic: () -> OpenMic,
+    private val openEar: (WakeSensitivity) -> WakeEar,
     private val room: Hearing.Room,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private var audioLoopJob: Job? = null
 
@@ -56,11 +59,11 @@ internal class AudioCaptureLoop(
             while (isActive) {
                 if (!_state.value.hasMicPermission) {
                     _state.update { it.copy(wakeListeningActive = false) }
-                    delay(2000L)
+                    pause(2_000L)
                     continue
                 }
                 if (!loan.hold()) {
-                    delay(100L)
+                    pause(100L)
                     continue
                 }
                 listenOnce()
@@ -75,9 +78,9 @@ internal class AudioCaptureLoop(
         var failed = false
         try {
             val sensitivity = _state.value.wakeSensitivity
-            detector = WakeWords.openOrDeaf(sensitivity)
+            detector = openEar(sensitivity)
             val deaf = detector === DeafEar
-            record = mic.open()
+            record = openMic()
             val hearing = Hearing(detector, sensitivity, deaf, _state, preRollBuffer, wakeCalls, room)
 
             // Deaf only until the owner's word can be read: then this opens anew.
@@ -110,6 +113,6 @@ internal class AudioCaptureLoop(
             }
         }
         // Only now, with the microphone given back: a phone call may want it.
-        if (failed) delay(1_500L)
+        if (failed) pause(1_500L)
     }
 }
