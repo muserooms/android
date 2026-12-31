@@ -1,0 +1,88 @@
+package io.github.muserooms.phone
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerAsk
+import io.github.muserooms.assertRefused
+import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.run
+import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What Muse gets of the owner's phone, and what is refused before the owner is bothered with a question. */
+class PhoneCommandsTest {
+    /** An Echo Show that has neither the phone's contacts nor its call history. */
+    private var app: Context? = object : ContextWrapper(null) {
+        override fun checkSelfPermission(permission: String) = PackageManager.PERMISSION_DENIED
+    }
+    private var paired = true
+    private val sent = mutableListOf<Int>()
+    private val commands = PhoneCommands.commands(
+        { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }, FakeAskedPhone(),
+    ) { number -> sent += number; JSONObject() }
+
+    @After fun forget() = MuseReadGate.forgetOwner()
+
+    @Test fun whatMakesNoSenseIsRefusedWithoutAskingTheOwner() {
+        assertRefused("invalid_params") { commands.run("phone.calls", "kind" to "rejected") }
+        for (query in listOf("", " - ", "()")) assertRefused("invalid_params") { commands.run("phone.contacts", "query" to query) }
+        assertRefused("unavailable") { commands.run("phone.contacts", "query" to "Hanako") }
+        assertRefused("unavailable") { commands.run("phone.hang_up") }
+        app = null
+        for (command in listOf("phone.calls", "phone.contacts")) assertRefused("unavailable") { commands.run(command, "query" to "Hanako") }
+        assertNull(MuseReadGate.question.value)
+    }
+
+    @Test fun theCallHistoryNeedsTheOwnersYes() = runBlocking {
+        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneCommands.calls(app, null, "", 20) } }
+        val question = MuseReadGate.question.value!!
+        assertEquals(MuseReads.CALLS, question.what)
+        MuseReadGate.answer(question, OwnerAsk.Answer.DENY)
+        assertEquals("declined", (asked.await().exceptionOrNull() as CommandFailure).code)
+    }
+
+    @Test fun onlyTheLastFiveRecordingsCanBeAskedFor() {
+        for (number in listOf(null, 2, -3, 9, "two")) commands.run("phone.recording", "call" to number)
+        assertEquals(listOf(1, 2, 1, 5, 1), sent)
+    }
+
+    @Test fun anotherOwnersMuseGetsNothing() {
+        paired = false
+        for (command in commands.map { it.name }) assertRefused("unpaired") { commands.run(command, "query" to "Hanako", "to" to "090-0000-0001") }
+        assertTrue(sent.isEmpty())
+        assertNull(CallOut.card.value)
+    }
+
+    @Test fun theHistoryTellsOnlyWhatIsKnownAndHowManyThereAre() {
+        val now = 10 * 60_000L
+        val calls = listOf(
+            PastCall(now + 5_000L, PastCall.Kind.MISSED, ""),
+            PastCall(0L, PastCall.Kind.ANSWERED, "090-0000-0001", name = "Hanako", talkSeconds = 65, here = true),
+            PastCall(0L, PastCall.Kind.OUTGOING, "090-0000-0002"),
+        )
+        val told = PhoneCommands.callsJson(calls, 2, ZoneOffset.UTC, now)
+        assertEquals(3, told.getInt("total"))
+        val list = told.getJSONArray("calls")
+        assertEquals(2, list.length())
+        val withheld = list.getJSONObject(0)
+        // The phone's clock may be ahead of this one.
+        assertEquals(0, withheld.getInt("minutes_ago"))
+        for (key in listOf("name", "number", "app", "talk_seconds", "talked_on")) assertFalse(key, withheld.has(key))
+        val hanako = list.getJSONObject(1)
+        assertEquals("1970-01-01 00:00", hanako.getString("time"))
+        assertEquals(10, hanako.getInt("minutes_ago"))
+        assertEquals("echo_show", hanako.getString("talked_on"))
+    }
+}

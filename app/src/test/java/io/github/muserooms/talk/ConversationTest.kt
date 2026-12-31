@@ -5,8 +5,10 @@ import io.github.muserooms.base.AppTexts
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.HttpStatusException
+import io.github.muserooms.muse.protocol.RealtimeCall
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
+import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
@@ -21,7 +23,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -266,5 +272,56 @@ class ConversationTest {
         now += 1_000L
         conversation.start()
         assertFalse(state.value.museCalling)
+    }
+
+    private inner class FakeCall : RealtimeCall {
+        override val admissionSent = true
+        override suspend fun run(source: VoicePcmSource, sink: VoicePcmSink, preRoll: Boolean) = "remote_end"
+        override suspend fun bargeIn() { steps += "barge in"; throw IOException("gone") }
+        override fun requestHangup(reason: String) { steps += "asks to end: $reason" }
+    }
+
+    @Test fun aTalkWithMuseOnTheLineIsAskedToEndNotCutOff() {
+        val over = CompletableDeferred<Unit>()
+        talk = { calls.connect(it.gen, FakeCall()); over.await() }
+        assertTrue(conversation.start())
+        steps.clear()
+        conversation.hangUp("end_word")
+        // Muse has yet to hear of it: the connection stays until she has.
+        assertEquals(listOf("end sound", "asks to end: end_word", "next in 700"), steps)
+        assertEquals(CallPhase.IDLE, state.value.callPhase)
+        over.complete(Unit)
+        assertEquals(listOf("close", "let sleep"), steps.drop(3))
+    }
+
+    @Test fun speakingOverMuseThatFailsDoesNotEndTheTalk() {
+        conversation.bargeIn()
+        assertTrue(steps.isEmpty())
+        talk = { calls.connect(it.gen, FakeCall()); CompletableDeferred<Unit>().await() }
+        assertTrue(conversation.start())
+        conversation.bargeIn()
+        assertEquals("barge in", steps.last())
+        assertTrue(calls.active)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun aTalkThatTakesTooLongToOpenIsAFailure() = runBlocking {
+        talk = { withTimeout(1L) { CompletableDeferred<Unit>().await() } }
+        assertTrue(conversation.start())
+        scope.coroutineContext.job.children.toList().joinAll()
+        assertEquals(1, failures.size)
+        assertEquals("Call processing timed out", state.value.errorMessage)
+        assertFalse(calls.active)
+        assertEquals("let sleep", steps.last())
+    }
+
+    @Test fun withoutAPairingOrAMicrophoneTheScreenSaysWhatIsMissing() {
+        state.update { it.copy(hasMicPermission = false) }
+        assertFalse(conversation.start())
+        assertEquals("Microphone permission is not granted", state.value.errorMessage)
+        store.unpair()
+        assertFalse(conversation.start())
+        assertEquals(2, state.value.setupOverrideStep)
+        assertTrue(steps.isEmpty())
     }
 }

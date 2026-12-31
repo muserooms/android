@@ -98,4 +98,50 @@ class BrowserControlsTest {
             }
         }
     }
+
+    /** A page that answers each script with the next of [answers], and writes down what is done to it. */
+    private class Page(vararg answers: String) : BrowserControls.Bridge {
+        private val left = ArrayDeque(answers.toList())
+        val steps = mutableListOf<String>()
+        var canGoBack = true
+        override suspend fun eval(script: String): String { steps += "script"; return org.json.JSONObject.quote(left.removeFirst()) }
+        override suspend fun back(): Boolean { steps += "back"; return canGoBack }
+        override suspend fun settle(maxMs: Long) { steps += "settle" }
+    }
+
+    private fun on(page: Page?, name: String, params: String = "{}"): org.json.JSONObject {
+        BrowserControls.reset()
+        BrowserControls.bridge = page
+        try { return kotlinx.coroutines.runBlocking { BrowserControls.perform(name, org.json.JSONObject(params)) } }
+        finally { BrowserControls.bridge = null; BrowserControls.reset() }
+    }
+
+    @Test fun aClickAnswersWithThePageItLedTo() {
+        val page = Page("""{"clicked":true}""", """{"title":"Next"}""")
+        assertEquals("Next", on(page, "click", """{"id":3}""").getJSONObject("page").getString("title"))
+        assertEquals("the new page is read once it is there", listOf("script", "settle", "script"), page.steps)
+        // Typing leads to another page only when it is sent.
+        val field = Page("""{"typed":true}""")
+        assertFalse(on(field, "type", """{"id":3,"text":"a"}""").has("page"))
+        assertEquals(listOf("script"), field.steps)
+    }
+
+    @Test fun anElementThatIsGoneOrHoldsAPasswordIsRefused() {
+        for ((error, code) in listOf("gone" to "invalid_params", "password" to "refused")) {
+            val page = Page("""{"error":"$error"}""")
+            io.github.muserooms.assertRefused(code) { on(page, "type", """{"id":3,"text":"a","submit":true}""") }
+            assertEquals(listOf("script"), page.steps)
+        }
+    }
+
+    @Test fun goingBackFromTheFirstPageSaysItStayed() {
+        val first = Page().apply { canGoBack = false }
+        assertFalse(on(first, "back").getBoolean("went_back"))
+        assertEquals(listOf("back"), first.steps)
+        assertEquals("Before", on(Page("""{"title":"Before"}"""), "back").getJSONObject("page").getString("title"))
+    }
+
+    @Test fun withoutABrowserThereIsNothingToUse() {
+        for (name in listOf("read", "back", "scroll")) io.github.muserooms.assertRefused("not_open") { on(null, name, """{"direction":"down"}""") }
+    }
 }

@@ -7,8 +7,12 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
@@ -76,6 +80,19 @@ class AvatarRoundsTest {
             avatars.fetch()
             steps.run()
             assertFalse(state.value.avatarLoading)
+        }
+    }
+
+    @Test fun aFetchThatFailsStopsLoadingAndLetsTheNextOneTry() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val avatars = AvatarRounds(scope, state, Any(), { store }, { temp.root }, { true }, link)
+        link.open = OwnedControlSession("owner", OpenSession().session, 1)
+        repeat(2) { i ->
+            avatars.fetch()
+            scope.coroutineContext.job.children.toList().joinAll()
+            assertFalse(state.value.avatarLoading)
+            assertFalse(state.value.avatarAssets.hasAnyMedia)
+            assertEquals(i + 1, link.asked)
         }
     }
 }

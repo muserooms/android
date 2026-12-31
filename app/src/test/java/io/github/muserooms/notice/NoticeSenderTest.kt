@@ -2,6 +2,7 @@ package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.link.FakeControlLink
+import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.link.testPairing
@@ -33,10 +34,11 @@ class NoticeSenderTest {
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true))
     private val link = FakeControlLink()
     private var now = 0L
+    private var whileWaiting = {}
     private val woken = mutableListOf<String>()
     private var wakeFails: Exception? = null
     private val sender by lazy {
-        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it }) { _, _, vm ->
+        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it; whileWaiting() }) { _, _, vm ->
             woken += vm
             wakeFails?.let { throw it }
         }
@@ -46,10 +48,12 @@ class NoticeSenderTest {
     /** As takeDue gives it: not marked, while the kept one is marked as sent. */
     private val kept get() = NoticeControls.all().single()
 
-    @Before fun start() {
+    @Before fun start() = keepAsSent()
+
+    private fun keepAsSent() {
         val notice = JSONObject().put("name", "news").put("time", "08:00").put("until", "09:00").put("days", "")
             .put("side", "left").put("size", "small").put("request", "The news").put("last_run", today.toString())
-        temp.newFile("notices.json").writeText(JSONObject().put("notices", JSONArray().put(notice)).toString())
+        temp.root.resolve("notices.json").writeText(JSONObject().put("notices", JSONArray().put(notice)).toString())
         NoticeControls.load(app)
         assertEquals(today, kept.lastRun)
     }
@@ -112,5 +116,26 @@ class NoticeSenderTest {
             sender.send(asked)
             assertEquals(240_000L, now)
         }
+    }
+
+    @Test fun oneThatNeverLeftIsSentThreeTimesAtMost() = runBlocking {
+        store.saveNewPairing(testPairing("owner"))
+        link.open = OwnedControlSession("owner", OpenSession().session, 1)
+        repeat(2) {
+            keepAsSent()
+            sender.send(asked)
+            assertNull("due again", kept.lastRun)
+        }
+        keepAsSent()
+        sender.send(asked)
+        assertEquals("given up for today", today, kept.lastRun)
+        assertEquals("an open link is not waited for", 0L, now)
+    }
+
+    @Test fun aLinkThatComesUpMeanwhileIsUsedAtOnce() = runBlocking {
+        store.saveNewPairing(testPairing("owner"))
+        whileWaiting = { if (now == 6_000L) link.open = OwnedControlSession("owner", OpenSession().session, 1) }
+        sender.send(asked.copy(lastRun = today.minusDays(1)))
+        assertEquals(6_000L, now)
     }
 }

@@ -81,4 +81,31 @@ class CommandPermissionsTest {
         assertTrue(failed.contains("Could not complete"))
         assertEquals(5, opened)
     }
+
+    /** What the screen says once the owner came back and [name] ran with [answer]. */
+    private fun told(name: String, answer: JSONObject = JSONObject()): String {
+        flow.openSettings = { true }
+        flow.request(name, JSONObject(), "owner", 0)
+        return flow.takeOnReturn()!!.retry(1) { _, _, _ -> answer }
+    }
+
+    @Test fun whatIsPlayingIsToldWithWhatIsKnownOfIt() {
+        assertEquals("Song  /  Singer", told("media.now_playing", JSONObject().put("title", "Song").put("artist", "Singer")))
+        assertEquals("Song", told("media.now_playing", JSONObject().put("title", "Song").put("artist", " ")))
+        assertEquals("No track title or artist information", told("media.now_playing"))
+    }
+
+    @Test fun whatWasSoAlreadyIsNotToldAsDone() {
+        val already = JSONObject().put("result", "already in requested state")
+        assertEquals("Already playing", told("media.play", already))
+        assertEquals("Already paused", told("media.pause", already))
+        assertEquals("Requested playback", told("media.play"))
+    }
+
+    @Test fun anotherOwnerDoesNotWaitForTheLastOnesPermission() {
+        flow.openSettings = { true }
+        flow.request("media.next", JSONObject(), "last-owner", 0)
+        assertEquals(CommandPermissions.REQUIRED, flow.request("media.play", JSONObject(), "owner", 1).code)
+        assertEquals("owner", flow.takeOnReturn()!!.ownerKey)
+    }
 }

@@ -69,4 +69,25 @@ class VoiceEnrollmentTest {
         say(tone(95_000, 80))
         assertNull(enrollment.session.value)
     }
+
+    @Test fun whatCannotBeUsedIsAskedForAgainWithTheReason() {
+        val tooLoud = List(40) { ByteArray(960) { i -> if (i % 2 == 0) 0xFF.toByte() else 0x7F } }
+        enrollment.begin("owner", listOf("x"), 2)
+        say(tone(2_000, 80), tone(120, 4_000), tone(1_000, 80))
+        assertEquals(VoiceEnrollment.Hint.SHORT, enrollment.session.value!!.hint)
+        say(tooLoud, tone(1_000, 80))
+        assertEquals(VoiceEnrollment.Hint.TOO_LOUD, enrollment.session.value!!.hint)
+        say(tone(3_000, 4_000))
+        assertEquals(VoiceEnrollment.Hint.LONG, enrollment.session.value!!.hint)
+        assertEquals(0, enrollment.session.value!!.done)
+        assertTrue(saved.isEmpty())
+        assertEquals("no sound for these", listOf(VoiceEnrollment.Cue.BEGIN), cues)
+    }
+
+    @Test fun anImpossibleNumberOfTimesIsRefused() {
+        for (needed in listOf(0, -1, VoiceEnrollment.MOST + 1)) assertFalse(enrollment.begin("owner", listOf("x"), needed))
+        assertFalse(enrollment.begin("owner", emptyList(), 3))
+        assertNull(enrollment.session.value)
+        assertTrue(cues.isEmpty())
+    }
 }

@@ -144,4 +144,41 @@ class WidgetCommandsTest {
         assertEquals("news", shown?.name)
         assertEquals(3, names.size)
     }
+
+    @Test fun aFolderIsAWidgetOnlyWithItsPage() {
+        val board = File(dir, "board").apply { mkdirs() }
+        val page = File(board, "index.html").apply { writeText("<p>board</p>"); setLastModified(4_000_000L) }
+        File(dir, "empty").mkdirs()
+        // Left over from a download that was cut off.
+        File(dir, ".incoming-dir-1").mkdirs(); File(dir, ".incoming-dir-1/index.html").writeText("half")
+        File(dir, "notes.txt").writeText("no widget")
+        WidgetControls.refresh()
+        assertEquals(listOf("board", "news", "night", "weather"), names)
+        fun saved() = WidgetControls.widgets.value.first { it.name == "board" }
+        assertTrue(saved().bundle && saved().html)
+        assertEquals(page, saved().file)
+        // New data alone has the screen load the page again.
+        File(board, WidgetControls.DATA_FILE).apply { writeText("{}"); setLastModified(9_000_000L) }
+        WidgetControls.refresh()
+        assertEquals(9_000_000L, saved().stamp)
+    }
+
+    @Test fun aWidgetWithDamagedSettingsStillShowsWhenAskedFor() {
+        File(dir, "news.json").writeText("{\"from\":")
+        WidgetControls.refresh()
+        assertNull(at("08:00"))
+        assertEquals("news", commands.run("widget.show", "name" to "news").getString("showing"))
+        assertEquals("news", at("12:00"))
+    }
+
+    @Test fun dataThatDoesNotArriveKeepsTheOldData() {
+        val data = File(dir, "board/${WidgetControls.DATA_FILE}").apply { parentFile!!.mkdirs(); writeText("[1]") }
+        File(dir, "board/index.html").writeText("<p>board</p>")
+        WidgetControls.refresh()
+        assertRefused("unsupported") { commands.run("widget.save_data", "name" to "board", "path" to "w/data.csv") }
+        assertThrows(IOException::class.java) { commands.run("widget.save_data", "name" to "board", "path" to "w/data.json") }
+        assertEquals("[1]", data.readText())
+        assertTrue(dir.list()!!.none { it.startsWith(".") })
+        assertNull(shown)
+    }
 }
