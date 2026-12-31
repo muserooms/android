@@ -43,5 +43,7 @@ class SpaceNavigationTest {
         assertEquals("youtube.com", SpaceControls.label("https://www.youtube.com/watch?v=1"))
         assertEquals("muse.ai", SpaceControls.label("https://muse.ai/"))
         assertEquals("", SpaceControls.label(null))
+        assertEquals("other.example", SpaceControls.label("https://muse.ai:x@other.example/"))
+        assertEquals("other.example", SpaceControls.label("https://other.example:8443#@muse.ai"))
     }
 }

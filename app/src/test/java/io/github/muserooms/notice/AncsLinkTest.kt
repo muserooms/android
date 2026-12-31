@@ -345,4 +345,16 @@ class AncsLinkTest {
         bench.phoneComes()
         assertEquals(1, phone.links.size)
     }
+
+    /** Neither bigger packets nor the services can be asked for: only the next try counts, not the watch over the lost one. */
+    @Test fun aConnectionThatTakesNothingIsTriedAgainOnce() {
+        bench.phone.takesMtu = false
+        bench.phone.readsServices = false
+        bench.phoneComes()
+        bench.phone.link.connects()
+        assertTrue(bench.phone.link.closed)
+        assertFalse(bench.notes.any { "stalled" in it })
+        bench.clock.pass(60_000)
+        assertFalse(bench.notes.any { "stalled" in it })
+    }
 }

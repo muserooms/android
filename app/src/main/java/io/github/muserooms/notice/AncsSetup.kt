@@ -39,10 +39,11 @@ internal class AncsSetup(private val clock: AncsClock, private val link: Link) {
 
     fun connected(g: AncsGatt) {
         link.note("connected"); link.phase = AncsLink.Phase.CONNECTED
+        // Before the first step: that one may end the connection at once, and this with it.
+        clock.after(SETUP_WAIT_MS, stalled)
         // Bigger packets first; the answer does not always come, so read the services anyway soon.
         if (!g.requestMtu(MTU)) discover(g, "no mtu")
         else clock.after(MTU_WAIT_MS) { if (g === link.gatt && !discovering) discover(g, "mtu unanswered") }
-        clock.after(SETUP_WAIT_MS, stalled)
     }
 
     fun mtuChanged(g: AncsGatt, mtu: Int) { if (!discovering) discover(g, "mtu $mtu") }

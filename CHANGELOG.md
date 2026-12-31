@@ -180,6 +180,9 @@ All notable changes to this fork are recorded here. The format follows
 - What Muse and the owner set is written to the storage before it replaces the old file (`File.becomes`): notices, quick actions, widgets, rooms,
   the wake word and recordings. A power cut just after a change could leave an empty file. A scheduled notice counts as sent once it has gone out:
   an update or a power cut in between lost that day's. A lost link no longer makes a new chat for the notices.
+- A call whose notification comes again over the iPhone's other link is kept once in the call history (`CallJournal`). After the clock was set
+  back, the wait after wrong passcodes comes to an end (`OwnerPin`). The browser's address bar shows the site itself, not a name written before an "@"
+  (`SpaceControls.label`).
 
 ## [0.5.0] - 2026-12-30
 

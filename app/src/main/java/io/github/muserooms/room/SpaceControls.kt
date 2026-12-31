@@ -51,7 +51,9 @@ object SpaceControls {
     /** What the address bar shows while not typed in: the site, without www. */
     fun label(url: String?): String {
         val u = url ?: return ""
-        val host = u.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore(':')
+        val site = u.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#')
+        // A name and password before the "@" can look like another site.
+        val host = site.substringAfterLast('@').substringBefore(':')
         return host.removePrefix("www.").ifEmpty { u }
     }
 
