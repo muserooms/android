@@ -156,6 +156,8 @@ All notable changes to this fork are recorded here. The format follows
   The page goes on. Before, the sound kept them open.
 - A scheduled notice whose wake-up of Muse's VM fails says so in the log, and stopping it while it wakes really stops it (`NoticeSender`). The token dialog goes
   with its screen, and `reset` of `ACTION_PREVIEW_UI` ends the `offline` sample too.
+- `muserooms.call`: when the owner presses the answer button, Muse is told `accepted` only once the conversation is on. When it cannot open, Muse gets `no_answer`
+  with the reason, instead of going on as if they were talking (`MuseRing`).
 
 ## [0.5.0] - 2026-12-30
 

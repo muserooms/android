@@ -6,6 +6,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.service.CallPhase
 import io.github.muserooms.service.MuseRoomsUiState
 import io.github.muserooms.wake.VoiceRecorder
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,9 @@ internal class MuseRing(
     /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
     private fun settle(answer: String): Boolean = museAnswer.compareAndSet(null, answer)
 
+    /** Whether the conversation of this ring opened, once it was accepted; the answer button has to open one first. */
+    @Volatile private var opened = CompletableDeferred<Boolean>()
+
     /** The call whose answer said neither yes nor no; 0 when none did. */
     @Volatile private var museUnclearGen = 0L
 
@@ -55,6 +59,8 @@ internal class MuseRing(
     suspend fun call(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit): JSONObject {
         refuseWhenBusy()
         museAnswer.set(null)
+        val conversation = CompletableDeferred<Boolean>()
+        opened = conversation
         museUnclearGen = 0L
         _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
         var answeringGen = 0L
@@ -106,7 +112,9 @@ internal class MuseRing(
             }
             _state.update { it.copy(museCalling = false, museUnclear = false) }
         }
-        return result()
+        // The next ring may begin while this one's conversation opens: it keeps its own answer.
+        val answer = museAnswer.get()
+        return result(if (answer == "accepted" && !conversation.await()) "not_opened" else answer)
     }
 
     private fun refuseWhenBusy() {
@@ -117,19 +125,21 @@ internal class MuseRing(
         if (st.phoneCalls.ringing != null) busy("the owner's phone is ringing")
         if (st.phoneCalls.talking) busy("the owner is on the phone")
         if (room.phoneAway()) busy("the owner's phone is away")
-        if (st.museCalling) busy("it is already calling")
+        if (st.museCalling || st.museConnecting) busy("it is already calling")
         // The owner chose not to be heard: no ring that opens the microphone.
         if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
     }
 
-    private fun result(): JSONObject {
+    private fun result(answer: String?): JSONObject {
         fun ended(answer: String, note: String) = JSONObject().put("answer", answer).put("note", note)
-        return when (museAnswer.get()) {
+        return when (answer) {
             "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
                 "They have heard your call, so do not ask again.")
             "declined" -> ended("declined", "The owner cannot talk now.")
             "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
                 "Take it as neither: write to them in the chat, or try later.")
+            "not_opened" -> ended("no_answer", "They pressed the answer button, but the conversation could not open. " +
+                "Write to them in the chat, or try later.")
             "phone" -> ended("no_answer", "The owner's phone rang or is in a call, so your call ended. Try later, or pin a note with display.card.")
             else -> ended("no_answer", "No answer. Try later, or pin a note with display.card.")
         }
@@ -147,6 +157,7 @@ internal class MuseRing(
             return
         }
         if (!settle(if (yes) "accepted" else "declined")) return
+        if (yes) opened.complete(true)
         Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
         // The conversation opens on the right at once, as one answered by the button.
         _state.update { it.copy(museCalling = false, museCallTalk = yes) }
@@ -156,8 +167,10 @@ internal class MuseRing(
     /** The answer button on Muse's call: a conversation where Muse speaks first. */
     fun accept() {
         if (!_state.value.museCalling || !settle("accepted")) return
-        _state.update { it.copy(museCalling = false) }
-        openConversation()
+        val conversation = opened
+        // The card stays while the conversation connects.
+        _state.update { it.copy(museCalling = false, museConnecting = true) }
+        openConversation(conversation)
     }
 
     /** The decline button on Muse's call. */
@@ -170,27 +183,25 @@ internal class MuseRing(
     /**
      * The answer button: a conversation where Muse speaks first. A call already listening for the
      * answer has heard nothing yet, so it closes first; Muse answers in one session only.
+     * [conversation] learns whether one is on, so [call] does not tell Muse of one that never opened.
      */
-    private fun openConversation() {
-        // The card stays while the conversation connects. A call listening for the answer has heard
-        // nothing yet: it gives way to one where Muse speaks first.
-        _state.update { it.copy(museConnecting = true) }
+    private fun openConversation(conversation: CompletableDeferred<Boolean>) {
         if (calls.active) room.hangUp("muse_call_answered")
         room.stopVoice()
         scope.launch {
             try {
                 val until = elapsedMs() + ActiveCall.CLOSED_BY_MS
                 while (elapsedMs() < until) {
-                    if (room.startTalk(greeting = true)) return@launch
+                    if (room.startTalk(greeting = true)) { conversation.complete(true); return@launch }
                     // The owner began a conversation of their own meanwhile.
-                    if (calls.active) return@launch
+                    if (calls.active) { conversation.complete(true); return@launch }
                     delay(150L)
                 }
                 Log.i(TAG, "Muse's call: the conversation could not open")
             } finally {
                 _state.update { it.copy(museConnecting = false) }
             }
-        }
+        }.invokeOnCompletion { conversation.complete(false) }
     }
 
     private companion object {

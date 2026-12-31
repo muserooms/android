@@ -26,12 +26,16 @@ class MuseRingTest {
     private var onListening = {}
     /** On the test's own thread, so an answer is taken in whole before the ring looks again. */
     private lateinit var owner: CoroutineScope
+    private var now = 0L
     private val room = object : MuseRing.Room {
         var onPhone = false
+        /** The conversation after the answer button does not open. */
+        var closed = false
         override fun ownerOnPhone() = onPhone
         override fun phoneAway() = false
         override fun startTalk(greeting: Boolean, answering: Boolean): Boolean {
             starts += if (greeting) "greeting" else "answering"
+            if (greeting && closed) { now += 1_000L; return false }
             calls.begin("owner") { true }
             owner.launch { delay(20L); onListening() }
             return true
@@ -41,7 +45,7 @@ class MuseRingTest {
         }
         override fun stopVoice() = Unit
     }
-    private val ring = MuseRing(scope, state, calls, room) { 0L }
+    private val ring = MuseRing(scope, state, calls, room) { now }
 
     @After fun clean() = scope.cancel()
 
@@ -74,6 +78,16 @@ class MuseRingTest {
         assertEquals("accepted", ringAndAnswer())
         assertEquals(listOf("answering", "greeting"), starts)
         assertEquals(listOf("muse_call_answered"), hangUps)
+        assertFalse(state.value.museConnecting)
+    }
+
+    @Test fun aConversationThatCannotOpenIsNotToldAsAccepted() {
+        room.closed = true
+        onListening = { ring.accept() }
+        val told = runBlocking { owner = this; ring.call("topic") {} }
+        assertEquals("no_answer", told.getString("answer"))
+        assertTrue(told.getString("note"), "could not open" in told.getString("note"))
+        assertTrue(starts.count { it == "greeting" } > 1)
         assertFalse(state.value.museConnecting)
     }
 
