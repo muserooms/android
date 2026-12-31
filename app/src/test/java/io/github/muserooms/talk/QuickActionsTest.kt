@@ -1,14 +1,22 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.FakeContext
+import io.github.muserooms.command.Features
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.words.EndWords
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class QuickActionsTest {
+    @get:Rule val temp = TemporaryFolder()
+    @Before fun offered() = QuickActions.load(FakeContext(temp.root), Features.quickSteps)
+
     private val widgets = listOf(QuickActions.WidgetRef("morning-news", listOf("ニュース")), QuickActions.WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
         QuickActions.WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
 

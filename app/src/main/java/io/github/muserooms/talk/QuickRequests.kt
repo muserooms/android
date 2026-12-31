@@ -3,8 +3,8 @@ package io.github.muserooms.talk
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.QuickStep
 import io.github.muserooms.music.BluetoothMusic
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
@@ -38,12 +38,6 @@ internal class QuickRequests(
     @Volatile private var quickCandidateUntil = 0L
     /** The call whose first words hold the talk card back ([MuseRoomsUiState.quickPending]). */
     @Volatile private var quickPendingGen = 0L
-    /** What Muse may run for such a request; the call closes once it has. */
-    private val museQuickCommands = setOf(
-        "media.play", "media.pause", "media.next", "media.previous", "media.restart", "media.play_item",
-        "media.show_queue", "audio.set_volume", "display.set_brightness", "widget.show", "widget.hide", "phone.hang_up",
-    )
-
     /**
      * "Hey Muse" and then only a quick action ("次の曲", "天気予報を表示して", a phrase the owner
      * registered): closes the call and runs it. False when [said] is something else, so the
@@ -104,7 +98,7 @@ internal class QuickRequests(
     /** Muse ran [name] for the call's first words: when it is a quick command, close the call. */
     fun museRan(name: String) {
         val gen = quickCandidateGen
-        if (gen == 0L || name !in museQuickCommands) return
+        if (gen == 0L || QuickActions.stepOf(name) == null) return
         if (gen != calls.gen || elapsedMs() > quickCandidateUntil) { quickCandidateGen = 0L; return }
         quickCandidateGen = 0L
         Log.i(TAG, "Quick action by Muse: $name")
@@ -113,32 +107,11 @@ internal class QuickRequests(
     }
 
     private fun runStep(step: QuickActions.Step, ownerKey: String) {
-        when (step.command) {
-            "widget.show" -> {
-                val seconds = step.params.optInt("seconds", QuickActions.WIDGET_SECONDS).coerceIn(5, 12 * 60 * 60)
-                val name = step.params.optString("name")
-                if (!WidgetControls.showFor(name, seconds) && name == WidgetControls.PLAYER) BluetoothMusic.showPlayer(seconds * 1000L)
-            }
-            "widget.hide" -> { WidgetControls.hideShown(); BluetoothMusic.hidePlayer() }
-            "audio.volume_up", "audio.volume_down" -> {
-                val audio = context()?.getSystemService(android.media.AudioManager::class.java) ?: return
-                val max = CallVolume.top(audio)
-                // About a fifth of the range, a tenth for "a little"; at least one step.
-                val by = maxOf(1, max / if (step.params.optBoolean("small")) 10 else 5)
-                val now = CallVolume.musicIndex(audio)
-                val next = (if (step.command == "audio.volume_up") now + by else now - by).coerceIn(0, max)
-                run("audio.set_volume", JSONObject().put("percent", (next * 100 + max / 2) / max), ownerKey)
-            }
-            "display.brightness_up", "display.brightness_down" -> {
-                val ctx = context() ?: return
-                val level = android.provider.Settings.System.getInt(ctx.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128)
-                val percent = level * 100 / 255
-                val delta = if (step.params.optBoolean("small")) 10 else 25
-                val next = (if (step.command == "display.brightness_up") percent + delta else percent - delta).coerceIn(1, 100)
-                run("display.set_brightness", JSONObject().put("percent", next), ownerKey)
-            }
-            else -> run(step.command, step.params, ownerKey)
+        val device = object : QuickStep.Device {
+            override val context get() = this@QuickRequests.context()
+            override fun command(name: String, params: JSONObject) = run(name, params, ownerKey)
         }
+        QuickActions.stepOf(step.command)?.run?.invoke(device, step.params)
     }
 
     private companion object {

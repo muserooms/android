@@ -57,29 +57,9 @@ internal class QuickActionsCard(private val activity: Activity, private val card
                 // Laid out again from the start, so the card fits what is left.
                 setOnClickListener { QuickActions.remove(a.phrase); card.dialog.dismiss(); show() }
             }
-            entry(a.phrase, android.icu.text.ListFormatter.getInstance(activity.resources.configuration.locales[0]).format(a.steps.map { quickStepName(it) }), remove, card.s(90))
+            entry(a.phrase, android.icu.text.ListFormatter.getInstance(activity.resources.configuration.locales[0]).format(a.steps.map { QuickActions.label(activity.resources, it) }), remove, card.s(90))
         }
 
         showList(activity, card, list, 282)
-    }
-
-    /** A step of a quick action in a few words, for the list. */
-    private fun quickStepName(step: QuickActions.Step): String = when (step.command) {
-        "media.play" -> activity.getString(R.string.quick_step_play)
-        "media.pause" -> activity.getString(R.string.quick_step_pause)
-        "media.next" -> activity.getString(R.string.quick_step_next)
-        "media.previous" -> activity.getString(R.string.quick_step_previous)
-        "media.restart" -> activity.getString(R.string.quick_step_restart)
-        "media.show_queue" -> activity.getString(R.string.quick_say_queue)
-        "audio.volume_up" -> activity.getString(R.string.quick_step_volume_up)
-        "audio.volume_down" -> activity.getString(R.string.quick_step_volume_down)
-        "display.brightness_up" -> activity.getString(R.string.quick_step_brighter)
-        "display.brightness_down" -> activity.getString(R.string.quick_step_darker)
-        "audio.set_volume" -> activity.getString(R.string.quick_step_volume, step.params.optInt("percent"))
-        "display.set_brightness" -> activity.getString(R.string.quick_step_brightness, step.params.optInt("percent"))
-        "widget.show" -> activity.getString(R.string.quick_step_widget,
-            step.params.optString("name").let { if (it == WidgetControls.PLAYER) activity.getString(R.string.quick_player) else it })
-        "widget.hide" -> activity.getString(R.string.quick_step_widget_hide)
-        else -> step.command
     }
 }
