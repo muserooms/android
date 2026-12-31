@@ -3,6 +3,9 @@ package io.github.muserooms.words.language
 /** The words of one language that the app listens for. A further language is one more of these in [all]. */
 internal interface SpokenLanguage {
     val endWords: EndWordList
+    val quickWords: QuickWordList
+    /** Words for what a widget is about, and parts of a widget name they stand for. */
+    val topics: Map<String, List<String>>
 
     companion object {
         /** All of them are listened for, whatever language the screen is in: "bye" is said in many. */
