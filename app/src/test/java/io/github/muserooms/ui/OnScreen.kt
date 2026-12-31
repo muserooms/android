@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.muserooms.screen.ScreenGeometry
+import java.util.concurrent.TimeUnit
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
@@ -31,6 +32,15 @@ internal class OnScreen {
 
     /** Lets everything run that waits on the main thread. */
     fun settle() = shadowOf(Looper.getMainLooper()).idle()
+
+    /** Lets [ms] pass, with all that happens in it. */
+    fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+
+    /** Waits for what another thread does; [done] looks. */
+    fun until(done: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (!done()) { check(System.nanoTime() < end) { "it did not happen" }; Thread.sleep(5); settle() }
+    }
 
     /** The texts one can read now, from top to bottom as they were added. */
     fun texts(): List<String> = seen().filterIsInstance<TextView>().map { it.text.toString() }.filter { it.isNotEmpty() }
