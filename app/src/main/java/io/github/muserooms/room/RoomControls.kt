@@ -274,6 +274,7 @@ object RoomControls {
         val (w, h) = if (clip != null) ClipCheck.size(clip) else media.picture(file)
         val geo = ScreenGeometry.current
         if (!geo.sceneShapeOk(w, h)) throw CommandFailure("wrong_size", wrongSize(w, h, geo))
+        clip?.let(ClipCheck::plays)
         clip?.let(ClipCheck::moves)
         JSONObject().put("width", w).put("height", h)
     } catch (e: CommandFailure) {
