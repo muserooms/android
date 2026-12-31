@@ -135,6 +135,18 @@ class MuseCommandsTest {
         assertRefused("unpaired") { hanakos.run("display.set_brightness", "percent" to 30) }
     }
 
+    @Test fun aGuideIsReadByItsTopicAndAnUnknownOneNamesThemAll() {
+        val told = hanakos.run("muserooms.guide", "topic" to " Scene ")
+        assertEquals("scene", told.getString("topic"))
+        assertTrue(told.getString("guide").isNotBlank())
+        assertRefused("invalid_params") { hanakos.run("muserooms.guide", "topic" to "cooking") }
+    }
+
+    @Test fun museSpeaksInTheRoomWithTheFileItNamed() {
+        hanakos.run("sound.speak", "path" to "hello.mp3")
+        assertEquals(listOf("speak hello.mp3"), steps)
+    }
+
     @Test fun aNewChatNeedsTheOwnersYes() {
         val chats = ChatCommands(state, ChatController(state, { true }, { null }, { temp.root }, { emptySet() }, texts::get), texts, noMove)
             .commands(closedSession(), "hanako")

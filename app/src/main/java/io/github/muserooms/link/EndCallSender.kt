@@ -37,6 +37,8 @@ internal class EndCallSender(
     private val wakeCalls: WakeCallGuard,
     private val texts: AppTexts,
     private val reconnect: () -> Unit,
+    /** Waits between two tries. */
+    private val pause: suspend (Long) -> Unit = ::delay,
 ) {
     private val pendingEndCalls = PendingEndCalls(
         currentOwner = { store()?.let { it.loadPairing()?.pairingId.orEmpty() } },
@@ -92,7 +94,7 @@ internal class EndCallSender(
         while (SystemClock.elapsedRealtime() < until) {
             val pending = pendingEndCalls.hasPending(ownerKey)
             if (!pending) break
-            delay(waitMs)
+            pause(waitMs)
             val link = controlLink()
             if (!restarted && (link == null || link.ownerKey != ownerKey || !link.session.isReadyAndOpen)) {
                 restarted = true
