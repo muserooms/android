@@ -18,7 +18,6 @@ import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.talk.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
@@ -53,7 +52,7 @@ internal interface Feature {
     /** What it keeps of the owner under [filesDir]: the store deletes it with the pairing, before [forgetOwner]. Settings of the device are not the owner's. */
     fun ownerFiles(filesDir: File): List<File> = emptyList()
     /** The owner is gone: deletes what was theirs. It has no default, so that nobody forgets it: say so when there is nothing. It is called again when it throws. */
-    suspend fun forgetOwner(context: Context)
+    suspend fun forgetOwner(context: Context, home: FeatureHome)
 }
 
 /** What the commands of one connection to Muse need from the app. */
@@ -62,6 +61,7 @@ internal class FeatureScope(
     /** Throws unless the pairing the commands were registered for still holds. */
     val checkPaired: () -> Unit,
     val context: () -> Context?,
+    val home: FeatureHome,
 )
 
 internal object Features {
@@ -98,7 +98,7 @@ internal object Features {
 private object AllowedFeature : Feature {
     override fun load(context: Context) = MuseReadGate.load(context.getSharedPreferences(MuseReadGate.PREFS, Context.MODE_PRIVATE))
     override fun commands(scope: FeatureScope) = emptyList<Command>()
-    override suspend fun forgetOwner(context: Context) = MuseReadGate.forgetOwner()
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = MuseReadGate.forgetOwner()
 }
 
 private object SceneFeature : Feature {
@@ -108,7 +108,7 @@ private object SceneFeature : Feature {
     override fun commands(scope: FeatureScope) = RoomControls.commands(scope.session, guard = scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, RoomControls.FOLDER))
     // The store has wiped the files: loading again empties what is shown.
-    override suspend fun forgetOwner(context: Context) = RoomControls.load(context)
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = RoomControls.load(context)
 }
 
 private object WidgetFeature : Feature {
@@ -116,10 +116,10 @@ private object WidgetFeature : Feature {
     override fun guide() = WidgetControls.guide()
     override fun load(context: Context) = WidgetControls.load(context)
     override fun commands(scope: FeatureScope) =
-        WidgetControls.commands(scope.session, ran = MuseRoomsRuntime::museRanQuick, guard = scope.checkPaired)
+        WidgetControls.commands(scope.session, ran = scope.home::ran, guard = scope.checkPaired)
     override val quickSteps get() = WidgetControls.quickSteps
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, WidgetControls.FOLDER))
-    override suspend fun forgetOwner(context: Context) = forgetEach({ WidgetControls.load(context) }, { WidgetControls.hideShown() })
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = forgetEach({ WidgetControls.load(context) }, { WidgetControls.hideShown() })
 }
 
 private object NoticeFeature : Feature {
@@ -128,7 +128,7 @@ private object NoticeFeature : Feature {
     override fun load(context: Context) = NoticeControls.load(context)
     override fun commands(scope: FeatureScope) = NoticeControls.commands(guard = scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, NoticeControls.FILE))
-    override suspend fun forgetOwner(context: Context) = NoticeControls.load(context)
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = NoticeControls.load(context)
 }
 
 private object BrowserFeature : Feature {
@@ -136,7 +136,7 @@ private object BrowserFeature : Feature {
     override fun guide() = SpaceControls.GUIDE + BrowserControls.GUIDE
     override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
-    override suspend fun forgetOwner(context: Context) = withContext(Dispatchers.Main) {
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = withContext(Dispatchers.Main) {
         // An open page would still show what is theirs, and could keep something again.
         SpaceControls.close()
         WebStorage.getInstance().deleteAllData()
@@ -152,7 +152,7 @@ private object QuickActionFeature : Feature {
     override fun load(context: Context) = QuickActions.load(context, Features.quickSteps)
     override fun commands(scope: FeatureScope) = QuickActions.commands(scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, QuickActions.FILE))
-    override suspend fun forgetOwner(context: Context) = QuickActions.forget()
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = QuickActions.forget()
 }
 
 /** The phone itself is [OwnerPhone]; here is what Muse may ask of it. */
@@ -160,17 +160,17 @@ private object PhoneFeature : Feature {
     override val topic = "phone"
     override fun guide() = PhoneCommands.GUIDE
     override fun commands(scope: FeatureScope) =
-        PhoneCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone) { MuseRoomsRuntime.sendRecording(scope.session, it) } +
-            RecordingCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.askedPhone)
+        PhoneCommands.commands(scope.checkPaired, scope.context, scope.home.phone) { scope.home.sendRecording(scope.session, it) } +
+            RecordingCommands.commands(scope.checkPaired, scope.context, scope.home.phone)
     override val quickSteps get() = listOf(QuickStep("phone.hang_up", inPhrases = false))
     override fun ownerFiles(filesDir: File) =
         listOf(PhoneNotices.LOG_FILE, PhoneNotices.PLAIN_LOG_FILE, AppIcons.FOLDER).map { File(filesDir, it) }
-    override suspend fun forgetOwner(context: Context) = forgetEach(
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = forgetEach(
         { PhoneNotices.forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
-        { MuseRoomsRuntime.echoPhone?.recording = false },
+        { home.phone.echo?.recording = false },
         { CallSummary.recordings(context).clear() },
-        { MuseRoomsRuntime.setRecordCalls(false) },
+        { home.phone.recordCalls(false) },
     )
 }
 
@@ -178,18 +178,18 @@ private object PhoneFeature : Feature {
 private object LightFeature : Feature {
     override fun commands(scope: FeatureScope) = LightCommands.commands(scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(Sensors.LOG_FILE, Sensors.PLAIN_LOG_FILE).map { File(filesDir, it) }
-    override suspend fun forgetOwner(context: Context) = Sensors.forget()
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = Sensors.forget()
 }
 
 private object WakeWordFeature : Feature {
     override val topic = "wakeword"
     override fun guide() = WakeWordCommands.GUIDE
-    override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context, MuseRoomsRuntime.wakeWordRoom) { path ->
+    override fun commands(scope: FeatureScope) = WakeWordCommands.commands(scope.checkPaired, scope.context, scope.home.wakeWord) { path ->
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         VmFiles.fetch(scope.session, path, WakeWords.MOST_BYTES, dir)
     }
     override fun ownerFiles(filesDir: File) = listOf(VoiceRecorder.FOLDER, WakeWords.FILE).map { File(filesDir, it) }
-    override suspend fun forgetOwner(context: Context) = forgetEach(
-        { VoiceRecorder.enrollment.end() }, { WakeWordSetup.forget(context) }, { MuseRoomsRuntime.deleteOwnWakeWord() },
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = forgetEach(
+        { VoiceRecorder.enrollment.end() }, { WakeWordSetup.forget(context) }, { home.deleteOwnWakeWord() },
     )
 }

@@ -35,22 +35,19 @@ internal class MuseCommands(
     private val chats: ChatCommands,
     private val device: DeviceCommandHandler,
     private val room: Room,
+    private val home: FeatureHome,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     /** Only the main thread changes the pending command of [permissions]. */
     private val main: () -> CoroutineContext = { Dispatchers.Main.immediate },
 ) {
     /** What the commands need of the app. */
     interface Room {
-        /** Phone calls can be taken here. */
-        val takesCalls: Boolean
         /** Plays Muse's recorded voice; with [onlyIf], unless that is not so any more when it is there. */
         suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)? = null): JSONObject
         /** Muse calls the owner about [topic]. */
         suspend fun ring(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit): JSONObject
         /** Updates the app when nothing is in the way. */
         fun updateApp()
-        /** Muse ran the command [name]. */
-        fun ran(name: String)
     }
 
     fun build(
@@ -124,7 +121,7 @@ internal class MuseCommands(
             ) { params ->
                 stillPaired()
                 val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-                WhatsNew.json(WhatsNew.read(ctx), BuildConfig.VERSION_NAME, params.optString("version").trim(), params.optString("since").trim(), takesCalls = room.takesCalls)
+                WhatsNew.json(WhatsNew.read(ctx), BuildConfig.VERSION_NAME, params.optString("version").trim(), params.optString("since").trim(), takesCalls = home.phone.echo != null)
             },
             Command(
                 name = "display.card",
@@ -164,7 +161,7 @@ internal class MuseCommands(
                 description = "Set manual system brightness. Zero means minimum, not screen off. While the screen rests (auto dim) it stays dim until someone is back.",
                 required = percentParam,
             ) { params -> invokeGuarded("display.set_brightness", params) },
-        ) + chats.commands(session, ownerKey) + Features.commands(FeatureScope(session, stillPaired, context)) +
+        ) + chats.commands(session, ownerKey) + Features.commands(FeatureScope(session, stillPaired, context, home)) +
             MediaControls.descriptions.map { (name, description) ->
             Command(name = name, description = description, required = MediaControls.required[name].orEmpty()) { params ->
                 invokeGuarded(name, params)
@@ -178,7 +175,7 @@ internal class MuseCommands(
             throw CommandPermissions.pendingError()
         }
         return try {
-            device.executeDeviceCommand(name, params, ownerKey).also { room.ran(name) }
+            device.executeDeviceCommand(name, params, ownerKey).also { home.ran(name) }
         } catch (e: CommandFailure) {
             if (e.code != CommandPermissions.REQUIRED) throw e
             val requested = withContext(main()) {

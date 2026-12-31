@@ -29,7 +29,7 @@ class FeaturesTest {
     /** No two features may claim the same command. */
     @Test fun commandNamesAreUnique() {
         val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
-        val names = Features.all.flatMap { it.commands(FeatureScope(session, {}, { null })) }.map { it.name }
+        val names = Features.all.flatMap { it.commands(FeatureScope(session, {}, { null }, FakeHome())) }.map { it.name }
         assertEquals(names.distinct(), names)
     }
 
@@ -39,17 +39,17 @@ class FeaturesTest {
         val broken = object : Feature {
             override fun load(context: Context) = error("broken")
             override fun commands(scope: FeatureScope): List<Command> = error("broken")
-            override suspend fun forgetOwner(context: Context) = Unit
+            override suspend fun forgetOwner(context: Context, home: FeatureHome) = Unit
         }
         val works = object : Feature {
             override fun load(context: Context) { loaded = true }
             override fun commands(scope: FeatureScope) = listOf(command("test.works"))
-            override suspend fun forgetOwner(context: Context) = Unit
+            override suspend fun forgetOwner(context: Context, home: FeatureHome) = Unit
         }
         Features.load(ContextWrapper(null), listOf(broken, works))
         assertTrue(loaded)
         val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
-        assertEquals(listOf("test.works"), Features.commands(FeatureScope(session, {}, { null }), listOf(broken, works)).map { it.name })
+        assertEquals(listOf("test.works"), Features.commands(FeatureScope(session, {}, { null }, FakeHome()), listOf(broken, works)).map { it.name })
     }
 
     /** By name, as they are on devices that are in use. */

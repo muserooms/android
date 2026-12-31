@@ -49,7 +49,6 @@ class MuseCommandsTest {
     private var beforeMain = {}
 
     private val room = object : MuseCommands.Room {
-        override val takesCalls = false
         override suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)?): JSONObject { steps += "speak $path"; return JSONObject() }
         override suspend fun ring(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit): JSONObject {
             steps += "ring: $topic"
@@ -57,12 +56,11 @@ class MuseCommandsTest {
             return JSONObject().put("answer", "accepted")
         }
         override fun updateApp() { steps += "update" }
-        override fun ran(name: String) { steps += "ran $name" }
     }
     private val chat = ChatController(state, { store.matchesPairing(it) }, { null }, { temp.root }, { emptySet() }, texts::get)
     private val made by lazy {
         MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
-            DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, { 0L }) { beforeMain(); Dispatchers.Unconfined }
+            DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, FakeHome { steps += "ran $it" }, { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
     private fun commandsOf(owner: String): List<Command> = made.build(closedSession(), owner, object : SoundPlayer {

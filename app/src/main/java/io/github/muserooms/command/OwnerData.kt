@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.update
 internal class OwnerData(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val notes: PinnedNotes,
+    private val home: FeatureHome,
     private val features: List<Feature> = Features.all,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
@@ -31,7 +32,7 @@ internal class OwnerData(
      */
     suspend fun forget(ctx: Context) {
         _state.update { it.copy(pinnedNotice = "") }
-        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { f.forgetOwner(ctx) } }
+        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { f.forgetOwner(ctx, home) } }
         for (wait in RETRY_MS + 0L) {
             left = left.filterNot { done(it) }
             if (left.isEmpty()) break
