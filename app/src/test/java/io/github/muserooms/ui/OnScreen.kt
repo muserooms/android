@@ -1,6 +1,8 @@
 package io.github.muserooms.ui
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +13,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.muserooms.screen.ScreenGeometry
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * The screen of an Echo Show 5, drawn on the computer (`robolectric.properties`). For the parts made of plain views; video, the
@@ -44,7 +47,10 @@ internal class OnScreen {
         settle()
     }
 
-    private fun seen(): List<View> = buildList { root.collect(this) }
+    /** The card over the screen, when one shows. It takes every touch. */
+    val dialog: View? get() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+
+    private fun seen(): List<View> = buildList { (dialog ?: root).collect(this) }
 
     private fun View.collect(into: MutableList<View>) {
         if (visibility != View.VISIBLE || alpha == 0f) return
@@ -53,6 +59,14 @@ internal class OnScreen {
     }
 }
 
+private val nearly = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
+
 /** Compares this with its picture in `src/test/screens`; `-Pscreens=record` draws the pictures anew. Only made-up people and texts. */
-internal fun View.looksLike(name: String) = captureRoboImage("src/test/screens/$name.png",
-    RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f)))
+internal fun View.looksLike(name: String) {
+    val file = "src/test/screens/$name.png"
+    if (rootView === (context as? Activity)?.window?.decorView) return captureRoboImage(file, nearly)
+    // A card over the screen is in a window of its own, where it is not found.
+    val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    draw(Canvas(picture))
+    picture.captureRoboImage(file, nearly)
+}
