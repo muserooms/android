@@ -79,6 +79,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - In a conversation with video, your avatar now has a white screen that opens from a point, and keeps its size from start to end. Your own words show too, and saying goodbye ends the conversation.
 - "Bye" also ends a conversation with a word or your avatar's name around it, for example "OK, bye".
 - "Call mode" no longer goes back to voice after a restart or an update.
+- Muse's voice no longer has noise in it during a conversation with video.
 
 ## 0.5.0 - 2026-12-30
 
