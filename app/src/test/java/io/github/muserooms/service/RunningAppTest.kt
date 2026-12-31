@@ -9,11 +9,15 @@ import android.content.IntentFilter
 import android.os.Looper
 import io.github.muserooms.admin.ADMIN_COMMANDS
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.base.HttpsFiles
+import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.state.CallFace
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
 import java.io.FileDescriptor
+import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
 import org.junit.After
@@ -31,6 +35,7 @@ import org.robolectric.Shadows.shadowOf
 class RunningAppTest {
     private val app: Application = placeForTheApp()
     private val receiver = AdminCommandReceiver().also { r -> app.registerReceiver(r, IntentFilter().apply { ADMIN_COMMANDS.keys.forEach(::addAction) }) }
+    private val controls = runtimeControls()
     private val state get() = MuseRoomsRuntime.state.value
 
     @After
@@ -84,6 +89,45 @@ class RunningAppTest {
         assertEquals(0 to "OK: hangup", adb("HANGUP"))
         assertEquals(0 to "OK: stopped", adb("STOP_PAIRING"))
         assertFalse(state.isPaired)
+    }
+
+    @Test
+    fun `the screen hears of what the settings choose`() {
+        val video = state.videoCallEnabled
+        controls.talk.toggleVideo()
+        assertEquals(!video, state.videoCallEnabled)
+        controls.talk.toggleVideo()
+        // Three lengths; anything else is the nearest.
+        controls.talk.setSilenceLength(9)
+        assertEquals(2, state.silenceLength)
+        controls.talk.setSilenceLength(0)
+        assertEquals(0, state.silenceLength)
+        controls.wake.setSensitivity(WakeSensitivity.HIGH)
+        assertEquals(WakeSensitivity.HIGH, state.wakeSensitivity)
+        controls.wake.setSensitivity(WakeSensitivity.DEFAULT)
+        controls.pairing.openSetupStep(2)
+        assertEquals(2, state.setupOverrideStep)
+        controls.pairing.openSetupStep(null)
+        assertNull(controls.phone.address)
+        assertTrue(controls.phone.bonded().isEmpty())
+        assertNull(controls.phone.echo)
+        assertTrue(controls.pairing.setToken("not a token").isFailure)
+        controls.talk.hangUp()
+        assertEquals(CallPhase.IDLE, state.callPhase)
+    }
+
+    @Test
+    fun `without Bluetooth and a network the computer is told, too`() {
+        assertEquals(1, adb("START_PAIRING").first)
+        assertFalse(state.pairingWindowOpen)
+        controls.pairing.openSetupStep(null)
+        val network = HttpsFiles.connect
+        HttpsFiles.connect = { throw IOException("no network") }
+        try {
+            val (code, answer) = adb("CHECK_UPDATE")
+            assertEquals(answer, 1, code)
+            assertTrue(answer, answer!!.startsWith("ERROR"))
+        } finally { HttpsFiles.connect = network }
     }
 
     @Test

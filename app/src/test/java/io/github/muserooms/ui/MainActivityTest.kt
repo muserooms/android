@@ -1,10 +1,13 @@
 package io.github.muserooms.ui
 
+import android.content.Intent
 import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
+import io.github.muserooms.R
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.music.Music
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
@@ -133,6 +136,79 @@ class MainActivityTest {
         assertFalse("no settings", has("自動終了（無音時）"))
         key(KeyEvent.KEYCODE_F12, heldMs = 1_500)
         assertFalse("held long it is the microphone's", state.resting)
+    }
+
+    private fun touch(x: Float, action: Int, y: Float = 300f) {
+        activity.dispatchTouchEvent(MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), action, x, y, 0))
+    }
+    private fun tapAt(x: Float) { touch(x, MotionEvent.ACTION_DOWN); touch(x, MotionEvent.ACTION_UP); screen.pass(1_500) }
+    private fun swipe(from: Float, to: Float) {
+        touch(from, MotionEvent.ACTION_DOWN)
+        for (i in 1..10) { touch(from + (to - from) * i / 10, MotionEvent.ACTION_MOVE); screen.pass(20) }
+        touch(to, MotionEvent.ACTION_UP); screen.pass(2_000)
+    }
+
+    @Test
+    fun `a tap beside Muse or a swipe brings the talk card, and the next takes it away`() {
+        val hint = activity.getString(R.string.talk_card_hint, "Muse")
+        home()
+        tapAt(820f)
+        assertShows(hint)
+        tapAt(120f)
+        assertFalse(has(hint))
+        swipe(700f, 200f)
+        assertShows(hint)
+        swipe(200f, 700f)
+        assertFalse(has(hint))
+    }
+
+    /** The samples have no link to Muse, so nothing can start. */
+    @Test
+    fun `a tap on Muse or the talk card starts nothing without a link`() {
+        home()
+        show("offline")
+        tapAt(480f)
+        assertEquals(CallPhase.IDLE, state.callPhase)
+        tapAt(820f)
+        screen.tap(activity.getString(R.string.talk_card_hint, "Muse"))
+        screen.pass(1_000)
+        assertEquals(CallPhase.IDLE, state.callPhase)
+    }
+
+    @Test
+    fun `a web page takes the back key first, and an opened app stays as it is`() {
+        home()
+        SpaceControls.show(); screen.pass(1_000)
+        assertTrue(SpaceControls.open.value != null)
+        back(); back()
+        assertNull(SpaceControls.open.value)
+        running.newIntent(Intent())
+        running.windowFocusChanged(true)
+        screen.pass(500)
+        assertShows("10:08")
+    }
+
+    /** What the pictures in the documents are taken of. */
+    @Test
+    fun `each sample shows what it stands for`() {
+        home()
+        // On a widget, which is a web page.
+        show("pinned")
+        assertTrue("朝のニュース" in state.pinnedNotice)
+        show("unpin")
+        assertEquals("", state.pinnedNotice)
+        show("now_playing")
+        assertEquals(samples.artist, Music.state.value.artist)
+        show("clock")
+        assertNull(Music.state.value.artist)
+        show("streaming")
+        screen.until { "おはようございます" in state.transcriptText }
+        show("countdown")
+        assertEquals(5, state.hangupSeconds)
+        show("reset"); home()
+        for (step in 1..4) { show("setup$step"); assertFalse("step $step", has("10:08")) }
+        back()
+        assertShows("10:08")
     }
 
     @Test

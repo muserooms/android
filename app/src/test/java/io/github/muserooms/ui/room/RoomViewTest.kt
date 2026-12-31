@@ -135,6 +135,37 @@ class RoomViewTest {
         assertPlays(loop)
     }
 
+    /** The decoder can stop without an error, and Muse stands still. */
+    @Test
+    fun `a clip that stands still or never starts is started anew`() {
+        val loop = clip("loop.mp4")
+        room.setScene(loop, isVideo = true); screen.settle()
+        val still = playing!!
+        still.pause()
+        screen.pass(10_000)
+        assertPlays(loop)
+        assertTrue("another player", playing !== still && playing!!.isPlaying)
+
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(10_000, 600_000) }
+        val wave = clip("wave.mp4")
+        room.playAction(wave)
+        assertPlays(wave)
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(10_000, 0) }
+        screen.pass(30_000)
+        assertPlays(loop)
+    }
+
+    @Test
+    fun `when its view goes the clip stops, and it is back with the view`() {
+        val loop = clip("loop.mp4")
+        room.setScene(loop, isVideo = true); screen.settle()
+        val texture = video.surfaceTexture!!
+        video.surfaceTextureListener!!.onSurfaceTextureDestroyed(texture)
+        assertNull(playing)
+        video.surfaceTextureListener!!.onSurfaceTextureAvailable(texture, 960, 480)
+        assertPlays(loop)
+    }
+
     @Test
     fun `a tap tells where, and a drag looks around`() {
         room.setScene(picture(Color.WHITE), isVideo = false)
