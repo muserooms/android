@@ -34,6 +34,8 @@ object MuseReadGate {
         internal val answer = CompletableDeferred<OwnerAsk.Answer>()
     }
 
+    /** Shared with the phone's notifications, which were the first to be asked for. */
+    const val PREFS = "phone_notices"
     private const val WAIT_MS = 40_000L
 
     @Volatile private var prefs: SharedPreferences? = null

@@ -196,7 +196,6 @@ internal object PhoneNotices {
         context = ctx.applicationContext
         val p = prefs() ?: return
         _enabled.value = p.getBoolean("enabled", true)
-        MuseReadGate.load(p)
         _apps.value = readApps()
         logFile = SealedFile(File(ctx.filesDir, LOG_FILE), File(ctx.filesDir, PLAIN_LOG_FILE), AndroidKeystoreSealer("muserooms-notices"))
         // Android Keystore can fail once and work the next time.
@@ -251,13 +250,12 @@ internal object PhoneNotices {
         save()
     }
 
-    /** A new owner: nothing of the last one's is kept, their iPhone's apps included, and Muse may not read until they allow it. */
+    /** A new owner: nothing of the last one's is kept, their iPhone's apps included. */
     suspend fun forgetOwner() = forgetEach({ synchronized(log) { log.clear() } }, { dropApps() }, { deleteLog() }, { appIcons.forget() })
 
     private fun dropApps() {
         prefs()?.edit()?.remove("names")?.remove("off")?.apply()
         _apps.value = readApps()
-        MuseReadGate.forgetOwner()
     }
 
     /** For the log; from here for the notifications, and a call that is over from the phone. */
