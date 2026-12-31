@@ -8,6 +8,7 @@ import io.github.muserooms.muse.protocol.subscribeChat
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 /**
  * What Muse writes in the chat of a conversation while it goes on, for its captions, and what the owner said there. Over the control link and not
@@ -20,6 +21,10 @@ internal class CallThread(
     private val show: (ThreadMessages.Message) -> Boolean,
     /** What the owner said, and whether nothing before it can have been missed. Null: not asked for. */
     private val heard: ((String, Boolean) -> Unit)?,
+    private val pause: suspend (Long) -> Unit = ::delay,
+    /** Gives each event of a chat until the connection ends. */
+    private val subscribe: suspend (LinkSession, thread: String?, suspend (JSONObject) -> Unit) -> Unit =
+        { link, thread, each -> link.subscribeChat(thread) { each(it) } },
 ) {
     /** Runs until cancelled. [thread]: null for the main chat. */
     suspend fun follow(thread: String?) = coroutineScope {
@@ -27,7 +32,7 @@ internal class CallThread(
         repeat(TRIES) { tried ->
             val link = session()
             if (link != null) try {
-                link.subscribeChat(thread) { event ->
+                subscribe(link, thread) { event ->
                     if (heard != null) for (said in messages.heard(event)) heard.invoke(said, tried == 0)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
@@ -35,15 +40,15 @@ internal class CallThread(
                 e.throwIfStopped()
                 Log.i(TAG, "chat not followed: ${e.javaClass.simpleName}")
             }
-            delay(AGAIN_MS)
+            pause(AGAIN_MS)
         }
     }
 
     /** What Muse says comes as a message too, often before it is spoken to the end. */
     private suspend fun settle() {
-        delay(SETTLE_MS)
+        pause(SETTLE_MS)
         var left = SPEAKS_MS
-        while (speaking() && left > 0) { delay(LOOK_MS); left -= LOOK_MS }
+        while (speaking() && left > 0) { pause(LOOK_MS); left -= LOOK_MS }
     }
 
     private companion object {
