@@ -162,6 +162,8 @@ All notable changes to this fork are recorded here. The format follows
   as large as the still picture before it (`FigurePlace`). The owner's words, which come by the chat there, show in the window, and an end word ends the talk.
   "Call mode" is kept over a restart.
 - An end word may have a word or the avatar's name around it: "OK, bye" (`EndWords`).
+- Muse Gadget SDK v0.10.2: Muse's voice in a conversation with video no longer has gaps, heard as noise, when a packet comes a little late. 100 ms of it are gathered
+  before it plays, and again after a gap.
 
 ## [0.5.0] - 2026-12-30
 
