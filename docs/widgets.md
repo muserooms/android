@@ -123,7 +123,10 @@ The device unpacks a zip into a hidden folder (`.incoming-dir-…`) and renames 
 
 | File | What it does |
 | --- | --- |
-| `app/.../room/WidgetControls.kt` | Saving, unpacking zips, the `widget.*` commands |
+| `app/.../room/WidgetControls.kt` | The saved widgets, and which of them shows now |
+| `app/.../room/WidgetCommands.kt` | The `widget.*` commands. `WidgetForm.kt` checks what `widget.save` asks for |
+| `app/.../room/WidgetStore.kt` | Saving the files and settings. `WidgetZip.kt` unpacks zips |
+| `app/.../room/WidgetGuide.kt` | What Muse reads about making widgets |
 | `app/.../room/WidgetHosts.kt` | Checking hosts, allowing and refusing, CSP |
 | `app/.../ui/standby/WidgetPages.kt` | `bind` (showing), `widgetFile` (passes files in the zip to the page) |
 | `app/.../ui/standby/WidgetHtml.kt` | What is added to a page before it is shown: the viewport, the CSP, the removal of WebRTC |

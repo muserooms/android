@@ -176,7 +176,7 @@ class WidgetCommandsTest {
         assertTrue(saved().bundle && saved().html)
         assertEquals(page, saved().file)
         // New data alone has the screen load the page again.
-        File(board, WidgetControls.DATA_FILE).apply { writeText("{}"); setLastModified(9_000_000L) }
+        File(board, WidgetStore.DATA_FILE).apply { writeText("{}"); setLastModified(9_000_000L) }
         WidgetControls.refresh()
         assertEquals(9_000_000L, saved().stamp)
     }
@@ -190,7 +190,7 @@ class WidgetCommandsTest {
     }
 
     @Test fun dataThatDoesNotArriveKeepsTheOldData() {
-        val data = File(dir, "board/${WidgetControls.DATA_FILE}").apply { parentFile!!.mkdirs(); writeText("[1]") }
+        val data = File(dir, "board/${WidgetStore.DATA_FILE}").apply { parentFile!!.mkdirs(); writeText("[1]") }
         File(dir, "board/index.html").writeText("<p>board</p>")
         WidgetControls.refresh()
         assertRefused("unsupported") { commands.run("widget.save_data", "name" to "board", "path" to "w/data.csv") }
@@ -244,7 +244,7 @@ class WidgetCommandsTest {
         assertTrue(widgetNow("weather").bundle)
         assertEquals(listOf("天気"), widgetNow("weather").words)
 
-        val data = File(dir, "weather/${WidgetControls.DATA_FILE}")
+        val data = File(dir, "weather/${WidgetStore.DATA_FILE}")
         vm.has("w/d.json", " {\"now\":2}")
         assertEquals("weather/data.json", commands.run("widget.save_data", "name" to "weather", "path" to "w/d.json").getString("saved"))
         assertEquals(" {\"now\":2}", data.readText())

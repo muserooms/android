@@ -24,6 +24,7 @@ import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.VmFiles
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.room.WidgetGuide
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
@@ -113,7 +114,7 @@ private object SceneFeature : Feature {
 
 private object WidgetFeature : Feature {
     override val topic = "widgets"
-    override fun guide() = WidgetControls.guide()
+    override fun guide() = WidgetGuide.text()
     override fun load(context: Context) = WidgetControls.load(context)
     override fun commands(scope: FeatureScope) =
         WidgetControls.commands(VmFiles.on(scope.session), ran = scope.home::ran, guard = scope.checkPaired)

@@ -121,7 +121,10 @@ zipは隠しフォルダ（`.incoming-dir-…`）に展開し、展開が終わ�
 
 | ファイル | 内容 |
 | --- | --- |
-| `app/.../room/WidgetControls.kt` | 保存、zipの展開、`widget.*`のコマンド |
+| `app/.../room/WidgetControls.kt` | 保存されているウィジェットの一覧と、今どれを表示するか |
+| `app/.../room/WidgetCommands.kt` | `widget.*`のコマンド。`widget.save`の内容は`WidgetForm.kt`が確かめる |
+| `app/.../room/WidgetStore.kt` | ファイルと設定の保存。zipは`WidgetZip.kt`が展開する |
+| `app/.../room/WidgetGuide.kt` | ウィジェットの作り方について、Museが読む説明 |
 | `app/.../room/WidgetHosts.kt` | 通信先の確認、許可と拒否、CSP |
 | `app/.../ui/standby/WidgetPages.kt` | `bind`（表示）、`widgetFile`（zipの中のファイルをページに渡す） |
 | `app/.../ui/standby/WidgetHtml.kt` | 表示する前にページに加えるもの（viewport、CSP、WebRTCの削除） |
