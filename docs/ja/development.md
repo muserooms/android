@@ -20,6 +20,15 @@ SDKをJitPackから取得せず、ローカルのクローンからビルドす�
 
 Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.png`、画面のマーク）は、リポジトリに入れています。アプリのアイコン（`res/drawable-nodpi/ic_launcher_foreground.webp`）は、Museが作ったJollyの画像から作ったもので、同じく一覧に載せています。これらはMeta Platforms, Inc.の著作物で、MITライセンスの対象ではありません（[third-party-notices.md](../third-party-notices.md)）。`app/src/debug/`はローカルの設定だけで、リポジトリには入れません。
 
+## 画面のテスト
+
+単体テストでは、画面もパソコンで描いて確かめます。[Robolectric](https://robolectric.org)（Android 11、Echo Show 5の大きさ）と[Roborazzi](https://github.com/takahirom/roborazzi)を使います。最初の実行では、Androidの本体（約130MB）をダウンロードします。
+
+- テストには`@RunWith(RobolectricTestRunner::class)`を付け、`OnScreen()`を使います。`show`で画面に出し、`tap`でその文字のボタンを押し、`texts`で読める文字を調べます。`FakeControls`は機能の代わりをし、画面から頼まれたことを記録します。
+- `view.looksLike("name")`は、`app/src/test/screens/name.png`と見比べます。違うとテストは失敗し、比べた画像が`app/build/outputs/roborazzi/`に残ります。
+- 画面を意図して変えたときは、`./gradlew :app:testDebugUnitTest -Pscreens=record`で画像を作り直し、1枚ずつ見てからコミットします。名前や文章は架空のものだけを使います。
+- 動画、すりガラス、Webページは描けません。Echo Showで確かめます。
+
 ## フォルダ構成
 
 | 場所 | 中身 |
