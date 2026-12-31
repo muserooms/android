@@ -169,6 +169,7 @@ All notable changes to this fork are recorded here. The format follows
 - Conversations with video, from a review: one that Muse began is by voice, so the room stays in view (`talkHasVideo`). On a change of the chat Muse's picture stands
   in until the next video, and each video is whitened from its own colors (`VideoStage`). The text the app sends with a recording does not show as the owner's words
   (`ChatFile`), an endless message does not stop the captions, and after a late connection a "no, I'm fine" does not end the talk (`CallThread`).
+- The icons of the iPhone's apps go with the pairing: they stayed on the device and told the next owner which apps the last one had (`AppIcons`).
 
 ## [0.5.0] - 2026-12-30
 

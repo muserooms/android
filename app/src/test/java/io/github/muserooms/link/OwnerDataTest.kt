@@ -57,7 +57,7 @@ class OwnerDataTest {
         val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = OwnerData.files(temp.root))
         store.saveNewPairing(testPairing("owner"))
         // By name, as they are on devices that are in use.
-        val folders = listOf("room", "widgets", "voice-samples").map { File(temp.root, it) }
+        val folders = listOf("room", "widgets", "voice-samples", "app_icons").map { File(temp.root, it) }
         val files = listOf("notices.json", "phone_notices.sealed", "phone_notices.json", "wake-word.sealed", "quick-actions.json", "sensors.sealed", "sensors.txt").map { File(temp.root, it) }
         folders.forEach { it.mkdirs(); File(it, "something").writeText("of theirs") }
         files.forEach { it.writeText("of theirs") }

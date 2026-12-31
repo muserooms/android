@@ -2,7 +2,6 @@ package io.github.muserooms.notice
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -13,18 +12,12 @@ import io.github.muserooms.base.SealedFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.words.SameWords
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.util.Locale
-import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -147,10 +140,6 @@ internal object PhoneNotices {
     /** How long a notice stays, like a phone's banner but long enough to read across a room. */
     const val SHOW_MS = 8_000L
     private const val PREFS = "phone_notices"
-    private const val ICON_DIR = "app_icons"
-    /** A failed icon lookup is tried again after a day. */
-    private const val ICON_RETRY_MS = 24 * 60 * 60 * 1000L
-    private const val ICON_FAILED_MS = 5 * 60 * 1000L
 
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -191,9 +180,9 @@ internal object PhoneNotices {
     /** From before it was encrypted. */
     const val PLAIN_LOG_FILE = "phone_notices.json"
 
-    /** Icons loaded so far, by bundle id; a missing key is not looked up yet. */
-    private val _icons = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
-    val icons: StateFlow<Map<String, Bitmap>> = _icons
+    private val appIcons = AppIcons(scope, { context?.let { File(it.filesDir, AppIcons.FOLDER) } })
+    /** Icons loaded so far, by bundle id. */
+    val icons: StateFlow<Map<String, Bitmap>> = appIcons.loaded
 
     /** What Muse said and wrote in the conversation that is open now; null with none open. */
     @Volatile private var museLines: () -> List<String>? = { null }
@@ -260,6 +249,7 @@ internal object PhoneNotices {
         prefs()?.edit()?.remove("names")?.remove("off")?.apply()
         _apps.value = readApps()
         MuseReadGate.forgetOwner()
+        appIcons.forget()
     }
 
     /** For the log; from here for the notifications, and a call that is over from the phone. */
@@ -334,7 +324,7 @@ internal object PhoneNotices {
         timers[n.uid] = t
         main.postDelayed(t, SHOW_MS)
         publish()
-        loadIcon(n.app)
+        appIcons.load(n.app)
     }
 
     /** The phone started ringing (or stopped); from any thread. */
@@ -380,7 +370,7 @@ internal object PhoneNotices {
     }
 
     /** The icons of the apps in the list, for the settings: from the device, asked for once when missing. */
-    fun loadIcons(ids: List<String>) = ids.forEach(::loadIcon)
+    fun loadIcons(ids: List<String>) = ids.forEach(appIcons::load)
 
     /** The iPhone has shared its notifications at least once: the "turn on sharing" hint is no longer needed. */
     fun markShared() {
@@ -389,74 +379,4 @@ internal object PhoneNotices {
     }
 
     fun everShared(): Boolean = prefs()?.getBoolean("shared", false) ?: false
-
-    /**
-     * The app's icon, asked of Apple's App Store lookup by its bundle id once and kept on the device.
-     * Only the bundle id and the country leave the Echo Show; Apple's own apps are found there too.
-     */
-    private fun loadIcon(id: String) {
-        if (id.isEmpty() || id in _icons.value) return
-        val ctx = context ?: return
-        scope.launch {
-            val dir = File(ctx.filesDir, ICON_DIR).apply { mkdirs() }
-            val file = File(dir, "${id.replace(Regex("[^A-Za-z0-9._-]"), "_")}.png")
-            val stores = AppStores.near(Locale.getDefault(), TimeZone.getDefault().id)
-            // Names the stores that were asked: others may have the app.
-            val miss = File(dir, "${file.name}.${stores.joinToString("-")}.miss")
-            val bitmap = if (file.exists()) BitmapFactory.decodeFile(file.path) else {
-                if (miss.exists() && System.currentTimeMillis() - miss.lastModified() < ICON_RETRY_MS) return@launch
-                if (iconHeld(id)) return@launch
-                // No answer says nothing about the app: it is asked for again soon, not the next day.
-                val fetched = runCatching { stores.firstNotNullOfOrNull { fetchIcon(id, it) } }.getOrElse {
-                    Log.i(TAG, "no icon: ${it.javaClass.simpleName}")
-                    iconFailed[id] = SystemClock.elapsedRealtime()
-                    return@launch
-                }
-                // From before the stores were named.
-                File(dir, "${file.name}.miss").delete()
-                if (fetched == null) { runCatching { miss.writeText("") }; return@launch }
-                miss.delete()
-                // Without room to keep it (a full disk) the icon still shows, and no half of it stays behind.
-                runCatching { file.writeBytes(fetched) }.onFailure { file.delete(); Log.w(TAG, "icon not kept: ${it.javaClass.simpleName}") }
-                BitmapFactory.decodeByteArray(fetched, 0, fetched.size)
-            } ?: return@launch
-            _icons.update { it + (id to bitmap) }
-        }
-    }
-
-    private val iconFailed = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun iconHeld(id: String) = iconFailed[id]?.let { SystemClock.elapsedRealtime() - it < ICON_FAILED_MS } == true
-
-    private fun fetchIcon(id: String, store: String): ByteArray? {
-        val lookup = "https://itunes.apple.com/lookup?bundleId=" + URLEncoder.encode(id, "UTF-8") + "&country=$store"
-        val json = JSONObject(String(get(lookup, 256 * 1024), Charsets.UTF_8))
-        val result = json.optJSONArray("results")?.optJSONObject(0) ?: return null
-        val art = result.optString("artworkUrl100").ifEmpty { result.optString("artworkUrl60") }
-        if (!art.startsWith("https://")) return null
-        // 100 px is enough for a card on a 960 x 480 screen.
-        return get(art, 512 * 1024)
-    }
-
-    private fun get(url: String, max: Int): ByteArray {
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.connectTimeout = 10_000
-            c.readTimeout = 10_000
-            c.setRequestProperty("User-Agent", "muse-rooms")
-            if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
-            return c.inputStream.use { input ->
-                val out = java.io.ByteArrayOutputStream()
-                val buf = ByteArray(8 * 1024)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    if (out.size() > max) throw java.io.IOException("too large")
-                }
-                out.toByteArray()
-            }
-        } finally {
-            c.disconnect()
-        }
-    }
 }
