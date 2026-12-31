@@ -31,7 +31,7 @@ class VmFilesTest {
         val old = File(temp.root, ".incoming-1.mp4").apply { writeText("half"); setLastModified(System.currentTimeMillis() - 2 * 60 * 60_000L) }
         val fresh = File(temp.root, ".incoming-2.mp4").apply { writeText("being unpacked") }
         val kept = File(temp.root, "day.mp4").apply { writeText("the room") }
-        assertTrue(runCatching { VmFiles.fetch(closedSession(), "workspace/room.mp4", 1_000, temp.root, "mp4") }.isFailure)
+        assertTrue(runCatching { VmFiles.fetch(VmFiles.on(closedSession()), "workspace/room.mp4", 1_000, temp.root, "mp4") }.isFailure)
         assertFalse(old.exists())
         assertEquals(setOf(fresh, kept), temp.root.listFiles()!!.toSet())
     }

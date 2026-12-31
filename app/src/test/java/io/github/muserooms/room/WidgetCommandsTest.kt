@@ -2,12 +2,12 @@ package io.github.muserooms.room
 
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
-import io.github.muserooms.service.MuseRoomsRuntime
 import java.io.File
 import java.io.IOException
 import java.time.LocalTime
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -27,9 +27,10 @@ class WidgetCommandsTest {
     private val dir get() = temp.root
     private var paired = true
     private val ran = mutableListOf<String>()
-    /** A session that is not open: every download fails. */
-    private val session = LinkSession("localhost", "vm", "token", MuseRoomsRuntime.buildDeviceDescription("test"))
-    private val commands = WidgetControls.commands(session, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    /** Until it has a file, every download fails. */
+    private val vm = FakeVm()
+    private val media = FakeMedia()
+    private val commands = WidgetControls.commands(vm.reads, media = media, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
     private val inCall = WidgetControls.inCall
     private val names get() = WidgetControls.widgets.value.map { it.name }
     private val shown get() = WidgetControls.shown.value
@@ -197,5 +198,84 @@ class WidgetCommandsTest {
         assertEquals("[1]", data.readText())
         assertTrue(dir.list()!!.none { it.startsWith(".") })
         assertNull(shown)
+    }
+
+    private fun zip(vararg entries: Pair<String, String>) = java.io.ByteArrayOutputStream().also { out ->
+        ZipOutputStream(out).use { z -> for ((name, body) in entries) { z.putNextEntry(ZipEntry(name)); z.write(body.toByteArray()); z.closeEntry() } }
+    }.toByteArray()
+    private fun widgetNow(name: String) = WidgetControls.widgets.value.single { it.name == name }
+
+    @Test fun aSavedPageIsAWidgetWithItsWindow() {
+        vm.has("w/tv.html", "<p>tv</p>")
+        val told = commands.run("widget.save", "name" to "tv", "path" to "w/tv.html", "from" to "19:00", "to" to "23:00", "side" to "Right", "size" to "full",
+            "words" to JSONArray(listOf("番組表")))
+        assertEquals("tv 9 right 19:00-23:00 daily", "${told["saved"]} ${told["bytes"]} ${told["side"]} ${told["window"]}")
+        assertEquals(false, told["shown_in_call"])
+        assertTrue(widgetNow("tv").let { it.right && it.full && it.html && !it.bundle && it.words == listOf("番組表") })
+        assertEquals("tv", at("20:00"))
+        assertNull("not in a call", shown)
+        assertTrue(dir.list()!!.none { it.startsWith(".") })
+    }
+
+    @Test fun anUpdateKeepsTheWordsAndTheAnswersOfTheOwner() {
+        vm.has("w/a.html", "<p>new</p>")
+        fun save() = commands.run("widget.save", "name" to "weather", "path" to "w/a.html", "hosts" to JSONArray(listOf("api.example.com")))
+        assertTrue(save().getJSONObject("hosts").getString("note").contains("asked"))
+        WidgetControls.decideHosts("weather", listOf("api.example.com"), true)
+        assertFalse("answered before", save().getJSONObject("hosts").has("note"))
+        assertEquals(listOf("天気"), widgetNow("weather").words)
+        assertEquals("<p>new</p>", File(dir, "weather.html").readText())
+        // Words given are the words; none given on purpose too.
+        commands.run("widget.save", "name" to "weather", "path" to "w/a.html", "words" to JSONArray())
+        assertEquals(emptyList<String>(), widgetNow("weather").words)
+    }
+
+    @Test fun aWidgetMadeInAConversationShowsThere() {
+        WidgetControls.inCall = { true }
+        vm.has("w/a.html", "<p>new</p>")
+        assertEquals(true, commands.run("widget.save", "name" to "weather", "path" to "w/a.html")["shown_in_call"])
+        assertEquals("weather", shown?.name)
+    }
+
+    @Test fun aZipTakesThePlaceOfAPageAndGetsNewData() {
+        vm.has("w/a.zip", zip("board/index.html" to "<p>board</p>", "board/data.json" to "[1]"))
+        assertEquals("zip 2", commands.run("widget.save", "name" to "weather", "path" to "w/a.zip").let { "${it["kind"]} ${it["files"]}" })
+        assertFalse(File(dir, "weather.html").exists())
+        assertTrue(widgetNow("weather").bundle)
+        assertEquals(listOf("天気"), widgetNow("weather").words)
+
+        val data = File(dir, "weather/${WidgetControls.DATA_FILE}")
+        vm.has("w/d.json", " {\"now\":2}")
+        assertEquals("weather/data.json", commands.run("widget.save_data", "name" to "weather", "path" to "w/d.json").getString("saved"))
+        assertEquals(" {\"now\":2}", data.readText())
+        vm.has("w/d.json", "[2,")
+        assertRefused("invalid_json") { commands.run("widget.save_data", "name" to "weather", "path" to "w/d.json") }
+        vm.has("w/d.json", "[3]")
+        vm.meanwhile = { paired = false }
+        assertRefused("unpaired") { commands.run("widget.save_data", "name" to "weather", "path" to "w/d.json") }
+        assertEquals(" {\"now\":2}", data.readText())
+        assertTrue(dir.list()!!.none { it.startsWith(".") })
+    }
+
+    @Test fun whatIsNoWidgetLeavesTheOneThereWas() {
+        val before = File(dir, "weather.html").readText()
+        vm.has("w/a.zip", zip("page.html" to "no index"))
+        assertRefused("no_index") { commands.run("widget.save", "name" to "weather", "path" to "w/a.zip") }
+        vm.has("w/a.png", "no picture")
+        media.size = null
+        assertRefused("not_image") { commands.run("widget.save", "name" to "weather", "path" to "w/a.png") }
+        vm.has("w/a.html", "theirs")
+        vm.meanwhile = { paired = false }
+        assertRefused("unpaired") { commands.run("widget.save", "name" to "weather", "path" to "w/a.html") }
+        assertEquals(before, File(dir, "weather.html").readText())
+        assertTrue(dir.list()!!.none { it.startsWith(".") })
+    }
+
+    @Test fun aPictureOfAnotherShapeIsTakenWithANote() {
+        vm.has("w/a.png", "a picture")
+        media.size = 100 to 100
+        val told = commands.run("widget.save", "name" to "photo", "path" to "w/a.png")
+        assertTrue(told.getString("note").contains("cropped"))
+        assertFalse(widgetNow("photo").html)
     }
 }
