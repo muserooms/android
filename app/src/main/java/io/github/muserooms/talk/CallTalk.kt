@@ -1,5 +1,7 @@
 package io.github.muserooms.talk
 
+import android.os.SystemClock
+import android.util.Log
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.link.LinkCoordinator
@@ -17,8 +19,6 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
-import android.os.SystemClock
-import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

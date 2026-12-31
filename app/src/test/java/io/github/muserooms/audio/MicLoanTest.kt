@@ -1,4 +1,4 @@
-package io.github.muserooms.phone
+package io.github.muserooms.audio
 
 import kotlin.concurrent.thread
 import org.junit.Assert.assertFalse

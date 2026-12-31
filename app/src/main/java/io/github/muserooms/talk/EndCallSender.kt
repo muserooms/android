@@ -3,6 +3,7 @@ package io.github.muserooms.talk
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.R
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.link.OwnedControlSession
@@ -11,7 +12,6 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.sendEndCall
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException

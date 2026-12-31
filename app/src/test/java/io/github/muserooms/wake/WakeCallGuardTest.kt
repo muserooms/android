@@ -1,5 +1,6 @@
 package io.github.muserooms.wake
 
+import io.github.muserooms.audio.WakeCallGuard
 import org.junit.Assert.*
 import org.junit.Test
 

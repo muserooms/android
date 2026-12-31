@@ -1,4 +1,4 @@
-package io.github.muserooms.talk
+package io.github.muserooms.words
 
 import io.github.muserooms.wake.WakeWords
 

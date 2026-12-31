@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.HttpStatusException
@@ -9,7 +10,6 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.wake.WakeCallGuard
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred

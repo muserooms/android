@@ -1,4 +1,4 @@
-package io.github.muserooms.phone
+package io.github.muserooms.audio
 
 /**
  * One microphone for two. The wake word has it all day, a phone call borrows it: the device's sound for

@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
@@ -7,7 +8,6 @@ import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.wake.WakeCallGuard
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

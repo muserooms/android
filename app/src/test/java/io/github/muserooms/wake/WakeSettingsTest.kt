@@ -1,6 +1,7 @@
 package io.github.muserooms.wake
 
 import io.github.muserooms.FakePrefs
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.room.ScreenRest
 import io.github.muserooms.state.CallPhase

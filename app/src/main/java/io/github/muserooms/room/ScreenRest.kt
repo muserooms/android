@@ -1,8 +1,8 @@
 package io.github.muserooms.room
 
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 

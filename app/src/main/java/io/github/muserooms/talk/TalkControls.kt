@@ -1,7 +1,7 @@
 package io.github.muserooms.talk
 
-import io.github.muserooms.state.ChatAction
 import android.view.Surface
+import io.github.muserooms.state.ChatAction
 
 /** What the screens ask of a conversation with Muse. */
 internal interface TalkControls {

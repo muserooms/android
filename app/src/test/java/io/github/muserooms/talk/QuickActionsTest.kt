@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.words.EndWords
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,12 +1,20 @@
 package io.github.muserooms.service
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.SystemClock
+import android.util.Log
+import android.view.Surface
 import io.github.muserooms.R
 import io.github.muserooms.admin.PreviewLocale
 import io.github.muserooms.admin.UiPreview
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
+import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.VoiceOutput
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.matchesPairing
@@ -17,6 +25,7 @@ import io.github.muserooms.command.Features
 import io.github.muserooms.command.MuseCommands
 import io.github.muserooms.link.AvatarRounds
 import io.github.muserooms.link.BlePairingRadio
+import io.github.muserooms.link.ChatFile
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.MuseLink
 import io.github.muserooms.link.NetworkReturn
@@ -42,7 +51,6 @@ import io.github.muserooms.notice.NoticeSender
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.BondedPhone
 import io.github.muserooms.phone.EchoPhone
-import io.github.muserooms.phone.MicLoan
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.room.ScreenRest
@@ -65,7 +73,6 @@ import io.github.muserooms.talk.CallTalk
 import io.github.muserooms.talk.ChatByWords
 import io.github.muserooms.talk.ChatCommands
 import io.github.muserooms.talk.ChatController
-import io.github.muserooms.talk.ChatFile
 import io.github.muserooms.talk.ChatMove
 import io.github.muserooms.talk.ChatMoveRoom
 import io.github.muserooms.talk.Conversation
@@ -87,16 +94,9 @@ import io.github.muserooms.wake.AudioCaptureLoop
 import io.github.muserooms.wake.MicSharing
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.VoiceTaking
-import io.github.muserooms.wake.WakeCallGuard
 import io.github.muserooms.wake.WakeSettings
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.SystemClock
-import android.util.Log
-import android.view.Surface
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineExceptionHandler

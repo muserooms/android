@@ -12,7 +12,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.talk.CallThread
-import io.github.muserooms.talk.SameWords
+import io.github.muserooms.words.SameWords
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL

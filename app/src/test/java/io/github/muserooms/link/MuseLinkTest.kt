@@ -1,5 +1,6 @@
 package io.github.muserooms.link
 
+import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
@@ -12,7 +13,6 @@ import io.github.muserooms.service.ServiceEventsTest
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.EndCallSender
-import io.github.muserooms.wake.WakeCallGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

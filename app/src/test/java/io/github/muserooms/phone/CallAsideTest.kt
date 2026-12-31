@@ -1,6 +1,6 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.talk.EndWords
+import io.github.muserooms.words.EndWords
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
