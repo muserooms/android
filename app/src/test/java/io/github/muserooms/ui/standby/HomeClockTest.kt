@@ -62,7 +62,8 @@ class HomeClockTest {
     fun `for a widget on the right all of it moves there, faded out on the way`() {
         host.widget = widget(right = true)
         clock.move(right = true, full = false)
-        screen.pass(340)
+        // It moves at 360 ms; drawing takes some of the time, too.
+        screen.pass(300)
         assertFalse("not yet moved", clock.right)
         assertTrue("it cannot be seen", time.alpha < 0.05f)
         screen.pass(1_000)

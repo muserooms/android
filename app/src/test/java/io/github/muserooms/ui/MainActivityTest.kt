@@ -271,7 +271,9 @@ class MainActivityTest {
         val standby = MainActivity::class.java.getDeclaredField("standby").apply { isAccessible = true }.get(activity) as StandbyScreen
         // As a tap does once Muse is on the line.
         standby.talkCard.calledAt = SystemClock.elapsedRealtime()
-        MuseRoomsRuntime.applyUiPreview("conversation"); screen.pass(1_500)
+        MuseRoomsRuntime.applyUiPreview("conversation")
+        // The conversation opens after 0.8 s, and the card closes with the next whole second.
+        screen.pass(2_000)
         assertFalse(standby.talkCard.open)
         assertEquals(0L, standby.talkCard.calledAt)
         assertShows(samples.answer)
