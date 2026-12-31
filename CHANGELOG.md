@@ -189,6 +189,8 @@ All notable changes to this fork are recorded here. The format follows
 - What a widget is called comes from Muse alone (`words` of `widget.save`): the app no longer guesses it from the widget's name. A request by
   any other name goes to Muse, which shows the widget, and the conversation closes by itself (`QuickRequests.museRan`).
   With `word` of `widget.show` Muse says what the owner called it, and the device shows it at once the next time.
+- The OK key of the PIN pad is in line with its row (it was aligned by its smaller letters), and the setup's second heading has room above it when
+  the text before it takes two lines.
 
 ## [0.5.0] - 2026-12-30
 

@@ -105,8 +105,8 @@ internal class SetupScreen(
         place(header, 48, 92, textW, 26)
         place(title, 48, 120, textW, 46)
         place(status, 48, 174, textW, 64)
-        place(helpTitle, 48, 246, textW, 26)
-        place(help, 48, 274, textW, 100)
+        place(helpTitle, 48, 258, textW, 26)
+        place(help, 48, 286, textW, 100)
         val actions = LinearLayout(context).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         actions.addView(secondaryButton, LinearLayout.LayoutParams(WRAP_CONTENT, 56).apply { marginEnd = 14 })
         actions.addView(primaryButton, WRAP_CONTENT, 56)

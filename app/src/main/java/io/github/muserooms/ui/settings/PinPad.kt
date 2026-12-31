@@ -92,6 +92,8 @@ internal class PinPad(
         fun addKey(text: String, filled: Boolean = false, description: String? = null, onTap: () -> Unit) {
             keys.addView(key(text, filled, onTap).apply { contentDescription = description }, GridLayout.LayoutParams().apply {
                 width = s(84); height = s(84)
+                // By the edge, not by the text: OK is in smaller letters.
+                setGravity(Gravity.TOP or Gravity.START)
                 setMargins(s(14), s(8), s(14), s(8))
             })
         }

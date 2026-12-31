@@ -17,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class SetupScreenTest {
@@ -72,5 +73,25 @@ class SetupScreenTest {
         setup.view.looksLike("setup-done")
         screen.tap("はじめる")
         assertEquals(listOf("setup null"), app.asked)
+    }
+
+    @Test
+    fun `in no language is a text cut off`() {
+        val start = MuseRoomsUiState(bleName = "MuseGadget")
+        val ready = start.copy(hasSdkToken = true, isPaired = true)
+        val steps = listOf(start, start.copy(hasSdkToken = true), start.copy(hasSdkToken = true, needsPairingRepair = true),
+            ready.copy(setupOverrideStep = 3), ready.copy(setupOverrideStep = 4))
+        for (language in listOf("ja-rJP", "en-rUS", "zh-rCN", "zh-rTW")) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val there = OnScreen()
+            val setup = SetupScreen(there.activity, there.geo, Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888), StillPicture(scope) {}, host, app.state, app)
+            setup.view.visibility = View.VISIBLE
+            there.show(setup.view)
+            for (step in steps) {
+                setup.render(step)
+                there.settle()
+                assertEquals(language, emptyList<String>(), there.cutOff())
+            }
+        }
     }
 }
