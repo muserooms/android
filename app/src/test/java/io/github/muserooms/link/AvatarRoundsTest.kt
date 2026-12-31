@@ -1,6 +1,7 @@
 package io.github.muserooms.link
 
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
@@ -9,6 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
@@ -81,6 +84,28 @@ class AvatarRoundsTest {
             steps.run()
             assertFalse(state.value.avatarLoading)
         }
+    }
+
+    /** Each look is a request to Muse's VM: often only while the owner sees her. */
+    @Test fun itLooksEveryFiveMinutesAndMoreOftenInAConversation() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val waits = mutableListOf<Long>()
+        val over = Channel<Unit>()
+        val avatars = AvatarRounds(scope, state, Any(), { store }, { temp.root }, { true }, link) { waits += it; over.receive() }
+        repeat(2) { avatars.ensureLoop() }
+        assertEquals("one loop", listOf(300_000L), waits)
+        over.trySend(Unit)
+        assertEquals("not without a link", 0, link.asked)
+        state.value = state.value.copy(linkConnected = true)
+        over.trySend(Unit)
+        assertEquals(1, link.asked)
+        waits.clear()
+        state.value = state.value.copy(callPhase = CallPhase.CONNECTING)
+        state.value = state.value.copy(callPhase = CallPhase.LISTENING)
+        assertEquals("from the start of the conversation, once", listOf(30_000L), waits)
+        over.trySend(Unit)
+        assertEquals(2, link.asked)
+        scope.cancel()
     }
 
     @Test fun aFetchThatFailsStopsLoadingAndLetsTheNextOneTry() = runBlocking {
