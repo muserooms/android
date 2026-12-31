@@ -27,7 +27,7 @@ internal class ScreenPlan(
     /** The conversation with Muse is in view. */
     val conversation = stage == ScreenStage.CALL && callOpen
     /** A conversation without video: its window has the right side. */
-    val captions = conversation && !st.videoCallEnabled
+    val captions = conversation && !st.talkHasVideo
     val suspended = stage == ScreenStage.STANDBY && st.suspendedVmId != null
     /** At rest, with the room dimmed. */
     val resting = stage == ScreenStage.STANDBY && st.resting && !suspended
@@ -38,7 +38,7 @@ internal class ScreenPlan(
     val setup = stage == ScreenStage.SETUP
     val sleepClip: File? = if (suspended || resting) sleepLoop() else null
     /** Live H.264 and avatar clips share the hardware decoder, so the room steps aside for live video. */
-    val liveVideo = stage == ScreenStage.CALL && st.videoCallEnabled
+    val liveVideo = stage == ScreenStage.CALL && st.talkHasVideo
     val room = !setup && (!suspended || sleepClip != null)
     /** muse.ai covers everything but the call edge; the room pauses underneath. */
     val page = pageOpen && room

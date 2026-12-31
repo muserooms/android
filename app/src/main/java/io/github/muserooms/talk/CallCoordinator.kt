@@ -153,10 +153,11 @@ internal class CallCoordinator(
     /**
      * The owner's words in a conversation with video, which has no words of its own: they come by the chat, later and
      * perhaps typed on another device. So they show as captions and can end the talk, but answer no question and run nothing.
+     * [fromStart]: nothing said before can have been missed.
      */
-    fun onHeard(text: String) {
+    fun onHeard(text: String, fromStart: Boolean) {
         if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
-        val endWord = EndWords.matches(text, first = !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
+        val endWord = EndWords.matches(text, first = fromStart && !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
         heard = true
         Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, end word: $endWord")
         if (endWord) {

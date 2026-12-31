@@ -554,7 +554,7 @@ class MainActivity : Activity() {
         glass = LiveGlass(room, room.scene)
         standbyContainer = buildStandbyLayout()
         callWidget = CallWidget(this, geo, glass, fades, widgetPages, widgetCard, nowPlaying, music,
-            conversing = { opening.open && app.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.videoCallEnabled } },
+            conversing = { opening.open && app.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.talkHasVideo } },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
         callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
         setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)

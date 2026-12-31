@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import android.util.Log
+import io.github.muserooms.link.ChatFile
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.subscribeChat
 import kotlinx.coroutines.CancellationException
@@ -17,16 +18,17 @@ internal class CallThread(
     private val speaking: () -> Boolean,
     /** Shows the message; false when it was spoken already. */
     private val show: (ThreadMessages.Message) -> Boolean,
-    private val heard: (String) -> Unit,
+    /** What the owner said, and whether nothing before it can have been missed. Null: not asked for. */
+    private val heard: ((String, Boolean) -> Unit)?,
 ) {
     /** Runs until cancelled. [thread]: null for the main chat. */
     suspend fun follow(thread: String?) = coroutineScope {
-        val messages = ThreadMessages(thread, System.currentTimeMillis())
-        repeat(TRIES) {
+        val messages = ThreadMessages(thread, System.currentTimeMillis(), ChatFile::sentHere)
+        repeat(TRIES) { tried ->
             val link = session()
             if (link != null) try {
                 link.subscribeChat(thread) { event ->
-                    messages.heard(event).forEach(heard)
+                    if (heard != null) for (said in messages.heard(event)) heard.invoke(said, tried == 0)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
             } catch (e: CancellationException) {

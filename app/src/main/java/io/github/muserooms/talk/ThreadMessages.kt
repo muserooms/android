@@ -6,9 +6,9 @@ import org.json.JSONObject
 
 /**
  * Picks Muse's finished messages, and what the owner said ([heard]), out of the events of one chat, each once. [thread] is null for the main chat.
- * What is older than [since] (epoch ms) is no news. Pure; feed one subscription in order.
+ * What is older than [since] (epoch ms) is no news. [ours]: the app wrote it there itself. Pure; feed one subscription in order.
  */
-internal class ThreadMessages(thread: String?, private val since: Long) {
+internal class ThreadMessages(thread: String?, private val since: Long, private val ours: (String) -> Boolean = { false }) {
     class Message(val id: String, val text: String)
 
     private val main = thread == null
@@ -27,9 +27,16 @@ internal class ThreadMessages(thread: String?, private val since: Long) {
     }
 
     /** The owner's words in this event; most often none. The app's own requests in the chat are not theirs. */
-    fun heard(event: JSONObject): List<String> =
-        if (news(event) == null) emptyList() else users.feed(event).map { sanitizeDisplayText(it).trim() }
-            .filter { it.isNotEmpty() && !OWN.containsMatchIn(it) }
+    fun heard(event: JSONObject): List<String> {
+        if (news(event) == null) return emptyList()
+        val said = try {
+            users.feed(event)
+        } catch (_: IllegalArgumentException) {
+            // Longer than anybody speaks: only this one is left out, and the chat is followed on.
+            return emptyList()
+        }
+        return said.filterNot(ours).map { sanitizeDisplayText(it).trim() }.filter { it.isNotEmpty() && !OWN.containsMatchIn(it) }
+    }
 
     /** What [event] carries, when it is new and of this chat. */
     private fun news(event: JSONObject): JSONObject? = event.optJSONObject("payload")
