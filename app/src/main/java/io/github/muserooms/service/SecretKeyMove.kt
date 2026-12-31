@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import android.util.Log
+import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import java.io.File
@@ -53,7 +54,7 @@ internal object SecretKeyMove {
             val ok = runCatching {
                 val tmp = File(dir, ".$name.move.tmp")
                 tmp.writeText(SEALED_PREFIX + Base64.getEncoder().encodeToString(to.seal(plain)), Charsets.UTF_8)
-                if (!tmp.renameTo(file)) { tmp.delete(); error("rename failed") }
+                if (!tmp.becomes(file)) { tmp.delete(); error("rename failed") }
             }.isSuccess
             if (!ok) allMoved = false
         }

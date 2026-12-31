@@ -2,6 +2,7 @@ package io.github.muserooms.wake
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
@@ -107,7 +108,7 @@ internal object WakeWords {
         val file = file() ?: throw IOException("not ready")
         val part = File(file.path + ".new")
         part.writeBytes(sealer.seal(bytes))
-        if (!part.renameTo(file)) throw IOException("not replaced")
+        if (!part.becomes(file)) throw IOException("not replaced")
         model = next
         prefs()?.edit()?.putBoolean("own", false)?.apply()
         _state.value = State(next.phrase, false)

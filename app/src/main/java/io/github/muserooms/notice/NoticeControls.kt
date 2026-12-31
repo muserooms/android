@@ -45,6 +45,8 @@ object NoticeControls {
 
     private var file: File? = null
     private var notices: List<Notice> = emptyList()
+    /** Being sent now, by name, with the day of the last one that surely went: a restart meanwhile sends it again. */
+    private var sending = emptyMap<String, LocalDate?>()
     /** The chat the device writes in; created by the first message and kept. */
     private var chatId: String? = null
 
@@ -52,6 +54,7 @@ object NoticeControls {
     fun load(ctx: Context) {
         val f = File(ctx.filesDir, FILE)
         file = f
+        sending = emptyMap()
         val root = runCatching { JSONObject(f.readText()) }.getOrNull() ?: JSONObject()
         chatId = root.optString("chat").takeIf { runCatching { UUID.fromString(it).toString() == it }.getOrDefault(false) }
         val arr = root.optJSONArray("notices") ?: JSONArray()
@@ -71,22 +74,31 @@ object NoticeControls {
 
     /**
      * Notices to send now: the ask time (the show time less [LEAD_MINUTES]) has passed today,
-     * not by more than an hour, on one of its days, and it has not been sent today. Each one
-     * returned is marked as sent, so a later call never repeats it.
+     * not by more than an hour, on one of its days, and it has not been sent today. A later call
+     * does not repeat it. Say what became of each: [settled] or [notSent].
      */
     @Synchronized
     fun takeDue(now: LocalDateTime): List<Notice> {
         val due = notices.filter { isDue(it, now) }
         if (due.isEmpty()) return due
+        sending = sending + due.associate { it.name to it.lastRun }
         notices = notices.map { n -> if (due.any { it.name == n.name }) n.copy(lastRun = showDay(n, now)) else n }
-        save()
         return due
+    }
+
+    /** [n], as [takeDue] gave it, went out, or is given up for this time: it is not sent again, also after a restart. */
+    @Synchronized
+    fun settled(n: Notice) {
+        if (n.name !in sending) return
+        sending = sending - n.name
+        save()
     }
 
     /** [n], as [takeDue] gave it, never went out: it is due again while its time has not passed. */
     @Synchronized
     fun notSent(n: Notice) {
         notices = notices.map { if (it.name == n.name && it.at == n.at) it.copy(lastRun = n.lastRun) else it }
+        sending = sending - n.name
         save()
     }
 
@@ -94,6 +106,9 @@ object NoticeControls {
     internal fun neverArrived(e: Exception): Boolean = e.message.orEmpty().let {
         it == NO_LINK || it == LINK_LOST || refused(e)
     }
+
+    /** Whether the chat it was sent to may be the reason: the server no longer knows it, or never made it. */
+    internal fun chatInDoubt(e: Exception): Boolean = !neverArrived(e) || refused(e)
 
     /** Muse's side refused it, for example because it no longer knows the chat. */
     internal fun refused(e: Exception): Boolean = e.message.orEmpty().let { it == "Chat request rejected" || REFUSED.matches(it) }
@@ -181,6 +196,7 @@ object NoticeControls {
                 // Set up after today's ask time: start tomorrow rather than at once.
                 val now = LocalDateTime.now()
                 val fresh = if (isDue(notice, now)) notice.copy(lastRun = showDay(notice, now)) else notice
+                sending = sending - name
                 keep(notices.filter { it.name != name } + fresh)
             }
             JSONObject().put("saved", name).put("asks_at", at.minusMinutes(LEAD_MINUTES).toString())
@@ -221,7 +237,7 @@ object NoticeControls {
 
     private fun save(): Boolean {
         val f = file ?: return true
-        val root = JSONObject().put("chat", chatId).put("notices", JSONArray(notices.map(::toJson)))
+        val root = JSONObject().put("chat", chatId).put("notices", JSONArray(notices.map { toJson(if (it.name in sending) it.copy(lastRun = sending[it.name]) else it) }))
         return f.replaceWith(root.toString())
     }
 

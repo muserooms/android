@@ -3,6 +3,7 @@ package io.github.muserooms.room
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import io.github.muserooms.base.CommandArgs
+import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
@@ -355,7 +356,7 @@ object RoomControls {
                 try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
                 val info = checkVideo(tmp)
                 d.listFiles()?.filter { it.nameWithoutExtension == name }?.forEach { it.delete() }
-                if (!tmp.renameTo(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the action") }
+                if (!tmp.becomes(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the action") }
                 info.put("saved", name).put("bytes", got.size)
             }
         } finally {
@@ -385,7 +386,7 @@ object RoomControls {
                 }
                 d.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
                 val dest = File(d, "$prefix$ext")
-                if (!tmp.renameTo(dest)) { tmp.delete(); throw CommandFailure("failed", "Could not save the scene") }
+                if (!tmp.becomes(dest)) { tmp.delete(); throw CommandFailure("failed", "Could not save the scene") }
                 _background.value = pick()
                 info
             }

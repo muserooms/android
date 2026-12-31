@@ -1,5 +1,6 @@
 package io.github.muserooms.voice
 
+import io.github.muserooms.base.becomes
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -23,7 +24,7 @@ internal class SpeechModelFile(
         if (!expected(bytes)) throw IOException("the speech model is not the expected file")
         val part = File(file.path + ".new")
         part.writeBytes(bytes)
-        if (!part.renameTo(file)) throw IOException("the speech model was not saved")
+        if (!part.becomes(file)) throw IOException("the speech model was not saved")
     }
 
     fun delete() { file.delete() }

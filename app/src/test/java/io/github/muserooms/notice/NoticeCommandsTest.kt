@@ -40,9 +40,22 @@ class NoticeCommandsTest {
         assertTrue(NoticeControls.takeDue(time.minusMinutes(1)).isEmpty())
         assertEquals(listOf("news"), NoticeControls.takeDue(time).map { it.name })
         assertTrue(NoticeControls.takeDue(time.plusMinutes(1)).isEmpty())
+        NoticeControls.settled(NoticeControls.all().single())
         start()
         assertTrue(NoticeControls.takeDue(time.plusMinutes(1)).isEmpty())
         assertEquals(1, NoticeControls.takeDue(time.plusDays(1)).size)
+    }
+
+    /** An update restarts the app while Muse is still being woken for it. */
+    @Test fun oneThatWasOnItsWayWhenTheAppStoppedIsSentAfterwards() {
+        val at = soon(120)
+        schedule("news", at)
+        val time = at.minusMinutes(NoticeControls.LEAD_MINUTES)
+        NoticeControls.takeDue(time)
+        // Something else is saved meanwhile.
+        schedule("weather", at.plusHours(2))
+        start()
+        assertEquals(listOf("news"), NoticeControls.takeDue(time.plusMinutes(2)).map { it.name })
     }
 
     @Test fun oneSetAfterItsAskTimeStartsTheNextDay() {
