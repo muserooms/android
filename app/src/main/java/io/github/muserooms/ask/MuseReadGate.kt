@@ -3,10 +3,8 @@ package io.github.muserooms.ask
 import android.content.SharedPreferences
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.CommandFailure
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** What of the owner's phone and surroundings Muse may read only when the owner says yes. It goes to Muse's servers then. */
 enum class MuseReads(internal val key: String, internal val refusal: String) {
@@ -30,9 +28,7 @@ enum class MuseReads(internal val key: String, internal val refusal: String) {
  */
 object MuseReadGate {
     /** A question that waits for the owner. [detail]: what Muse looks for, to show with it; may be empty. */
-    class Question internal constructor(val what: MuseReads, val detail: String) {
-        internal val answer = CompletableDeferred<OwnerAsk.Answer>()
-    }
+    class Question internal constructor(val what: MuseReads, val detail: String) : OwnerQuestion<OwnerAsk.Answer>()
 
     /** Shared with the phone's notifications, which were the first to be asked for. */
     const val PREFS = "phone_notices"
@@ -42,8 +38,8 @@ object MuseReadGate {
     private val _always = MutableStateFlow(emptySet<MuseReads>())
     /** What the owner allowed from now on. */
     val always: StateFlow<Set<MuseReads>> = _always
-    private val _question = MutableStateFlow<Question?>(null)
-    val question: StateFlow<Question?> = _question
+    private val asking = OneQuestion<OwnerAsk.Answer, Question>()
+    val question: StateFlow<Question?> = asking.now
 
     fun load(p: SharedPreferences) {
         prefs = p
@@ -58,13 +54,10 @@ object MuseReadGate {
     /** A new owner: Muse may read nothing until they allow it. */
     fun forgetOwner() = MuseReads.entries.forEach { setAlways(it, false) }
 
-    /** The owner's answer to [q], and to no other: by the time a PIN is entered another question may show. */
-    fun answer(q: Question, answer: OwnerAsk.Answer) { q.answer.complete(answer) }
-
     /** Returns once Muse may read [what]; throws what to tell Muse when it may not. */
     suspend fun pass(what: MuseReads, detail: String = "") {
         if (what in _always.value) return told(what, "allowed from now on")
-        val answer = ask(Question(what, detail))
+        val answer = asking.ask(Question(what, detail), WAIT_MS)
         told(what, "asked, " + (answer?.name?.lowercase() ?: "no answer"))
         when (answer) {
             OwnerAsk.Answer.ALWAYS -> setAlways(what, true)
@@ -77,14 +70,4 @@ object MuseReadGate {
 
     /** Kept with the call events (dumpsys), so it can be seen later what Muse read and why it could; not what for. */
     private fun told(what: MuseReads, how: String) = CallDiagnostics.note("muse reads ${what.name.lowercase()}: $how")
-
-    /** On the screen or by voice; null when nobody answers. */
-    private suspend fun ask(q: Question): OwnerAsk.Answer? {
-        if (!_question.compareAndSet(null, q)) throw CommandFailure("busy", "The owner is already being asked. Wait for that answer.")
-        return try {
-            withTimeoutOrNull(WAIT_MS) { q.answer.await() }
-        } finally {
-            _question.compareAndSet(q, null)
-        }
-    }
 }

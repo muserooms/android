@@ -61,7 +61,7 @@ class WakeWordSetupTest {
         val q = WakeAsk.question.first { it != null }!!
         assertEquals(what, q.what)
         assertEquals("ねえミューズ", q.phrase)
-        WakeAsk.answer(q, yes)
+        q.answer(yes)
         (run.await().exceptionOrNull() as CommandFailure?)?.code
     }
 
@@ -110,7 +110,7 @@ class WakeWordSetupTest {
         val q = WakeAsk.question.first { it != null }!!
         assertEquals("no_answer", refusal { WakeWordSetup.send(app, room) })
         assertEquals(1, VoiceRecorder.count(WakeCourse.KINDS))
-        WakeAsk.answer(q, false)
+        q.answer(false)
         other.await()
         Unit
     }
