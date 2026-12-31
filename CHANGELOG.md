@@ -197,6 +197,8 @@ All notable changes to this fork are recorded here. The format follows
   the fallback. Android's call volume stays as set by hand in a conversation, and is put back after a phone call. Muse's voice is at 25% of the loudness that fits
   the music (`VoicePercent`). Thanks to [ykanbe](https://github.com/ykanbe), who found the causes on
   that model and wrote [the changes](https://github.com/ykanbe/android/tree/fix/echo-show-8-audio) this is based on. Not yet run on that model in this form.
+- Changing the settings of the wake word several times in quick succession no longer leaves the microphone open twice, or the wake word unheard
+  (`AudioCaptureLoop`). The next one to listen stopped the one before it, but never began when it was replaced at once.
 
 ## [0.5.0] - 2026-12-30
 

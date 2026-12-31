@@ -12,12 +12,13 @@ import io.github.muserooms.voice.WakeEar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Holds the microphone while nothing else needs it, and opens it anew after a failure. What is heard goes to [Hearing]. */
 internal class AudioCaptureLoop(
@@ -33,40 +34,39 @@ internal class AudioCaptureLoop(
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     private var audioLoopJob: Job? = null
+    /** Only one loop may hold the microphone: one that was stopped closes it first. */
+    private val turn = Mutex()
 
     private companion object {
         const val TAG = "MuseRooms"
     }
 
-    /** In turn with [ensureAudioLoop], which comes from other threads: only one loop may hold the microphone. */
+    /** Opens the microphone anew. In turn with [ensureAudioLoop], which comes from other threads. */
     @Synchronized
     fun restartAudioLoop() {
-        val prev = audioLoopJob
+        // Here and not in the next loop, which may itself be replaced before it begins.
+        audioLoopJob?.cancel()
         audioLoopJob = null
-        ensureAudioLoop(waitForPrevious = prev)
+        ensureAudioLoop()
     }
 
     @Synchronized
-    fun ensureAudioLoop(waitForPrevious: Job? = null) {
+    fun ensureAudioLoop() {
         if (audioLoopJob?.isActive == true) return
         audioLoopJob = scope.launch {
-            if (waitForPrevious != null) {
-                try {
-                    waitForPrevious.cancelAndJoin()
-                } catch (_: Exception) {
+            turn.withLock {
+                while (isActive) {
+                    if (!_state.value.hasMicPermission) {
+                        _state.update { it.copy(wakeListeningActive = false) }
+                        pause(2_000L)
+                        continue
+                    }
+                    if (!loan.hold()) {
+                        pause(100L)
+                        continue
+                    }
+                    listenOnce()
                 }
-            }
-            while (isActive) {
-                if (!_state.value.hasMicPermission) {
-                    _state.update { it.copy(wakeListeningActive = false) }
-                    pause(2_000L)
-                    continue
-                }
-                if (!loan.hold()) {
-                    pause(100L)
-                    continue
-                }
-                listenOnce()
             }
         }
     }
