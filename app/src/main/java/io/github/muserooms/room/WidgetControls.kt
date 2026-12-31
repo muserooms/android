@@ -10,7 +10,6 @@ import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
-import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.Music
 import io.github.muserooms.screen.ScreenGeometry
@@ -205,7 +204,7 @@ object WidgetControls {
     }
 
     /** Replaces data.json in a zip widget; the screen reloads the page if it is up. */
-    private suspend fun saveData(session: LinkSession, params: JSONObject, guard: () -> Unit): JSONObject {
+    private suspend fun saveData(vm: VmFiles.Vm, params: JSONObject, guard: () -> Unit): JSONObject {
         val name = checkName(params.optString("name", ""))
         val path = RoomControls.checkPath(params.optString("path", ""))
         if (!path.lowercase().endsWith(".json")) throw CommandFailure("unsupported", "Data is a .json file")
@@ -214,7 +213,7 @@ object WidgetControls {
         if (_widgets.value.none { it.name == name && it.bundle } || !folder.isDirectory) {
             throw CommandFailure("not_found", "No zip widget named $name; data goes into a widget saved from a zip")
         }
-        val got = VmFiles.fetch(session, path, MAX_DATA, d, "json")
+        val got = VmFiles.fetch(vm, path, MAX_DATA, d, "json")
         val tmp = got.file
         withContext(Dispatchers.IO) {
             try {
@@ -308,9 +307,10 @@ object WidgetControls {
     )
 
     /** [ran] hears widget.show and widget.hide after they ran, so a quick call can close. */
-    fun commands(
-        session: LinkSession,
+    internal fun commands(
+        vm: VmFiles.Vm,
         geo: ScreenGeometry = ScreenGeometry.current,
+        media: SceneMedia = DeviceMedia,
         ran: (String) -> Unit = {},
         guard: () -> Unit,
     ): List<Command> = listOf(
@@ -335,7 +335,7 @@ object WidgetControls {
             timeoutMs = 120_000L,
         ) { params ->
             guard()
-            save(session, params, guard, geo)
+            save(vm, media, params, guard, geo)
         },
         Command(
             name = "widget.save_data",
@@ -348,7 +348,7 @@ object WidgetControls {
             timeoutMs = 60_000L,
         ) { params ->
             guard()
-            saveData(session, params, guard)
+            saveData(vm, params, guard)
         },
         Command(
             name = "widget.show",
@@ -451,7 +451,7 @@ object WidgetControls {
         reload()
     }
 
-    private suspend fun save(session: LinkSession, params: JSONObject, guard: () -> Unit, geo: ScreenGeometry): JSONObject {
+    private suspend fun save(vm: VmFiles.Vm, media: SceneMedia, params: JSONObject, guard: () -> Unit, geo: ScreenGeometry): JSONObject {
         val name = checkName(params.optString("name", ""))
         val path = RoomControls.checkPath(params.optString("path", ""))
         val ext = path.substringAfterLast('.', "").lowercase()
@@ -480,7 +480,7 @@ object WidgetControls {
         if (_widgets.value.none { it.name == name } && _widgets.value.size >= MAX_WIDGETS) {
             throw CommandFailure("full", "Up to $MAX_WIDGETS widgets; remove one first")
         }
-        val got = VmFiles.fetch(session, path, if (zip) MAX_ZIP else if (html) MAX_HTML else MAX_IMAGE, d, ext)
+        val got = VmFiles.fetch(vm, path, if (zip) MAX_ZIP else if (html) MAX_HTML else MAX_IMAGE, d, ext)
         val tmp = got.file
         val info = withContext(Dispatchers.IO) {
             try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
@@ -491,7 +491,7 @@ object WidgetControls {
                 if (!folder.renameTo(File(d, name))) { folder.deleteRecursively(); throw CommandFailure("failed", "Could not save the widget") }
                 info.put("kind", "zip").put("files", File(d, name).walkTopDown().count { it.isFile })
             } else if (!html) {
-                val (w, h) = try { Pictures.check(tmp) } catch (e: CommandFailure) { tmp.delete(); throw e }
+                val (w, h) = try { media.picture(tmp) } catch (e: CommandFailure) { tmp.delete(); throw e }
                 info.put("width", w).put("height", h)
                 if (w * picH != h * picW) info.put("note", "Not ${picW}x$picH in shape; it is cropped to fit")
             }

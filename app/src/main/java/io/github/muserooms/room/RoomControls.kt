@@ -1,13 +1,11 @@
 package io.github.muserooms.room
 
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
-import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
@@ -47,8 +45,6 @@ object RoomControls {
     private const val MAX_IMAGE = 8 * 1024 * 1024
     private const val MAX_VIDEO = 24 * 1024 * 1024
     private const val MAX_ACTIONS = 16
-    /** Below this average change between frames a clip counts as a still picture. */
-    private const val STILL_DIFF = 0.4
     private val VIDEO_EXT = setOf("mp4", "m4v", "webm", "3gp")
 
     private val _background = MutableStateFlow(RoomBackground())
@@ -141,13 +137,6 @@ object RoomControls {
 
     @Volatile private var actionCache: Pair<Long, List<File>>? = null
 
-    /** A clip's length in ms, or 0 if it cannot be read. */
-    private fun clipMs(f: File): Long = runCatching {
-        val r = android.media.MediaMetadataRetriever()
-        try { r.setDataSource(f.absolutePath); r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L }
-        finally { r.release() }
-    }.getOrDefault(0L)
-
     /**
      * The saved clips, listed again only when the folder changes (its time moves on every save,
      * rename or delete): the screen asks on every render during a call.
@@ -172,7 +161,7 @@ object RoomControls {
     private fun actionNames() = actionsDir().listFiles()?.filterNot { it.name.startsWith(".") }?.map { it.nameWithoutExtension }?.sorted() ?: emptyList()
 
     /** Commands for the scene; [guard] throws when the link no longer belongs to the pairing. */
-    fun commands(session: LinkSession, geo: ScreenGeometry = ScreenGeometry.current, guard: () -> Unit): List<Command> = listOf(
+    internal fun commands(vm: VmFiles.Vm, geo: ScreenGeometry = ScreenGeometry.current, media: SceneMedia = DeviceMedia, guard: () -> Unit): List<Command> = listOf(
         Command(
             name = "display.set_scene",
             description = "Show a scene you made on this VM on the Echo Show standby screen (${panel(geo)}; scenes are ${geo.sceneW}x${geo.sceneH} panoramas that pan): " +
@@ -189,7 +178,7 @@ object RoomControls {
             guard()
             val time = params.optString("time", "day").trim().lowercase().ifEmpty { "day" }
             if (time != "day" && time != "night") throw CommandFailure("invalid_params", "time is day or night")
-            setScene(session, params.optString("path", ""), time == "night", guard)
+            setScene(vm, media, params.optString("path", ""), time == "night", guard)
         },
         Command(
             name = "display.clear_scene",
@@ -216,7 +205,7 @@ object RoomControls {
             timeoutMs = 180_000L,
         ) { params ->
             guard()
-            addAction(session, params.optString("name", ""), params.optString("path", ""), guard)
+            addAction(vm, media, params.optString("name", ""), params.optString("path", ""), guard)
         },
         Command(
             name = "scene.action",
@@ -231,7 +220,7 @@ object RoomControls {
             val file = actionFile(name)
                 ?: throw CommandFailure("not_found", "No action named $name. Saved: ${actionNames().joinToString().ifEmpty { "none" }}")
             _cues.tryEmit(RoomCue.Act(name, file))
-            val ms = clipMs(file)
+            val ms = media.lengthMs(file)
             JSONObject().put("playing", name).put("plays", "once").apply { if (ms > 0) put("seconds", Math.round(ms / 100.0) / 10.0) }
         },
         Command(
@@ -270,14 +259,6 @@ object RoomControls {
         return path
     }
 
-    /**
-     * Scenes and clips are panoramas one and a half screens wide (1440x480, 3:1, on a 960x480
-     * screen), so they can pan; a little rounding is allowed.
-     */
-    private fun checkWide(w: Int, h: Int, geo: ScreenGeometry = ScreenGeometry.current) {
-        if (!geo.sceneShapeOk(w, h)) throw CommandFailure("wrong_size", wrongSize(w, h, geo))
-    }
-
     internal fun wrongSize(w: Int, h: Int, geo: ScreenGeometry): String =
         "This is ${w}x$h. Scenes and clips must be ${geo.sceneW}x${geo.sceneH} (${geo.sceneRatioText}): remake it as a wide panorama, see scene.brief"
 
@@ -287,55 +268,20 @@ object RoomControls {
     /** What set_scene reports about the screen. */
     internal fun screenNote(geo: ScreenGeometry) = "${geo.widthPx}x${geo.heightPx} panel, filled by height; wider scenes pan"
 
-    private fun checkVideo(file: File): JSONObject {
-        val r = MediaMetadataRetriever()
-        try {
-            r.setDataSource(file.absolutePath)
-            val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
-            val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
-            if (w == null || h == null) throw CommandFailure("not_video", "The file has no playable video track")
-            checkWide(w, h)
-            checkMoves(r)
-            return JSONObject().put("width", w).put("height", h)
-        } catch (e: CommandFailure) {
-            file.delete(); throw e
-        } catch (_: Exception) {
-            file.delete(); throw CommandFailure("not_video", "Could not read the video")
-        } finally {
-            r.release()
-        }
+    /** The size of what arrived in [file], once it is known to fit the screen and to move; else it is deleted, and Muse told why. */
+    private fun checked(media: SceneMedia, file: File, kind: SceneKind): JSONObject = try {
+        val clip = if (kind == SceneKind.VIDEO) media.clip(file) else null
+        val (w, h) = if (clip != null) ClipCheck.size(clip) else media.picture(file)
+        val geo = ScreenGeometry.current
+        if (!geo.sceneShapeOk(w, h)) throw CommandFailure("wrong_size", wrongSize(w, h, geo))
+        clip?.let(ClipCheck::moves)
+        JSONObject().put("width", w).put("height", h)
+    } catch (e: CommandFailure) {
+        file.delete()
+        throw e
     }
 
-    /**
-     * Refuses a still picture saved as a video: compares small frames from a fifth, half and
-     * four fifths of the way through. A clip that never moves looks frozen on the screen.
-     */
-    private fun checkMoves(r: MediaMetadataRetriever) {
-        val ms = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return
-        if (ms < 500) return
-        val frames = listOf(0.2, 0.5, 0.8).mapNotNull { f ->
-            r.getScaledFrameAtTime((ms * 1000 * f).toLong(), MediaMetadataRetriever.OPTION_CLOSEST, 96, 32)?.let { b ->
-                IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height); b.recycle() }
-            }
-        }
-        if (frames.size < 2) return
-        val most = frames.zipWithNext { a, b -> meanLumaDiff(a, b) }.maxOrNull() ?: return
-        if (most < STILL_DIFF) throw CommandFailure("still",
-            "This video does not move: it is a still picture. Make a clip where you really move (see scene.brief)")
-    }
-
-    /** Average brightness difference of two same-size frames, 0-255. */
-    internal fun meanLumaDiff(a: IntArray, b: IntArray): Double {
-        if (a.isEmpty() || a.size != b.size) return 255.0
-        var sum = 0L
-        for (i in a.indices) {
-            fun luma(c: Int) = (((c shr 16) and 0xFF) * 77 + ((c shr 8) and 0xFF) * 150 + (c and 0xFF) * 29) shr 8
-            sum += kotlin.math.abs(luma(a[i]) - luma(b[i]))
-        }
-        return sum.toDouble() / a.size
-    }
-
-    private suspend fun addAction(session: LinkSession, rawName: String, raw: String, guard: () -> Unit): JSONObject {
+    private suspend fun addAction(vm: VmFiles.Vm, media: SceneMedia, rawName: String, raw: String, guard: () -> Unit): JSONObject {
         // A state loop under an older name is saved under its name now.
         val name = CommandArgs.name(rawName).let { renames(listOf(it))[it] ?: it }
         val path = checkPath(raw)
@@ -345,11 +291,11 @@ object RoomControls {
         val existing = actionNames()
         if (name !in existing && existing.size >= MAX_ACTIONS) throw CommandFailure("full", "Up to $MAX_ACTIONS actions; remove one first")
         return VmFiles.alone {
-            val got = VmFiles.receive(session, path, MAX_VIDEO, d, ext)
+            val got = VmFiles.receive(vm, path, MAX_VIDEO, d, ext)
             val tmp = got.file
             withContext(Dispatchers.IO) {
                 try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
-                val info = checkVideo(tmp)
+                val info = checked(media, tmp, SceneKind.VIDEO)
                 d.listFiles()?.filter { it.nameWithoutExtension == name }?.forEach { it.delete() }
                 if (!tmp.becomes(File(d, "$name.$ext"))) { tmp.delete(); throw CommandFailure("failed", "Could not save the action") }
                 info.put("saved", name).put("bytes", got.size)
@@ -357,7 +303,7 @@ object RoomControls {
         }
     }
 
-    private suspend fun setScene(session: LinkSession, raw: String, night: Boolean, guard: () -> Unit): JSONObject {
+    private suspend fun setScene(vm: VmFiles.Vm, media: SceneMedia, raw: String, night: Boolean, guard: () -> Unit): JSONObject {
         val prefix = if (night) NIGHT else DAY
         val path = checkPath(raw)
         val ext = path.substringAfterLast('.', "").lowercase()
@@ -365,17 +311,11 @@ object RoomControls {
         val d = dir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         return VmFiles.alone {
             val max = when (kind) { SceneKind.VIDEO -> MAX_VIDEO; SceneKind.IMAGE -> MAX_IMAGE }
-            val got = VmFiles.receive(session, path, max, d, ext)
+            val got = VmFiles.receive(vm, path, max, d, ext)
             val tmp = got.file
             val info = withContext(Dispatchers.IO) {
                 try { guard() } catch (e: Throwable) { tmp.delete(); throw e }
-                val info = when (kind) {
-                    SceneKind.VIDEO -> checkVideo(tmp)
-                    SceneKind.IMAGE -> {
-                        val (w, h) = try { Pictures.check(tmp).also { checkWide(it.first, it.second) } } catch (e: CommandFailure) { tmp.delete(); throw e }
-                        JSONObject().put("width", w).put("height", h)
-                    }
-                }
+                val info = checked(media, tmp, kind)
                 d.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
                 val dest = File(d, "$prefix$ext")
                 if (!tmp.becomes(dest)) { tmp.delete(); throw CommandFailure("failed", "Could not save the scene") }

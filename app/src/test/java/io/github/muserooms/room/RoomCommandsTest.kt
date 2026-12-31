@@ -3,9 +3,7 @@ package io.github.muserooms.room
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.run
-import io.github.muserooms.service.MuseRoomsRuntime
 import java.io.File
 import java.io.IOException
 import org.junit.After
@@ -22,9 +20,10 @@ import org.junit.rules.TemporaryFolder
 class RoomCommandsTest {
     @get:Rule val temp = TemporaryFolder()
     private var paired = true
-    /** A session that is not open: every download fails. */
-    private val session = LinkSession("localhost", "vm", "token", MuseRoomsRuntime.buildDeviceDescription("test"))
-    private val commands = RoomControls.commands(session) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    /** Until it has a file, every download fails. */
+    private val vm = FakeVm()
+    private val media = FakeMedia()
+    private val commands = RoomControls.commands(vm.reads, media = media) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
     private val room get() = File(temp.root, "room")
     private val clips get() = File(room, "actions")
 
@@ -99,5 +98,70 @@ class RoomCommandsTest {
         val before = saved()
         for (command in commands.map { it.name } - "scene.brief") assertRefused("unpaired") { commands.run(command, "name" to "wave", "path" to "w/a.mp4") }
         assertEquals(before, saved())
+    }
+
+    @Test fun aNewSceneTakesThePlaceOfTheOldOne() {
+        vm.has("w/room.png", "a new room")
+        val told = commands.run("display.set_scene", "path" to "/w/room.png")
+        assertEquals("day image 1440x480 10", "${told["saved"]} ${told["kind"]} ${told["width"]}x${told["height"]} ${told["bytes"]}")
+        assertEquals(setOf("background.png", "background-night.mp4", "listen.mp4", "wave.mp4"), saved())
+        assertEquals("a new room", File(room, "background.png").readText())
+        // The night of the old room does not come back at night.
+        assertEquals("background.png", RoomControls.background.value.file?.name)
+        assertEquals(true, told["shown_now"])
+    }
+
+    @Test fun theNightVersionLeavesTheDay() {
+        vm.has("w/night.mp4", "the same room, dark")
+        assertEquals("night", commands.run("display.set_scene", "path" to "w/night.mp4", "time" to "Night").getString("saved"))
+        assertEquals(setOf("background.mp4", "background-night.mp4", "listen.mp4", "wave.mp4"), saved())
+        assertEquals("the same room, dark", File(room, "background-night.mp4").readText())
+        assertRefused("invalid_params") { commands.run("display.set_scene", "path" to "w/night.mp4", "time" to "evening") }
+    }
+
+    @Test fun aClipIsSavedUnderTheNameTheScreenLooksFor() {
+        vm.has("w/a.mp4", "listens better")
+        assertEquals("listen", commands.run("scene.add_action", "name" to "listening", "path" to "w/a.mp4").getString("saved"))
+        assertEquals("listens better", File(clips, "listen.mp4").readText())
+        assertEquals("wave", commands.run("scene.action", "name" to "wave").getString("playing"))
+        assertEquals(2.5, commands.run("scene.action", "name" to "wave").getDouble("seconds"), 0.0)
+    }
+
+    @Test fun whatDoesNotFitTheScreenIsRefusedAndTheRoomStays() {
+        val before = saved()
+        vm.has("w/room.mp4", "x"); vm.has("w/room.png", "x")
+        fun refused(code: String) {
+            assertRefused(code) { commands.run("display.set_scene", "path" to "w/room.mp4") }
+            assertRefused(code) { commands.run("scene.add_action", "name" to "wave", "path" to "w/room.mp4") }
+        }
+        media.frames = List(3) { FakeMedia.grey(80) }
+        refused("still")
+        media.size = 720 to 480
+        refused("wrong_size")
+        assertRefused("wrong_size") { commands.run("display.set_scene", "path" to "w/room.png") }
+        media.size = null
+        refused("not_video")
+        assertRefused("not_image") { commands.run("display.set_scene", "path" to "w/room.png") }
+        assertEquals(before, saved())
+        assertEquals("wave.mp4", File(clips, "wave.mp4").readText())
+    }
+
+    /** Unpaired while the file was on its way. */
+    @Test fun aFileForTheLastOwnerIsNotKept() {
+        val before = saved()
+        vm.has("w/room.mp4", "theirs")
+        vm.meanwhile = { paired = false }
+        assertRefused("unpaired") { commands.run("display.set_scene", "path" to "w/room.mp4") }
+        paired = true
+        assertRefused("unpaired") { commands.run("scene.add_action", "name" to "wave", "path" to "w/room.mp4") }
+        assertEquals(before, saved())
+    }
+
+    @Test fun theListTellsWhatIsThere() {
+        val list = commands.run("scene.list")
+        assertEquals("true true [\"listen\",\"wave\"]", "${list["day"]} ${list["night"]} ${list["actions"]}")
+        assertEquals(true, commands.run("scene.remove_action", "name" to "wave")["removed"])
+        assertEquals(false, commands.run("scene.remove_action", "name" to "wave")["removed"])
+        assertEquals("[\"listen\"]", commands.run("scene.list")["actions"].toString())
     }
 }
