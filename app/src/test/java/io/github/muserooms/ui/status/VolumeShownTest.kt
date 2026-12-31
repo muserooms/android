@@ -4,6 +4,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.view.ViewGroup
 import io.github.muserooms.FakeControls
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import org.junit.After
@@ -23,7 +24,12 @@ class VolumeShownTest {
     private val bar get() = (hud.view as ViewGroup).getChildAt(2).layoutParams.width
     private val shown get() = hud.view.alpha == 1f
 
-    init { screen.pass(5_000) }
+    init {
+        // One for the whole app: another test may have left its music fading out or muted.
+        CallVolume.finishFade()
+        CallVolume.mutedForPhone = false
+        screen.pass(5_000)
+    }
 
     @After fun done() = keys.stopListening()
 
