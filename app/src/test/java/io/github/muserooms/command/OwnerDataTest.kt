@@ -86,6 +86,17 @@ class OwnerDataTest {
         assertFalse(File(temp.root, WakeWords.FILE).exists())
     }
 
+    @Test fun whatTheOwnerAllowedIsKnownAfterARestart() {
+        Features.load(app)
+        MuseReadGate.setAlways(MuseReads.LIGHT, true)
+        MuseReadGate.load(FakePrefs())
+        assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
+        Features.load(app)
+        assertEquals(setOf(MuseReads.LIGHT), MuseReadGate.always.value)
+        // By name, as it is on devices that are in use.
+        assertTrue(app.prefs("phone_notices").getBoolean("muse_reads_light", false))
+    }
+
     /** Fails the first [times] that it is to forget. */
     private class Stubborn(private val times: Int) : Feature {
         var asked = 0

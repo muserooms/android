@@ -82,13 +82,11 @@ class PhoneNoticesTest {
     }
 
     @Test fun nothingOfTheLastOwnerIsLeft() {
-        MuseReadGate.setAlways(MuseReads.NOTICES, true)
         PhoneNotices.add(notice(1, CHAT, "Alice"))
         PhoneNotices.setAppOn(CHAT, false)
         runBlocking { PhoneNotices.forgetOwner() }
         assertEquals(0, PhoneNotices.logSize())
         assertTrue(PhoneNotices.apps.value.isEmpty())
-        assertTrue(MuseReadGate.always.value.isEmpty())
         // Turned off by the last owner, not by this one.
         PhoneNotices.add(notice(2, CHAT, "Dave"))
         assertEquals(1, PhoneNotices.logSize())

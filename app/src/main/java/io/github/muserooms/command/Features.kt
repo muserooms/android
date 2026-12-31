@@ -1,5 +1,6 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.base.forgetEach
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -63,7 +64,7 @@ internal class FeatureScope(
 internal object Features {
     /** In the order Muse gets the commands. */
     val all: List<Feature> = listOf(
-        SceneFeature, WidgetFeature, NoticeFeature, BrowserFeature, QuickActionFeature, PhoneFeature, LightFeature, WakeWordFeature,
+        AllowedFeature, SceneFeature, WidgetFeature, NoticeFeature, BrowserFeature, QuickActionFeature, PhoneFeature, LightFeature, WakeWordFeature,
     )
 
     val topics: List<String> get() = all.mapNotNull { it.topic }
@@ -86,6 +87,13 @@ internal object Features {
         Log.e("MuseRooms", "${feature.javaClass.simpleName} is not $what: ${e.javaClass.simpleName}")
         without
     }
+}
+
+/** What the owner allowed Muse to read from now on. It has no command: the others ask it. */
+private object AllowedFeature : Feature {
+    override fun load(context: Context) = MuseReadGate.load(context.getSharedPreferences(MuseReadGate.PREFS, Context.MODE_PRIVATE))
+    override fun commands(scope: FeatureScope) = emptyList<Command>()
+    override suspend fun forgetOwner(context: Context) = MuseReadGate.forgetOwner()
 }
 
 private object SceneFeature : Feature {
