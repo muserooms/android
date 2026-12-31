@@ -26,6 +26,7 @@ import io.github.muserooms.command.FeatureHome
 import io.github.muserooms.command.Features
 import io.github.muserooms.command.MuseCommands
 import io.github.muserooms.command.OwnerData
+import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.link.AvatarRounds
 import io.github.muserooms.link.BlePairingRadio
 import io.github.muserooms.link.ChatFile
@@ -95,6 +96,7 @@ import io.github.muserooms.update.UpdateNews
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.AudioCaptureLoop
 import io.github.muserooms.wake.Hearing
+import io.github.muserooms.wake.MicOpener
 import io.github.muserooms.wake.MicSharing
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.VoiceTaking
@@ -266,7 +268,7 @@ object MuseRoomsRuntime {
     }
 
     @Volatile private var micSharing: MicSharing? = null
-    private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls, object : Hearing.Room {
+    private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls, MicOpener(DeviceProfile.current.mic), object : Hearing.Room {
         private var repair: Job? = null
         override val callActive get() = isCallActive
         override val block get() = when {

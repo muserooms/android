@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.device.DeviceProfile
 
 /**
  * The music turned down while Muse talks, with Muse's voice as loud as the volume setting.
@@ -38,6 +39,9 @@ object CallVolume {
 
     /** Android's volumes; tests put their own here. */
     internal var audioOf: (Context) -> AudioManager? = { it.getSystemService(AudioManager::class.java) }
+
+    /** Whether Android's call volume is left as the owner set it; tests put their own here. */
+    internal var keepsCallVolume: () -> Boolean = { DeviceProfile.current.voice.keepsCallVolume }
 
     @Volatile private var selfChangeAt = 0L
     @Volatile private var duck: MusicDuck? = null
@@ -207,6 +211,11 @@ object CallVolume {
 
     private var raise: Runnable? = null
 
+    /** Android's call volume as last seen outside a phone call, where it is kept. */
+    private var kept: Int? = null
+    /** A phone call has changed it. */
+    private var borrowed = false
+
     /** Muse's voice to go with the music's own level, or the caller's to its own. */
     @Synchronized
     fun syncVoice(ctx: Context) {
@@ -216,7 +225,20 @@ object CallVolume {
         raise = null
         // Set higher by something else, such as Android's own settings.
         if (saved == null && fade?.level == null && audio.getStreamVolume(MUSIC) > top(audio)) audio.setStreamVolume(MUSIC, top(audio), 0)
-        val step = steps(audio).of(callLevel ?: musicIndex(audio))
+        val caller = callLevel
+        val step = steps(audio).of(caller ?: musicIndex(audio))
+        if (keepsCallVolume()) {
+            if (caller == null) {
+                val before = kept
+                if (borrowed && before != null) runCatching { audio.setStreamVolume(VOICE_STREAM, before, 0) }
+                else kept = audio.getStreamVolume(VOICE_STREAM)
+                borrowed = false
+                // Only ever down: the owner chose how loud it may be.
+                voiceTrimDb = step.trimDb.coerceAtMost(0f)
+                return
+            }
+            borrowed = true
+        }
         fun set() { runCatching { audio.setStreamVolume(VOICE_STREAM, step.index, 0) } }
         val now = audio.getStreamVolume(VOICE_STREAM)
         voiceTrimDb = step.trimDb

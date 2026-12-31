@@ -174,6 +174,32 @@ class CallVolumeRestoreTest {
         } finally { CallVolume.callLevel = null }
     }
 
+    /** As on a model whose call volume is the owner's: neither music, a conversation nor a phone call changes it for good. */
+    @Test fun aCallVolumeSetByHandStaysWhereTheModelKeepsIt() {
+        val asked = CallVolume.keepsCallVolume
+        CallVolume.keepsCallVolume = { true }
+        try {
+            for (manual in listOf(1, 4)) {
+                audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, manual, 0)
+                CallVolume.syncVoice(app)
+                CallVolume.setMusicIndex(app, 14)
+                CallVolume.duck(app)
+                assertEquals(manual, voice)
+                CallVolume.restore(app)
+                assertEquals(manual, voice)
+            }
+            CallVolume.callLevel = 2
+            CallVolume.syncVoice(app)
+            assertEquals("the caller has a level of their own", 1, voice)
+            CallVolume.callLevel = null
+            CallVolume.syncVoice(app)
+            assertEquals("back after the phone call", 4, voice)
+        } finally {
+            CallVolume.callLevel = null
+            CallVolume.keepsCallVolume = asked
+        }
+    }
+
     @Test fun withoutAnAudioServiceNothingBreaks() {
         CallVolume.audioOf = { null }
         try {

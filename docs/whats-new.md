@@ -89,6 +89,9 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Ask for a widget by any name you like. When the Echo Show does not know the name yet, Muse shows the widget, and from the next time it shows at once.
 - Tidied the passcode and setup screens: the OK key is in line with the others, and the texts no longer sit too close together.
 - Fixed a room video that the Echo Show cannot play taking the place of the one that was there. Muse is now told how to make it anew.
+- Echo Show 8 (2nd generation): the microphone is opened in another way, as Muse could fail to understand you there although the mark moved with your voice.
+- Echo Show 8 (2nd generation): a conversation no longer changes the call volume set in Android.
+- Echo Show 8 (2nd generation): Muse's voice is quieter, to fit that model.
 
 ## 0.5.0 - 2026-12-30
 

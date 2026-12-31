@@ -7,6 +7,7 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.base.oneRound
+import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import java.io.File
 import java.io.IOException
@@ -38,8 +39,6 @@ object Sensors {
     private const val EVERY_MS = 10 * 60_000L
     /** After a start the links and the screen come up first. */
     private const val FIRST_MS = 60_000L
-    /** The screen while Muse rests. */
-    const val RESTING_PERCENT = 10
 
     @Volatile private var context: Context? = null
     private val gate = Mutex()
@@ -154,6 +153,6 @@ object Sensors {
 
     /** Android keeps the setting at the level it chose by itself, too. */
     private fun screen(ctx: Context): Int? =
-        if (resting()) RESTING_PERCENT
+        if (resting()) DeviceProfile.current.screen.restPercent
         else runCatching { Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS) * 100 / 255 }.getOrNull()
 }

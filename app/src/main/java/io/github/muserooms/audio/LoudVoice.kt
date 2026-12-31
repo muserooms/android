@@ -14,7 +14,7 @@ internal class LoudVoice(private val out: VoicePcmSink) : VoicePcmSink by out {
 
     override fun write(pcm: ByteArray): Int {
         check.feed(pcm, out.queuedBytes)
-        return out.write(lift.feed(pcm, CallVolume.voiceTrimDb))
+        return out.write(VoicePercent.of(lift.feed(pcm, CallVolume.voiceTrimDb)))
     }
 
     /** The conversation is over. */
@@ -34,7 +34,7 @@ internal class LoudVoice(private val out: VoicePcmSink) : VoicePcmSink by out {
         @Volatile private var learned = VoiceLift.START_DB
 
         /** The volume of a player on the voice stream for Muse's recorded voice; it cannot go over 1. */
-        fun clipVolume(): Float = if (VoiceOutput.apart) share(learned + CallVolume.voiceTrimDb) else 1f
+        fun clipVolume(): Float = (if (VoiceOutput.apart) share(learned + CallVolume.voiceTrimDb) else 1f) * VoicePercent.now / 100f
 
         /** [db] as a player's volume. */
         fun share(db: Float): Float = 10f.pow(db / 20f).coerceIn(0f, 1f)

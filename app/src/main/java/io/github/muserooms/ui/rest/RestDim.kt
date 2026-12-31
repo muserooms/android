@@ -4,7 +4,7 @@ import android.content.Context
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
-import io.github.muserooms.room.Sensors
+import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.ui.common.Fades
 
 /** The dark of a resting screen: the panel's brightness, a [scrim] over everything and a [shade] over the room. */
@@ -23,7 +23,7 @@ internal class RestDim(context: Context, private val window: Window, private val
         if (low == on) return
         low = on
         val lp = window.attributes
-        lp.screenBrightness = if (on) Sensors.RESTING_PERCENT / 100f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        lp.screenBrightness = if (on) DeviceProfile.current.screen.restPercent / 100f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         window.attributes = lp
     }
 

@@ -20,8 +20,8 @@ data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
  * The app was drawn for the Echo Show 5's 960x480 panel. Everything the app draws is laid out
  * in design units on a canvas at least 960x480: the canvas is the screen scaled down by
  * [scale], the larger factor that still fits 960x480 into the screen. One side of the canvas
- * is then exactly 960 or 480 and the other is at least that, so nothing made for 960x480 runs
- * off the screen; the extra room goes to the panes. On a 960x480 screen one design unit is one
+ * is then exactly 960 or 480 and the other is at least that (both are more on a model with a
+ * smaller size of its own), so nothing made for 960x480 runs off the screen; the extra room goes to the panes. On a 960x480 screen one design unit is one
  * pixel and every number is the one the app always had.
  *
  * Muse's scene is different: it fills the screen by height, so its numbers (in scene px) scale
@@ -34,6 +34,8 @@ class ScreenGeometry(
     val heightPx: Int,
     /** Android's display density, which a web page reads as devicePixelRatio. */
     val density: Float = ECHO_SHOW_5_DENSITY,
+    /** The size of what the app draws: 1 as large as fits, less for a model on which that is too large. */
+    size: Float = 1f,
 ) {
     init {
         require(widthPx > 0 && heightPx > 0) { "screen size must be positive" }
@@ -43,7 +45,7 @@ class ScreenGeometry(
     fun misses(w: Int, h: Int): Boolean = w > h && h > 0 && (w != widthPx || h != heightPx)
 
     /** Screen px per design unit. */
-    val scale: Float = min(widthPx / DESIGN_W.toFloat(), heightPx / DESIGN_H.toFloat())
+    val scale: Float = min(widthPx / DESIGN_W.toFloat(), heightPx / DESIGN_H.toFloat()) * size
     /** The design canvas: at least 960x480, the screen's shape. */
     val designW: Int = (widthPx / scale).roundToInt().coerceAtLeast(DESIGN_W)
     val designH: Int = (heightPx / scale).roundToInt().coerceAtLeast(DESIGN_H)
@@ -129,7 +131,7 @@ class ScreenGeometry(
         @Volatile var current: ScreenGeometry = ECHO_SHOW_5
 
         /** The screen of [w]x[h] px in landscape (the app runs in landscape only). */
-        fun landscape(w: Int, h: Int, density: Float): ScreenGeometry =
-            ScreenGeometry(maxOf(w, h), minOf(w, h), density)
+        fun landscape(w: Int, h: Int, density: Float, size: Float = 1f): ScreenGeometry =
+            ScreenGeometry(maxOf(w, h), minOf(w, h), density, size)
     }
 }

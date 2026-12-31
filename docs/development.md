@@ -59,6 +59,7 @@ The unit tests also draw screens on the computer, with [Robolectric](https://rob
 | `app/src/main/java/io/github/muserooms/ui/room/` | The room behind the cards, which `RoomView.kt` puts together: which clip plays (`SceneClips`), the player and its watchdog, how the scene fits the screen and slides sideways (`ScenePan`, `PanTouch`), the avatar's round frame, and the frame held while clips change |
 | `app/src/main/java/io/github/muserooms/ui/setup/` | The setup screens, and which of them an update added (`SetupProgress`), and the permissions asked at the start (`AppPermissions`) |
 | `app/src/main/java/io/github/muserooms/screen/` | Sizes and positions computed from the device's screen size. Also used for the sizes of things Muse makes |
+| `app/src/main/java/io/github/muserooms/device/` | What is tuned for one model: the size of the screen's texts and buttons, its brightness at rest, how the microphone is opened and how Muse's voice is played (`DeviceProfile.kt`). See [Tuning for a model](#tuning-for-a-model) |
 | `app/src/main/java/io/github/muserooms/kiosk/` | The kiosk, and installing a newer version of the app. `Kiosk.kt` locks the screen while the kiosk is on; `DeviceManager.kt` is who manages the device, today this app as Android's device owner |
 | `app/src/main/java/io/github/muserooms/audio/` | How loud everything is, and the sound effects, such as the connect and disconnect sounds. `CallVolume.kt` turns the music down while Muse talks and back up afterwards. Muse's voice goes out by `VoiceOutput.kt`, at a volume that fits the music (`VoiceSteps.kt`, `LoudVoice.kt`). `PhoneQuiet.kt` keeps the phone's music from playing where it should not. `MicLoan.kt` lends the microphone of the wake word to a phone call. Nothing here uses another feature of the app |
 | `app/src/main/java/io/github/muserooms/words/` | Comparing what was said. `EndWords.kt` tells whether the words end a conversation. The words themselves, and those of the quick actions and of switching chats, are in `language/`, one file for each language: a further language is one more file, listed in `SpokenLanguage.kt`. `SpokenWords.kt` takes the wake word off what was said, and `SameWords.kt` finds the same words written a little differently |
@@ -68,6 +69,23 @@ The unit tests also draw screens on the computer, with [Robolectric](https://rob
 | `docs/ja/` | Japanese documents |
 
 The device side (the kiosk setup script, the system overlays, and the scripts for a system app, WebView and the SDK token) is in [muserooms/echo](https://github.com/muserooms/echo). The program that trains the owner's own wake word is in [muserooms/wakeword](https://github.com/muserooms/wakeword).
+
+## Tuning for a model
+
+The app fits itself to the screen's size, and works the same on every model. Where one model needs other values, they go into `MODELS` in `device/DeviceProfile.kt`, under the model's code name (`adb shell getprop ro.product.device`). A model that is not listed uses the usual values.
+
+| Value | What it changes | Usual |
+| --- | --- | --- |
+| `screen.size` | The size of texts, buttons and cards, from 0.5 to 1. Smaller leaves more room | 1 |
+| `screen.restPercent` | The screen's brightness while Muse rests, in percent | 10 |
+| `mic.stereo` | Opens the microphone at 48 kHz in stereo, unprocessed, and uses one channel (`right`), made up to `mostGain` times louder. If that fails, the microphone is opened the usual way | not used |
+| `voice.keepsCallVolume` | Leaves Android's call volume as it was set by hand while Muse talks. The volume of phone calls works as on other models | off |
+| `voice.percent` | How loud Muse's voice is, from 1 to 100, in percent of the loudness that fits the music | 100 |
+
+- Add only values that were tried on that model, and say in the pull request how they were tried.
+- Other code asks for the value and does not check the model's name. If a new kind of value is needed, add it to `DeviceProfile` with the usual behaviour as its default.
+
+The Echo Show 8 (2nd generation, `athena`) is listed. Its values come from a report by someone who has one, with LineageOS 18.1: test tones were garbled the usual way and clear in stereo, and a conversation raised the call volume from 1 to 3 of 5. They were tried there with a build of their own; this code has not run on that model yet.
 
 ## Languages
 
