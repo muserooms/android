@@ -79,7 +79,7 @@ internal object BluetoothMusic : MusicPlayer {
             context = app
             phone.registerReceiver(app)
             sound = MusicSound(app, main, music::publish)
-            link = MusicLink(app, main) { phone.sink }
+            link = MusicLink(app.getSharedPreferences("bluetooth_music", Context.MODE_PRIVATE), later, SystemClock::elapsedRealtime) { phone.sink?.let(::BluetoothSink) }
             phone.ensureSink(app)
             music.connection.connect()
         }

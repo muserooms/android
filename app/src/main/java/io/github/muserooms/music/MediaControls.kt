@@ -4,8 +4,8 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.media.MediaMetadata
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
-import android.media.session.PlaybackState
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -47,68 +47,31 @@ internal object MediaControls {
         } catch (_: SecurityException) {
             throw CommandFailure(CommandPermissions.REQUIRED, "Allow notification access for MuseRooms in Android Settings")
         } ?: throw CommandFailure("no_active_media_session", "no active media session")
-        val state = controller.playbackState
-        val payload = JSONObject().put("package", controller.packageName)
-        if (name == "media.now_playing") {
-            val metadata = controller.metadata
-            val status = when (state?.state) {
-                PlaybackState.STATE_PLAYING, PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING -> "playing"
-                PlaybackState.STATE_PAUSED -> "paused"
-                PlaybackState.STATE_STOPPED -> "stopped"
-                PlaybackState.STATE_BUFFERING -> "buffering"
-                PlaybackState.STATE_ERROR -> "error"
-                else -> "unknown"
-            }
-            return payload.put("state", status)
-                .put("title", metadata?.getString(MediaMetadata.METADATA_KEY_TITLE))
-                .put("artist", metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST))
+        return OtherPlayer.run(AndroidPlayer(controller), name, params, object : MusicOrders.Fade {
+            override fun out(playing: () -> Boolean, stop: () -> Unit) = CallVolume.fadeOut(context, playing, stop)
+            override fun cancel() = CallVolume.cancelFade()
+        })
+    }
+
+    private class AndroidPlayer(private val controller: MediaController) : OtherPlayer {
+        override val app: String get() = controller.packageName
+        override val state get() = controller.playbackState?.let { OtherPlayer.State(it.state, it.actions, it.activeQueueItemId) }
+        override val title get() = controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        override val artist get() = controller.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+        override val queueTitle get() = controller.queueTitle?.toString()
+        override val queue get() = controller.queue.orEmpty().map { item ->
+            QueueEntry(
+                title = item.description.title?.toString().orEmpty(),
+                artist = item.description.subtitle?.toString()?.takeIf { it.isNotBlank() },
+                queueId = item.queueId,
+            )
         }
-        if (name in queueCommands) {
-            val queue = controller.queue.orEmpty().map { item ->
-                QueueEntry(
-                    title = item.description.title?.toString().orEmpty(),
-                    artist = item.description.subtitle?.toString()?.takeIf { it.isNotBlank() },
-                    queueId = item.queueId,
-                )
-            }
-            if (name == "media.queue") {
-                val current = MusicModel.currentIndex(
-                    queue, state?.activeQueueItemId, controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE),
-                    controller.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST),
-                )
-                return MusicModel.queueJson(queue, current, controller.queueTitle?.toString())
-                    .put("package", controller.packageName)
-            }
-            val (index, entry) = MusicModel.pickEntry(queue, params)
-            if (state != null && state.actions and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM == 0L) {
-                throw CommandFailure("unsupported", "player does not support $name")
-            }
-            controller.transportControls.skipToQueueItem(entry.queueId ?: throw CommandFailure("unsupported", "player does not support $name"))
-            return payload.put("index", index).put("title", entry.title).put("result", "sent")
-        }
-        if (name == "media.show_queue") throw CommandFailure("unavailable", "the list shows for the phone's Bluetooth music only")
-        if (state == null) throw CommandFailure("unavailable", "playback state unavailable")
-        if ((name == "media.play" && state.state == PlaybackState.STATE_PLAYING) ||
-            (name == "media.pause" && state.state == PlaybackState.STATE_PAUSED)
-        ) return payload.put("result", "already in requested state")
-        val action = when (name) {
-            "media.play" -> PlaybackState.ACTION_PLAY
-            "media.pause" -> PlaybackState.ACTION_PAUSE
-            "media.next" -> PlaybackState.ACTION_SKIP_TO_NEXT
-            "media.previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS
-            "media.restart" -> PlaybackState.ACTION_SEEK_TO
-            else -> throw CommandFailure("unsupported", "unknown media command")
-        }
-        if (state.actions and action == 0L) throw CommandFailure("unsupported", "player does not support $name")
-        val controls = controller.transportControls
-        when (action) {
-            PlaybackState.ACTION_PLAY -> { CallVolume.cancelFade(); controls.play() }
-            PlaybackState.ACTION_PAUSE ->
-                CallVolume.fadeOut(context, { controller.playbackState?.state == PlaybackState.STATE_PLAYING }) { controls.pause() }
-            PlaybackState.ACTION_SKIP_TO_NEXT -> controls.skipToNext()
-            PlaybackState.ACTION_SKIP_TO_PREVIOUS -> controls.skipToPrevious()
-            PlaybackState.ACTION_SEEK_TO -> controls.seekTo(0L)
-        }
-        return payload.put("result", "sent")
+        private val controls get() = controller.transportControls
+        override fun play() = controls.play()
+        override fun pause() = controls.pause()
+        override fun next() = controls.skipToNext()
+        override fun previous() = controls.skipToPrevious()
+        override fun restart() = controls.seekTo(0L)
+        override fun playItem(id: Long) = controls.skipToQueueItem(id)
     }
 }
