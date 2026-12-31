@@ -1,0 +1,106 @@
+package io.github.muserooms.ui.settings
+
+import io.github.muserooms.BuildConfig
+import io.github.muserooms.FakeControls
+import io.github.muserooms.R
+import io.github.muserooms.base.HttpsFiles
+import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.homeState
+import io.github.muserooms.update.AppUpdater
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What the settings say about a newer version. This build is a debug one, which never installs by itself. */
+@RunWith(RobolectricTestRunner::class)
+class UpdateRowsTest {
+    private val screen = OnScreen()
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private val told = mutableListOf<String>()
+    private val network = HttpsFiles.connect
+    private var latest: String? = null
+    private val pane = SettingsPane(screen.activity) {}
+    private val rows = UpdateRows(screen.activity, scope, SettingsPickers(screen.activity, scope, FakeControls(homeState).all),
+        WhatsNewCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}), { told += "update" }) { told += it }
+
+    /** Sends on to the page [to], or, without one, gives the list of checksums. */
+    private class Answer(url: URL, private val to: String?) : HttpURLConnection(url) {
+        override fun connect() = Unit
+        override fun disconnect() = Unit
+        override fun usingProxy() = false
+        override fun getResponseCode() = if (to != null) 302 else 200
+        override fun getHeaderField(name: String?) = to.takeIf { name == "Location" }
+        override fun getInputStream() = ("0".repeat(64) + "  app.apk\n").byteInputStream()
+    }
+
+    private fun field(name: String) = AppUpdater::class.java.getDeclaredField(name).apply { isAccessible = true }
+    private fun forget() {
+        field("lastAnswer").set(null, null)
+        @Suppress("UNCHECKED_CAST")
+        (field("_available").get(null) as MutableStateFlow<AppUpdater.Found?>).value = null
+    }
+
+    @Before
+    fun start() {
+        forget()
+        HttpsFiles.connect = { url ->
+            val version = latest ?: throw IOException("no network")
+            Answer(url, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/releases/tag/v$version".takeIf { "$url".endsWith("/latest") })
+        }
+        pane.section("system", R.drawable.ic_bolt)
+        rows.addTo(pane)
+        pane.select(0)
+        screen.show(pane.scroll)
+        rows.render()
+    }
+
+    @After
+    fun done() {
+        HttpsFiles.connect = network
+        forget()
+        scope.cancel()
+    }
+
+    private fun check(): String {
+        told.clear()
+        screen.tap(screen.activity.getString(R.string.settings_action_check))
+        screen.until { told.isNotEmpty() }
+        rows.render()
+        return told.single()
+    }
+
+    @Test
+    fun `a newer version is named, and the button to check rests for a minute`() {
+        latest = "99.0.0"
+        assertTrue("99.0.0" in check())
+        assertTrue("${screen.texts()}", screen.texts().any { "99.0.0" in it })
+        told.clear()
+        screen.tap(screen.activity.getString(R.string.settings_action_check)); screen.pass(1_000)
+        assertEquals("pressed too soon", emptyList<String>(), told)
+        // This build cannot take a release's place, so there is nothing to press for it either.
+        screen.tap(screen.activity.getString(R.string.settings_action_update))
+        assertEquals(emptyList<String>(), told)
+    }
+
+    @Test
+    fun `without a newer version it says so`() {
+        latest = BuildConfig.VERSION_NAME
+        assertEquals(screen.activity.getString(R.string.settings_update_none), check())
+    }
+
+    @Test
+    fun `without a network it says that the check did not work`() {
+        assertEquals(screen.activity.getString(R.string.settings_update_failed), check())
+    }
+}

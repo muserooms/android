@@ -4,8 +4,14 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.View
 import io.github.muserooms.FakeControls
+import io.github.muserooms.R
+import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.phone.CallOut
+import io.github.muserooms.phone.EchoPhone
+import io.github.muserooms.phone.PhoneControls
+import io.github.muserooms.phone.calls.HandsFreeState
+import io.github.muserooms.phone.contacts.Callee
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
@@ -17,6 +23,7 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +54,9 @@ class RingCardTest {
     private val picture = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
     private val card = RingCard(screen.activity, Box(0, 0, 448, 436), scope, picture, host, controls.state, controls, controls) { null }
         .also { screen.show(it.view, 448, 436); it.view.visibility = View.GONE }
+    /** The question whether to call, which only Muse's own request can put up. */
+    @Suppress("UNCHECKED_CAST")
+    private val asked = CallOut::class.java.getDeclaredField("_card").apply { isAccessible = true }.get(CallOut) as MutableStateFlow<CallOut.Card?>
     private val hanako = PhoneCaller("山田 花子", number = "090-0000-0001")
     private val ringing = homeState.copy(callFace = CallFace.Ringing(hanako, canAnswer = true))
     private val museCalls = homeState.copy(museCalling = true, museCallTopic = "明日の予定", museName = "Muse")
@@ -136,6 +146,42 @@ class RingCardTest {
             assertFalse(card.shown)
         }
         assertTrue("Muse is not asked", controls.asked.isEmpty())
+    }
+
+    /** Which of a person's numbers it is, when the contacts tell. */
+    @Test
+    fun `the kind of the number is told`() {
+        for ((kind, word) in mapOf("home" to "自宅", "work" to "勤務先", "" to null)) {
+            val shown = CallOut.Card(Callee("山田 花子", "090-0000-0001", kind))
+            asked.value = shown
+            show(homeState)
+            val number = screen.texts().single { "090-0000-0001" in it }
+            assertEquals(kind, word != null, number != "090-0000-0001")
+            if (word != null) assertTrue(number, word in number)
+            asked.value = null
+            show(homeState)
+        }
+    }
+
+    @Test
+    fun `during a call the buttons go to the phone, and Muse can be asked`() {
+        val now = mutableListOf<Boolean>()
+        val echo = EchoPhone::class.java.declaredConstructors.single { it.parameterCount == 7 }.apply { isAccessible = true }.newInstance(
+            screen.activity, MicLoan(), { null as String? }, { _: HandsFreeState, muted: Boolean -> now += muted }, { null }, { false }, { null }) as EchoPhone
+        var talks = 0
+        val phone = object : PhoneControls by controls {
+            override val echo = echo
+            override fun talkToMuse() { talks++ }
+        }
+        val card = RingCard(screen.activity, Box(0, 0, 448, 436), scope, picture, host, controls.state, controls, phone) { null }
+        screen.root.removeAllViews(); screen.show(card.view, 448, 436)
+        val talk = homeState.copy(callFace = CallFace.Talking(hanako, SystemClock.elapsedRealtime(), false))
+        controls.state.value = talk; card.render(talk); screen.pass(1_000)
+        screen.tap(screen.activity.getString(R.string.call_mute)); screen.tap(screen.activity.getString(R.string.call_mute))
+        assertEquals(listOf(true, false), now)
+        screen.tap(screen.activity.getString(R.string.call_muse))
+        assertEquals(1, talks)
+        card.release()
     }
 
     /** The phone's own call matters more. */

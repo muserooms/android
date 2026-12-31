@@ -1,5 +1,7 @@
 package io.github.muserooms.ui.standby
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
@@ -189,6 +191,32 @@ class StandbyScreenTest {
         assertTrue("the player in a conversation makes room", "forget the player" in told)
         WidgetControls.hideShown(); screen.pass(1_000)
         assertFalse(standby.widget?.name == "weather")
+    }
+
+    private fun fling(from: Float, to: Float) {
+        val start = SystemClock.uptimeMillis()
+        fun touch(y: Float, action: Int) = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, 100f, y, 0)
+            .let { standby.card.view.dispatchTouchEvent(it); it.recycle() }
+        touch(from, MotionEvent.ACTION_DOWN)
+        for (i in 1..5) { screen.pass(10); touch(from + (to - from) * i / 5, MotionEvent.ACTION_MOVE) }
+        touch(to, MotionEvent.ACTION_UP); screen.pass(1_500)
+    }
+
+    @Test
+    fun `a swipe up or down on the card goes through the widgets of its side`() {
+        widgets(disk.root)
+        host.lastUsedMs = SystemClock.elapsedRealtime()
+        standby.lookAt(false); screen.pass(1_000)
+        val first = standby.widget?.name
+        assertTrue("$first", first in listOf("memo", "weather"))
+        fling(200f, 40f)
+        val second = standby.widget?.name
+        assertEquals("the other one", setOf("memo", "weather"), setOf(first, second))
+        fling(40f, 200f)
+        assertEquals("and back", first, standby.widget?.name)
+        host.lastUsedMs = SystemClock.elapsedRealtime() - SIDE_LOOK_MS - 1
+        standby.updateWidget(); screen.pass(1_000)
+        assertEquals("a minute untouched ends it", null, standby.side)
     }
 
     @Test

@@ -49,6 +49,16 @@ class PerimeterFrameViewTest {
     }
 
     @Test
+    fun `it is blue while it connects, and violet while Muse thinks, with a light that runs along the top`() {
+        signal(SignalMode.CONNECTING)
+        edge.let { assertTrue("blue", Color.blue(it) > Color.red(it)) }
+        signal(SignalMode.THINKING)
+        val places = List(6) { screen.pass(150); seen().let { p -> (60 until 900).maxByOrNull { x -> Color.alpha(p.getPixel(x, 1)) }!! } }
+        assertTrue(places.toString(), places.distinct().size > 3)
+        edge.let { assertTrue("violet", Color.blue(it) > Color.green(it) && Color.red(it) > Color.green(it)) }
+    }
+
+    @Test
     fun `only a failed conversation darkens the room`() {
         signal(SignalMode.FAILED)
         assertTrue(Color.alpha(middle) > 60)

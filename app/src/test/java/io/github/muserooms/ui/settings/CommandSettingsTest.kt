@@ -1,15 +1,20 @@
 package io.github.muserooms.ui.settings
 
 import android.app.Activity
+import android.os.SystemClock
 import android.provider.Settings
+import io.github.muserooms.R
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.service.MediaAccessService
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.ui.OnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +51,28 @@ class CommandSettingsTest {
         val music = shadowOf(activity).nextStartedActivity
         assertEquals(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS, music.action)
         assertTrue(MediaAccessService::class.java.name in music.getStringExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME)!!)
+    }
+
+    @Test
+    fun `back from Android's page the command runs once, and the owner reads how it went`() {
+        settings.resumed()
+        permissions.request("media.play", JSONObject(), "someone", SystemClock.elapsedRealtime())
+        settings.paused()
+        settings.resumed()
+        val screen = OnScreen(activity)
+        screen.until { told.isNotEmpty() }
+        assertEquals("nobody is paired here", listOf(activity.getString(R.string.perm_unpaired)), told)
+        settings.resumed(); screen.pass(1_000)
+        assertEquals("only once", 1, told.size)
+    }
+
+    @Test
+    fun `where Android has no such page nothing waits for the owner`() {
+        shadowOf(activity.application).checkActivities(true)
+        settings.resumed()
+        assertFalse(open("media.play"))
+        assertEquals("unavailable", permissions.request("media.play", JSONObject(), "someone", SystemClock.elapsedRealtime()).code)
+        assertNull(permissions.takeOnReturn())
     }
 
     @Test

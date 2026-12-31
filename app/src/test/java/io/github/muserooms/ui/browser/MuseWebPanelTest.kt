@@ -1,16 +1,25 @@
 package io.github.muserooms.ui.browser
 
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.EditText
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.ui.OnScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +27,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 /** The browser's bar and pages together; what a site really does is looked at on the device. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class MuseWebPanelTest {
     private val screen = OnScreen()
@@ -109,6 +119,72 @@ class MuseWebPanelTest {
         open("https://example.org/")
         screen.pass(500)
         assertEquals("https://example.org/", shadowOf(pages.single()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `the switch gives the page to Muse and takes it back`() {
+        open()
+        assertTrue("on when it opens", BrowserControls.allowed.value)
+        screen.tap("Museに任せる")
+        assertFalse(BrowserControls.allowed.value)
+        screen.tap("Museに任せる")
+        assertTrue(BrowserControls.allowed.value)
+    }
+
+    /** Muse reads the page and steps back through the same panel; each counts as use, so the browser stays open. */
+    @Test
+    fun `Muse's hands work the page that is open, and only then`() {
+        var used = 0
+        val hands = PageBridge(panel) { used++ }
+        val scope = CoroutineScope(Dispatchers.Main)
+        assertNull("no page", scope.async { hands.eval("1") }.also { screen.settle() }.getCompleted())
+        open()
+        val asked = scope.async { hands.eval("document.title") }
+        screen.settle()
+        val page = shadowOf(pages.single())
+        assertEquals("document.title", page.lastEvaluatedJavascript)
+        page.lastEvaluatedJavascriptCallback.onReceiveValue("news")
+        screen.settle()
+        assertEquals("news", asked.getCompleted())
+        assertFalse("the first page", scope.async { hands.back() }.also { screen.settle() }.getCompleted())
+        val rest = scope.async { hands.settle(1_000) }
+        screen.pass(3_000)
+        assertTrue(rest.isCompleted)
+        assertEquals(3, used)
+        scope.cancel()
+    }
+
+    @Test
+    fun `a line under the bar shows how far the page is`() {
+        open()
+        fun line() = all(panel).filter { it.isShown && it.layoutParams.height == screen.geo.px(2) }
+        val chrome = shadowOf(pages.single()).webChromeClient
+        chrome.onProgressChanged(pages.single(), 50); screen.settle()
+        assertEquals(screen.geo.widthPx / 2, line().single().layoutParams.width)
+        chrome.onProgressChanged(pages.single(), 100); screen.settle()
+        assertTrue(line().isEmpty())
+    }
+
+    @Test
+    fun `a page whose renderer is gone opens again`() {
+        open()
+        val old = pages.single()
+        shadowOf(old).webViewClient.onRenderProcessGone(old, object : RenderProcessGoneDetail() {
+            override fun didCrash() = true
+            override fun rendererPriorityAtExit() = 0
+        })
+        screen.pass(5_000)
+        assertNotSame(old, pages.single())
+        assertEquals("https://example.com/news", shadowOf(pages.single()).lastLoadedUrl)
+    }
+
+    @Test
+    fun `back on the keyboard leaves typing`() {
+        open()
+        address.performClick()
+        address.onKeyPreIme(KeyEvent.KEYCODE_BACK, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+        assertFalse(address.hasFocus())
+        assertEquals("example.com", address.text.toString())
     }
 
     @Test
