@@ -26,6 +26,8 @@ internal class MuseWebPanel(
     private val geo: ScreenGeometry = ScreenGeometry.current,
     /** Asks the owner whether a site may play protected videos, see [WebPages.Host.askToPlay]. */
     private val askToPlay: (site: String, answer: (Boolean) -> Unit) -> Job? = { _, answer -> answer(false); null },
+    /** Shows a page's own question, see [WebPages.Host.ask]. */
+    private val askForPage: (PageQuestion) -> (() -> Unit)? = { null },
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
     private val barHost = object : BrowserBar.Host {
@@ -50,6 +52,8 @@ internal class MuseWebPanel(
             if (shown) post { if (shown && pages.isEmpty) { if (url != null) open(url) else onClose() } }
         }
         override fun askToPlay(site: String, answer: (Boolean) -> Unit) = this@MuseWebPanel.askToPlay(site, answer)
+        // A page may ask again and again: not while the browser fades out.
+        override fun ask(question: PageQuestion) = if (shown) askForPage(question) else null
     }
     private val desktop = DesktopMode(context)
     private val pagePlace = FrameLayout(context)
@@ -160,6 +164,7 @@ internal class MuseWebPanel(
      */
     fun release(fadeMs: Long = 0L) {
         shown = false
+        pages.dropQuestions()
         BrowserControls.reset()
         exitFullScreen()
         bar.endTyping()

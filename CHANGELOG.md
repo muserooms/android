@@ -205,6 +205,8 @@ All notable changes to this fork are recorded here. The format follows
   Linux, without the device's name, and are shown whole (`SiteIdentity`).
 - A site may play protected videos (`RESOURCE_PROTECTED_MEDIA_ID`) after the owner allows it on the screen, for each https site (`ProtectedVideo`).
   Every such request was refused before. The camera and the microphone still are. "Always allow" is undone in the settings (`VideoSitesCard`).
+- What a web page asks by itself (`alert`, `confirm`, `prompt`, leaving a page) shows as a card of the app and goes with the browser (`PageDialogs`).
+  Android's own dialog stayed on the screen after the browser had closed, also over a phone call.
 
 ## [0.5.0] - 2026-12-30
 

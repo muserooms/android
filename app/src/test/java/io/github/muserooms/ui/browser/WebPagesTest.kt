@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.view.View
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -12,6 +14,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.ui.OnScreen
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,6 +41,9 @@ class WebPagesTest {
     private val sites = mutableListOf<String>()
     private var reply: (Boolean) -> Unit = {}
     private var asking: Job? = null
+    private val questions = mutableListOf<PageQuestion>()
+    private var dropped = 0
+    private var cannotAsk = false
     private var full: View? = null
     private val pages = WebPages(screen.activity, place, object : WebPages.Host {
         override fun pageChanged() = Unit
@@ -46,6 +52,7 @@ class WebPagesTest {
         override fun leaveFull() { full = null }
         override fun crashed(url: String?) { crashes += url }
         override fun askToPlay(site: String, answer: (Boolean) -> Unit): Job { sites += site; reply = answer; return Job().also { asking = it } }
+        override fun ask(question: PageQuestion): (() -> Unit)? { questions += question; return if (cannotAsk) null else ({ dropped++; question.answer(null) }) }
     })
 
     @After
@@ -262,6 +269,50 @@ class WebPagesTest {
         val phone = SiteIdentity.plainChrome(device)
         assertEquals("Mozilla/5.0 (Linux; Android 11; Echo Show 5 (2nd Generation) Build/X) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36", phone)
         assertEquals("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36", SiteIdentity.computer(phone))
+    }
+
+    /** A page's question as Android hands it over, with the answer it got. */
+    private class Asked {
+        var ready = 0
+        val result: JsPromptResult = JsPromptResult::class.java.constructors.single { it.parameterCount == 1 }.let { c ->
+            c.newInstance(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(c.parameterTypes.single())) { _, _, _ -> ready++; null }) as JsPromptResult
+        }
+        /** Robolectric keeps a cancel to itself. */
+        val no get() = shadowOf(result as JsResult).wasCancelled()
+        val yes get() = JsResult::class.java.getMethod("getResult").invoke(result) as Boolean
+        val text get() = JsPromptResult::class.java.getMethod("getStringResult").invoke(result) as String?
+    }
+
+    @Test
+    fun `a page's question gets one answer`() {
+        pages.open("https://a.example/")
+        val prompt = Asked()
+        assertTrue(top.chrome.onJsPrompt(top, "https://a.example/x", "Your name?", "Muse", prompt.result))
+        val question = questions.single()
+        assertEquals(listOf("a.example", "Your name?", "Muse"), listOf(question.site, question.message, question.preset))
+        question.answer("Echo"); question.answer(null)
+        assertEquals(listOf(1, true, "Echo", false), listOf(prompt.ready, prompt.yes, prompt.text, prompt.no))
+        val confirm = Asked()
+        top.chrome.onJsConfirm(top, "https://a.example/", "Sure?", confirm.result)
+        questions.last().answer(null)
+        assertTrue(confirm.no && !confirm.yes)
+        pages.dropQuestions()
+        assertEquals("nothing left to take away", 0, dropped)
+    }
+
+    @Test
+    fun `a page's question goes with the page, and one that cannot be shown is a no`() {
+        pages.open("https://a.example/")
+        popup(byPerson = true)
+        val gone = Asked()
+        top.chrome.onJsAlert(top, "https://b.example/", "Hello", gone.result)
+        assertTrue(pages.back())
+        assertEquals(1, dropped)
+        assertTrue(gone.no)
+        cannotAsk = true
+        val unseen = Asked()
+        top.chrome.onJsBeforeUnload(top, "https://a.example/", "", unseen.result)
+        assertTrue("the page does not wait for ever", unseen.no)
     }
 
     @Test
