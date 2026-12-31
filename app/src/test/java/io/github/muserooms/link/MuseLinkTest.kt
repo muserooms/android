@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -35,7 +36,7 @@ class MuseLinkTest {
         override fun clearWifiWarning() { calls += "wifi" }
         override fun serviceWaits(reason: WaitReason) { calls += "waits $reason" }
         override fun mainChatNames() = emptySet<String>()
-        override fun savedPinned(ownerKey: String) = ""
+        override fun savedPinned(ownerKey: String) = "Note of $ownerKey"
         override fun connected(session: LinkSession, ownerKey: String) { calls += "connected" }
         override fun unpaired(hangupReason: String, message: String) { calls += "unpaired $hangupReason" }
     }
@@ -108,5 +109,91 @@ class MuseLinkTest {
         link.connectNewOwner("owner")
         assertFalse(link.waiting)
         link.stopService()
+    }
+
+    private fun register(link: MuseLink, session: OpenSession, owner: String = "owner", name: String? = "Muse", seq: Long = 1) =
+        link.onRegistered(owner, "user", "vm", "token", "localhost", session.session, name, seq)
+
+    @Test fun anOpenLinkShowsAsConnectedAndLeadsToItsVm() {
+        state.value = state.value.copy(linkConnected = false, suspendedVmId = "vm")
+        val opened = OpenSession()
+        register(link, opened, name = " ")
+        assertTrue(state.value.linkConnected)
+        assertNull(state.value.suspendedVmId)
+        // Without a name of her own she is Muse.
+        assertEquals("Muse connected", state.value.linkStatusText)
+        assertTrue(link.isLive("owner"))
+        assertFalse(link.isLive("last-owner"))
+        assertEquals("vm", links.cachedVmTarget?.vmId)
+        assertEquals(listOf("connected"), room.calls)
+        // Closed since: it is not kept.
+        opened.open = false
+        assertFalse(link.isLive())
+        assertNull(link.control)
+    }
+
+    @Test fun aLinkOfTheLastOwnerIsNotTaken() {
+        store.unpair()
+        store.saveNewPairing(testPairing("next-owner"))
+        val before = state.value
+        register(link, OpenSession())
+        assertNull(link.control)
+        assertNull(links.cachedVmTarget)
+        assertEquals(before, state.value)
+        assertEquals(emptyList<String>(), room.calls)
+    }
+
+    @Test fun anOlderLinkThatRegistersLateReplacesOnlyAClosedOne() {
+        val newer = OpenSession()
+        val older = OpenSession()
+        register(link, newer, seq = 2)
+        register(link, older, name = "Late", seq = 1)
+        assertSame(newer.session, link.control?.session)
+        assertEquals("Muse", state.value.museName)
+        newer.open = false
+        register(link, older, name = "Late", seq = 1)
+        assertSame(older.session, link.control?.session)
+        assertEquals("Late", state.value.museName)
+    }
+
+    @Test fun reconnectingKeepsWhatTheOwnerSeesAndAnotherOwnerSeesTheirOwn() {
+        state.value = state.value.copy(transcriptText = "Hello", pinnedNotice = "Milk")
+        register(link, OpenSession())
+        assertEquals("Hello", state.value.transcriptText)
+        assertEquals("Milk", state.value.pinnedNotice)
+        state.value = state.value.copy(pairedOwnerKey = "last-owner")
+        register(link, OpenSession(), seq = 2)
+        assertEquals("", state.value.transcriptText)
+        assertEquals("Note of owner", state.value.pinnedNotice)
+        assertEquals("owner", state.value.pairedOwnerKey)
+    }
+
+    @Test fun theEndOfAnOldLinkDoesNotTakeTheNewOneOffTheScreen() {
+        register(link, OpenSession())
+        link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.CLOSED))
+        assertTrue(state.value.linkConnected)
+        assertTrue(link.isLive("owner"))
+    }
+
+    @Test fun aNewPairingDropsTheLinkOfTheLastOne() {
+        register(link, OpenSession())
+        link.dropStale()
+        assertTrue(link.isLive("owner"))
+        store.unpair()
+        store.saveNewPairing(testPairing("next-owner"))
+        link.dropStale()
+        assertNull(link.control)
+    }
+
+    /** It says why the wake word is not heard, which a new connection does not settle. */
+    @Test fun theWarningOfAnUnconfirmedEndOutlivesANewConnection() {
+        endCalls.enqueue("owner", "vm", "call", ByteArray(0), autoFlush = false)
+        val warning = state.value.errorMessage
+        assertTrue(warning, "wake-word listening is paused" in warning)
+        link.reconnectNow()
+        assertEquals(warning, state.value.errorMessage)
+        register(link, OpenSession())
+        assertEquals(warning, state.value.errorMessage)
+        assertTrue(state.value.linkConnected)
     }
 }

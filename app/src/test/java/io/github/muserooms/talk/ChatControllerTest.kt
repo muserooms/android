@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.link.OpenSession
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.service.MuseRoomsRuntime
@@ -25,7 +26,7 @@ class ChatControllerTest {
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true, pairedOwnerKey = "owner", chats = chats))
     /** What the saved pairing answers, one after another; the last one stays. */
     private val pairedTo = ArrayDeque(listOf("owner"))
-    private val session = LinkSession("localhost", "vm", "token", MuseRoomsRuntime.buildDeviceDescription("test"))
+    private var session = LinkSession("localhost", "vm", "token", MuseRoomsRuntime.buildDeviceDescription("test"))
     private val control by lazy {
         ChatController(state, { owner -> owner == (if (pairedTo.size > 1) pairedTo.removeFirst() else pairedTo.first()) },
             { session }, { dir }, { setOf("Primary") }) { _, text -> "[$text]" }
@@ -82,5 +83,32 @@ class ChatControllerTest {
     @Test fun damagedSettingsAreNotTakenForTheMainChat() {
         state.value = state.value.copy(chats = null)
         assertEquals("invalid_chats", (runCatching { change("Cooking") }.exceptionOrNull() as CommandFailure).code)
+    }
+
+    @Test fun aChatMuseDidNotConfirmIsNotOnTheList() {
+        session = OpenSession().session
+        refused("create_unconfirmed") { change("Gardening", ChatAction.CREATE_AND_SELECT, over = session) }
+        // Not taken for "busy" the next time.
+        refused("create_unconfirmed") { change("Gardening", ChatAction.CREATE, over = session) }
+    }
+
+    @Test fun aNameThatIsTakenOrMeansTheMainChatIsRefused() {
+        session = OpenSession().session
+        refused("duplicate_chat") { change(" Cooking ", ChatAction.CREATE, over = session) }
+        for (name in listOf("", "Main", "Primary", "x".repeat(33))) refused("invalid_name") { change(name, ChatAction.CREATE, over = session) }
+    }
+
+    @Test fun aChatIsNotMadeOnAnotherMuseOrOverAnOldConnection() {
+        session = OpenSession("another-vm").session
+        refused("vm_changed") { change("Gardening", ChatAction.CREATE, over = session) }
+        refused("disconnected") { change("Gardening", ChatAction.CREATE, over = OpenSession().session) }
+    }
+
+    @Test fun noAnswerAboutAChatDoesNotTakeItOffTheList() = runBlocking {
+        control.dropGone()
+        session = OpenSession().session
+        control.dropGone()
+        assertEquals(chats, state.value.chats)
+        assertEquals(0, dir.list().orEmpty().size)
     }
 }

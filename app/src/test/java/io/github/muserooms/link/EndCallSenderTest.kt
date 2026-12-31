@@ -1,0 +1,83 @@
+package io.github.muserooms.link
+
+import io.github.muserooms.base.AppTexts
+import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.state.ErrorSeverity
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.audio.WakeCallGuard
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The end of a conversation Muse did not confirm: the wake word waits for it, says why, and is not paused for ever. */
+class EndCallSenderTest {
+    @get:Rule val temp = TemporaryFolder()
+    private val store by lazy { GadgetStateStore(temp.root) }
+    private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true, pairedOwnerKey = "owner", wakeListeningActive = true))
+    private val wakeCalls = WakeCallGuard()
+    private var link: OwnedControlSession? = null
+    private val ends = EndCallSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, { link }, wakeCalls, AppTexts { null }, {})
+
+    @Before fun paired() { store.saveNewPairing(testPairing("owner")) }
+
+    private fun unconfirmed(vm: String = "vm") = ends.enqueue("owner", vm, "call", ByteArray(0), autoFlush = false)
+
+    @Test fun theWarningStaysForAsLongAsTheWakeWordIsPaused() {
+        unconfirmed()
+        assertTrue(ends.paused)
+        assertFalse(state.value.wakeListeningActive)
+        assertTrue(ends.showsWarning(state.value))
+        // Another error took its place: once that is over, this one is back.
+        val other = state.value.copy(errorMessage = "Wi-Fi is disconnected")
+        assertFalse(ends.showsWarning(other))
+        assertTrue(ends.showsWarning(ends.withoutError(other)))
+        ends.clear()
+        assertEquals("", ends.withoutError(other).errorMessage)
+    }
+
+    @Test fun afterThreeTriesWithoutAnAnswerTheWakeWordIsHeardAgain() = runBlocking {
+        unconfirmed()
+        link = OwnedControlSession("owner", OpenSession().session, 1)
+        val heardBefore = wakeCalls.generation
+        repeat(2) { ends.flush("owner"); assertTrue(ends.paused) }
+        assertTrue(ends.showsWarning(state.value))
+        ends.flush("owner")
+        assertFalse(ends.paused)
+        assertEquals("", state.value.errorMessage)
+        assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
+        // What the detector heard while it was paused starts nothing.
+        assertFalse(wakeCalls.accepts(heardBefore))
+    }
+
+    @Test fun itIsSentOnlyToTheMuseOfThatCall() = runBlocking {
+        unconfirmed()
+        val opened = OpenSession()
+        val others = listOf(null, OwnedControlSession("last-owner", opened.session, 1), OwnedControlSession("owner", OpenSession("another-vm").session, 1))
+        // No try is counted for these: more than three would give it up.
+        for (other in others) { link = other; repeat(4) { ends.flush("owner") } }
+        opened.open = false
+        link = OwnedControlSession("owner", opened.session, 1)
+        repeat(4) { ends.flush("owner") }
+        assertTrue(ends.paused)
+        assertTrue(ends.hasPending("owner"))
+    }
+
+    @Test fun theNextOwnerSeesNoWarningOfTheLastOnes() {
+        state.value = state.value.copy(pairedOwnerKey = "next-owner")
+        unconfirmed()
+        assertEquals("", state.value.errorMessage)
+        store.unpair()
+        store.saveNewPairing(testPairing("next-owner"))
+        ends.retainOwner("next-owner")
+        assertFalse(ends.paused)
+        assertFalse(ends.hasPending("owner"))
+    }
+}

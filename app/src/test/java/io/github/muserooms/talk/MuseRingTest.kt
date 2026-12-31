@@ -2,11 +2,14 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -32,7 +35,8 @@ class MuseRingTest {
         /** The conversation after the answer button does not open. */
         var closed = false
         override fun ownerOnPhone() = onPhone
-        override fun phoneAway() = false
+        var away = false
+        override fun phoneAway() = away
         override fun startTalk(greeting: Boolean, answering: Boolean): Boolean {
             starts += if (greeting) "greeting" else "answering"
             if (greeting && closed) { now += 1_000L; return false }
@@ -43,7 +47,8 @@ class MuseRingTest {
         override fun hangUp(reason: String, expectedCall: Long?, chime: Boolean) {
             if (calls.stop(expectedCall) { false } != null) hangUps += reason
         }
-        override fun stopVoice() = Unit
+        var silenced = 0
+        override fun stopVoice() { silenced++ }
     }
     private val ring = MuseRing(scope, state, calls, room) { now }
 
@@ -114,5 +119,47 @@ class MuseRingTest {
         } catch (e: CommandFailure) {
             assertFalse(state.value.museCalling)
         }
+    }
+
+    @Test fun itNeverRingsWhileTheOwnerIsBusyOrDoesNotWantToBeHeard() {
+        val idle = state.value
+        val busy = listOf(
+            idle.copy(phoneCalls = PhoneCalls(ringing = PhoneCaller("Hanako"))), idle.copy(phoneCalls = PhoneCalls(talking = true)),
+            idle.copy(museCalling = true), idle.copy(museConnecting = true), idle.copy(resting = true, restListens = false),
+        )
+        fun refused() = assertEquals("busy", (runCatching { ringAndAnswer { fail("spoke") } }.exceptionOrNull() as? CommandFailure)?.code)
+        for (s in busy) { state.value = s; refused(); assertEquals(s, state.value) }
+        state.value = idle
+        room.away = true
+        refused()
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test fun aRestThatStillListensCanBeRungInto() {
+        state.value = state.value.copy(resting = true, restListens = true)
+        onListening = { ring.answered(true, calls.gen) }
+        assertEquals("accepted", ringAndAnswer())
+    }
+
+    @Test fun decliningDuringTheMessageStopsItAndOpensNoMicrophone() {
+        assertEquals("declined", ringAndAnswer { onlyIf -> ring.decline(); assertFalse(onlyIf()) })
+        assertTrue(starts.isEmpty())
+        assertEquals(1, room.silenced)
+        // The card is gone: a second press changes nothing.
+        ring.accept()
+        ring.decline()
+        assertTrue(starts.isEmpty())
+        assertFalse(state.value.museConnecting)
+    }
+
+    @Test fun aRingThatIsCancelledLeavesNoMicrophoneOpen() = runBlocking {
+        owner = this
+        val answer = async { ring.call("topic") {} }
+        while (!calls.active) yield()
+        answer.cancelAndJoin()
+        assertEquals(listOf("muse_call_cancelled"), hangUps)
+        assertFalse(calls.active)
+        assertFalse(state.value.museCalling)
+        assertEquals(1, room.silenced)
     }
 }

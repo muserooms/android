@@ -4,6 +4,8 @@ import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.LinkCoordinator
+import io.github.muserooms.link.OpenSession
+import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.RealtimeCall
@@ -43,6 +45,7 @@ class CallTalkTest {
     private val setups = mutableListOf<CallSetup>()
     private val call = FakeCall()
     private var openSession: suspend () -> Pair<LinkSession, CompletableDeferred<Unit>>? = { session() to stopSignal }
+    private var control: OwnedControlSession? = null
     private val gen = calls.begin("owner") { true }
 
     private inner class FakeCall : RealtimeCall {
@@ -58,9 +61,9 @@ class CallTalkTest {
 
     private fun session() = links.callSession(LinkCoordinator.CachedVmTarget("owner", "vm", "", "localhost", 0L), "gadget-123abc", store)
 
-    private fun talk(greeting: Boolean = false) = CallTalk(
-        CallRequest(gen, pairing, store, null, ChatTargets(), byWake = false, greeting, answering = false, startedAt = 0L),
-        scope, state, calls, links, { null },
+    private fun talk(greeting: Boolean = false, chats: ChatTargets = ChatTargets()) = CallTalk(
+        CallRequest(gen, pairing, store, null, chats, byWake = false, greeting, answering = false, startedAt = 0L),
+        scope, state, calls, links, { control },
         EndCallSender(scope, state, { store }, { null }, wakeCalls, AppTexts { null }, {}),
         QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, { 0L }),
         device, PreRollFrameBuffer(), Channel(),
@@ -117,5 +120,42 @@ class CallTalkTest {
         talk().run(this)
         assertTrue(setups.isEmpty())
         assertNull(calls.session)
+    }
+
+    private fun refuses(talk: CallTalk) {
+        assertTrue(runCatching { runBlocking { talk.run(this) } }.exceptionOrNull() is IllegalStateException)
+        assertTrue("nothing was said to her", setups.isEmpty())
+        assertNull(calls.session)
+        talk.close()
+        assertTrue(stopSignal.isCompleted)
+        assertEquals("close speaker", steps.last())
+    }
+
+    /** The control link moved to another Muse, or another owner, while the voice was still connecting. */
+    @Test fun itDoesNotTalkToAnotherMuseThanTheLinkLeadsTo() {
+        control = OwnedControlSession("owner", OpenSession("another-vm").session, 1)
+        refuses(talk())
+    }
+
+    @Test fun itDoesNotTalkForAnotherOwnerThanTheLinks() {
+        control = OwnedControlSession("next-owner", OpenSession().session, 1)
+        refuses(talk())
+    }
+
+    @Test fun aSideChatOfAnotherMuseIsNotOpened() {
+        val chats = mapOf("Cooking" to "00000000-0000-4000-8000-000000000001")
+        refuses(talk(chats = ChatTargets("Cooking", chats, "another-vm")))
+    }
+
+    @Test fun theChosenSideChatIsTheOneTalkedIn() = runBlocking {
+        val id = "00000000-0000-4000-8000-000000000001"
+        talk(chats = ChatTargets("Cooking", mapOf("Cooking" to id), "vm")).run(this)
+        assertEquals(id, setups.single().threadId)
+    }
+
+    @Test fun whileMuseRingsTheAnswerIsHeardByVoiceOnly() = runBlocking {
+        state.value = state.value.copy(museCalling = true)
+        talk().run(this)
+        assertFalse(setups.single().video)
     }
 }
