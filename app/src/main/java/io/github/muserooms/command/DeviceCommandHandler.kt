@@ -71,7 +71,7 @@ internal class DeviceCommandHandler(
                     if (audio.isVolumeFixed) throw CommandFailure("unsupported", "volume is fixed")
                     val max = CallVolume.top(audio)
                     // During a call that has the music down, this is the level it comes back to.
-                    CallVolume.setMusicIndex(ctx, MuseRoomsRuntime.levelForPercent(value.toInt(), max))
+                    CallVolume.setMusicIndex(ctx, levelForPercent(value.toInt(), max))
                     val actual = CallVolume.musicIndex(audio)
                     if (actual == 0) closeSoundPlayer()
                     payload.put("percent", (actual * 100.0 / max).roundToInt())
@@ -81,7 +81,7 @@ internal class DeviceCommandHandler(
                         throw CommandPermissions.missingAccess()
                     }
                     val resolver = ctx.contentResolver
-                    val level = MuseRoomsRuntime.levelForPercent(value.toInt(), 255).coerceAtLeast(1)
+                    val level = levelForPercent(value.toInt(), 255).coerceAtLeast(1)
                     if (!Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, level) ||
                         !Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
                     ) throw CommandFailure("failed", "could not set manual brightness")
@@ -128,3 +128,6 @@ internal class DeviceCommandHandler(
         }
     }
 }
+
+/** The device's own step nearest to [percent], with [max] for 100. */
+internal fun levelForPercent(percent: Int, max: Int): Int = (percent * max / 100.0).roundToInt()
