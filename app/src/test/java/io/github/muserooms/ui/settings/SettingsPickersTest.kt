@@ -1,0 +1,116 @@
+package io.github.muserooms.ui.settings
+
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.ListView
+import io.github.muserooms.FakeControls
+import io.github.muserooms.phone.PhoneControls
+import io.github.muserooms.phone.nearby.BondedPhone
+import io.github.muserooms.service.ScreenControls
+import io.github.muserooms.state.ChatAction
+import io.github.muserooms.state.ChatTargets
+import io.github.muserooms.talk.TalkControls
+import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.homeState
+import io.github.muserooms.update.AppUpdater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class SettingsPickersTest {
+    private val screen = OnScreen()
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private val app = FakeControls(homeState.copy(chats = ChatTargets("台所", mapOf("台所" to "a", "書斎" to "b"))))
+    private var paired = listOf(BondedPhone("AA:BB:CC:DD:EE:01", "Test phone"))
+    /** Chats Muse no longer has. */
+    private var gone = emptySet<String>()
+
+    private val talk = object : TalkControls by app {
+        override suspend fun dropGoneChats() { app.state.value = app.state.value.run { copy(chats = chats?.without(gone)) } }
+    }
+    private val phone = object : PhoneControls by app {
+        override fun bonded() = paired
+        override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
+    }
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app) {})
+
+    @After
+    fun done() = scope.cancel()
+
+    private fun all(v: View = screen.dialog!!): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } }).orEmpty()
+    private inline fun <reified T : View> find(): T = all().filterIsInstance<T>().first()
+    private fun list() = find<ListView>().let { l -> List(l.adapter.count) { l.adapter.getItem(it).toString() } }
+    private fun pick(index: Int) { find<ListView>().let { it.performItemClick(it, index, it.adapter.getItemId(index)) }; screen.settle() }
+
+    @Test
+    fun `the chats are listed with the one in use marked, and another is chosen`() {
+        pickers.showChat(); screen.settle()
+        assertEquals(listOf("メイン", "台所", "書斎"), list())
+        assertEquals(1, find<ListView>().checkedItemPosition)
+        pick(2)
+        assertEquals(listOf("${ChatAction.SELECT} 書斎"), app.asked)
+        assertFalse(pickers.isShowing)
+    }
+
+    @Test
+    fun `a chat deleted in Muse goes off the open list`() {
+        gone = setOf("台所")
+        pickers.showChat(); screen.settle()
+        assertTrue(pickers.isShowing)
+        assertEquals(listOf("メイン", "書斎"), list())
+        assertEquals("the main one is in use", 0, find<ListView>().checkedItemPosition)
+    }
+
+    @Test
+    fun `a new chat is made with its name and used at once`() {
+        pickers.showChat(); screen.settle()
+        screen.tap("＋ 新規作成")
+        find<EditText>().setText("寝室")
+        screen.tap("作成して切り替え")
+        assertEquals(listOf("${ChatAction.CREATE_AND_SELECT} 寝室"), app.asked)
+    }
+
+    /** The switch waits for a phone: it goes on only once there is one. */
+    @Test
+    fun `picking a phone for the switch turns the switch on`() {
+        pickers.showPhone(turnOn = false); screen.settle()
+        pick(0)
+        assertEquals(listOf("phone Test phone"), app.asked)
+        pickers.showPhone(turnOn = true); screen.settle()
+        pick(0)
+        assertEquals(listOf("phone Test phone", "phone Test phone", "phone required true"), app.asked)
+    }
+
+    @Test
+    fun `without a paired phone it tells where to pair one`() {
+        paired = emptyList()
+        pickers.showPhone(turnOn = true); screen.settle()
+        assertTrue(screen.texts().toString(), "Bluetoothの設定でペアリングした端末が、ここに表示されます。" in screen.texts())
+    }
+
+    @Test
+    fun `the updates' hour and whether they come by themselves are chosen`() {
+        val before = AppUpdater.autoHour.value to AppUpdater.autoOn.value
+        var told = 0
+        try {
+            pickers.showAutoUpdate { told++ }; screen.settle()
+            pick(5)
+            assertEquals(5, AppUpdater.autoHour.value)
+            pickers.showAutoRepeat { told++ }; screen.settle()
+            pick(1)
+            assertTrue(AppUpdater.autoOn.value)
+            assertEquals(2, told)
+        } finally {
+            AppUpdater.setAutoHour(before.first); AppUpdater.setAutoOn(before.second)
+        }
+    }
+}
