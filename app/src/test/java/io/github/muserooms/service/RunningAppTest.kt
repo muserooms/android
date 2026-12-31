@@ -135,6 +135,8 @@ class RunningAppTest {
         assertEquals(2, state.silenceLength)
         controls.talk.setSilenceLength(0)
         assertEquals(0, state.silenceLength)
+        // Back to the usual one: the next test's app keeps what is chosen here.
+        controls.talk.setSilenceLength(1)
         controls.wake.setSensitivity(WakeSensitivity.HIGH)
         assertEquals(WakeSensitivity.HIGH, state.wakeSensitivity)
         controls.wake.setSensitivity(WakeSensitivity.DEFAULT)
