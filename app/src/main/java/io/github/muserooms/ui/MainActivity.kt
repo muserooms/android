@@ -1,18 +1,10 @@
 package io.github.muserooms.ui
 
-import android.Manifest
 import android.app.Activity
-import android.app.KeyguardManager
-import android.content.ActivityNotFoundException
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioManager
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -21,29 +13,19 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.WindowInsets
-import android.view.WindowInsetsController
-import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.ImageView
 import io.github.muserooms.R
-import io.github.muserooms.ask.CommandPermissions
-import io.github.muserooms.ask.MuseReadGate
-import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.music.Music
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.phone.recording.RecordAsk
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
 import io.github.muserooms.room.SceneKind
 import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.screen.fitScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
-import io.github.muserooms.service.MediaAccessService
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.service.runtimeControls
@@ -52,8 +34,7 @@ import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
-import io.github.muserooms.ui.browser.MuseWebPanel
-import io.github.muserooms.ui.browser.PageBridge
+import io.github.muserooms.ui.browser.Browser
 import io.github.muserooms.ui.browser.PageCrashes
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
@@ -64,6 +45,7 @@ import io.github.muserooms.ui.call.RingCard
 import io.github.muserooms.ui.call.RingHost
 import io.github.muserooms.ui.call.VideoStage
 import io.github.muserooms.ui.common.Fades
+import io.github.muserooms.ui.common.FullScreen
 import io.github.muserooms.ui.common.MUSE_BLUE
 import io.github.muserooms.ui.common.PerimeterFrameView
 import io.github.muserooms.ui.common.canvasParams
@@ -88,18 +70,10 @@ import io.github.muserooms.ui.rest.SuspendedScreen
 import io.github.muserooms.ui.room.RoomView
 import io.github.muserooms.ui.room.SceneLoop
 import io.github.muserooms.ui.room.StillPicture
-import io.github.muserooms.ui.settings.AppBadges
-import io.github.muserooms.ui.settings.ConsentCards
-import io.github.muserooms.ui.settings.MuseCards
-import io.github.muserooms.ui.settings.OwnerGate
-import io.github.muserooms.ui.settings.OwnerQuestions
-import io.github.muserooms.ui.settings.PinPad
-import io.github.muserooms.ui.settings.RestTime
-import io.github.muserooms.ui.settings.SettingsHost
-import io.github.muserooms.ui.settings.SettingsPickers
-import io.github.muserooms.ui.settings.SettingsScreen
-import io.github.muserooms.ui.settings.TokenDialog
-import io.github.muserooms.ui.settings.VoiceCard
+import io.github.muserooms.ui.settings.CommandSettings
+import io.github.muserooms.ui.settings.OwnerHost
+import io.github.muserooms.ui.settings.OwnerScreens
+import io.github.muserooms.ui.setup.AppPermissions
 import io.github.muserooms.ui.setup.SetupHost
 import io.github.muserooms.ui.setup.SetupScreen
 import io.github.muserooms.ui.standby.CardGlass
@@ -112,7 +86,6 @@ import io.github.muserooms.ui.standby.LinkOutage
 import io.github.muserooms.ui.standby.MuseWidgets
 import io.github.muserooms.ui.standby.MusicFront
 import io.github.muserooms.ui.standby.MusicHold
-import io.github.muserooms.ui.standby.NOTICE_ICON
 import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
 import io.github.muserooms.ui.standby.NoticeFacts
 import io.github.muserooms.ui.standby.NoticePill
@@ -126,9 +99,7 @@ import io.github.muserooms.ui.standby.TalkCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetPages
 import io.github.muserooms.ui.standby.WidgetStack
-import io.github.muserooms.ui.standby.appBadge
 import io.github.muserooms.ui.standby.blockLocalServiceWorkers
-import io.github.muserooms.ui.standby.showNoticeIcon
 import io.github.muserooms.ui.status.EdgeLight
 import io.github.muserooms.ui.status.MIC_BUTTON_X
 import io.github.muserooms.ui.status.MIC_HINT_W
@@ -139,7 +110,6 @@ import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.VoiceRecorder
-import io.github.muserooms.wake.WakeAsk
 import io.github.muserooms.wake.WakeWords
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -152,12 +122,13 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : Activity() {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var clockJob: Job? = null
     private var resumed = false
+    private val fullScreen = FullScreen(this)
+    private val commandSettings = CommandSettings(this, uiScope) { banner.show(it) }
     /** What the screen shows of the features, and what it can ask of them. */
     private val app = runtimeControls()
 
@@ -177,8 +148,8 @@ class MainActivity : Activity() {
     private lateinit var standbyContainer: FrameLayout
     private lateinit var suspended: SuspendedScreen
     private lateinit var setup: SetupScreen
-    private lateinit var settingsOverlay: FrameLayout
-    private lateinit var musePanel: MuseWebPanel
+    private lateinit var owners: OwnerScreens
+    private lateinit var browser: Browser
     private lateinit var perimeterView: PerimeterFrameView
     private lateinit var banner: ResultBanner
 
@@ -220,27 +191,21 @@ class MainActivity : Activity() {
     private var lastPreviewTime: LocalDateTime? = null
     private var lastMuted: Boolean? = null
 
-    companion object {
-        /** Bars that come and go change the window for a moment. */
-        private const val FIT_SCREEN_MS = 700L
-        private const val REQ_PERMISSIONS = 2001
-    }
-
     // Rest, and what the owner does to the screen.
     private val restHost: RestHost = object : RestHost {
         override val state get() = app.state.value
         override val callAsked get() = CallOut.card.value != null
-        override val covered get() = settingsOverlay.visibility == View.VISIBLE || pinPad.isOpen || cards.anyShowing
-        override val pageOpen get() = musePanel.isOpen
+        override val covered get() = owners.cover
+        override val pageOpen get() = browser.isOpen
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
-        override val pagePlays get() = musePanel.isOpen &&
+        override val pagePlays get() = browser.isOpen &&
             !Music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = VoiceRecorder.enrollment.active
-        override val restMinutes get() = if (restTime.enabled) restTime.minutes else null
+        override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
         override fun setResting(on: Boolean, listens: Boolean) = MuseRoomsRuntime.setResting(on, listens)
         override fun closePage() = SpaceControls.close()
-        override fun closeCovers() = this@MainActivity.closeCovers()
+        override fun closeCovers() = owners.closeAll()
     }
     private val rest: RestKeeper = RestKeeper(restHost, SystemClock::elapsedRealtime)
     private val touches = TouchGate(rest)
@@ -254,24 +219,31 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         geo = readScreenGeometry(this)
-        ensureScreenUnlockedAndAwake()
+        fullScreen.wake()
 
         MuseRoomsRuntime.initialize(this)
         MuseRoomsService.start(this)
 
         blockLocalServiceWorkers()
         buildLayout()
-        applyImmersiveFullscreen()
-        window.decorView.post { applyImmersiveFullscreen() }
-        requestRuntimePermissionsIfNeeded()
+        fullScreen.hideBars()
+        window.decorView.post { fullScreen.hideBars() }
+        if (!AppPermissions.ask(this)) MuseRoomsRuntime.refreshPermissions()
 
+        followState()
+        followRoom()
+        followHome()
+        followMusic()
+        owners.follow()
+        uiScope.launch { CallFailureCard(this@MainActivity, owners.cards, app.state, app.talk, rest::wakeForQuestion).follow() }
+        browser.follow(uiScope, onAsked = rest::usedAwake, onChanged = ::renderNow)
+        clockJob = uiScope.launch { while (isActive) { everySecond(); delay(1000L - System.currentTimeMillis() % 1000L) } }
+    }
+
+    private fun followState() {
         // The mic level changes 25 times a second in a call; only the visualizer needs it,
         // so the rest of the screen renders only when something else changes.
-        uiScope.launch {
-            app.state.map { it.copy(micRms = 0) }.distinctUntilChanged().collect { st ->
-                renderState(st)
-            }
-        }
+        uiScope.launch { app.state.map { it.copy(micRms = 0) }.distinctUntilChanged().collect(::renderState) }
         uiScope.launch {
             app.state.map { it.micRms }.distinctUntilChanged().collect { rms ->
                 callScreen.setLevel(rms)
@@ -279,6 +251,17 @@ class MainActivity : Activity() {
                 mark.setLevel(rms)
             }
         }
+        // A request that came during a call is asked about once the call is over.
+        uiScope.launch {
+            app.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) owners.questions.askWidgetHosts() }
+        }
+        uiScope.launch { MuseBusy.at.collect { mark.refresh() } }
+        // A tap or "Hey Muse" while the device the owner set is away: the edge glows red once.
+        uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
+        uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
+    }
+
+    private fun followRoom() {
         uiScope.launch {
             RoomControls.background.collect { bg ->
                 room.setScene(bg.file, bg.kind == SceneKind.VIDEO)
@@ -287,29 +270,20 @@ class MainActivity : Activity() {
                 renderNow()
             }
         }
-        uiScope.launch { WidgetControls.widgets.collect { updateWidget(); questions.askWidgetHosts() } }
+        uiScope.launch {
+            RoomControls.cues.collect { cue ->
+                rest.usedAwake()
+                when (cue) {
+                    is RoomCue.Act -> room.playAction(cue.file)
+                }
+            }
+        }
+    }
+
+    private fun followHome() {
+        uiScope.launch { WidgetControls.widgets.collect { updateWidget(); owners.questions.askWidgetHosts() } }
         uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.uid }); renderNotices() } }
         uiScope.launch { PhoneNotices.icons.collect { renderNotices() } }
-        uiScope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
-        uiScope.launch { CallOut.card.collect { askCallOut(it) } }
-        uiScope.launch { CallFailureCard(this@MainActivity, cards, app.state, app.talk, rest::wakeForQuestion).follow() }
-        uiScope.launch { WakeWords.state.collect { settings.renderWakeWord(it); renderNow() } }
-        uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
-        uiScope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
-        uiScope.launch { WakeAsk.question.collect { q -> pinPad.drop(q); consents.askWakeWord(q) } }
-        uiScope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }
-        // A newer version found: the standby pill says so, and the settings row follows.
-        uiScope.launch {
-            kotlinx.coroutines.flow.combine(AppUpdater.available, AppUpdater.working, AppUpdater.autoHour, AppUpdater.autoOn) { _, _, _, _ -> }
-                .collect { settings.renderUpdate(); renderNow() }
-        }
-        // A tap or "Hey Muse" while the device the owner set is away: the edge glows red once.
-        uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
-        // A request that came during a call is asked about once the call is over.
-        uiScope.launch {
-            app.state.map { it.callPhase == CallPhase.IDLE && !it.resting }.distinctUntilChanged().collect { free -> if (free) questions.askWidgetHosts() }
-        }
-        uiScope.launch { MuseBusy.at.collect { mark.refresh() } }
         uiScope.launch {
             WidgetControls.shown.collect { shown ->
                 // A widget asked for by name ("天気予報を表示して") comes forward over a look chosen earlier.
@@ -324,6 +298,9 @@ class MainActivity : Activity() {
                 updateWidget()
             }
         }
+    }
+
+    private fun followMusic() {
         uiScope.launch { Music.putAway.collect { music.onPutAway(it) } }
         uiScope.launch { Music.stopping.collect { renderNow() } }
         uiScope.launch { Music.state.collect { music.onState(it) } }
@@ -331,62 +308,25 @@ class MainActivity : Activity() {
         uiScope.launch { Music.queueAsked.collect { music.onQueueAsked(it) } }
         uiScope.launch { Music.voicePaused.collect { music.onVoicePaused(it) } }
         uiScope.launch { Music.asked.collect { music.onAsked(it) } }
-        uiScope.launch {
-            io.github.muserooms.room.BrowserControls.allowed.collect { musePanel.showControl(it) }
-        }
-        uiScope.launch {
-            io.github.muserooms.room.BrowserControls.control.collect {
-                musePanel.setMuseWorking(it == io.github.muserooms.room.BrowserControls.Control.MUSE)
-            }
-        }
-        uiScope.launch {
-            SpaceControls.open.collect { req ->
-                rest.usedAwake()
-                if (req != null) {
-                    musePanel.open(req.url)
-                } else {
-                    // The page stays while the panel fades out, then goes.
-                    musePanel.release(fadeMs = 420L)
-                }
-                renderNow()
-            }
-        }
-        uiScope.launch {
-            RoomControls.cues.collect { cue ->
-                rest.usedAwake()
-                when (cue) {
-                    is RoomCue.Act -> room.playAction(cue.file)
-                }
-            }
-        }
-        clockJob = uiScope.launch {
-            while (isActive) {
-                updateClockText()
-                rest.tick()
-                // The notices sit outside the standby layout, over the widget column: they move with it.
-                clock.drift(listOf(standbyContainer, notices.layer))
-                updateClockInk()
-                updateWidget()
-                if (widgetCard.shown?.name == NOW_PLAYING_NAME || callWidget.playerShown) nowPlaying.bind()
-                callWidget.refresh()
-                if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
-                // Wake on the next whole second, so the clock never runs late and the % checks hit.
-                delay(1000L - System.currentTimeMillis() % 1000L)
-            }
-        }
+    }
+
+    /** On the whole second, so the clock never runs late and the check of the half minute hits. */
+    private fun everySecond() {
+        updateClockText()
+        rest.tick()
+        // The notices sit outside the standby layout, over the widget column: they move with it.
+        clock.drift(listOf(standbyContainer, notices.layer))
+        updateClockInk()
+        updateWidget()
+        if (widgetCard.shown?.name == NOW_PLAYING_NAME || callWidget.playerShown) nowPlaying.bind()
+        callWidget.refresh()
+        if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        ensureScreenUnlockedAndAwake()
-        applyImmersiveFullscreen()
-    }
-
-    private fun ensureScreenUnlockedAndAwake() {
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
-        getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(this, null)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        fullScreen.wake()
+        fullScreen.hideBars()
     }
 
     override fun onResume() {
@@ -394,60 +334,28 @@ class MainActivity : Activity() {
         resumed = true
         volume.listen()
         renderNow()
-        applyImmersiveFullscreen()
+        fullScreen.hideBars()
         Kiosk.of(this).enter(Kiosk.ActivityScreen(this))
         MuseRoomsRuntime.refreshPermissions()
-        val permissions = MuseRoomsRuntime.commandPermissions
-        permissions.openSettings = ::openCommandSettings
-        val command = permissions.takeOnReturn() ?: return
-        uiScope.launch {
-            val message = withContext(Dispatchers.IO) {
-                command.retry(SystemClock.elapsedRealtime(), this@MainActivity) { name, params, owner ->
-                    MuseRoomsRuntime.executeDeviceCommand(name, params, owner)
-                }
-            }
-            banner.show(message)
-        }
-    }
-
-    private fun openCommandSettings(command: CommandPermissions.Pending): Boolean {
-        val intent = if (command.brightness) {
-            Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
-        } else {
-            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
-                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                ComponentName(this, MediaAccessService::class.java).flattenToString(),
-            )
-        }
-        return try {
-            startActivity(intent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
+        commandSettings.resumed()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        applyImmersiveFullscreen()
+        fullScreen.hideBars()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyImmersiveFullscreen()
+        if (hasFocus) fullScreen.hideBars()
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        when (BackStep.of(app.state.value, pinPad.isOpen, settingsOverlay.visibility == View.VISIBLE, musePanel.visibility == View.VISIBLE)) {
-            BackStep.CLOSE_PIN -> return pinPad.close()
-            BackStep.CLOSE_SETTINGS -> return setSettingsShown(false)
-            BackStep.PAGE_BACK -> {
-                if (!musePanel.back()) SpaceControls.close()
-                return
-            }
+        when (BackStep.of(app.state.value, owners.pinOpen, owners.settingsOpen, browser.panel.visibility == View.VISIBLE)) {
+            BackStep.CLOSE_PIN -> return owners.closePin()
+            BackStep.CLOSE_SETTINGS -> return owners.closeSettings()
+            BackStep.PAGE_BACK -> return browser.back()
             BackStep.HANG_UP -> {
                 MuseRoomsRuntime.hangupCall("back_button")
                 return
@@ -462,16 +370,10 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         volume.stopListening()
-        MuseRoomsRuntime.commandPermissions.openSettings = null
+        commandSettings.paused()
         resumed = false
         super.onPause()
         room.setActive(false)
-    }
-
-    private fun setSettingsShown(shown: Boolean) {
-        settingsOverlay.visibility = if (shown) View.VISIBLE else View.GONE
-        if (shown) pickers.dropGoneChats() else owner.unlocked = false
-        renderNow()
     }
 
     override fun onDestroy() {
@@ -479,48 +381,13 @@ class MainActivity : Activity() {
         mark.release()
         widgetCard.destroy()
         callWidget.destroy()
-        questions.dismissHosts()
-        io.github.muserooms.room.BrowserControls.bridge = null
-        musePanel.release()
+        owners.release()
+        browser.release()
         room.release()
         videoStage.release()
         clockJob?.cancel()
-        pickers.dismiss()
-        tokenDialog.dismiss()
         uiScope.cancel()
         super.onDestroy()
-    }
-
-    /** Once the window has settled at a size the layout was not made for: makes it anew, for that size. */
-    private val fitScreen = Runnable {
-        val bars = rootFrame.rootWindowInsets?.isVisible(WindowInsets.Type.systemBars()) ?: true
-        if (!isDestroyed && !bars && fitScreenGeometry(this, rootFrame.width, rootFrame.height)) recreate()
-    }
-
-    private fun applyImmersiveFullscreen() {
-        window.insetsController?.let { ctrl ->
-            ctrl.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-            ctrl.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-    }
-
-    private fun requestRuntimePermissionsIfNeeded() {
-        val required = buildList {
-            add(Manifest.permission.RECORD_AUDIO)
-            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-            add(Manifest.permission.ACCESS_FINE_LOCATION)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                add(Manifest.permission.BLUETOOTH_ADVERTISE)
-                add(Manifest.permission.BLUETOOTH_CONNECT)
-            }
-        }
-        val needed = required.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-
-        if (needed.isNotEmpty()) {
-            requestPermissions(needed.toTypedArray(), REQ_PERMISSIONS)
-        } else {
-            MuseRoomsRuntime.refreshPermissions()
-        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -531,12 +398,10 @@ class MainActivity : Activity() {
 
     private fun buildLayout() {
         rootFrame = FrameLayout(this).apply {
-            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                v.removeCallbacks(fitScreen)
-                if (geo.misses(v.width, v.height)) v.postDelayed(fitScreen, FIT_SCREEN_MS)
-            }
             setBackgroundColor(0xFF11172E.toInt())
         }
+        fullScreen.follow(rootFrame, geo)
+        owners = OwnerScreens(this, rootFrame, geo, uiScope, app, { markArt.plain(MUSE_BLUE, false) }, ownerHost)
         // Tapping anywhere on the scene (outside the buttons) starts a call.
         room = RoomView(this, geo).apply {
             setOnClickListener {
@@ -575,7 +440,6 @@ class MainActivity : Activity() {
         callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
         setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)
         suspended = SuspendedScreen(this, geo)
-        settingsOverlay = settings.build()
 
         perimeterView = PerimeterFrameView(this).apply {
             voiceLevel = { m ->
@@ -607,10 +471,8 @@ class MainActivity : Activity() {
         callScreen.window.corner.let { rootFrame.placeScaled(geo, callScreen.hangUp, it.x, it.y, it.w, it.h) }
         rootFrame.addView(setup.view, geo.canvasParams(setup.view))
         rootFrame.addView(suspended.view, geo.canvasParams(suspended.view))
-        musePanel = MuseWebPanel(this, geo) { SpaceControls.close() }.apply { visibility = View.GONE }
-        // Muse reads and uses the page shown; each step counts as use, so the browser stays open.
-        io.github.muserooms.room.BrowserControls.bridge = PageBridge(musePanel, rest::used)
-        rootFrame.addView(musePanel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        browser = Browser(this, geo, rest::used)
+        rootFrame.addView(browser.panel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // Muse's mark, top left on every screen; its colour tells online, offline or suspended.
         mark = MuseMark(this, markArt) { app.state.value }
         geo.mark.let { rootFrame.placeScaled(geo, mark.view, it.x, it.y, it.w, it.h) }
@@ -623,7 +485,7 @@ class MainActivity : Activity() {
         mark.view.setOnClickListener {
             if (app.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener
             rest.used()
-            openSettings()
+            owners.openSettings()
         }
         // iPhone notices sit over the clock and over the mark, under the settings.
         notices = PhoneNoticeCards(this, geo, glass,
@@ -637,7 +499,7 @@ class MainActivity : Activity() {
             })
         notices.layer.translationX = standbyContainer.translationX
         rootFrame.addView(notices.layer, geo.canvasParams(notices.layer))
-        rootFrame.addView(settingsOverlay, geo.canvasParams(settingsOverlay))
+        rootFrame.addView(owners.overlay, geo.canvasParams(owners.overlay))
         rootFrame.addView(perimeterView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         rootFrame.addView(dim.scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         banner = ResultBanner(this, geo)
@@ -723,7 +585,7 @@ class MainActivity : Activity() {
         override val callEngaged get() = opening.open
         override val ringShown get() = ringCard.shown
         override val talkLook get() = talkCard.open
-        override val clear get() = !musePanel.isOpen && !pill.holdsWidgets
+        override val clear get() = !browser.isOpen && !pill.holdsWidgets
         override val widgetShown get() = widgetCard.shown
         override var lastInteractionMs
             get() = rest.lastUsedMs
@@ -766,11 +628,11 @@ class MainActivity : Activity() {
     /** What the call card asks of this screen. */
     private val ringHost = object : RingHost {
         override fun touched() = rest.used()
-        override fun withOwner(question: Any, action: () -> Unit) { owner.withOwner(question, action = action) }
+        override fun withOwner(question: Any, action: () -> Unit) { owners.gate.withOwner(question, action = action) }
         override fun wake() = rest.wakeForPhone()
         override fun callComes() { rest.wakeForPhone(); rootFrame.post { uncoverCall() } }
         // A widget's question may have waited for the call to end.
-        override fun callEnds() { rootFrame.post { questions.askWidgetHosts() } }
+        override fun callEnds() { rootFrame.post { owners.questions.askWidgetHosts() } }
         override fun noCall() = rest.restAgain()
         override fun leaveTalkLook() = setTalkLook(false)
         override fun shownChanged() {
@@ -782,10 +644,18 @@ class MainActivity : Activity() {
     }
 
     private val setupHost = object : SetupHost {
-        override val pinIsSet get() = ownerPin.isSet
+        override val pinIsSet get() = owners.pinIsSet
         override fun touched() = rest.used()
-        override fun enterToken() = tokenDialog.show()
-        override fun setNewPin(onSet: () -> Unit) = owner.setNewPin(onSet)
+        override fun enterToken() = owners.enterToken()
+        override fun setNewPin(onSet: () -> Unit) = owners.setNewPin(onSet)
+    }
+
+    private val ownerHost = object : OwnerHost {
+        override fun touched() = rest.used()
+        override fun wake() = rest.wakeForQuestion()
+        override fun closePage() = browser.close()
+        override fun message(text: String) = banner.show(text)
+        override fun changed() = renderNow()
     }
 
     private fun updateWidget() {
@@ -809,23 +679,15 @@ class MainActivity : Activity() {
     private fun renderNotices() {
         if (!::notices.isInitialized) return
         val allowed = noticesAllowed(app.state.value.effectiveStage, homeBusy = talkCard.open || ringCard.shown || drag.on,
-            settingsOpen = settingsOverlay.visibility == View.VISIBLE, pageOpen = musePanel.isOpen)
+            settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen)
         notices.show(if (allowed) PhoneNotices.shown.value else emptyList(), PhoneNotices.icons.value,
             right = clock.right, columnFree = widgetCard.shown == null)
     }
 
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
     private fun uncoverCall() {
-        if (musePanel.isOpen) SpaceControls.close()
-        closeCovers()
-    }
-
-    /** The settings, the passcode pad and open questions; a question left like this counts as not answered. */
-    private fun closeCovers() {
-        pinPad.close()
-        if (settingsOverlay.visibility == View.VISIBLE) setSettingsShown(false)
-        pickers.dismiss()
-        cards.dismissAll()
+        browser.close()
+        owners.closeAll()
     }
 
     /** While the owner drags the scene, the clock and the widget step aside; they come back once it rests. */
@@ -851,7 +713,7 @@ class MainActivity : Activity() {
     }
 
     /** On the home screen a swipe moves the scene from place to place. */
-    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !musePanel.isOpen && !ringCard.holdsRoom()
+    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !browser.isOpen && !ringCard.holdsRoom()
 
     /** The microphone is off while Muse speaks, so a tap on the screen is how to cut in. */
     private fun interruptIfSpeaking() {
@@ -901,66 +763,6 @@ class MainActivity : Activity() {
         }, pageCrashes.wait(SystemClock.elapsedRealtime()))
     }
 
-    private val ownerPin by lazy { io.github.muserooms.ask.OwnerPin.of(this) }
-    private val restTime by lazy { RestTime(getSharedPreferences("display", MODE_PRIVATE)) }
-
-    // The settings and the questions to the owner, over the other screens. Each is made once, when first needed.
-    private val cards by lazy { MuseCards(this, geo.scale, rest::used) }
-    private val pinPad by lazy {
-        PinPad(this, rootFrame, geo, uiScope, { markArt.plain(MUSE_BLUE, false) }, rest::used) { questions.askWidgetHosts() }
-    }
-    private val owner by lazy {
-        OwnerGate(this, ownerPin, pinPad, { app.state.value }) {
-            if (settingsOverlay.visibility == View.VISIBLE) settings.render(app.state.value)
-        }
-    }
-    private val pickers by lazy { SettingsPickers(this, uiScope, app) }
-    private val questions: OwnerQuestions by lazy {
-        OwnerQuestions(this, cards, owner, pinPad, uiScope, app.state, { pickers.isShowing }, rest::wakeForQuestion)
-    }
-    private val consents by lazy { ConsentCards(this, cards, owner, app.phone, rest::wakeForQuestion) }
-    private val voiceCard by lazy { VoiceCard(this, cards, uiScope) }
-    private val tokenDialog by lazy { TokenDialog(this, app.pairing) }
-    private val settings: SettingsScreen by lazy {
-        SettingsScreen(this, geo, uiScope, settingsHost, app, cards, pickers, tokenDialog, owner, ownerPin, restTime, appBadges)
-    }
-    private val settingsHost = object : SettingsHost {
-        override fun touched() = rest.used()
-        // Through setSettingsShown, so the room (paused under the settings) plays again.
-        override fun close() = setSettingsShown(false)
-        override fun message(text: String) = banner.show(text)
-        override fun askRecordCalls() = consents.askRecordCalls()
-    }
-    private val appBadges = object : AppBadges {
-        override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = appBadge(app, name, icon, letterSize, radius)
-        override fun fill(badge: FrameLayout, icon: Bitmap) {
-            badge.findViewWithTag<ImageView>(NOTICE_ICON)?.let { if (it.drawable == null) showNoticeIcon(it, icon) }
-        }
-    }
-
-    /** Opens the settings for the owner; [then] turns to what they came for. */
-    private fun openSettings(then: () -> Unit = {}) = owner.withOwner {
-        owner.unlocked = true
-        settings.render(app.state.value)
-        setSettingsShown(true)
-        then()
-    }
-
-    /** Muse is asked to call someone: the call card asks the owner, who answers there or by voice. */
-    private fun askCallOut(card: CallOut.Card?) {
-        pinPad.drop(card)
-        OwnerAsk.callTarget = null
-        if (card != null && !card.placing) {
-            rest.wakeForQuestion()
-            // The card is under a web page.
-            if (musePanel.isOpen) SpaceControls.close()
-            // A yes said aloud needs an owner no PIN is needed for.
-            OwnerAsk.callTarget = { yes -> if (!yes || owner.trusted()) card.answer(yes) }
-        }
-        renderNow()
-        if (card == null) questions.askWidgetHosts()
-    }
-
     private fun updateNotice(): String =
         AppUpdater.available.value?.let { getString(R.string.standby_update_available, it.version) } ?: ""
 
@@ -990,19 +792,18 @@ class MainActivity : Activity() {
             rootFrame.postDelayed({ renderNow() }, CallOpening.WAIT_MS + 16)
         }
         val plan = ScreenPlan(st, opening.open, stageChanged = st.effectiveStage != lastStage,
-            settingsOpen = settingsOverlay.visibility == View.VISIBLE, pageOpen = musePanel.isOpen, callAsked = callAsked) {
+            settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen, callAsked = callAsked) {
             RoomControls.actionFile("sleep")
         }
-        if (plan.stage != ScreenStage.STANDBY || !st.isPaired) pickers.dismiss()
+        if (plan.stage != ScreenStage.STANDBY || !st.isPaired) owners.dismissPickers()
         if (plan.stage != lastStage) {
             lastStage = plan.stage
-            applyImmersiveFullscreen()
-            if (!plan.settings) settingsOverlay.visibility = View.GONE  // inside renderState: no re-render
+            fullScreen.hideBars()
+            if (!plan.settings) owners.hideSettings()
             if (plan.stage == ScreenStage.CALL) {
                 callScreen.reset()
                 videoStage.reset()
-                // It would lie over the conversation, and its PIN would open the settings over it. Not inside this render.
-                if (pinPad.isOpen) pinPad.view().let { v -> rootFrame.post { pinPad.close(v) } }
+                owners.conversationBegins()
             }
         }
         renderEdgeAndRest(st, plan)
@@ -1010,7 +811,7 @@ class MainActivity : Activity() {
         renderCall(plan)
         setup.view.fadeTo(plan.setup)
         still.follow(st.avatarAssets)
-        musePanel.fadeTo(plan.page, ms = 360L)
+        browser.panel.fadeTo(plan.page, ms = 360L)
         mark.update(st, plan.mark && callWidget.shown == null)
         micHint.update(st)
         // The moment the mic goes off the edge glows red, like the device's own light, then clears.
@@ -1027,7 +828,7 @@ class MainActivity : Activity() {
             }
             ScreenStage.SETUP -> setup.render(st)
         }
-        if (settingsOverlay.visibility == View.VISIBLE) settings.render(st) else owner.unlocked = false
+        owners.render(st)
         renderNotices()
         if (music.followPhone(st.phoneCalls.busy)) rootFrame.postDelayed({ updateWidget(); renderNow() }, MusicHold.SETTLED_MS + 50)
         ringCard.render(st)
@@ -1104,10 +905,10 @@ class MainActivity : Activity() {
         when (tap) {
             // The track on the notice line: its card comes up, to play from the screen.
             StandbyNotice.Tap.PLAYER -> { music.bring(); updateWidget() }
-            // A newer version: the settings, at the update row (behind the passcode, as always).
-            StandbyNotice.Tap.UPDATE -> openSettings { settings.showUpdate() }
+            // A newer version: the settings, at the update row.
+            StandbyNotice.Tap.UPDATE -> owners.openUpdate()
             // The settings, where the wake word is chosen.
-            StandbyNotice.Tap.WAKE_WORD -> openSettings { settings.showWakeWord() }
+            StandbyNotice.Tap.WAKE_WORD -> owners.openWakeWord()
             StandbyNotice.Tap.PAIR_AGAIN -> app.pairing.openSetupStep(2)
             StandbyNotice.Tap.RECONNECT -> MuseRoomsRuntime.reconnectNow()
             StandbyNotice.Tap.TALK -> app.talk.start()
