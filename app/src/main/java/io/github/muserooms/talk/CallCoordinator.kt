@@ -77,69 +77,10 @@ internal class CallCoordinator(
         if (!active() || _state.value.callPhase == CallPhase.IDLE) return
         when (ev) {
             is VoiceCallEvent.Ready -> ready()
-            is VoiceCallEvent.WorkingChanged -> { if (ev.working) transcript.userSpoke(); updateCall { state ->
-                when {
-                    ev.working && state.callPhase != CallPhase.SPEAKING -> state.copy(callPhase = CallPhase.THINKING)
-                    !ev.working && state.callPhase == CallPhase.THINKING -> state.copy(callPhase = CallPhase.LISTENING)
-                    else -> state
-                }
-            } }
-            is VoiceCallEvent.TranscriptDelta -> {
-                onTalk()
-                val text = transcript.update(ev.responseId, sanitizeDisplayText(ev.text), final = false)
-                // The silence timer reads Muse's reply only, not the user's lines around it.
-                waitAfter(transcript.lastReply)
-                updateCall { it.copy(callPhase = CallPhase.SPEAKING, transcriptText = text) }
-            }
-            is VoiceCallEvent.TranscriptDone -> {
-                val cleaned = sanitizeDisplayText(ev.text)
-                if (cleaned.isNotEmpty()) {
-                    waitAfter(cleaned)
-                    val text = transcript.update(ev.responseId, cleaned, final = true)
-                    updateCall { it.copy(transcriptText = text) }
-                }
-            }
-            is VoiceCallEvent.UserTranscript -> {
-                val cleaned = sanitizeDisplayText(ev.text)
-                // Muse called the owner: a clear yes ("いいよ") goes on as the conversation, in this same
-                // call (one session); a no ends it, and words that say neither are asked for again. The words are the answer only: not a
-                // quick action, an end word ("大丈夫"), or an answer to a question on screen.
-                val museAnswer = cleaned.isNotBlank() && _state.value.museCalling
-                // "Hey Muse, next song": the device runs it and the call closes without the card.
-                // In a phone call, "電話切って" ends that call also later in the talk.
-                if (!museAnswer && onPictureWords(cleaned)) return
-                val phoneHeld = _state.value.phoneHeld
-                val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(cleaned, first = false)
-                if (!museAnswer && early && cleaned.isNotBlank() && onQuickAction(cleaned)) {
-                    CallDiagnostics.record("call", "quick_action")
-                    return
-                }
-                if (museAnswer) {
-                    val yes = OwnerAnswers.museCall(cleaned)
-                    Log.i("MuseRoomsCall", "Muse's call answered: ${when (yes) { true -> "yes"; false -> "no"; null -> "unclear" }} (${cleaned.length} chars)")
-                    onMuseAnswer(yes)
-                    if (yes != true) {
-                        CallDiagnostics.record("call", if (yes == false) "muse_call_declined" else "muse_call_unclear")
-                        return
-                    }
-                }
-                if (!museAnswer && cleaned.isNotBlank() && onChatWords(cleaned)) return
-                // A question on screen (Muse reading the notices, a widget's hosts): "いいよ", "今後も許可" or "だめ" answers it.
-                if (cleaned.isNotBlank() && !museAnswer) onAnswer(cleaned)
-                // "Hey Muse ... never mind": the first words being only an end word close
-                // the call before the conversation card opens for nothing.
-                val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine, phoneHeld = phoneHeld, name = _state.value.museName)
-                if (endWord) {
-                    CallDiagnostics.record("call", "end_word")
-                    onEndWord()
-                }
-                if (cleaned.isNotEmpty() && !endWord) {
-                    if (transcript.hasUserLine) { onTalk(); onMoreSaid() }
-                    CallDiagnostics.record("call", "user_transcript")
-                    val text = transcript.addUser(ev.itemId, cleaned)
-                    updateCall { it.copy(transcriptText = text) }
-                }
-            }
+            is VoiceCallEvent.WorkingChanged -> onWorking(ev.working)
+            is VoiceCallEvent.TranscriptDelta -> onReplyPart(ev)
+            is VoiceCallEvent.TranscriptDone -> onReplyDone(ev)
+            is VoiceCallEvent.UserTranscript -> onSaid(ev.itemId, sanitizeDisplayText(ev.text))
             is VoiceCallEvent.AudioLevel -> audioLevel(ev.micRms, ev.speaking)
             is VoiceCallEvent.PlaybackFlushed -> {
                 // The user spoke over the reply.
@@ -151,6 +92,83 @@ internal class CallCoordinator(
             is VoiceCallEvent.AudioChunk,
             VoiceCallEvent.InputSuppressed -> Unit
         }
+    }
+
+    private fun onWorking(working: Boolean) {
+        if (working) transcript.userSpoke()
+        updateCall { state ->
+            when {
+                working && state.callPhase != CallPhase.SPEAKING -> state.copy(callPhase = CallPhase.THINKING)
+                !working && state.callPhase == CallPhase.THINKING -> state.copy(callPhase = CallPhase.LISTENING)
+                else -> state
+            }
+        }
+    }
+
+    private fun onReplyPart(part: VoiceCallEvent.TranscriptDelta) {
+        onTalk()
+        val text = transcript.update(part.responseId, sanitizeDisplayText(part.text), final = false)
+        // The silence timer reads Muse's reply only, not the user's lines around it.
+        waitAfter(transcript.lastReply)
+        updateCall { it.copy(callPhase = CallPhase.SPEAKING, transcriptText = text) }
+    }
+
+    private fun onReplyDone(reply: VoiceCallEvent.TranscriptDone) {
+        val cleaned = sanitizeDisplayText(reply.text)
+        if (cleaned.isEmpty()) return
+        waitAfter(cleaned)
+        val text = transcript.update(reply.responseId, cleaned, final = true)
+        updateCall { it.copy(transcriptText = text) }
+    }
+
+    /**
+     * What the user said is for the device, or else part of the talk. While Muse calls it is the answer only: not a
+     * quick action, an end word ("大丈夫"), or an answer to a question on screen.
+     */
+    private fun onSaid(itemId: String?, said: String) {
+        if (said.isBlank()) return
+        if (if (_state.value.museCalling) answersMuse(said) else !isForDevice(said)) addToTalk(itemId, said)
+    }
+
+    /**
+     * Muse called the owner: a clear yes ("いいよ") goes on as the conversation, in this same call (one session), and is
+     * true; a no ends it, and words that say neither are asked for again.
+     */
+    private fun answersMuse(said: String): Boolean {
+        val yes = OwnerAnswers.museCall(said)
+        Log.i("MuseRoomsCall", "Muse's call answered: ${when (yes) { true -> "yes"; false -> "no"; null -> "unclear" }} (${said.length} chars)")
+        onMuseAnswer(yes)
+        if (yes != true) CallDiagnostics.record("call", if (yes == false) "muse_call_declined" else "muse_call_unclear")
+        return yes == true
+    }
+
+    /** The device does what the words ask for, or the talk ends with them: they are not shown. */
+    private fun isForDevice(said: String): Boolean {
+        if (onPictureWords(said)) return true
+        val phoneHeld = _state.value.phoneHeld
+        // "Hey Muse, next song": the device runs it and the call closes without the card.
+        // In a phone call, "電話切って" ends that call also later in the talk.
+        val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(said, first = false)
+        if (early && onQuickAction(said)) {
+            CallDiagnostics.record("call", "quick_action")
+            return true
+        }
+        if (onChatWords(said)) return true
+        // A question on screen (Muse reading the notices, a widget's hosts): "いいよ", "今後も許可" or "だめ" answers it. Muse hears it too.
+        onAnswer(said)
+        // "Hey Muse ... never mind": the first words being only an end word close
+        // the call before the conversation card opens for nothing.
+        if (!EndWords.matches(said, first = !transcript.hasUserLine, phoneHeld = phoneHeld, name = _state.value.museName)) return false
+        CallDiagnostics.record("call", "end_word")
+        onEndWord()
+        return true
+    }
+
+    private fun addToTalk(itemId: String?, said: String) {
+        if (transcript.hasUserLine) { onTalk(); onMoreSaid() }
+        CallDiagnostics.record("call", "user_transcript")
+        val text = transcript.addUser(itemId, said)
+        updateCall { it.copy(transcriptText = text) }
     }
 
     /**
