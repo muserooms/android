@@ -52,11 +52,11 @@ internal class OwnerScreens(
     val cards = MuseCards(activity, geo.scale, host::touched)
     private val pinPad: PinPad = PinPad(activity, root, geo, scope, mark, host::touched) { questions.askWidgetHosts() }
     val gate: OwnerGate = OwnerGate(activity, pin, pinPad, { app.state.value }) { if (settingsOpen) settings.render(app.state.value) }
-    private val pickers = SettingsPickers(activity, scope, app)
+    private val pickers = SettingsPickers(activity, scope, app, cards)
     val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, { pickers.isShowing }, host::wake)
     private val consents = ConsentCards(activity, cards, gate, app.phone, host::wake)
     private val voiceCard = VoiceCard(activity, cards, scope)
-    private val tokenDialog = TokenDialog(activity, app.pairing)
+    private val tokenDialog = TokenDialog(activity, app.pairing, cards)
 
     private val settingsHost = object : SettingsHost {
         override fun touched() = host.touched()

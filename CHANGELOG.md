@@ -208,6 +208,8 @@ All notable changes to this fork are recorded here. The format follows
 - What a web page asks by itself (`alert`, `confirm`, `prompt`, leaving a page) shows as a card of the app and goes with the browser (`PageDialogs`).
   Android's own dialog stayed on the screen after the browser had closed, also over a phone call.
 - While Muse calls, the notice at the bottom of the home screen waits, as it does for a call of the phone (`StandbyNotice`). It lay over the card.
+- The lists and the fields the settings open (the chat, a new chat, the wake word, updates, the phone, the SDK token) are cards of the app
+  (`ChoiceCard`, `MuseCard.field`). They were Android's own dialogs.
 
 ## [0.5.0] - 2026-12-30
 

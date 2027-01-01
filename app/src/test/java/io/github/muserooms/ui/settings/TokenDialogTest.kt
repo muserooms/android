@@ -23,7 +23,7 @@ class TokenDialogTest {
     private val pairing = object : PairingControls by FakeControls(homeState) {
         override fun setToken(raw: String) = answer.also { given += raw }
     }
-    private val dialog = TokenDialog(screen.activity, pairing)
+    private val dialog = TokenDialog(screen.activity, pairing, MuseCards(screen.activity, screen.geo.scale) {})
 
     private fun input(v: View = screen.dialog!!): EditText? =
         v as? EditText ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { input(g.getChildAt(it)) } }

@@ -5,10 +5,14 @@ import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -49,6 +53,20 @@ internal class MuseCard(private val activity: Activity, private val cards: MuseC
             setTextColor(color)
             setLineSpacing(0f, 1.25f)
         }.also { body.addView(it, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = s(top) }) }
+
+    /** A line to type in. Its window moves up with it, out from under the keyboard. */
+    fun field(top: Int = 16): EditText = CardField(activity).apply {
+        setSingleLine()
+        imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_DONE
+        setTextColor(Color.WHITE)
+        setHintTextColor(0x66FFFFFF)
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, s(20).toFloat())
+        gravity = Gravity.CENTER_VERTICAL
+        background = roundedBg(0x12FFFFFF, 14f * k, 0x33FFFFFF, maxOf(1, s(1)))
+        setPadding(s(18), 0, s(18), 0)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+        body.addView(this, LinearLayout.LayoutParams(MATCH_PARENT, s(52)).apply { topMargin = s(top) })
+    }
 
     fun chip(value: String): TextView = activity.label(value, s(20), true).apply {
         setPadding(s(18), s(10), s(18), s(10))

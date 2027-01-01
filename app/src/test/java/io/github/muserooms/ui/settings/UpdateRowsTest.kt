@@ -31,8 +31,9 @@ class UpdateRowsTest {
     private val network = HttpsFiles.connect
     private var latest: String? = null
     private val pane = SettingsPane(screen.activity) {}
-    private val rows = UpdateRows(screen.activity, scope, SettingsPickers(screen.activity, scope, FakeControls(homeState).all),
-        WhatsNewCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}), { told += "update" }) { told += it }
+    private val cards = MuseCards(screen.activity, screen.geo.scale) {}
+    private val rows = UpdateRows(screen.activity, scope, SettingsPickers(screen.activity, scope, FakeControls(homeState).all, cards),
+        WhatsNewCard(screen.activity, cards), { told += "update" }) { told += it }
 
     /** Sends on to the page [to], or, without one, gives the list of checksums. */
     private class Answer(url: URL, private val to: String?) : HttpURLConnection(url) {

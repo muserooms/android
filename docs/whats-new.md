@@ -97,6 +97,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The browser can play videos protected against copying, after you allow the site on the screen. Some services may not play, depending on the device.
 - Fixed a message of a web page staying on the screen after the browser closed, also over a phone call. It now looks like the other cards.
 - Fixed the notice at the bottom of the screen lying over the card when Muse calls.
+- The lists and text fields that open from the settings now look like the other cards.
 
 ## 0.5.0 - 2026-12-30
 
