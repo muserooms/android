@@ -103,6 +103,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Phone calls keep a volume of their own. Turning the music down no longer makes the next caller quiet, and the volume stays as you set it when the iPhone changes it during a call.
 - When the Echo Show is set to Japanese, "Hey Muse" said with a Japanese accent is now recognized more easily.
 - Fixed a conversation ending too soon after a question of Muse. It now waits longer also when an emoji follows the question, or when Muse says "let me know".
+- With "Call mode" set to video, a short sound in the room no longer stops the countdown that ends a quiet conversation. After a question from Muse, you also keep the longer time to answer until Muse speaks again.
 
 ## 0.5.0 - 2026-12-30
 
