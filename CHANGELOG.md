@@ -222,6 +222,8 @@ All notable changes to this fork are recorded here. The format follows
   is used as before. A change of the device's language opens the right one. The SDK is unchanged.
 - More replies of Muse count as a question, after which a silent conversation stays open for longer: with an emoji or a bracket after the
   question mark, and endings such as 「どうする」, 「教えてね」, "let me know" and 「吗」 (`Questions`).
+- Muse Gadget SDK v0.10.3. In a conversation with video, sound has to last about 0.3 s to count as speech: any short one cancelled the countdown on
+  silence. The longer wait after a question of Muse lasts until its next reply.
 
 ## [0.5.0] - 2026-12-30
 

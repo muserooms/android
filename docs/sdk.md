@@ -34,7 +34,7 @@ The app does not use the crash report feature. By default, nothing is sent.
 
 The SDK is taken from [JitPack](https://jitpack.io/#muserooms/muse-gadget-android). A normal build gets it, so nothing else needs to be prepared.
 
-The version used is in `museGadget` in [gradle/libs.versions.toml](../gradle/libs.versions.toml) (for example `v0.10.2`). [settings.gradle.kts](../settings.gradle.kts) limits what is taken from JitPack to `com.github.muserooms.muse-gadget-android` only. The SDK version that `muserooms.health` returns to Muse (`sdk_version`) is this value too.
+The version used is in `museGadget` in [gradle/libs.versions.toml](../gradle/libs.versions.toml) (for example `v0.10.3`). [settings.gradle.kts](../settings.gradle.kts) limits what is taken from JitPack to `com.github.muserooms.muse-gadget-android` only. The SDK version that `muserooms.health` returns to Muse (`sdk_version`) is this value too.
 
 ## Raising the SDK version
 
