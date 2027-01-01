@@ -79,6 +79,16 @@ class ScreenPlanTest {
         val video = plan(listening.copy(talkHasVideo = true), callOpen = true)
         assertTrue(video.conversation && video.liveVideo)
         assertFalse(video.roomPlays || video.captions)
+        assertTrue(video.videoInView)
+    }
+
+    /** The room stands still meanwhile, so the video has to stay: otherwise nothing on the screen moves. */
+    @Test
+    fun `live video stays beside the card that asks whether to call someone`() {
+        val asks = ScreenPlan(listening.copy(talkHasVideo = true), callOpen = false, callAsked = true)
+        assertTrue(asks.videoInView)
+        assertFalse(asks.home || asks.conversation)
+        assertTrue("without video the home screen is there", ScreenPlan(listening, callOpen = false, callAsked = true).home)
     }
 
     @Test

@@ -57,6 +57,7 @@ internal class OwnerCalls(
         },
         startTalk = { room.startTalk() },
         talking = { room.inTalk || _state.value.callPhase != CallPhase.IDLE },
+        onPhone = { ownerOnPhone },
     )
 
     /** The owner's phone rings or is in a call: what is said there comes first. */

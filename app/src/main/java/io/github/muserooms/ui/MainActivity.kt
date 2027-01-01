@@ -621,7 +621,7 @@ class MainActivity : Activity() {
         }
         if (!plan.conversation && !fromTalkCard) talkCard.calledAt = 0L
         callScreen.show(plan.conversation, plan.canHangUp)
-        videoStage.show(plan.conversation && plan.liveVideo)
+        videoStage.show(plan.videoInView)
         callWidget.update(plan.captions)
     }
 
@@ -629,7 +629,7 @@ class MainActivity : Activity() {
         room.setActive(resumed && plan.roomPlays)
         room.setCall(plan.conversation)
         // Muse is in the live video then.
-        room.setFrameHidden(plan.liveVideo && plan.conversation)
+        room.setFrameHidden(plan.videoInView)
         val widget = standby.widget
         room.setRestShift(when (MuseStand.of(plan, card = standby.talkCard.open || ringCard.shown, widget?.right, standby.noticeSide)) {
             MuseStand.MIDDLE -> 0f

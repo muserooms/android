@@ -35,11 +35,13 @@ internal class ScreenPlan(
     /** The panel's brightness goes down. */
     val low = stage == ScreenStage.STANDBY && st.resting
     /** The clock and the cards: on the home screen, and while a call has not come into view yet. */
-    val home = (stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callOpen)) && !suspended && !resting
+    val home = (stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callOpen && !(st.talkHasVideo && callAsked))) && !suspended && !resting
     val setup = stage == ScreenStage.SETUP
     val sleepClip: File? = if (suspended || resting) sleepLoop() else null
     /** Live H.264 and avatar clips share the hardware decoder, so the room steps aside for live video. */
     val liveVideo = stage == ScreenStage.CALL && st.talkHasVideo
+    /** Muse's live video is on the screen: also beside the card that asks whether to call someone. */
+    val videoInView = liveVideo && (callOpen || callAsked)
     val room = !setup && (!suspended || sleepClip != null)
     /** muse.ai covers everything but the call edge; the room pauses underneath. */
     val page = pageOpen && room
