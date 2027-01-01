@@ -66,8 +66,9 @@ class NoticeScheduleTest {
     }
 
     @Test fun triesThreeTimesForOneShowing() {
+        val notices = NoticeControls()
         val monday = notice("07:00", last = LocalDate.of(2026, 12, 27)).copy(name = "tries")
-        assertEquals(listOf(true, true, false), List(3) { NoticeControls.sendAgain(monday) })
-        assertTrue(NoticeControls.sendAgain(monday.copy(lastRun = LocalDate.of(2026, 12, 28))))
+        assertEquals(listOf(true, true, false), List(3) { notices.sendAgain(monday) })
+        assertTrue(notices.sendAgain(monday.copy(lastRun = LocalDate.of(2026, 12, 28))))
     }
 }

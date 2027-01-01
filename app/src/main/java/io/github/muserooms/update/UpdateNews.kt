@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
  * After the app was updated, tells Muse once (per version and pairing) in the device's own chat
  * to read the room's guides again: what the room can do may have changed. Not after a first install.
  */
-internal class UpdateNews(private val scope: CoroutineScope, private val context: () -> Context?) {
+internal class UpdateNews(private val scope: CoroutineScope, private val notices: NoticeControls, private val context: () -> Context?) {
     private val telling = AtomicBoolean(false)
 
     fun tell(session: LinkSession, ownerKey: String) {
@@ -33,7 +33,7 @@ internal class UpdateNews(private val scope: CoroutineScope, private val context
         if (!telling.compareAndSet(false, true)) return
         scope.launch {
             try {
-                session.sendChat(message(before, now), sessionId = NoticeControls.chat())
+                session.sendChat(message(before, now), sessionId = notices.chat())
                 // Only now: a message that did not go out is sent at the next connection.
                 prefs.edit().putString(key, now).apply()
                 Log.i(TAG, "Told Muse about the update to $now")
@@ -41,7 +41,7 @@ internal class UpdateNews(private val scope: CoroutineScope, private val context
                 e.throwIfStopped()
                 Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
                 // A lost link says nothing about the chat: it stays the one the notices use.
-                if (ChatFailure.chatInDoubt(e)) NoticeControls.resetChat()
+                if (ChatFailure.chatInDoubt(e)) notices.resetChat()
             } finally {
                 telling.set(false)
             }

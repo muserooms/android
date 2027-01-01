@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.browser.PageCrashes
@@ -37,6 +38,7 @@ internal interface StandbyHost {
     val notices: PhoneNotices
     val music: MusicPlayer
     val widgets: WidgetControls
+    val scheduled: NoticeControls
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -137,7 +139,7 @@ internal class StandbyScreen(
     val talkCard = TalkCard(activity, host::talk)
 
     // The widget card, the music card on it, and what chooses between them. A conversation shows the same.
-    private val museWidgets = MuseWidgets(host.widgets)
+    private val museWidgets = MuseWidgets(host.widgets, host.scheduled)
     val pages = WidgetPages(activity, scope, geo.paneW, onGone = ::replacePage, onBroken = host.widgets::refresh)
     val nowPlaying = NowPlayingCard(activity, geo.widgetBox(full = false), PlayerMusic(host.music), scope, { host.lastUsedMs }, host::used)
     val music: MusicFront = MusicFront(PlayerMusic(host.music), museWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)

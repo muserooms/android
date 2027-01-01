@@ -12,6 +12,8 @@ import io.github.muserooms.base.forgetEach
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.notice.scheduled.NoticeControls
+import io.github.muserooms.notice.scheduled.ScheduledNotice
 import io.github.muserooms.phone.recording.CallRecordings
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
@@ -19,6 +21,7 @@ import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
 import java.io.File
 import java.io.IOException
+import java.time.LocalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -86,17 +89,20 @@ class OwnerDataTest {
     @Test fun whatMuseMadeIsReadAtTheStartAndForgottenWithTheOwner() {
         File(temp.root, "widgets").mkdirs()
         File(temp.root, "widgets/weather.html").writeText("<p>Sunny</p>")
+        NoticeControls().apply { load(app); schedule(ScheduledNotice("news", LocalTime.of(7, 0), LocalTime.of(9, 0), emptySet(), "left", "card", "The news", null)) }
 
         val home = FakeHome()
         val features = Features.of(home)
         features.load(app)
         assertEquals(listOf("weather"), home.widgets.widgets.value.map { it.name })
+        assertEquals(listOf("news"), home.scheduled.all().map { it.name })
 
         assertTrue(home.widgets.showFor("weather", 60))
         features.ownerFiles(temp.root).forEach { it.deleteRecursively() }
-        runBlocking { features.all.single { it.topic == "widgets" }.forgetOwner(app) }
+        runBlocking { for (topic in listOf("widgets", "notices")) features.all.single { it.topic == topic }.forgetOwner(app) }
         assertEquals(emptyList<String>(), home.widgets.widgets.value.map { it.name })
         assertNull(home.widgets.shown.value)
+        assertEquals(emptyList<String>(), home.scheduled.all().map { it.name })
     }
 
     /** Then it is tried again: they are not left behind without a word. */

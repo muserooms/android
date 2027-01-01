@@ -13,10 +13,12 @@ import java.util.UUID
  * device sends Muse the request in a chat of its own. Muse then
  * makes the widget, for example a morning news summary, and saves it with widget.save.
  */
-internal object NoticeControls {
-    const val FILE = "notices.json"
-    private const val MAX_NOTICES = 8
-    private const val MOST_TRIES = 3
+internal class NoticeControls {
+    companion object {
+        const val FILE = "notices.json"
+        private const val MAX_NOTICES = 8
+        private const val MOST_TRIES = 3
+    }
 
     private var store: NoticeStore? = null
     /** The screen reads it too, without waiting for a save. */

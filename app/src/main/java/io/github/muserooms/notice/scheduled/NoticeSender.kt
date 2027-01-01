@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 /** Asks Muse for the owner's scheduled notices ([NoticeControls]) when they are due. */
 internal class NoticeSender(
     private val scope: CoroutineScope,
+    private val notices: NoticeControls,
     private val state: StateFlow<MuseRoomsUiState>,
     private val store: () -> GadgetStateStore?,
     private val link: ControlLink,
@@ -44,7 +45,7 @@ internal class NoticeSender(
                     // At a wrong time it would take the wrong ones, and note them as sent.
                     val now = clock.now()?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
                     if (now != null && state.value.isPaired) {
-                        for (n in NoticeControls.takeDue(now)) launch { oneRound(TAG, "notice ${n.name}") { send(n) } }
+                        for (n in notices.takeDue(now)) launch { oneRound(TAG, "notice ${n.name}") { send(n) } }
                     }
                 }
                 delay(30_000L)
@@ -57,8 +58,8 @@ internal class NoticeSender(
      * minutes to come up; the connection service wakes a VM that does not answer.
      */
     internal suspend fun send(n: ScheduledNotice) {
-        val st = store() ?: return NoticeControls.settled(n)
-        val pairing = st.loadPairing() ?: return NoticeControls.settled(n)
+        val st = store() ?: return notices.settled(n)
+        val pairing = st.loadPairing() ?: return notices.settled(n)
         fun readyLink() = link.control?.takeIf { it.ownerKey == pairing.pairingId && it.session.isReadyAndOpen }
         if (readyLink() == null && state.value.vmUnreachable) link.retryNow()
         val until = elapsedMs() + 4 * 60_000L
@@ -72,21 +73,21 @@ internal class NoticeSender(
         }
         if (open == null) {
             Log.w(TAG, "Notice ${n.name} not sent: no link to Muse")
-            NoticeControls.notSent(n)
+            notices.notSent(n)
             return
         }
-        val chat = NoticeControls.chat()
+        val chat = notices.chat()
         try {
             open.session.sendChat(n.message(), sessionId = chat)
-            NoticeControls.settled(n)
+            notices.settled(n)
             Log.i(TAG, "Notice ${n.name} sent")
         } catch (e: Exception) {
             e.throwIfStopped()
             // A chat id the server no longer knows (or never made) is dropped; the next send makes a new one.
-            val again = ChatFailure.neverArrived(e) && NoticeControls.sendAgain(n)
-            if (!again) NoticeControls.settled(n)
+            val again = ChatFailure.neverArrived(e) && notices.sendAgain(n)
+            if (!again) notices.settled(n)
             Log.w(TAG, "Notice ${n.name} not sent${if (again) ", trying again" else ""}: ${e.javaClass.simpleName}: ${e.message}")
-            if (ChatFailure.chatInDoubt(e)) NoticeControls.resetChat()
+            if (ChatFailure.chatInDoubt(e)) notices.resetChat()
         }
     }
 
