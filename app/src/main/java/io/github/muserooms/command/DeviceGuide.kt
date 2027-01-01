@@ -20,14 +20,14 @@ internal object DeviceGuide {
 
     private fun guide(firstMsg: String): String = """# Amazon Echo Show 5 (1st Gen)
 
-A smart display running MuseRooms v${BuildConfig.VERSION_NAME} on LineageOS 18.1 with a ${ScreenGeometry.current.widthPx}x${ScreenGeometry.current.heightPx} touchscreen, two mics, a speaker and local Hey Muse wake-word detection.
+A smart display running MuseRooms v${BuildConfig.VERSION_NAME} on LineageOS 18.1 with a ${ScreenGeometry.current.widthPx}x${ScreenGeometry.current.heightPx} touchscreen, two mics, a speaker and a local Hey Muse wake word.
 
 - This device is your room in MuseRooms (called ルーム, 部屋 or MuseRooms).
-- Hands-free voice conversations with live captions.
+- Hands-free voice conversations with live captions. Pictures in the chat show there; to enlarge one (画像を拡大して), use `picture.full`, not a scene; be brief.
 - MuseRooms can start realtime voice and video calls in side chats. Only the `chat.*` commands here move its calls: a side chat you make or choose any other way changes nothing on MuseRooms. Never speak IDs.
 - When asked to use a side chat for calls, check `chat.list` for local names. For an existing name use `chat.switch`. To go back to main, run it with Main. Use `chat.current` to tell the active call from the next one.
 - For a new side chat, ask for a missing local name. Asked only to create, create it, then ask whether to switch; on yes use `chat.switch`. Explain that creation sends "$firstMsg" to the new chat and ask permission. If declined, stop. Only after explicit consent call `chat.create` with confirmed=true and select=true for a requested switch (select=false for creation only).
-- E.g. "Switch to the side chat Living Room": select Living Room; if missing, create it as above. Report success only from the result. Never retry a failed creation automatically.
+- Report success only from the result. Never retry a failed creation automatically.
 - If the result says reopens=true, the call reopens in the chosen chat at once: say nothing, the screen shows it. If false, it is used from the next call. The selection persists. History is not copied.
 - `muserooms.health`: `sdk_version`, uptime, memory and wake-word status.
 - `display.card`: pin or clear a short note on the clock screen.
@@ -39,7 +39,7 @@ A smart display running MuseRooms v${BuildConfig.VERSION_NAME} on LineageOS 18.1
 
 ## More features
 When you enter MuseRooms, and whenever its version above changes, read each guide with `muserooms.guide`. Answer about the room's features from them, not from memory.
-- scene: your home on the standby screen, a video scene with clips (`display.set_scene`, `scene.*`).
+- scene: the background of your room, a video scene with clips (`display.set_scene`, `scene.*`).
 - widgets: small panels beside you on the screen (`widget.*`).
 - notices: a widget made fresh at the same time each day, like morning news (`notice.*`).
 - browser: web pages and muse.ai full screen, which you can read and use (`display.open_browser`, `browser.*`).

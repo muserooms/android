@@ -20,8 +20,8 @@ internal class RoomCommands(
     fun all(): List<Command> = listOf(
         Command(
             name = "display.set_scene",
-            description = "Show a scene you made on this VM on the Echo Show standby screen (${RoomGuide.panel(geo)}; scenes are ${geo.sceneW}x${geo.sceneH} panoramas that pan): " +
-                "a seamless looping video (a picture also works). It becomes the background of your room; to enlarge a picture from the chat use picture.full.",
+            description = "Replace the background of your room, which stays on the Echo Show standby screen from then on. Only for when the owner wants a new room or background, not to show or enlarge a picture (画像を拡大して, 全画面で見せて): that is picture.full. " +
+                "Takes a scene you made on this VM: a seamless looping video, or a still picture (${RoomGuide.panel(geo)}; scenes are ${geo.sceneW}x${geo.sceneH} panoramas that pan).",
             required = mapOf(
                 "path" to Parameter(JsonType.STRING,
                     "Path on this VM, e.g. workspace/room.mp4. H.264 MP4 up to 24 MiB, or PNG/JPEG/WebP up to 8 MiB."),
