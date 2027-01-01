@@ -9,22 +9,70 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FullPicturesTest {
-    private val pictures = FullPictures()
+    private var now = 1_000_000L
+    private val pictures = FullPictures { now }
     private val shown get() = pictures.look.value.shown?.id
     private fun media(vararg ids: String) = ids.map { ChatMedia(it, ChatMedia.Kind.IMAGE, "workspace/$it.png") }
 
-    @Test fun `the newest picture comes by voice and the others from there`() {
+    @Test fun `the first picture comes by voice and the others from there`() {
         pictures.have(media("a", "b", "c"))
         assertTrue(pictures.take("全画面で見せて"))
-        assertEquals("c", shown)
-        assertTrue(pictures.take("前"))
-        assertEquals("b", shown)
+        assertEquals("a", shown)
         assertTrue(pictures.take("次の画像"))
+        assertEquals("b", shown)
+        assertTrue(pictures.take("前"))
+        assertEquals("a", shown)
+        pictures.take("次")
+        pictures.take("次")
         assertEquals("c", shown)
         assertTrue("there is none after it, and the word is still about pictures", pictures.take("次"))
         assertEquals("c", shown)
         assertTrue(pictures.take("閉じて"))
         assertNull(shown)
+    }
+
+    private fun enlarged(): String? { pictures.close(); pictures.take("拡大して"); return shown }
+
+    @Test fun `those sent one by one belong together`() {
+        pictures.have(media("a"))
+        now += 40_000
+        pictures.have(media("a", "b"))
+        now += 40_000
+        pictures.have(media("a", "b", "c"))
+        assertEquals("a", enlarged())
+    }
+
+    @Test fun `those asked for later begin with their own first one, and the older ones are still before it`() {
+        pictures.have(media("a", "b"))
+        pictures.take("犬の画像も2枚送って")
+        pictures.have(media("a", "b", "c"))
+        pictures.have(media("a", "b", "c", "d"))
+        assertEquals("c", enlarged())
+        pictures.take("前")
+        assertEquals("b", shown)
+    }
+
+    @Test fun `those that come much later are others too`() {
+        pictures.have(media("a", "b"))
+        now += 60_000
+        pictures.have(media("a", "b", "c"))
+        assertEquals("c", enlarged())
+    }
+
+    @Test fun `words for the pictures do not part them`() {
+        pictures.have(media("a"))
+        assertEquals("a", enlarged())
+        pictures.have(media("a", "b"))
+        assertEquals("a", enlarged())
+    }
+
+    @Test fun `a new conversation begins at its first one`() {
+        pictures.have(media("a", "b"))
+        pictures.take("ありがとう")
+        pictures.have(media("a", "b", "c"))
+        pictures.have(emptyList())
+        pictures.have(media("d", "e"))
+        assertEquals("d", enlarged())
     }
 
     /** Else "next" would no longer change the track. */

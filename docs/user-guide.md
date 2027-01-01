@@ -32,7 +32,7 @@ To end a conversation, say only a word such as "bye" or "that's all" ("OK, bye" 
 
 With "Call mode" in the settings, you can choose to talk with voice only or to use video too.
 
-Pictures and videos that Muse puts in the chat during a conversation show among the captions. Tap one to see it on the whole screen, or say "full screen" for the latest. There, go through them with the buttons or with "next" and "previous", and close it with the button at the top right or "close". Videos play without sound.
+Pictures and videos that Muse puts in the chat during a conversation show among the captions. Tap one to see it on the whole screen, or say "full screen". Of several sent one after the other, the first one opens. There, go through them with the buttons or with "next" and "previous", and close it with the button at the top right or "close". Videos play without sound.
 
 ### Changing the wake word
 
