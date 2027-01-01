@@ -18,7 +18,6 @@ import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.SwipeLook
-import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.widget.WidgetControls
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -39,6 +38,8 @@ internal interface StandbyHost {
     val music: MusicPlayer
     val widgets: WidgetControls
     val scheduled: NoticeControls
+    /** Of the app, when there is one to install. */
+    val newerVersion: String?
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -323,7 +324,7 @@ internal class StandbyScreen(
             callCard = host.ringShown,
             wakeUnreadable = host.wakeUnreadable,
             track = music.notice(),
-            update = AppUpdater.available.value?.let { activity.getString(R.string.standby_update_available, it.version) } ?: "",
+            update = host.newerVersion?.let { activity.getString(R.string.standby_update_available, it) } ?: "",
         )) { activity.getString(it) }
         pill.show(notice, widgetSide(), onTap = { onNoticeTap(notice.tap) }, onHold = host::openWifi)
         clock.setMicOff(st.hardwareMicMuted)

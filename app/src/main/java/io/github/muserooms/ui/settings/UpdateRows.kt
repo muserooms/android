@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 /** The settings' rows about newer versions of the app. [onMessage] tells the owner how it went. */
 internal class UpdateRows(
     private val activity: Activity, private val scope: CoroutineScope, private val pickers: SettingsPickers,
-    private val whatsNew: WhatsNewCard, private val updateApp: () -> Unit, private val onMessage: (String) -> Unit,
+    private val whatsNew: WhatsNewCard, private val updater: AppUpdater, private val updateApp: () -> Unit, private val onMessage: (String) -> Unit,
 ) {
     private lateinit var updateStatus: TextView
     private lateinit var updateButton: TextView
@@ -41,10 +41,9 @@ internal class UpdateRows(
     private val renderUpdateAgain = Runnable { render() }
 
     fun render() {
-        val u = AppUpdater
-        val found = u.available.value
+        val found = updater.available.value
         updateStatus.text = when {
-            u.working.value -> activity.getString(R.string.settings_update_checking)
+            updater.working.value -> activity.getString(R.string.settings_update_checking)
             found != null -> activity.getString(R.string.settings_update_available, activity.versionAndDay(found.version, found.date))
             else -> activity.getString(R.string.settings_update_latest,
                 activity.versionAndDay(BuildConfig.VERSION_NAME, BuildConfig.BUILD_DATE))
@@ -52,23 +51,23 @@ internal class UpdateRows(
         updateStatus.setTextColor(if (found != null) Color.WHITE else 0xFFB4C1DF.toInt())
         // Check whenever nothing runs; Update only with a newer version and where it can install
         // (a release build as the device owner).
-        val idle = !u.working.value
+        val idle = !updater.working.value
         // Once a minute at most: the button comes back by itself.
-        val wait = u.checkAgainInMs()
+        val wait = updater.checkAgainInMs()
         checkButton.removeCallbacks(renderUpdateAgain)
         if (wait > 0) checkButton.postDelayed(renderUpdateAgain, wait)
         val mayCheck = idle && wait == 0L
         checkButton.isEnabled = mayCheck
         checkButton.alpha = if (mayCheck) 1f else 0.45f
-        val usable = idle && found != null && u.canUpdate()
+        val usable = idle && found != null && updater.canUpdate()
         updateButton.isEnabled = usable
         updateButton.alpha = if (usable) 1f else 0.45f
-        val on = u.autoOn.value
+        val on = updater.autoOn.value
         autoRepeatButton.text = activity.dropdown(activity.getString(if (on) R.string.settings_auto_update_daily else R.string.settings_auto_update_off))
-        autoUpdateButton.text = activity.dropdown(activity.getString(R.string.settings_auto_update_at, u.autoHour.value))
+        autoUpdateButton.text = activity.dropdown(activity.getString(R.string.settings_auto_update_at, updater.autoHour.value))
         // A build that cannot install by itself (built here, or not the device owner) offers neither;
         // the hour matters only while it is on.
-        val can = u.canUpdate()
+        val can = updater.canUpdate()
         autoRepeatButton.isEnabled = can
         autoRepeatButton.alpha = if (can) 1f else 0.45f
         autoUpdateButton.isEnabled = can && on
@@ -76,16 +75,15 @@ internal class UpdateRows(
     }
 
     private fun onUpdateButton() {
-        val found = AppUpdater.available.value ?: return
-        if (!AppUpdater.canUpdate()) { onMessage(activity.getString(R.string.settings_update_cannot)); return }
+        val found = updater.available.value ?: return
+        if (!updater.canUpdate()) { onMessage(activity.getString(R.string.settings_update_cannot)); return }
         onMessage(activity.getString(R.string.settings_update_started, found.version))
         updateApp()
     }
 
     private fun onCheckButton() {
-        val u = AppUpdater
         scope.launch {
-            val r = runCatching { withContext(Dispatchers.IO) { u.check() } }
+            val r = runCatching { withContext(Dispatchers.IO) { updater.check() } }
             onMessage(when {
                 r.isFailure -> activity.getString(R.string.settings_update_failed)
                 r.getOrNull() == null -> activity.getString(R.string.settings_update_none)

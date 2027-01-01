@@ -22,6 +22,9 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.standby.StandbyScreen
+import io.github.muserooms.ui.standby.StandbyHost
+import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.findsNow
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -99,6 +102,14 @@ class MainActivityTest {
         back()
         assertFalse(has("自動終了（無音時）"))
         assertShows("10:08")
+    }
+
+    @Test
+    fun `the home screen hears of a newer version of the app`() {
+        val host = MainActivity::class.java.getDeclaredField("standbyHost").apply { isAccessible = true }.get(activity) as StandbyHost
+        assertNull(host.newerVersion)
+        MuseRoomsRuntime.updater.findsNow(AppUpdater.Found("99.0.0", ""))
+        try { assertEquals("99.0.0", host.newerVersion) } finally { MuseRoomsRuntime.updater.findsNow(null) }
     }
 
     @Test

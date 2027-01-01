@@ -67,6 +67,7 @@ class StandbyScreenTest {
         override val music = FakePlayer(phone = false)
         override val widgets = this@StandbyScreenTest.widgets
         override val scheduled = NoticeControls()
+        override val newerVersion: String? = null
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"

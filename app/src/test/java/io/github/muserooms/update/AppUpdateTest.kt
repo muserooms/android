@@ -4,13 +4,14 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.kiosk.AppInstaller
-import android.content.Context
 import android.content.IntentSender
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -36,7 +37,7 @@ class AppUpdateTest {
     private var latest = "99.0.0"
     private var reachable = true
     private val network = HttpsFiles.connect
-    private val installer = AppUpdater.installer
+    private val updater by lazy { AppUpdater({ app }, CoroutineScope(Dispatchers.Unconfined), { false }, { Installer() }).apply { start() } }
 
     private inner class Installer : AppInstaller {
         override val allowed get() = this@AppUpdateTest.allowed
@@ -67,26 +68,20 @@ class AppUpdateTest {
     }
 
     @Before fun start() {
-        AppUpdater.load(app)
-        AppUpdater.installer = { _: Context -> Installer() }
         HttpsFiles.connect = ::answer
-        forgetLastCheck()
     }
 
     @After fun stop() {
-        AppUpdater.installer = installer
         HttpsFiles.connect = network
-        forgetLastCheck()
-        AppUpdater.load(FakeContext(temp.newFolder()))
     }
 
-    private fun update() = runBlocking { AppUpdater.update { false } }
+    private fun update() = runBlocking { updater.update() }
     private fun nothingIsLeft() = assertFalse(File(temp.root, "cache/update/update.apk").exists())
 
     @Test fun aNewerReleaseIsInstalled() {
         assertEquals("installing 99.0.0", update())
         assertArrayEquals(apk, installed.single())
-        assertFalse(AppUpdater.working.value)
+        assertFalse(updater.working.value)
         nothingIsLeft()
     }
 
@@ -112,13 +107,13 @@ class AppUpdateTest {
 
     @Test fun theOwnerWhoAskedIsToldWhenItDidNotWork() = runBlocking {
         reachable = false
-        val told = async { withTimeout(5_000) { AppUpdater.notInstalled.first() } }
+        val told = async { withTimeout(5_000) { updater.notInstalled.first() } }
         while (told.isActive && !told.isCompleted) {
-            forgetLastCheck()
-            AppUpdater.updateAsked { false }
+            updater.forgetLastCheck()
+            updater.updateAsked()
             kotlinx.coroutines.delay(5)
         }
         told.await()
-        assertFalse(AppUpdater.working.value)
+        assertFalse(updater.working.value)
     }
 }

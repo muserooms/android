@@ -25,6 +25,7 @@ import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
 import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.update.forgetLastCheck
+import io.github.muserooms.update.noUpdates
 import java.net.HttpURLConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,7 @@ class MuseCommandsTest {
             speak { true }
             return JSONObject().put("answer", "accepted")
         }
+        override val updater = noUpdates()
         override fun updateApp() { steps += "update" }
     }
     private val chat = ChatController(state, { store.matchesPairing(it) }, { null }, { temp.root }, { emptySet() }, texts::get)
@@ -115,7 +117,7 @@ class MuseCommandsTest {
     /** Asks [latest] of GitHub, as if it had not been asked for a minute. */
     private fun <T> withLatest(latest: String, use: () -> T): T {
         val network = HttpsFiles.connect
-        forgetLastCheck()
+        room.updater.forgetLastCheck()
         HttpsFiles.connect = { url ->
             val home = url.toString().substringBefore("/releases") + "/releases"
             object : HttpURLConnection(url) {
@@ -128,7 +130,7 @@ class MuseCommandsTest {
                 override fun getInputStream() = ("0".repeat(64) + "  app.apk\n").byteInputStream()
             }
         }
-        return try { use() } finally { HttpsFiles.connect = network; forgetLastCheck() }
+        return try { use() } finally { HttpsFiles.connect = network; room.updater.forgetLastCheck() }
     }
 
     @Test fun museLearnsWhetherThereIsANewerVersion() {

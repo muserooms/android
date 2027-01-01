@@ -89,7 +89,6 @@ import io.github.muserooms.ui.status.ResultBanner
 import io.github.muserooms.ui.status.VOLUME_HUD_W
 import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
-import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -227,7 +226,7 @@ class MainActivity : Activity() {
         uiScope.launch { MuseBusy.at.collect { mark.refresh() } }
         // A tap or "Hey Muse" while the device the owner set is away: the edge glows red once.
         uiScope.launch { MuseRoomsRuntime.talkRefused.collect { perimeterView.flash(MARK_MUTED) } }
-        uiScope.launch { AppUpdater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
+        uiScope.launch { app.updater.notInstalled.collect { banner.show(getString(R.string.settings_update_not_installed)) } }
     }
 
     private fun followRoom() {
@@ -482,6 +481,7 @@ class MainActivity : Activity() {
         override val music get() = app.music
         override val widgets get() = app.widgets
         override val scheduled get() = app.scheduled
+        override val newerVersion get() = app.updater.available.value?.version
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs

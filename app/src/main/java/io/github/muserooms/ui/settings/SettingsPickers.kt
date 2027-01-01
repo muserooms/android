@@ -12,7 +12,6 @@ import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.ui.common.MuseCards
-import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -65,8 +64,8 @@ internal class SettingsPickers(private val activity: Activity, private val scope
     /** Off or daily: whether a newer version installs by itself at the set hour. */
     fun showAutoRepeat(onPicked: () -> Unit) {
         val labels = listOf(activity.getString(R.string.settings_auto_update_off), activity.getString(R.string.settings_auto_update_daily))
-        choice.show(activity.getString(R.string.settings_row_auto_update), labels, if (AppUpdater.autoOn.value) 1 else 0) {
-            AppUpdater.setAutoOn(it == 1)
+        choice.show(activity.getString(R.string.settings_row_auto_update), labels, if (app.updater.autoOn.value) 1 else 0) {
+            app.updater.setAutoOn(it == 1)
             onPicked()
         }.keep()
     }
@@ -74,8 +73,8 @@ internal class SettingsPickers(private val activity: Activity, private val scope
     /** The hour of the day a newer version installs by itself (not during a call). */
     fun showAutoUpdate(onPicked: () -> Unit) {
         val labels = (0..23).map { activity.getString(R.string.settings_auto_update_at, it) }
-        choice.show(activity.getString(R.string.dialog_auto_update_title), labels, AppUpdater.autoHour.value.coerceAtLeast(0)) {
-            AppUpdater.setAutoHour(it)
+        choice.show(activity.getString(R.string.dialog_auto_update_title), labels, app.updater.autoHour.value.coerceAtLeast(0)) {
+            app.updater.setAutoHour(it)
             onPicked()
         }.keep()
     }

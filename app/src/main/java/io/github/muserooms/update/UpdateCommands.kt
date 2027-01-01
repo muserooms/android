@@ -11,7 +11,7 @@ import org.json.JSONObject
 /** Muse's commands for the app's own version: whether there is a newer one, installing it, and what each one changed. */
 internal object UpdateCommands {
     /** [takesCalls]: the device is set up to take calls. [updateApp] updates the app when nothing is in the way. */
-    fun commands(guard: () -> Unit, context: () -> Context?, takesCalls: () -> Boolean, updateApp: () -> Unit): List<Command> = listOf(
+    fun commands(guard: () -> Unit, context: () -> Context?, takesCalls: () -> Boolean, updater: AppUpdater, updateApp: () -> Unit): List<Command> = listOf(
         Command(
             name = "muserooms.update",
             description = "The MuseRooms app version, whether a newer one is out on GitHub, and the automatic update time. With install=true, updates now: it installs after this call ends, then the app restarts. Install only when the owner asks. What each version changed is in muserooms.history. GitHub is asked at most once a minute; asked again sooner, this gives the last answer.",
@@ -19,14 +19,14 @@ internal object UpdateCommands {
             timeoutMs = 60_000L,
         ) { params ->
             guard()
-            val found = AppUpdater.check()
+            val found = updater.check()
             val result = JSONObject()
                 .put("current", BuildConfig.VERSION_NAME).put("current_date", BuildConfig.BUILD_DATE)
                 .put("available", found?.version ?: JSONObject.NULL).put("available_date", found?.date ?: JSONObject.NULL)
-                .put("automatic", if (AppUpdater.autoOn.value) "daily at %d:00".format(AppUpdater.autoHour.value) else "off")
+                .put("automatic", if (updater.autoOn.value) "daily at %d:00".format(updater.autoHour.value) else "off")
             if (params.optBoolean("install", false)) {
                 if (found == null) return@Command result.put("installing", false).put("note", "already the latest version")
-                if (!AppUpdater.canUpdate()) throw CommandFailure("unavailable", "This build cannot update itself (only the release APK installed as the device owner can)")
+                if (!updater.canUpdate()) throw CommandFailure("unavailable", "This build cannot update itself (only the release APK installed as the device owner can)")
                 updateApp()
                 result.put("installing", true).put("note", "installs when this call ends; the app then restarts")
             }

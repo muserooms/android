@@ -24,7 +24,7 @@ import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
-import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.noUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -52,7 +52,8 @@ class SettingsPickersTest {
         override fun bonded() = paired
         override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
     }
-    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions()) {}, MuseCards(screen.activity, screen.geo.scale) {})
+    private val updater = noUpdates()
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), updater) {}, MuseCards(screen.activity, screen.geo.scale) {})
 
     @After
     fun done() = scope.cancel()
@@ -125,22 +126,20 @@ class SettingsPickersTest {
 
     @Test
     fun `the updates' hour and whether they come by themselves are chosen`() {
-        val before = AppUpdater.autoHour.value to AppUpdater.autoOn.value
         var told = 0
-        try {
-            AppUpdater.setAutoHour(14)
-            pickers.showAutoUpdate { told++ }; screen.settle()
-            assertEquals(24, rows().size)
-            assertTrue("the hour in use is in view", find<ScrollView>().scrollY > 0)
-            screen.dialog!!.looksLike("pick-hour")
-            pick(5)
-            assertEquals(5, AppUpdater.autoHour.value)
-            pickers.showAutoRepeat { told++ }; screen.settle()
-            pick(1)
-            assertTrue(AppUpdater.autoOn.value)
-            assertEquals(2, told)
-        } finally {
-            AppUpdater.setAutoHour(before.first); AppUpdater.setAutoOn(before.second)
-        }
+        updater.setAutoHour(14)
+        pickers.showAutoUpdate { told++ }; screen.settle()
+        assertEquals(24, rows().size)
+        assertTrue("the hour in use is in view", find<ScrollView>().scrollY > 0)
+        screen.dialog!!.looksLike("pick-hour")
+        pick(5)
+        assertEquals(5, updater.autoHour.value)
+        pickers.showAutoRepeat { told++ }; screen.settle()
+        pick(0)
+        assertFalse(updater.autoOn.value)
+        pickers.showAutoRepeat { told++ }; screen.settle()
+        pick(1)
+        assertTrue(updater.autoOn.value)
+        assertEquals(3, told)
     }
 }

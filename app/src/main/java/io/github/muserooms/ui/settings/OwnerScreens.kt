@@ -18,7 +18,6 @@ import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.standby.NOTICE_ICON
 import io.github.muserooms.ui.standby.appBadge
 import io.github.muserooms.ui.standby.showNoticeIcon
-import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.WakeAsk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -91,7 +90,7 @@ internal class OwnerScreens(
         scope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }
         // A newer version found: the standby pill says so, and the settings row follows.
         scope.launch {
-            combine(AppUpdater.available, AppUpdater.working, AppUpdater.autoHour, AppUpdater.autoOn) { _, _, _, _ -> }
+            combine(app.updater.available, app.updater.working, app.updater.autoHour, app.updater.autoOn) { _, _, _, _ -> }
                 .collect { settings.renderUpdate(); host.changed() }
         }
     }
