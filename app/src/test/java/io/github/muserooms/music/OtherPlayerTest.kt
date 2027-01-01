@@ -32,7 +32,7 @@ class OtherPlayerTest {
         override fun out(playing: () -> Boolean, stop: () -> Unit) { done += "fade ${playing()}"; stop() }
         override fun cancel() { done += "no fade" }
     }
-    private fun run(name: String, vararg params: Pair<String, Any>) = OtherPlayer.run(player, name, JSONObject(params.toMap()), fade)
+    private fun run(name: String, vararg params: Pair<String, Any>) = OtherPlayer.run(player, MediaCommand.of(name)!!, JSONObject(params.toMap()), fade)
     private fun state(playback: Int, can: Long = ALL) { player.state = OtherPlayer.State(playback, can, 12) }
 
     @Test fun eachCommandPressesItsButton() {
@@ -55,7 +55,6 @@ class OtherPlayerTest {
         state(PlaybackState.STATE_PAUSED, can = PlaybackState.ACTION_PLAY)
         for (name in listOf("media.next", "media.previous", "media.restart")) assertRefused("unsupported") { run(name) }
         assertRefused("unsupported") { run("media.play_item", "index" to 1) }
-        assertRefused("unsupported") { run("media.shuffle") }
         assertRefused("unavailable") { run("media.show_queue") }
         player.state = null
         assertRefused("unavailable") { run("media.play") }

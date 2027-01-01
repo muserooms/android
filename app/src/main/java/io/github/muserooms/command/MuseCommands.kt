@@ -14,7 +14,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.music.MediaControls
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
@@ -134,11 +134,9 @@ internal class MuseCommands(
                 required = percentParam,
             ) { params -> invokeGuarded("display.set_brightness", params) },
         ) + chats.commands(session, ownerKey) + features.commands(FeatureScope(session, stillPaired, context)) +
-            MediaControls.descriptions.map { (name, description) ->
-            Command(name = name, description = description, required = MediaControls.required[name].orEmpty()) { params ->
-                invokeGuarded(name, params)
+            MediaCommand.entries.map { media ->
+                Command(name = media.wire, description = media.description, required = media.required) { params -> invokeGuarded(media.wire, params) }
             }
-        }
     }
 
     suspend fun dispatch(name: String, params: JSONObject, ownerKey: String): JSONObject {

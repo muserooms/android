@@ -25,16 +25,22 @@ internal interface OtherPlayer {
     fun playItem(id: Long)
 
     companion object {
-        /** Runs the media command [name] on [player]. */
-        fun run(player: OtherPlayer, name: String, params: JSONObject, fade: MusicFade): JSONObject = when (name) {
-            "media.now_playing" -> told(player).put("state", playing(player.state)).put("title", player.title).put("artist", player.artist)
-            "media.queue" -> player.queue.let { queue ->
+        /** Runs [command] on [player]. */
+        fun run(player: OtherPlayer, command: MediaCommand, params: JSONObject, fade: MusicFade): JSONObject = when (command) {
+            MediaCommand.NOW_PLAYING -> told(player).put("state", playing(player.state)).put("title", player.title).put("artist", player.artist)
+            MediaCommand.QUEUE -> player.queue.let { queue ->
                 MusicModel.queueJson(queue, MusicModel.currentIndex(queue, player.state?.activeItem, player.title, player.artist), player.queueTitle)
                     .put("package", player.app)
             }
-            "media.play_item" -> playItem(player, params)
-            "media.show_queue" -> throw CommandFailure("unavailable", "the list shows for the phone's Bluetooth music only")
-            else -> press(player, name, fade)
+            MediaCommand.PLAY_ITEM -> playItem(player, params)
+            MediaCommand.SHOW_QUEUE -> throw CommandFailure("unavailable", "the list shows for the phone's Bluetooth music only")
+            MediaCommand.PLAY -> if (ready(player).playback == PlaybackState.STATE_PLAYING) already(player) else
+                press(player, command, PlaybackState.ACTION_PLAY) { fade.cancel(); player.play() }
+            MediaCommand.PAUSE -> if (ready(player).playback == PlaybackState.STATE_PAUSED) already(player) else
+                press(player, command, PlaybackState.ACTION_PAUSE) { fade.out({ player.state?.playback == PlaybackState.STATE_PLAYING }) { player.pause() } }
+            MediaCommand.NEXT -> press(player, command, PlaybackState.ACTION_SKIP_TO_NEXT, player::next)
+            MediaCommand.PREVIOUS -> press(player, command, PlaybackState.ACTION_SKIP_TO_PREVIOUS, player::previous)
+            MediaCommand.RESTART -> press(player, command, PlaybackState.ACTION_SEEK_TO, player::restart)
         }
 
         private fun told(player: OtherPlayer) = JSONObject().put("package", player.app)
@@ -52,29 +58,22 @@ internal interface OtherPlayer {
             val (index, entry) = MusicModel.pickEntry(player.queue, params)
             val state = player.state
             val id = entry.queueId
-            if (id == null || (state != null && (state.can and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM) == 0L)) throw cannot("media.play_item")
+            if (id == null || (state != null && (state.can and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM) == 0L)) throw cannot(MediaCommand.PLAY_ITEM)
             player.playItem(id)
             return told(player).put("index", index).put("title", entry.title).put("result", "sent")
         }
 
-        private fun press(player: OtherPlayer, name: String, fade: MusicFade): JSONObject {
-            val state = player.state ?: throw CommandFailure("unavailable", "playback state unavailable")
-            if ((name == "media.play" && state.playback == PlaybackState.STATE_PLAYING) ||
-                (name == "media.pause" && state.playback == PlaybackState.STATE_PAUSED)
-            ) return told(player).put("result", "already in requested state")
-            val (action, press) = when (name) {
-                "media.play" -> PlaybackState.ACTION_PLAY to { fade.cancel(); player.play() }
-                "media.pause" -> PlaybackState.ACTION_PAUSE to { fade.out({ player.state?.playback == PlaybackState.STATE_PLAYING }) { player.pause() } }
-                "media.next" -> PlaybackState.ACTION_SKIP_TO_NEXT to player::next
-                "media.previous" -> PlaybackState.ACTION_SKIP_TO_PREVIOUS to player::previous
-                "media.restart" -> PlaybackState.ACTION_SEEK_TO to player::restart
-                else -> throw CommandFailure("unsupported", "unknown media command")
-            }
-            if ((state.can and action) == 0L) throw cannot(name)
+        private fun ready(player: OtherPlayer) = player.state ?: throw CommandFailure("unavailable", "playback state unavailable")
+
+        private fun already(player: OtherPlayer) = told(player).put("result", "already in requested state")
+
+        /** [action] is the one the player must be able to do. */
+        private fun press(player: OtherPlayer, command: MediaCommand, action: Long, press: () -> Unit): JSONObject {
+            if ((ready(player).can and action) == 0L) throw cannot(command)
             press()
             return told(player).put("result", "sent")
         }
 
-        private fun cannot(name: String) = CommandFailure("unsupported", "player does not support $name")
+        private fun cannot(command: MediaCommand) = CommandFailure("unsupported", "player does not support ${command.wire}")
     }
 }

@@ -8,6 +8,7 @@ import android.os.SystemClock
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MusicFade
 import io.github.muserooms.music.MusicPlayer
 import kotlinx.coroutines.CoroutineScope
@@ -80,7 +81,7 @@ internal class BluetoothMusic(private val context: () -> Context?, private val v
         }
     }
 
-    override fun execute(name: String, params: JSONObject): JSONObject? = music.commands.execute(name, params)
+    override fun execute(command: MediaCommand, params: JSONObject): JSONObject? = music.commands.execute(command, params)
     override fun showPlayer(ms: Long?): Boolean = music.commands.showPlayer(ms)
     override fun hidePlayer() = music.asked.hidePlayer()
     override fun togglePlay() = music.orders.togglePlay()

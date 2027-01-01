@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.standby
 
 import android.graphics.Bitmap
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.notice.scheduled.NoticeControls
@@ -37,7 +38,7 @@ internal class PlayerMusic(private val player: MusicPlayer) : MusicSource {
     override fun togglePlay() = player.togglePlay()
     override fun next() = player.next()
     override fun playItem(index: Int) {
-        player.execute("media.play_item", org.json.JSONObject().put("index", index))
+        player.execute(MediaCommand.PLAY_ITEM, org.json.JSONObject().put("index", index))
     }
 }
 

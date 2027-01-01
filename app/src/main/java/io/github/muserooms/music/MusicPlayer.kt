@@ -23,8 +23,8 @@ internal interface MusicPlayer {
     /** Counts what the owner or Muse did with the music here, to see whether they did since. */
     val orders: Int
 
-    /** Runs a media command; null when there is no music to control, so that the caller can turn to another player on the device. */
-    fun execute(name: String, params: JSONObject): JSONObject?
+    /** Runs [command]; null when there is no music to control, so that the caller can turn to another player on the device. */
+    fun execute(command: MediaCommand, params: JSONObject): JSONObject?
     /** Shows the player for [ms] (its usual time when null), in a conversation too. False when there is no music to show. */
     fun showPlayer(ms: Long? = null): Boolean
     fun hidePlayer()

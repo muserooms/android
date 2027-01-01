@@ -1,5 +1,6 @@
 package io.github.muserooms.talk.quick
 
+import io.github.muserooms.music.MediaCommand
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,22 +14,22 @@ class MusicOnceTest {
         now = 2_000L
         assertTrue(once.deviceMayRun("media.next", callStartedAt = 1_000L))
         now = 3_000L
-        assertFalse(once.museMayRun("media.next"))
-        assertTrue("it only looks", once.museMayRun("media.now_playing"))
+        assertFalse(once.museMayRun(MediaCommand.NEXT))
+        assertTrue("it only looks", once.museMayRun(MediaCommand.NOW_PLAYING))
         now = 2_000L + MusicOnce.GUARD_MS
-        assertTrue(once.museMayRun("media.next"))
+        assertTrue(once.museMayRun(MediaCommand.NEXT))
     }
 
     @Test fun deviceDoesNotRepeatWhatMuseRan() {
         now = 1_500L
-        assertTrue(once.museMayRun("media.next"))
+        assertTrue(once.museMayRun(MediaCommand.NEXT))
         now = 2_000L
         assertFalse(once.deviceMayRun("media.next", callStartedAt = 1_000L))
     }
 
     @Test fun whatMuseRanInACallBeforeDoesNotCount() {
         now = 500L
-        assertTrue(once.museMayRun("media.next"))
+        assertTrue(once.museMayRun(MediaCommand.NEXT))
         now = 2_000L
         assertTrue(once.deviceMayRun("media.next", callStartedAt = 1_000L))
     }

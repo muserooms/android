@@ -1,6 +1,7 @@
 package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.assertRefused
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MusicRig
 import io.github.muserooms.music.QueueEntry
 import io.github.muserooms.music.song
@@ -19,7 +20,7 @@ class MusicCommandsTest {
     private val pressed get() = device.player.pressed
 
     private fun run(name: String, vararg params: Pair<String, Any?>): JSONObject =
-        music.commands.execute(name, JSONObject(params.toMap()))!!
+        music.commands.execute(MediaCommand.of(name)!!, JSONObject(params.toMap()))!!
 
     private fun playsSong(at: Long = 60_000L) { device.names(song("Song")); device.plays(at) }
 
@@ -168,14 +169,13 @@ class MusicCommandsTest {
             assertTrue(name, music.asked.asked.value >= asked)
             assertEquals(name, before + 1, music.orders.count)
         }
-        assertNull(music.commands.execute("media.unknown", JSONObject()))
     }
 
     @Test fun withoutAPhoneThereIsNothingToDoOrShow() {
         playsSong()
         device.connectedPhone = AudioPhone(false)
         device.events.changed()
-        assertNull(music.commands.execute("media.play", JSONObject()))
+        assertNull(music.commands.execute(MediaCommand.PLAY, JSONObject()))
         assertFalse(music.commands.showPlayer(5_000))
         assertNull(music.asked.askedMs)
     }

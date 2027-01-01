@@ -2,6 +2,7 @@ package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.music.FakeBinding
 import io.github.muserooms.music.FakeSteps
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MusicRig
 import io.github.muserooms.music.QueueEntry
 import io.github.muserooms.music.song
@@ -77,7 +78,7 @@ class MusicConnectionTest {
         music.orders.next()
         rig.pass()
         assertEquals(emptyList<String>(), device.player.pressed)
-        assertNull(music.commands.execute("media.next", org.json.JSONObject()))
+        assertNull(music.commands.execute(MediaCommand.NEXT, org.json.JSONObject()))
     }
 
     @Test fun theMusicIsBackWithTheService() {
