@@ -1,8 +1,8 @@
 package io.github.muserooms.talk.pictures
 
+import io.github.muserooms.files.FakeVm
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.room.FakeVm
-import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.ChatMedia
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking

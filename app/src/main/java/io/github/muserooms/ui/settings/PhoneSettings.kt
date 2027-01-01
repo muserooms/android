@@ -4,7 +4,7 @@ import android.app.Activity
 import android.widget.Switch
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.room.Sensors
+import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.MuseRoomsUiState
 

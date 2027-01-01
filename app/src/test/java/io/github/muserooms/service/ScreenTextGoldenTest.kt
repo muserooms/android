@@ -8,10 +8,10 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.NoticeGuide
 import io.github.muserooms.room.RoomGuide
-import io.github.muserooms.room.WidgetGuide
-import io.github.muserooms.room.widgetSize
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.widget.WidgetGuide
+import io.github.muserooms.widget.widgetSize
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

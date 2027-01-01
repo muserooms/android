@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.call
 
 import android.graphics.Bitmap
-import io.github.muserooms.room.FakeVm
+import io.github.muserooms.files.FakeVm
 import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.ui.OnScreen

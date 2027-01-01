@@ -5,9 +5,9 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.room.Widget
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
+import io.github.muserooms.widget.Widget
 import java.io.File
 import java.time.Duration
 import java.time.LocalDateTime

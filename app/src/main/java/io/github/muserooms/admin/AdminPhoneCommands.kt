@@ -13,7 +13,7 @@ import io.github.muserooms.notice.toNotice
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneLists
 import io.github.muserooms.phone.PhoneNearby
-import io.github.muserooms.room.LightCommands
+import io.github.muserooms.sensor.LightCommands
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls

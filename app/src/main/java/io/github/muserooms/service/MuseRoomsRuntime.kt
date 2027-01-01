@@ -52,9 +52,9 @@ import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.bluetooth.BluetoothMusic
-import io.github.muserooms.notice.ScheduledNotice
 import io.github.muserooms.notice.NoticeSender
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.ScheduledNotice
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.OwnerPhone
@@ -62,16 +62,14 @@ import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.room.ScreenRest
-import io.github.muserooms.room.Sensors
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.readScreenGeometry
+import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
-import io.github.muserooms.state.Problem
 import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.state.partPictures
 import io.github.muserooms.talk.ActiveCall
@@ -107,6 +105,7 @@ import io.github.muserooms.wake.VoiceTaking
 import io.github.muserooms.wake.WakeSettings
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
+import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope

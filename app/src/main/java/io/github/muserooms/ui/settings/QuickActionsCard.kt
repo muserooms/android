@@ -3,10 +3,10 @@ package io.github.muserooms.ui.settings
 import android.app.Activity
 import android.view.View
 import io.github.muserooms.R
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.ui.common.MuseCards
+import io.github.muserooms.widget.WidgetControls
 
 /**
  * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove

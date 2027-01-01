@@ -4,8 +4,8 @@ import android.graphics.Bitmap
 import io.github.muserooms.music.Music
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.notice.NoticeControls
-import io.github.muserooms.room.Widget
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.widget.Widget
+import io.github.muserooms.widget.WidgetControls
 import java.time.LocalDate
 import java.time.LocalTime
 

@@ -11,11 +11,11 @@ import android.webkit.WebView
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.room.SpaceControls
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope

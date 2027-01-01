@@ -6,10 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
-import io.github.muserooms.room.Widget
 import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.glass.CardGlass
+import io.github.muserooms.widget.Widget
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

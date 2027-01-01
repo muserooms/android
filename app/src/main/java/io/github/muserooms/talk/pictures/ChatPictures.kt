@@ -2,8 +2,8 @@ package io.github.muserooms.talk.pictures
 
 import android.util.Log
 import io.github.muserooms.base.throwIfStopped
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.ChatMedia
 import java.io.File
 import kotlinx.coroutines.delay

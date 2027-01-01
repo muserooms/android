@@ -1,6 +1,6 @@
 package io.github.muserooms.talk.quick
 
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.widget.WidgetControls
 import io.github.muserooms.words.EndWords
 import io.github.muserooms.words.SpokenWords
 import io.github.muserooms.words.language.QuickWordList

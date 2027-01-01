@@ -2,6 +2,8 @@ package io.github.muserooms.room
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
+import io.github.muserooms.files.FakeMedia
+import io.github.muserooms.files.FakeVm
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
 import java.io.File

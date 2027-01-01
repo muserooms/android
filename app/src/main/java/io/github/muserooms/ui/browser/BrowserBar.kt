@@ -18,7 +18,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.room.WebAddress
+import io.github.muserooms.browser.WebAddress
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
 

@@ -12,14 +12,14 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.room.Sensors
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.common.FlowRow
 import io.github.muserooms.ui.common.MuseCard
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.common.ShortScroll
 import io.github.muserooms.ui.common.label
+import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow

@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.call
 
-import io.github.muserooms.room.Widget
+import io.github.muserooms.widget.Widget
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

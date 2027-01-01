@@ -4,8 +4,8 @@ import android.content.Context
 import io.github.muserooms.base.Feature
 import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.forgetEach
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.room.VmFiles
 import java.io.File
 
 /** [deleteOwn]: the device wakes to "Hey Muse" again, and the owner's own word is gone. */

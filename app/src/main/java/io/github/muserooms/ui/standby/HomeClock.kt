@@ -13,11 +13,11 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.room.Widget
 import io.github.muserooms.screen.Box
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.place
+import io.github.muserooms.widget.Widget
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

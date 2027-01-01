@@ -4,7 +4,7 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.widget.WidgetControls
 import org.json.JSONObject
 
 /** Muse's commands for quick actions. [guard] throws once the pairing a command came with is gone. */

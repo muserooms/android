@@ -8,8 +8,6 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.music.MusicState
-import io.github.muserooms.room.Widget
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
@@ -23,6 +21,8 @@ import io.github.muserooms.ui.standby.MusicSource
 import io.github.muserooms.ui.standby.NowPlayingCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetPages
+import io.github.muserooms.widget.Widget
+import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

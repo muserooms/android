@@ -3,7 +3,7 @@ package io.github.muserooms.command
 import android.app.Activity
 import android.os.Looper
 import android.webkit.CookieManager
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.browser.SpaceControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

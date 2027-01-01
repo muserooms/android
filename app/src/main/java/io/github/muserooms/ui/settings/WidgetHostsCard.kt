@@ -7,9 +7,9 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import io.github.muserooms.R
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.common.label
+import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

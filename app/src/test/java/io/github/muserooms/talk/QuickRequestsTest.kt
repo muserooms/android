@@ -2,13 +2,13 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.command.testFeatures
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickCommands
 import io.github.muserooms.talk.quick.QuickMusic
+import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -2,7 +2,7 @@ package io.github.muserooms.command
 
 import android.os.Looper
 import android.webkit.CookieManager
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.browser.SpaceControls
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking

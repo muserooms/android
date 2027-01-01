@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.browser
 
-import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.browser.BrowserControls
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

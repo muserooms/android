@@ -2,8 +2,8 @@ package io.github.muserooms.ui.browser
 
 import android.app.Activity
 import android.view.View
-import io.github.muserooms.room.BrowserControls
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.browser.BrowserControls
+import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MuseCards
 import kotlinx.coroutines.CoroutineScope
