@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.files.VmFiles
 import io.github.muserooms.link.EndCallSender
@@ -62,7 +63,7 @@ internal class CallTalk(
         fun answerQuestion(said: String): Boolean
         /** The answer to Muse's call: yes, no, or null when they do not say which. */
         fun answerMuse(yes: Boolean?, callGen: Long)
-        fun hangUp(reason: String)
+        fun hangUp(reason: EndReason)
         /** A message of the chat came on the screen: the phone's notification of it is not needed. */
         fun messageShown()
     }
@@ -84,22 +85,21 @@ internal class CallTalk(
     private var voiceLinkStop: CompletableDeferred<Unit>? = null
     private var admissionSent = false
 
-    override suspend fun run(scope: CoroutineScope) {
+    override suspend fun run(scope: CoroutineScope): EndReason {
         val sessions = newSessions(request)
         ends.flush(ownerKey)
-        if (!calls.isOn(callGen)) return
-        val media = openMedia() ?: return
+        if (!calls.isOn(callGen)) return EndReason.CANCELLED
+        val media = openMedia() ?: return EndReason.FAILED
 
         val prewarmed = links.takePrewarmedVoiceLink(ownerKey, controlLink().vmIdFor(ownerKey))
         if (prewarmed == null) {
-            talkFresh(scope, sessions, allowCache = true, media) {
+            return talkFresh(scope, sessions, allowCache = true, media) {
                 Log.i(TAG, "startVoiceCall: fresh Noise transport ready in ${elapsedMs() - callStartMs}ms (video=${media.video})")
             }
-            return
         }
         voiceLinkStop = prewarmed.stopSignal
         Log.i(TAG, "startVoiceCall: fast-path prewarmed Noise session (${elapsedMs() - callStartMs}ms, video=${media.video})")
-        try {
+        return try {
             runOnSession(prewarmed.session, media)
         } catch (e: Exception) {
             e.throwIfStopped()
@@ -113,15 +113,15 @@ internal class CallTalk(
         }
     }
 
-    private suspend fun talkFresh(scope: CoroutineScope, sessions: FreshSessions, allowCache: Boolean, media: Media, onReady: () -> Unit = {}) {
+    private suspend fun talkFresh(scope: CoroutineScope, sessions: FreshSessions, allowCache: Boolean, media: Media, onReady: () -> Unit = {}): EndReason {
         val fresh = sessions.open(scope, allowCache) ?: run {
             CallDiagnostics.note("call not connected")
             Log.i(TAG, "Call ended before Muse answered: ${_state.value.errorMessage.ifEmpty { "no reason shown" }}")
-            return
+            return EndReason.FAILED
         }
         voiceLinkStop = fresh.second
         onReady()
-        runOnSession(fresh.first, media)
+        return runOnSession(fresh.first, media)
     }
 
     /** The speaker, the microphone and what follows the events; null when the call was hung up meanwhile. */
@@ -155,7 +155,7 @@ internal class CallTalk(
 
     private fun events(silenceTimer: CallSilenceTimer) = CallCoordinator(
         _state, { calls.isOn(callGen) }, silenceTimer,
-        onEndWord = { appScope.launch { words.hangUp("end_word") } },
+        onEndWord = { appScope.launch { words.hangUp(EndReason.END_WORD) } },
         onQuickAction = { said -> words.endPhoneCall(said, callGen) || request.byWake && quick.take(said, request.startedAt, callGen, ownerKey) },
         onAnswer = words::answerQuestion,
         onPictureWords = pictures.full::take,
@@ -171,8 +171,8 @@ internal class CallTalk(
         }
     }
 
-    private suspend fun runOnSession(session: LinkSession, media: Media) {
-        if (!calls.isOn(callGen)) return
+    private suspend fun runOnSession(session: LinkSession, media: Media): EndReason {
+        if (!calls.isOn(callGen)) return EndReason.CANCELLED
         val control = controlLink()
         check(control == null || control.ownerKey == ownerKey && control.session.vmId == session.vmId) {
             "Call aborted because connection target changed"
@@ -184,7 +184,7 @@ internal class CallTalk(
             session, request.pairing.nodeId, request.destination, media.video, request.greeting, media.silenceTimer, media.events,
             onCleanupFailed = { id, body -> ends.enqueue(ownerKey, session.vmId, id, body) },
         ))
-        if (!calls.connect(callGen, call)) return
+        if (!calls.connect(callGen, call)) return EndReason.CANCELLED
         val work = MuseAtWork(request.destination, elapsedMs)
         val link = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session }
         val thread = CallThread(
@@ -209,13 +209,12 @@ internal class CallTalk(
             launch { work.hold(media.silenceTimer) }
             thread.follow(request.destination)
         }
-        val reason = try {
-            call.run(media.source, VoiceLevel.Tap(media.sink))
+        return try {
+            EndReason.of(call.run(media.source, VoiceLevel.Tap(media.sink)))
         } finally {
             following.cancel()
             admissionSent = call.admissionSent
         }
-        CallDiagnostics.record("call", reason)
     }
 
     override fun close() {

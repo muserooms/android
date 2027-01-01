@@ -8,6 +8,7 @@ import io.github.muserooms.FakePrefs
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
@@ -50,7 +51,7 @@ class OwnerPhoneTest {
         override fun startTalk() = false
         override fun openWakeWord() = DeafEar
         override fun stopRecordingVoice() = Unit
-        override fun hangUp(reason: String, expectedCall: Long?) { told += reason; inTalk = false }
+        override fun hangUp(reason: EndReason, expectedCall: Long?) { told += reason.code; inTalk = false }
         override fun stopVoice() { told += "voice stops" }
     }
     private val notices = PhoneNotices({ bluetooth.app }) { null }

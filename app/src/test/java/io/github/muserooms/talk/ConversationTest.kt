@@ -4,6 +4,8 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.command.noWidgets
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.muse.protocol.GadgetStateStore
@@ -77,7 +79,7 @@ class ConversationTest {
     private val wakeCalls = WakeCallGuard()
     private val texts = AppTexts { null }
     private val room = FakeRoom()
-    private var talk: suspend (CallRequest) -> Unit = {}
+    private var talk: suspend (CallRequest) -> Any = {}
     private val conversation = Conversation(
         scope, state, calls, { store }, room, FakeCallDevice(steps), PreRollFrameBuffer(), wakeCalls,
         QuickRequests(scope, QuickActions(), state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, noWidgets().widgets, { now }),
@@ -103,7 +105,7 @@ class ConversationTest {
     }
 
     private inner class FakeTalk(private val request: CallRequest) : Conversation.Talk {
-        override suspend fun run(scope: CoroutineScope) { steps += "talk"; talk(request) }
+        override suspend fun run(scope: CoroutineScope): EndReason { steps += "talk"; return talk(request) as? EndReason ?: EndReason.REMOTE_END }
         override fun close() { steps += "close" }
     }
 
@@ -163,7 +165,7 @@ class ConversationTest {
         state.update { it.copy(callPhase = CallPhase.LISTENING, transcriptText = "words") }
         steps.clear()
 
-        conversation.hangUp("chat_switch", chime = false, movingTo = "Cooking")
+        conversation.hangUp(EndReason.CHAT_SWITCH, chime = false, movingTo = "Cooking")
 
         assertEquals(CallPhase.CONNECTING, state.value.callPhase)
         assertEquals("Cooking", state.value.activeChatName)
@@ -176,7 +178,7 @@ class ConversationTest {
     }
 
     @Test fun hangingUpBeforeItIsShownStopsTheStart() {
-        room.whileSilencing = { conversation.hangUp("owner_switched") }
+        room.whileSilencing = { conversation.hangUp(EndReason.OWNER_SWITCHED) }
         assertFalse(conversation.start())
         assertFalse("talk" in steps)
         assertEquals(CallPhase.IDLE, state.value.callPhase)
@@ -207,7 +209,7 @@ class ConversationTest {
         talk = { CompletableDeferred<Unit>().await() }
         assertTrue(conversation.start())
         steps.clear()
-        conversation.hangUp("quick_action", expectedCall = calls.gen - 1)
+        conversation.hangUp(EndReason.QUICK_ACTION, expectedCall = calls.gen - 1)
         assertTrue(calls.active)
         assertTrue(steps.isEmpty())
     }
@@ -334,12 +336,37 @@ class ConversationTest {
         talk = { calls.connect(it.gen, FakeCall()); over.await() }
         assertTrue(conversation.start())
         steps.clear()
-        conversation.hangUp("end_word")
+        conversation.hangUp(EndReason.END_WORD)
         // Muse has yet to hear of it: the connection stays until she has.
         assertEquals(listOf("end sound", "asks to end: end_word", "next in 700"), steps)
         assertEquals(CallPhase.IDLE, state.value.callPhase)
         over.complete(Unit)
         assertEquals(listOf("close", "let sleep"), steps.drop(3))
+    }
+
+    /** The lines about conversations since [mark] was written. */
+    private fun logged(mark: String) = CallDiagnostics.snapshot().map { it.substringAfter(" ") }.takeLastWhile { it != mark }.filter { it.startsWith("call ") }
+
+    /** One line for its start and one for its end, whoever ended it and however far it came. */
+    @Test fun eachTalkEndsWithOneReasonInTheLog() {
+        fun ends(how: () -> Unit): List<String> {
+            CallDiagnostics.note("here")
+            assertTrue(conversation.start())
+            how()
+            state.update { it.copy(postHangupGuardUntilElapsedMs = 0L) }
+            return logged("here")
+        }
+        talk = { EndReason.IDLE_TIMEOUT }
+        assertEquals(listOf("call manual", "call idle_timeout"), ends {})
+        talk = { throw IOException("gone") }
+        assertEquals(listOf("call manual", "call failed"), ends {})
+        // Before Muse was reached there is nobody to tell, and the work is cut off.
+        talk = { CompletableDeferred<Unit>().await() }
+        assertEquals(listOf("call manual", "call owner_switched"), ends { conversation.hangUp(EndReason.OWNER_SWITCHED) })
+        // With Muse on the line the end comes when she has heard of it. That she could not be told changes no reason.
+        val told = CompletableDeferred<Unit>()
+        talk = { calls.connect(it.gen, FakeCall()); told.await(); throw IOException("gone") }
+        assertEquals(listOf("call manual", "call end_word"), ends { conversation.hangUp(EndReason.END_WORD); told.complete(Unit) })
     }
 
     @Test fun speakingOverMuseThatFailsDoesNotEndTheTalk() {

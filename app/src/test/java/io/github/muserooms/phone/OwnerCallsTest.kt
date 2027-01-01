@@ -1,5 +1,6 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.service.Pauses
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
@@ -35,7 +36,7 @@ class OwnerCallsTest {
         var recordingStopped = 0
         override fun stopRecordingVoice() { recordingStopped++ }
         override fun startTalk(): Boolean { steps += "talk"; inTalk = canTalk; return canTalk }
-        override fun hangUp(reason: String, expectedCall: Long?) { steps += "end talk: $reason" + (expectedCall?.let { " $it" } ?: ""); inTalk = false }
+        override fun hangUp(reason: EndReason, expectedCall: Long?) { steps += "end talk: ${reason.code}" + (expectedCall?.let { " $it" } ?: ""); inTalk = false }
         override fun stopVoice() { steps += "voice off" }
         override fun ringing(on: Boolean) = Unit
         override fun quiet(busy: Boolean) { steps += if (busy) "music off" else "music back" }

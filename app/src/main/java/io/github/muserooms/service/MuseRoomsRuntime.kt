@@ -20,6 +20,7 @@ import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.base.RightClock
 import io.github.muserooms.base.installedAt
@@ -222,7 +223,7 @@ object MuseRoomsRuntime {
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment, museVoice)
 
     private val musicOnce = MusicOnce()
-    private val quick: QuickRequests = QuickRequests(scope, quickActions, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state, widgets.widgets)
+    private val quick: QuickRequests = QuickRequests(scope, quickActions, _state, calls, { call -> hangupCall(EndReason.QUICK_ACTION, expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state, widgets.widgets)
 
     private val conversation: Conversation = Conversation(scope, _state, calls, { store }, conversationRoom(), callDevice, preRollBuffer, wakeCalls,
         quick, endCalls, texts, { video.decoder.resetSession() }, ::callTalk)
@@ -239,7 +240,7 @@ object MuseRoomsRuntime {
         override fun mainChatNames() = this@MuseRoomsRuntime.mainChatNames()
         override fun savedPinned(ownerKey: String) = notes.saved(ownerKey)
         override fun connected(session: LinkSession, ownerKey: String) { avatars.fetch(); updateNews.tell(session, ownerKey) }
-        override fun unpaired(hangupReason: String, message: String) = pairing.unpaired(hangupReason, message)
+        override fun unpaired(hangupReason: EndReason, message: String) = pairing.unpaired(hangupReason, message)
     }
 
     /** As the official clients do it; only without a network the service waits instead of trying. */
@@ -274,7 +275,7 @@ object MuseRoomsRuntime {
         override fun ownerOnPhone() = phone.calls.ownerOnPhone
         override fun phoneAway() = phone.chosen.blocksTalk
         override fun startTalk(greeting: Boolean, answering: Boolean) = startVoiceCall(greeting = greeting, answering = answering)
-        override fun hangUp(reason: String, expectedCall: Long?, chime: Boolean) = hangupCall(reason, expectedCall, chime)
+        override fun hangUp(reason: EndReason, expectedCall: Long?, chime: Boolean) = hangupCall(reason, expectedCall, chime)
         override fun stopVoice() = speech.stop()
     }
 
@@ -282,7 +283,7 @@ object MuseRoomsRuntime {
         override fun endPhoneCall(said: String, callGen: Long) = phone.calls.endsCall(said, callGen)
         override fun changeChat(said: String) = chatByWords.take(said)
         override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
-        override fun hangUp(reason: String) = hangupCall(reason)
+        override fun hangUp(reason: EndReason) = hangupCall(reason)
         override fun answerQuestion(said: String) = ownerAsk.answerByVoice(said)
         override fun messageShown() = phoneNotices.dropShownInConversation()
     }
@@ -309,7 +310,7 @@ object MuseRoomsRuntime {
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
         override fun stopRecordingVoice() = voiceRecorder.enrollment.end()
         override fun openWakeWord() = wakeWords.open(_state.value.wakeSensitivity)
-        override fun hangUp(reason: String, expectedCall: Long?) = hangupCall(reason, expectedCall)
+        override fun hangUp(reason: EndReason, expectedCall: Long?) = hangupCall(reason, expectedCall)
         override fun stopVoice() = speech.stop()
     }
 
@@ -339,7 +340,7 @@ object MuseRoomsRuntime {
         }
         override fun frameForCall() { frameReady.trySend(Unit) }
         override fun overflow() {
-            hangupCall("input_overflow")
+            hangupCall(EndReason.INPUT_OVERFLOW)
             failures.neverOpened()
         }
         override fun heard(pcm: ByteArray?) { if (pcm == null) voiceRecorder.enrollment.endedIdle() else voiceRecorder.enrollment.hear(pcm) }
@@ -504,7 +505,7 @@ object MuseRoomsRuntime {
         object : Pairing.Room {
             override val talkingOwner get() = if (calls.active) calls.ownerKey else null
             override fun closeSoundPlayer() = sound.close()
-            override fun hangUp(reason: String) = hangupCall(reason)
+            override fun hangUp(reason: EndReason) = hangupCall(reason)
         },
         BlePairingRadio({ appContext }, { store }),
     )
@@ -571,7 +572,7 @@ object MuseRoomsRuntime {
     private val preview = UiPreview(scope, _state, texts, notes, { appContext }, object : UiPreview.Room {
         override fun showMusic(samples: PreviewSamples?) = music.previewForUi(samples)
         override val phoneConnected get() = phone.chosen.connected
-        override fun hangUp(reason: String) = hangupCall(reason)
+        override fun hangUp(reason: EndReason) = hangupCall(reason)
         override fun showSaved() = refreshStateFromDisk()
     })
     fun applyUiPreview(mode: String) = preview.show(mode)
@@ -582,7 +583,7 @@ object MuseRoomsRuntime {
 
     fun bargeInCall() = conversation.bargeIn()
 
-    fun hangupCall(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true): Unit =
+    internal fun hangupCall(reason: EndReason = EndReason.USER_HANGUP, expectedCall: Long? = null, chime: Boolean = true): Unit =
         conversation.hangUp(reason, expectedCall, chime)
 
     private fun resumeAfterCall(delayMs: Long) {

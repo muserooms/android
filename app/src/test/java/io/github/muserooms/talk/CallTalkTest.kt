@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.command.noWidgets
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.FakeMuse
@@ -91,7 +92,7 @@ class CallTalkTest {
             override fun endPhoneCall(said: String, callGen: Long) = false
             override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
-            override fun hangUp(reason: String) { steps += "hang up $reason" }
+            override fun hangUp(reason: EndReason) { steps += "hang up ${reason.code}" }
             override fun answerQuestion(said: String) = false.also { asked += said }
             override fun messageShown() { shown++ }
         },
@@ -134,13 +135,13 @@ class CallTalkTest {
     }
 
     @Test fun hungUpBeforeTheSpeakerIsOpenItIsClosedAtOnce() = runBlocking {
-        device.onOpenSpeaker = { calls.stop(gen) { true } }
+        device.onOpenSpeaker = { calls.stop(gen, EndReason.USER_HANGUP) { true } }
         talk().run(this)
         assertEquals(listOf("open speaker", "close speaker"), steps)
     }
 
     @Test fun hungUpWhileItConnectsNoCallIsMade() = runBlocking {
-        openSession = { calls.stop(gen) { true }; session() to stopSignal }
+        openSession = { calls.stop(gen, EndReason.USER_HANGUP) { true }; session() to stopSignal }
         val talk = talk()
         talk.run(this)
         assertTrue(setups.isEmpty())
@@ -197,12 +198,12 @@ class CallTalkTest {
     @Test fun hungUpWhileTheOneMadeAheadFailsNoOtherIsMade() {
         madeAhead()
         call.admissionSent = false
-        whileTalking = { calls.stop(gen) { true }; throw IOException("gone") }
+        whileTalking = { calls.stop(gen, EndReason.USER_HANGUP) { true }; throw IOException("gone") }
         assertThrows(IOException::class.java) { runBlocking { talk().run(this) } }
         assertEquals(listOf("open speaker", "call"), steps)
     }
 
-    @Test fun theSilenceIsCountedDownOnTheScreen() = runBlocking {
+    @Test fun theSilenceIsCountedDownOnTheScreen() = runBlocking<Unit> {
         whileTalking = {
             val timer = setups.single().silenceTimer
             timer.expired(busy = false, nowMs = 0)
@@ -216,7 +217,7 @@ class CallTalkTest {
     }
 
     /** It has an answer time of its own. */
-    @Test fun whileMusesCallWaitsNoCountdownShows() = runBlocking {
+    @Test fun whileMusesCallWaitsNoCountdownShows() = runBlocking<Unit> {
         state.value = state.value.copy(museCalling = true)
         whileTalking = {
             val timer = setups.single().silenceTimer

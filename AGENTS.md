@@ -49,8 +49,7 @@ If you are a coding agent working for someone who is not a maintainer, stop befo
 
 The owner uses the Echo Show while you work. Before `adb install`, a restart, or anything that
 touches the screen, check the last `MuseRoomsChat: call` line in logcat and go ahead only if it is an
-end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_stop`, `remote_end`, `overall_timeout`,
-`failed`, `timeout`). An empty log is not a pass: take a screenshot first.
+end event (a name of `base/EndReason.kt` in small letters, such as `user_hangup` or `idle_timeout`). An empty log is not a pass: take a screenshot first.
 
 - Never flash TEE1, LK or the Preloader.
 - The owner enters Wi-Fi passwords, creates SDK tokens and pairs with the Muse phone app.
@@ -98,7 +97,7 @@ end event (`user_hangup`, `idle_timeout`, `end_word`, `quick_action`, `remote_st
 
 - Every card that sits over the room (widgets, the now-playing card, the talk card, the call's card,
   and any card added later) has frosted glass behind it: build it with `CardGlass.frost`
-  (`ui/standby/HomeScreen.kt`, drawn by `ui/glass/LiveGlass.kt`), which blurs the part of the scene behind the card. The talk card, the call card and the
+  (`ui/glass/CardGlass.kt`, drawn by `ui/glass/LiveGlass.kt`), which blurs the part of the scene behind the card. The talk card, the call card and the
   conversation share one window (`ui/call/CardWindow.kt`), so a call started from the talk card keeps it. Do not give a card a flat
   fill instead. Widget pages are told to keep their own background transparent or lightly tinted.
 

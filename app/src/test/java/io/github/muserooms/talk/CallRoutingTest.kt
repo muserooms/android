@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import android.content.Intent
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.service.AdminCommandReceiver
 import io.github.muserooms.service.MuseRoomsRuntime
@@ -50,6 +51,9 @@ class CallRoutingTest {
         assertEquals("widget.save not_found", CallDiagnostics.message("widget.save", "not_found"))
         assertEquals("widget.show other", CallDiagnostics.message("widget.show", "no widget named private"))
         assertNull(CallDiagnostics.message("widget.my private name", "ok"))
+        for (reason in EndReason.entries) assertEquals("call ${reason.code}", CallDiagnostics.message("call", reason.code))
+        assertEquals("a reason the app does not know yet", EndReason.REMOTE_END, EndReason.of("something new"))
+        assertEquals(EndReason.IDLE_TIMEOUT, EndReason.of("idle_timeout"))
         assertEquals("audio.set_volume started", CallDiagnostics.message("audio.set_volume", "started"))
     }
 

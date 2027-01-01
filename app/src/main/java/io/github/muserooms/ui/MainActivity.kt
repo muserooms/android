@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.R
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.room.RoomCue
 import io.github.muserooms.room.SceneKind
@@ -291,7 +292,7 @@ class MainActivity : Activity() {
             BackStep.CLOSE_FULL -> return full.close()
             BackStep.PAGE_BACK -> return browser.back()
             BackStep.HANG_UP -> {
-                MuseRoomsRuntime.hangupCall("back_button")
+                MuseRoomsRuntime.hangupCall(EndReason.BACK_BUTTON)
                 return
             }
             BackStep.LEAVE_SETUP -> return app.pairing.openSetupStep(null)

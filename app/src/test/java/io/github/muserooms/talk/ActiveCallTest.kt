@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.base.EndReason
 import kotlinx.coroutines.Job
 import org.junit.Assert.*
 import org.junit.Test
@@ -35,7 +36,7 @@ class ActiveCallTest {
         val job = Job()
         calls.attach(next, job)
 
-        assertNull(calls.stop(old) { true })
+        assertNull(calls.stop(old, EndReason.USER_HANGUP) { true })
         assertFalse(calls.finish(old))
         var kept = false
         var dropped = false
@@ -47,7 +48,7 @@ class ActiveCallTest {
         assertTrue(late.isCancelled)
 
         assertTrue(calls.isOn(next))
-        assertSame(job, calls.stop(next) { true }!!.job)
+        assertSame(job, calls.stop(next, EndReason.USER_HANGUP) { true }!!.job)
     }
 
     /** The chat changes: the last conversation still closes while the screen waits for the next one. */
@@ -55,9 +56,9 @@ class ActiveCallTest {
         val call = begin()
         val job = Job()
         calls.attach(call, job)
-        calls.stop(call) { true }
+        calls.stop(call, EndReason.USER_HANGUP) { true }
         now += 1_500
-        assertTrue(calls.stop(null) { true }!!.wasActive)
+        assertTrue(calls.stop(null, EndReason.USER_HANGUP) { true }!!.wasActive)
         assertTrue(calls.closingHolds())
         job.complete()
         assertFalse(calls.closingHolds())
@@ -65,18 +66,18 @@ class ActiveCallTest {
 
     @Test fun aHangUpAndTheEndByItselfCountOnce() {
         val call = begin()
-        assertTrue(calls.stop(null) { true }!!.wasActive)
+        assertTrue(calls.stop(null, EndReason.USER_HANGUP) { true }!!.wasActive)
         assertFalse(calls.finish(call))
-        assertFalse(calls.stop(null) { false }!!.wasActive)
+        assertFalse(calls.stop(null, EndReason.USER_HANGUP) { false }!!.wasActive)
         // The screen may still show a conversation nobody runs: a preview.
-        assertTrue(calls.stop(null) { true }!!.wasActive)
+        assertTrue(calls.stop(null, EndReason.USER_HANGUP) { true }!!.wasActive)
     }
 
     @Test fun aCallStillClosingHoldsTheNextOneForEightSeconds() {
         val job = Job()
         now = 1_000L
         calls.attach(begin(), job)
-        calls.stop(null) { true }
+        calls.stop(null, EndReason.USER_HANGUP) { true }
         assertTrue(calls.closingHolds())
         assertEquals(0L, begin())
         now = 9_000L
@@ -87,7 +88,7 @@ class ActiveCallTest {
     @Test fun aClosedCallHoldsNothing() {
         val job = Job()
         calls.attach(begin(), job)
-        calls.stop(null) { true }
+        calls.stop(null, EndReason.USER_HANGUP) { true }
         job.complete()
         assertNotEquals(0L, begin())
     }

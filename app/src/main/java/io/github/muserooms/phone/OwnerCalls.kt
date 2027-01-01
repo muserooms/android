@@ -1,6 +1,7 @@
 package io.github.muserooms.phone
 
 import android.util.Log
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
@@ -42,7 +43,7 @@ internal class OwnerCalls(
         fun startTalk(): Boolean
         /** The owner does not say their wake word for the training any more. */
         fun stopRecordingVoice()
-        fun hangUp(reason: String, expectedCall: Long? = null)
+        fun hangUp(reason: EndReason, expectedCall: Long? = null)
         /** Stops Muse's recorded voice. */
         fun stopVoice()
         /** The phone rings, or does not any more. */
@@ -74,7 +75,7 @@ internal class OwnerCalls(
     fun endsCall(said: String, callGen: Long): Boolean {
         if (!aside.on || !PhoneWords.endCall(said)) return false
         line()?.hangUp()
-        scope.launch { room.hangUp("phone_hang_up", expectedCall = callGen) }
+        scope.launch { room.hangUp(EndReason.PHONE_HANG_UP, expectedCall = callGen) }
         return true
     }
 
@@ -93,7 +94,7 @@ internal class OwnerCalls(
             pause(CALL_OUT_DELAY_MS)
             // It may have rung since the owner's yes.
             if (outProblem() != null) return@launch
-            if (room.inTalk) room.hangUp("phone_calling")
+            if (room.inTalk) room.hangUp(EndReason.PHONE_CALLING)
             line()?.dial(digits)
         }
     }
@@ -110,7 +111,7 @@ internal class OwnerCalls(
         if (calls.busy && !(aside.on && calls.ringing == null)) {
             if (room.inTalk) {
                 Log.i(TAG, "phone call; ending the conversation")
-                room.hangUp("phone_ringing")
+                room.hangUp(EndReason.PHONE_RINGING)
             }
             // Nor does a voice Muse sent talk over the call.
             room.stopVoice()

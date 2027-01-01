@@ -2,6 +2,7 @@ package io.github.muserooms.admin
 
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.CallFace
@@ -31,7 +32,7 @@ class UiPreviewTest {
         object : UiPreview.Room {
             override fun showMusic(samples: PreviewSamples?) { track = samples }
             override val phoneConnected = false
-            override fun hangUp(reason: String) { hangups++ }
+            override fun hangUp(reason: EndReason) { hangups++ }
             override fun showSaved() { shown++ }
         })
 

@@ -3,6 +3,7 @@ package io.github.muserooms.admin
 import android.content.Context
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.phone.CallSamples
 import io.github.muserooms.room.PinnedNotes
@@ -34,7 +35,7 @@ internal class UiPreview(
     /** The real app behind the samples. */
     interface Room {
         val phoneConnected: Boolean
-        fun hangUp(reason: String)
+        fun hangUp(reason: EndReason)
         /** Shows a track of the [samples], or with null the real music again. */
         fun showMusic(samples: PreviewSamples?)
         /** Shows the saved pairing again. */
@@ -71,7 +72,7 @@ internal class UiPreview(
                 }
             }
             "standby" -> {
-                room.hangUp("ui_preview")
+                room.hangUp(EndReason.UI_PREVIEW)
                 _state.update {
                     it.copy(
                         hasSdkToken = true,
@@ -165,7 +166,7 @@ internal class UiPreview(
                 it.copy(callPhase = CallPhase.LISTENING, transcriptText = "", micRms = 0, hangupSeconds = 5)
             }
             "reset" -> {
-                room.hangUp("ui_preview")
+                room.hangUp(EndReason.UI_PREVIEW)
                 conversationPictures.clear()
                 val face = previewFace.also { previewFace = null }
                 val name = previewMuseName.also { previewMuseName = null }

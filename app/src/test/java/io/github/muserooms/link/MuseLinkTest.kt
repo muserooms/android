@@ -2,6 +2,7 @@ package io.github.muserooms.link
 
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkOutcome
@@ -50,7 +51,7 @@ class MuseLinkTest {
         override fun mainChatNames(): Set<String> { whileReadingChats(); return emptySet() }
         override fun savedPinned(ownerKey: String) = "Note of $ownerKey"
         override fun connected(session: LinkSession, ownerKey: String) { calls += "connected" }
-        override fun unpaired(hangupReason: String, message: String) { calls += "unpaired $hangupReason" }
+        override fun unpaired(hangupReason: EndReason, message: String) { calls += "unpaired ${hangupReason.code}" }
     }
 
     @get:Rule val temp = TemporaryFolder()
