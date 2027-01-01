@@ -6,6 +6,7 @@ import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.MuseVmEntry
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
@@ -44,7 +45,14 @@ class VmSessionsTest {
     private val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.CONNECTING))
     private val calls = ActiveCall { 0L }
     private val gen = calls.begin("owner") { true }
-    private val links by lazy { LinkCoordinator(scope, { store }, { true }, { true }, { true }) { MuseRoomsRuntime.buildDeviceDescription(it) } }
+    private val links by lazy { LinkCoordinator(scope, { store }, { true }, { true }, { true }, { MuseRoomsRuntime.buildDeviceDescription(it) }) }
+    /** The same, with what the test makes of each try in place of a connection. */
+    private fun triesGive(vararg tries: () -> LinkSession): LinkCoordinator {
+        val left = ArrayDeque(tries.toList())
+        return LinkCoordinator(scope, { store }, { true }, { true }, { true }, { MuseRoomsRuntime.buildDeviceDescription(it) }, newSession = { _, _, _ -> left.removeFirst()() })
+    }
+    private val woken = CopyOnWriteArrayList<String>()
+    private var linkRetries = 0
     private val lookups = mutableListOf<String>()
     private var answer: Pair<List<MuseVmEntry>, Int?> = listOf(MuseVmEntry("", "new token", "Muse", "vm", true)) to 200
     private var refreshed = 0
@@ -64,10 +72,10 @@ class VmSessionsTest {
         taken.forEach { it.close() }
     }
 
-    private fun sessions(online: Boolean = true, handshakeMs: Long = 300L) = VmSessions(
+    private fun sessions(online: Boolean = true, handshakeMs: Long = 300L, links: LinkCoordinator = this.links) = VmSessions(
         CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
-        state, calls, links, { control }, AppTexts { null }, { online }, refreshToken = { refreshed++; refresh() }, retryLink = {},
-        handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; whileAsking(); answer },
+        state, calls, links, { control }, AppTexts { null }, { online }, refreshToken = { refreshed++; refresh() }, retryLink = { linkRetries++ },
+        handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; whileAsking(); answer }, wakeVm = { woken += it },
     )
 
     private fun knowVm() = links.cacheVmTarget("owner", "vm", "old token", "127.0.0.1:${silent.localPort}")
@@ -83,6 +91,52 @@ class VmSessionsTest {
         assertEquals("new token", links.cachedVmTarget?.vmAuthToken)
         assertEquals("the second try", 2, taken.size)
         assertEquals("Timed out connecting to Muse VM. Please try again shortly.", state.value.errorMessage)
+    }
+
+    /** A server that turns every connection away with [status], as Muse's does while the VM sleeps (502) or for a bad token (403). */
+    private fun refusing(status: Int): () -> LinkSession {
+        val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
+        thread(isDaemon = true) {
+            server.use {
+                it.accept().use { s ->
+                    val lines = s.getInputStream().bufferedReader()
+                    while (lines.readLine().orEmpty().isNotEmpty()) Unit
+                    s.getOutputStream().write("HTTP/1.1 $status No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                }
+            }
+        }
+        return { LinkSession("", "vm", "token", MuseRoomsRuntime.buildDeviceDescription("test"), noiseUrlOverride = "ws://127.0.0.1:${server.localPort}/") }
+    }
+    /** The handshake is done; it stays open, for the server never says a word. */
+    private val opens = { OpenSession(noiseUrl = "ws://127.0.0.1:${silent.localPort}/").session }
+
+    @Test fun aSleepingVmIsWokenAndTheSecondTryIsTheConversation() = runBlocking {
+        val links = triesGive(refusing(502), opens)
+        links.cacheVmTarget("owner", "vm", "old token", "localhost")
+        val opened = sessions(handshakeMs = 10_000L, links = links).open(scope, allowCache = true)
+        assertTrue(opened!!.first.isReadyAndOpen)
+        assertEquals(listOf("vm"), woken)
+        assertEquals(CallPhase.WAKING_VM, state.value.callPhase)
+        assertEquals("the link for commands follows at once", 1, linkRetries)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun onlyASleepingVmIsWoken() = runBlocking {
+        val links = triesGive(refusing(403), opens)
+        links.cacheVmTarget("owner", "vm", "old token", "localhost")
+        control = OwnedControlSession("owner", OpenSession().session, 1)
+        assertTrue(sessions(handshakeMs = 10_000L, links = links).open(scope, allowCache = true)!!.first.isReadyAndOpen)
+        assertEquals(emptyList<String>(), woken)
+        assertEquals("the link for commands is there", 0, linkRetries)
+    }
+
+    /** Nobody would use the connection: it must not stay open behind the next conversation. */
+    @Test fun hungUpAsItOpensTheConnectionIsGivenUp() = runBlocking {
+        val links = triesGive({ calls.finish(gen); opens() })
+        links.cacheVmTarget("owner", "vm", "old token", "localhost")
+        assertNull(sessions(links = links).open(scope, allowCache = true))
+        assertEquals(0, linkRetries)
+        assertEquals("", state.value.errorMessage)
     }
 
     @Test fun hungUpMeanwhileThereIsNoSecondTry() = runBlocking {

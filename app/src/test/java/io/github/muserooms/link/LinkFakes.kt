@@ -25,9 +25,9 @@ internal class FakeControlLink : ControlLink {
  * A session that counts as open for as long as [open] says so. There is no connection behind it, so whatever is sent
  * over it fails before it leaves the device. The SDK opens one only to a real Muse, so its two marks are set here.
  */
-internal class OpenSession(vm: String = "vm") {
-    var open = true
-    val session = LinkSession("localhost", vm, "token", MuseRoomsRuntime.buildDeviceDescription("test"), ownerGuard = { open })
+internal class OpenSession(vm: String = "vm", noiseUrl: String? = null) {
+    @Volatile var open = true
+    val session = LinkSession("localhost", vm, "token", MuseRoomsRuntime.buildDeviceDescription("test"), ownerGuard = { open }, noiseUrlOverride = noiseUrl)
 
     init {
         fun mark(name: String) = LinkSession::class.java.getDeclaredField(name).apply { isAccessible = true }

@@ -27,6 +27,16 @@ internal data class OwnedControlSession(
 /** The VM this link leads to, when it belongs to [owner]. */
 internal fun OwnedControlSession?.vmIdFor(owner: String): String? = this?.takeIf { it.ownerKey == owner }?.session?.vmId
 
+private fun conversationSession(target: LinkCoordinator.CachedVmTarget, device: DeviceDescription, owned: () -> Boolean) = LinkSession(
+    noiseHost = target.noiseHost,
+    vmId = target.vmId,
+    vmAuthToken = target.vmAuthToken,
+    device = device,
+    registerDevice = false,
+    appId = "hatch-web",
+    ownerGuard = owned,
+)
+
 internal class LinkCoordinator(
     private val scope: CoroutineScope,
     private val store: () -> GadgetStateStore?,
@@ -34,6 +44,10 @@ internal class LinkCoordinator(
     private val isCallActive: () -> Boolean,
     private val isNetworkOnline: () -> Boolean,
     private val buildDeviceDescription: (String) -> DeviceDescription,
+    private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
+    private val pause: suspend (Long) -> Unit = { delay(it) },
+    /** The session of one conversation; it goes on only for as long as the last argument says so. */
+    private val newSession: (CachedVmTarget, DeviceDescription, () -> Boolean) -> LinkSession = ::conversationSession,
 ) {
     class CachedVmTarget(
         val ownerKey: String,
@@ -63,7 +77,7 @@ internal class LinkCoordinator(
     private var prewarmLauncherJob: Job? = null
 
     fun cachedTarget(owner: String, connectedVm: String? = null): CachedVmTarget? =
-        cachedVmTarget?.takeIf { it.usableBy(owner, connectedVm, SystemClock.elapsedRealtime()) }
+        cachedVmTarget?.takeIf { it.usableBy(owner, connectedVm, elapsedMs()) }
 
     fun cacheVmTarget(
         ownerKey: String,
@@ -71,18 +85,11 @@ internal class LinkCoordinator(
         vmAuthToken: String,
         noiseHost: String,
     ): CachedVmTarget = CachedVmTarget(
-        ownerKey, vmId, vmAuthToken, noiseHost, SystemClock.elapsedRealtime(),
+        ownerKey, vmId, vmAuthToken, noiseHost, elapsedMs(),
     ).also { cachedVmTarget = it }
 
-    fun callSession(target: CachedVmTarget, nodeId: String, st: GadgetStateStore) = LinkSession(
-        noiseHost = target.noiseHost,
-        vmId = target.vmId,
-        vmAuthToken = target.vmAuthToken,
-        device = buildDeviceDescription(nodeId),
-        registerDevice = false,
-        appId = "hatch-web",
-        ownerGuard = { st.loadPairing()?.pairingId == target.ownerKey },
-    )
+    fun callSession(target: CachedVmTarget, nodeId: String, st: GadgetStateStore) =
+        newSession(target, buildDeviceDescription(nodeId)) { st.loadPairing()?.pairingId == target.ownerKey }
 
     fun clearPrewarmedVoiceLink(clearVmCache: Boolean) {
         synchronized(prewarmLock) {
@@ -105,7 +112,7 @@ internal class LinkCoordinator(
             prewarmLauncherJob = null
             val existing = prewarmedVoiceLink ?: return null
             prewarmedVoiceLink = null
-            val now = SystemClock.elapsedRealtime()
+            val now = elapsedMs()
             if (existing.target.usableBy(ownerKey, connectedVm, now) &&
                 now - existing.createdAtElapsedMs < TARGET_MAX_AGE_MS &&
                 existing.session.isReadyAndOpen
@@ -128,15 +135,15 @@ internal class LinkCoordinator(
         synchronized(prewarmLock) {
             val existing = prewarmedVoiceLink
             if (existing != null &&
-                existing.target.usableBy(target.ownerKey, target.vmId, SystemClock.elapsedRealtime()) &&
+                existing.target.usableBy(target.ownerKey, target.vmId, elapsedMs()) &&
                 existing.job.isActive &&
-                (SystemClock.elapsedRealtime() - existing.createdAtElapsedMs) < TARGET_MAX_AGE_MS
+                (elapsedMs() - existing.createdAtElapsedMs) < TARGET_MAX_AGE_MS
             ) {
                 return
             }
             prewarmLauncherJob?.cancel()
             prewarmLauncherJob = scope.launch {
-                if (delayMs > 0L) delay(delayMs)
+                if (delayMs > 0L) pause(delayMs)
                 if (isCallActive() && !duringCall || !isNetworkOnline()) return@launch
                 val curPairing = st.loadPairing() ?: return@launch
                 val ownerKey = curPairing.pairingId
@@ -144,7 +151,7 @@ internal class LinkCoordinator(
 
                 val stopDef = CompletableDeferred<Unit>()
                 val candidate = callSession(curTarget, curPairing.nodeId, st)
-                val startedAt = SystemClock.elapsedRealtime()
+                val startedAt = elapsedMs()
                 lateinit var holder: PrewarmedVoiceLink
                 val runJob = scope.launch(start = CoroutineStart.LAZY) {
                     val outcome = candidate.run(stopDef)
@@ -155,7 +162,7 @@ internal class LinkCoordinator(
                             shouldRewarm = outcome == LinkOutcome.CLOSED &&
                                 connected() &&
                                 !isCallActive() &&
-                                (SystemClock.elapsedRealtime() - startedAt) >= 15_000L
+                                (elapsedMs() - startedAt) >= 15_000L
                         }
                     }
                     if (shouldRewarm) {
@@ -179,7 +186,7 @@ internal class LinkCoordinator(
                 runJob.start()
                 try {
                     candidate.waitTransportReady(20_000L)
-                    Log.i("MuseRooms", "Voice Noise session prewarmed in ${SystemClock.elapsedRealtime() - startedAt}ms (vm=${curTarget.vmId})")
+                    Log.i("MuseRooms", "Voice Noise session prewarmed in ${elapsedMs() - startedAt}ms (vm=${curTarget.vmId})")
                 } catch (e: Exception) {
                     synchronized(prewarmLock) {
                         // A call may have taken ownership while this launcher was being cancelled.

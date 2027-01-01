@@ -50,6 +50,7 @@ internal class VmSessions(
     private val pause: suspend (Long) -> Unit = { delay(it) },
     /** The owner's VMs, and the HTTP status when there was an answer. */
     private val fetchVms: suspend (token: String, root: String) -> Pair<List<MuseVmEntry>, Int?> = { token, root -> MuseApi.fetchVmsWithStatus(token, root) },
+    private val wakeVm: suspend (vmId: String) -> Unit = { request.store.wake(request.pairing, it) },
 ) : FreshSessions {
     private val st: GadgetStateStore = request.store
     private val pairing = request.pairing
@@ -119,7 +120,7 @@ internal class VmSessions(
                 val outcome = candidate.run(stopDef)
                 if (outcome == LinkOutcome.UNREACHABLE && attempt == 1 && on()) {
                     showWaking()
-                    st.wake(pairing, targetVmId)
+                    wakeVm(targetVmId)
                 }
             }
             try {
