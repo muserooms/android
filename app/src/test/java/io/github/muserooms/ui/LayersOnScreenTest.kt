@@ -15,7 +15,6 @@ import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -52,8 +51,7 @@ class LayersOnScreenTest {
     fun close() {
         CallOut.card.value?.answer(false)
         SpaceControls.close()
-        WidgetControls.hideShown()
-        WidgetControls.attachDirForTest(null)
+        noMoreWidgets()
         MuseRoomsRuntime.setResting(false)
         MuseRoomsRuntime.attachStoreForTest(null, null, MuseRoomsUiState())
         show("reset")
@@ -88,7 +86,7 @@ class LayersOnScreenTest {
 
     private fun widget(name: String) {
         File(disk.root, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
-        WidgetControls.attachDirForTest(disk.root)
+        MuseRoomsRuntime.widgets.load(disk.root)
     }
     private fun widgetShows() = views().any { it is WebView && it.isShown }
 
@@ -132,12 +130,12 @@ class LayersOnScreenTest {
         widget("memo")
         for (mode in listOf("conversation", "video_call")) {
             home(); show(mode)
-            WidgetControls.showFor("memo", 60); screen.pass(1_500)
+            MuseRoomsRuntime.widgets.showFor("memo", 60); screen.pass(1_500)
             assertTrue(mode, widgetShows())
             val asked = ask()
             touch(activity.getString(R.string.dialog_call_out_call))
             screen.until { asked.isCompleted }
-            WidgetControls.hideShown(); show("reset")
+            MuseRoomsRuntime.widgets.hideShown(); show("reset")
         }
     }
 
@@ -145,7 +143,7 @@ class LayersOnScreenTest {
     fun `a touch on a widget in a conversation with video puts it away`() {
         widget("memo")
         home(); show("video_call")
-        WidgetControls.showFor("memo", 60); screen.pass(1_500)
+        MuseRoomsRuntime.widgets.showFor("memo", 60); screen.pass(1_500)
         val page = views().single { it is WebView && it.isShown }
         val where = IntArray(2).also(page::getLocationOnScreen)
         val now = SystemClock.uptimeMillis()

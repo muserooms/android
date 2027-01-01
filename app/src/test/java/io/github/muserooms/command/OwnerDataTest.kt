@@ -26,6 +26,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -79,6 +80,23 @@ class OwnerDataTest {
         assertEquals(0, recordings.list().size)
         assertEquals(WakeWords.HEY_MUSE, words.state.value.phrase)
         assertFalse(File(temp.root, WakeWords.FILE).exists())
+    }
+
+    /** They are on the screen again after a restart, and nothing of them stays in memory for the next owner. */
+    @Test fun whatMuseMadeIsReadAtTheStartAndForgottenWithTheOwner() {
+        File(temp.root, "widgets").mkdirs()
+        File(temp.root, "widgets/weather.html").writeText("<p>Sunny</p>")
+
+        val home = FakeHome()
+        val features = Features.of(home)
+        features.load(app)
+        assertEquals(listOf("weather"), home.widgets.widgets.value.map { it.name })
+
+        assertTrue(home.widgets.showFor("weather", 60))
+        features.ownerFiles(temp.root).forEach { it.deleteRecursively() }
+        runBlocking { features.all.single { it.topic == "widgets" }.forgetOwner(app) }
+        assertEquals(emptyList<String>(), home.widgets.widgets.value.map { it.name })
+        assertNull(home.widgets.shown.value)
     }
 
     /** Then it is tried again: they are not left behind without a word. */

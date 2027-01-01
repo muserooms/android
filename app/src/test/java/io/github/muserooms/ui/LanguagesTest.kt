@@ -10,6 +10,7 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.service.ScreenControls
@@ -70,7 +71,7 @@ class LanguagesTest(private val language: String, qualifier: String) {
             override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = FrameLayout(screen.activity)
             override fun fill(badge: FrameLayout, icon: Bitmap) = Unit
         }
-        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false)) {}
+        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets()) {}
         val settings = SettingsScreen(screen.activity, screen.geo, scope, host, controls, cards, SettingsPickers(screen.activity, scope, controls, cards),
             TokenDialog(screen.activity, app, cards), gate, pin, RestTime(FakePrefs()), badges)
         val view = settings.build().also { it.visibility = View.VISIBLE; screen.show(it) }
@@ -84,7 +85,7 @@ class LanguagesTest(private val language: String, qualifier: String) {
 
     @Test
     fun questions() {
-        val questions = OwnerQuestions(screen.activity, cards, gate, pad, scope, app.state, { false }) {}
+        val questions = OwnerQuestions(screen.activity, cards, gate, pad, scope, app.state, noWidgets(), { false }) {}
         questions.askMuseReads(MuseReadGate.Question(MuseReads.CONTACTS, "Hanako")); screen.settle()
         screen.dialog!!.fits("ask-contacts")
         questions.askMuseReads(null)

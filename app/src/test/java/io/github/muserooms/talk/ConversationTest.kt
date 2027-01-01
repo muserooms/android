@@ -4,6 +4,7 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.HttpStatusException
@@ -78,7 +79,7 @@ class ConversationTest {
     private var talk: suspend (CallRequest) -> Unit = {}
     private val conversation = Conversation(
         scope, state, calls, { store }, room, FakeCallDevice(steps), PreRollFrameBuffer(), wakeCalls,
-        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, { now }),
+        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, noWidgets().widgets, { now }),
         EndCallSender(scope, state, { store }, { null }, wakeCalls, texts, {}),
         texts, resetVideo = {}, newTalk = { FakeTalk(it) }, elapsedMs = { now },
     )

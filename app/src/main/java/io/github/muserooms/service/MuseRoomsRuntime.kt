@@ -145,6 +145,7 @@ object MuseRoomsRuntime {
 
     internal val volume = CallVolume({ appContext })
     internal val music = BluetoothMusic({ appContext }, volume)
+    internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
     internal val phoneNotices = PhoneNotices({ appContext }, ::museLines)
     private val earcons = EarconPlayer(volume::chimeVolume)
     private val museVoice = MuseVoice(volume)
@@ -167,7 +168,7 @@ object MuseRoomsRuntime {
     private val featureHome = object : FeatureHome {
         override val volume get() = this@MuseRoomsRuntime.volume
         override val notices get() = phoneNotices
-        override val music get() = this@MuseRoomsRuntime.music
+        override val widgets get() = this@MuseRoomsRuntime.widgets
         override val phone get() = askedPhone
         override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
@@ -200,7 +201,7 @@ object MuseRoomsRuntime {
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment, museVoice)
 
     private val musicOnce = MusicOnce()
-    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state)
+    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state, widgets.widgets)
 
     private val conversation: Conversation = Conversation(scope, _state, calls, { store }, conversationRoom(), callDevice, preRollBuffer, wakeCalls,
         quick, endCalls, texts, { video.decoder.resetSession() }, ::callTalk)
@@ -357,7 +358,6 @@ object MuseRoomsRuntime {
         readScreenGeometry(ctx)
         earcons.loadClips(ctx)
         SpokenWords.ownWakeWord = { wakeWords.state.value.own }
-        WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
         features.load(ctx)
         AppUpdater.load(ctx)
         AppUpdater.start(scope) { updateBusy() }

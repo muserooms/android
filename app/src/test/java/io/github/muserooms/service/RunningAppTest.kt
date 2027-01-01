@@ -124,6 +124,15 @@ class RunningAppTest {
         canCall(could)
     }
 
+    /** One made there shows at once, beside it. */
+    @Test
+    fun `a widget knows that a conversation is on`() {
+        adb("WAKE_WORD")
+        assertFalse(MuseRoomsRuntime.widgets.inCall())
+        MuseRoomsRuntime.applyUiPreview("conversation")
+        assertTrue(MuseRoomsRuntime.widgets.inCall())
+    }
+
     /** Off deletes it, too. */
     @Test
     fun `the log of the light is kept only while the owner wants it`() {

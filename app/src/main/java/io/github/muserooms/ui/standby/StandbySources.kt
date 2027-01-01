@@ -52,13 +52,13 @@ internal interface WidgetSource {
     fun stack(right: Boolean): List<Widget>
 }
 
-internal object MuseWidgets : WidgetSource {
-    override val all get() = WidgetControls.widgets.value
-    override val askedName get() = WidgetControls.shown.value?.name
-    override fun hideAsked() = WidgetControls.hideShown()
-    override fun current(nowMs: Long, now: LocalTime) = WidgetControls.current(nowMs, now) { rests(it, now) }
-    override fun forSide(right: Boolean, nowMs: Long, now: LocalTime) = WidgetControls.forSide(right, nowMs, now) { rests(it, now) }
-    override fun stack(right: Boolean) = WidgetControls.stack(right)
+internal class MuseWidgets(private val widgets: WidgetControls) : WidgetSource {
+    override val all get() = widgets.widgets.value
+    override val askedName get() = widgets.shown.value?.name
+    override fun hideAsked() = widgets.hideShown()
+    override fun current(nowMs: Long, now: LocalTime) = widgets.current(nowMs, now) { rests(it, now) }
+    override fun forSide(right: Boolean, nowMs: Long, now: LocalTime) = widgets.forSide(right, nowMs, now) { rests(it, now) }
+    override fun stack(right: Boolean) = widgets.stack(right)
 
     /** A widget of a notice for some days only holds another day's news on the others. */
     private fun rests(w: Widget, now: LocalTime) = w.from?.let { NoticeControls.restsNow(w.name, it, LocalDate.now().atTime(now)) } ?: false

@@ -90,7 +90,6 @@ import io.github.muserooms.ui.status.VOLUME_HUD_W
 import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
 import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -203,7 +202,7 @@ class MainActivity : Activity() {
         standby.follow(uiScope)
         captionPictures.follow(uiScope, callScreen::picturesChanged)
         PicturesPage(full, app.pictures.full) { media, place -> chatPicture(this, app.pictures.file(media), media, place) }.follow(uiScope)
-        uiScope.launch { WidgetControls.widgets.collect { owners.questions.askWidgetHosts() } }
+        uiScope.launch { app.widgets.widgets.collect { owners.questions.askWidgetHosts() } }
         owners.follow()
         uiScope.launch { CallFailureCard(this@MainActivity, owners.cards, app.state, app.talk, rest::wakeForQuestion).follow() }
         browser.follow(uiScope, onAsked = rest::usedAwake, onChanged = ::renderNow)
@@ -370,7 +369,7 @@ class MainActivity : Activity() {
         // A call, in the same window as the talk card; over it.
         ringCard = RingCard(this, geo.glass, uiScope, markArt.plain(Color.WHITE, false), ringHost, app.state, app.talk, app.phone) { still.bitmap }
         standby = StandbyScreen(this, geo, glass, fades, uiScope, app.state, standbyHost)
-        callWidget = CallWidget(this, geo, glass, fades, standby.pages, standby.card, standby.nowPlaying, standby.music,
+        callWidget = CallWidget(this, geo, glass, fades, standby.pages, standby.card, standby.nowPlaying, standby.music, app.widgets,
             conversing = { opening.open && app.state.value.effectiveStage == ScreenStage.CALL },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
         captionPictures = CaptionPictures(app.pictures, geo)
@@ -481,6 +480,7 @@ class MainActivity : Activity() {
         override val wakeUnreadable get() = app.wake.word.value.unreadable
         override val notices get() = app.notices
         override val music get() = app.music
+        override val widgets get() = app.widgets
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs

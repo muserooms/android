@@ -6,6 +6,7 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.PhoneCaller
@@ -13,7 +14,6 @@ import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
-import io.github.muserooms.widget.WidgetControls
 import io.github.muserooms.widget.WidgetHosts
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +44,8 @@ class OwnerQuestionsTest {
     private val pin = OwnerPin.of(screen.activity)
     private val pad = PinPad(screen.activity, screen.root, screen.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
     private val gate = OwnerGate(screen.activity, pin, pad, { state.value }) {}
-    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, { false }, {})
+    private val widgets = noWidgets()
+    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, { false }, {})
 
     @After
     fun done() {
@@ -131,8 +132,8 @@ class OwnerQuestionsTest {
     private fun withWidget(test: (hosts: () -> WidgetHosts) -> Unit) {
         File(disk.root, "weather.html").writeText("<p>Sunny</p>")
         File(disk.root, "weather.json").writeText(JSONObject().put("hosts", WidgetHosts(listOf("a.example", "b.example"), allowed = setOf("a.example")).toJson()).toString())
-        WidgetControls.attachDirForTest(disk.root)
-        try { test { WidgetControls.widgets.value.single().hosts } } finally { WidgetControls.attachDirForTest(null) }
+        widgets.load(disk.root)
+        test { widgets.widgets.value.single().hosts }
     }
 
     @Test
@@ -156,10 +157,10 @@ class OwnerQuestionsTest {
             val there = OnScreen()
             File(disk.root, "news.html").writeText("<p>News</p>")
             File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "api$it.weather.example" }).toJson()).toString())
-            WidgetControls.attachDirForTest(disk.root)
+            widgets.load(disk.root)
             val pad = PinPad(there.activity, there.root, there.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
-            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, { false }, {})
-            try {
+            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, widgets, { false }, {})
+            run {
                 asking.askWidgetHosts()
                 there.settle()
                 val card = there.dialog!!
@@ -168,7 +169,7 @@ class OwnerQuestionsTest {
                 assertTrue("$language, $count hosts: ${card.measuredHeight} of ${there.geo.designH}", card.measuredHeight <= there.geo.designH * there.geo.scale)
                 if (language == "ja-rJP" && count in listOf(3, WidgetHosts.MAX_HOSTS)) card.looksLike("ask-hosts-$count")
                 asking.dismissHosts()
-            } finally { WidgetControls.attachDirForTest(null) }
+            }
         }
     }
 

@@ -22,7 +22,6 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.standby.StandbyScreen
-import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -384,19 +383,19 @@ class MainActivityTest {
     @Test
     fun `a widget Muse shows stands beside the conversation, with video and without`() {
         File(disk.root, "memo").apply { mkdirs() }.let { File(it, "index.html").writeText("memo") }
-        WidgetControls.attachDirForTest(disk.root)
+        MuseRoomsRuntime.widgets.load(disk.root)
         try {
             for (mode in listOf("conversation", "video_call")) {
                 home()
                 show(mode)
                 assertFalse(mode, widgetShows())
-                WidgetControls.showFor("memo", 60); screen.pass(1_500)
+                MuseRoomsRuntime.widgets.showFor("memo", 60); screen.pass(1_500)
                 assertTrue(mode, widgetShows())
-                WidgetControls.hideShown(); screen.pass(1_500)
+                MuseRoomsRuntime.widgets.hideShown(); screen.pass(1_500)
                 assertFalse(mode, widgetShows())
                 show("reset")
             }
-        } finally { WidgetControls.hideShown(); WidgetControls.attachDirForTest(null) }
+        } finally { noMoreWidgets() }
     }
 
     /** A widget's page can be seen: every view it is in shows. */

@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.command.testFeatures
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.run
@@ -9,7 +10,6 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickCommands
-import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,22 +39,21 @@ class QuickRequestsTest {
     private var failing = ""
     private val musicOnce = MusicOnce { now }
     private val player = FakePlayer(phone = false)
+    private val widgets = noWidgets()
     private val quick = QuickRequests(scope, state, calls, { closed += it; steps += "close" }, { null }, { name, params, owner ->
         steps += "$name $params $owner"
         if (name == failing) error("no player")
-    }, musicOnce, player.state, { now })
+    }, musicOnce, player.state, widgets.widgets, { now })
     private val call = calls.begin("owner") { true }
 
     @get:Rule val temp = TemporaryFolder()
 
-    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps) }
+    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), testFeatures(widgets).quickSteps) }
 
     @After fun clean() {
         scope.cancel()
         QuickActions.setEnabled(true)
         QuickActions.forget()
-        WidgetControls.hideShown()
-        WidgetControls.attachDirForTest(null)
     }
 
     private fun ask() = assertFalse(quick.take("ジャズを流して", 0L, call, "owner"))
@@ -129,11 +128,11 @@ class QuickRequestsTest {
         val dir = temp.newFolder("widgets")
         File(dir, "weather.html").writeText("<p>weather</p>")
         File(dir, "weather.json").writeText("""{"words":["天気予報"]}""")
-        WidgetControls.attachDirForTest(dir)
+        widgets.load(dir)
         fun secondsShown(words: String): Long {
             val before = System.currentTimeMillis()
             assertTrue(words, say(words))
-            val until = WidgetControls.shown.value!!.until
+            val until = widgets.shown.value!!.until
             val after = System.currentTimeMillis()
             return listOf(5L, 60L).single { until in before + it * 1000..after + it * 1000 }
         }
@@ -142,7 +141,7 @@ class QuickRequestsTest {
         goodNight("""[{"command":"widget.show","params":{"name":"weather","seconds":1}}]""")
         assertEquals(5L, secondsShown("おやすみ"))
         assertTrue(say("ウィジェット閉じて"))
-        assertNull(WidgetControls.shown.value)
+        assertNull(widgets.shown.value)
     }
 
     @Test fun withQuickActionsOffTheConversationJustGoesOn() {

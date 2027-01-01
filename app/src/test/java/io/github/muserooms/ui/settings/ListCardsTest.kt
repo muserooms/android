@@ -7,6 +7,7 @@ import android.widget.CompoundButton
 import io.github.muserooms.R
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.base.QuickStep
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.ui.OnScreen
@@ -17,7 +18,6 @@ import io.github.muserooms.voice.VoiceEnrollment.Line
 import io.github.muserooms.voice.VoiceEnrollment.Place
 import io.github.muserooms.voice.VoiceEnrollment.Session
 import io.github.muserooms.wake.VoiceRecorder
-import io.github.muserooms.widget.WidgetControls
 import io.github.muserooms.widget.WidgetHosts
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +44,7 @@ class ListCardsTest {
     @get:Rule val disk = TemporaryFolder()
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
+    private val widgets = noWidgets()
     private val cards = MuseCards(screen.activity, screen.geo.scale) {}
 
     @Before
@@ -52,25 +53,24 @@ class ListCardsTest {
         for (name in listOf("memo", "weather")) File(dir, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
         File(dir, "weather.json").writeText(JSONObject().put("words", JSONArray(listOf("天気予報")))
             .put("hosts", WidgetHosts(listOf("a.example", "b.example"), allowed = setOf("a.example")).toJson()).toString())
-        WidgetControls.attachDirForTest(dir)
+        widgets.load(dir)
         assertEquals("the hosts are read", listOf("a.example", "b.example"), weather().requested)
     }
 
     @After
     fun done() {
         scope.cancel()
-        WidgetControls.attachDirForTest(null)
         QuickActions.forget()
         QuickActions.off.value.forEach { QuickActions.setBuiltIn(it, true) }
     }
 
-    private fun weather() = WidgetControls.widgets.value.single { it.name == "weather" }.hosts
+    private fun weather() = widgets.widgets.value.single { it.name == "weather" }.hosts
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } }).orEmpty()
     private fun switch(name: String) = all(screen.dialog!!).filterIsInstance<CompoundButton>().single { it.contentDescription == name }
 
     @Test
     fun `each host has a switch that shows and changes the owner's answer`() {
-        WidgetHostsCard(screen.activity, cards, scope).show(); screen.settle()
+        WidgetHostsCard(screen.activity, cards, scope, widgets).show(); screen.settle()
         assertTrue("weather" in screen.texts())
         assertFalse("it asked for nothing", "memo" in screen.texts())
         screen.dialog!!.looksLike("widget-hosts")
@@ -83,14 +83,14 @@ class ListCardsTest {
 
     @Test
     fun `without hosts there are no switches`() {
-        WidgetControls.attachDirForTest(disk.newFolder("none"))
-        WidgetHostsCard(screen.activity, cards, scope).show(); screen.settle()
+        widgets.load(disk.newFolder("none"))
+        WidgetHostsCard(screen.activity, cards, scope, widgets).show(); screen.settle()
         assertTrue(all(screen.dialog!!).none { it is CompoundButton })
     }
 
     @Test
     fun `a widget is listed by what the owner calls it, and its phrase can be switched off`() {
-        QuickActionsCard(screen.activity, cards).show(); screen.settle()
+        QuickActionsCard(screen.activity, cards, widgets).show(); screen.settle()
         val phrase = screen.texts().single { "天気予報" in it }
         assertTrue(switch(phrase).isChecked)
         switch(phrase).performClick()
@@ -103,7 +103,7 @@ class ListCardsTest {
         File(files, QuickActions.FILE).writeText("""[{"phrase":"おやすみ","steps":[{"command":"display.test","params":{}}]}]""")
         val here = object : ContextWrapper(screen.activity) { override fun getFilesDir() = files }
         QuickActions.load(here, listOf(QuickStep("display.test", label = { _, _ -> "部屋を暗くする" })))
-        QuickActionsCard(screen.activity, cards).show(); screen.settle()
+        QuickActionsCard(screen.activity, cards, widgets).show(); screen.settle()
         assertTrue(screen.texts().containsAll(listOf("おやすみ", "部屋を暗くする")))
         screen.dialog!!.looksLike("quick-actions")
         screen.tap(screen.activity.getString(R.string.action_remove))

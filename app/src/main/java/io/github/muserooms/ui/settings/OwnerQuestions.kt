@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
  */
 internal class OwnerQuestions(
     private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate, private val pad: PinPad,
-    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
+    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val widgets: WidgetControls,
+    private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
 ) {
     private var readsDialog: Dialog? = null
     private var hostsDialog: Dialog? = null
@@ -111,7 +112,7 @@ internal class OwnerQuestions(
         // It has time: not into a rest that the owner chose, but once they are back.
         if (st.callFace != null || st.museCalling || st.museConnecting || st.resting && !st.restListens) return
         if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return
-        val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
+        val w = widgets.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
         lateinit var dialog: Dialog
         dialog = ownerQuestion(
@@ -130,7 +131,7 @@ internal class OwnerQuestions(
             onDismiss = { if (hostsDialog === dialog) hostsDialog = null },
         ) { a ->
             scope.launch(Dispatchers.IO) {
-                WidgetControls.decideHosts(w.name, hosts, a != OwnerAsk.Answer.DENY, once = a == OwnerAsk.Answer.ONCE)
+                widgets.decideHosts(w.name, hosts, a != OwnerAsk.Answer.DENY, once = a == OwnerAsk.Answer.ONCE)
             }
         }
         hostsDialog = dialog

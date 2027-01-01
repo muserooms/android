@@ -14,6 +14,7 @@ import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.wake.WakeControls
+import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -30,6 +31,7 @@ internal class ScreenControls(
     val volume: CallVolume,
     val notices: PhoneNotices,
     val music: MusicPlayer,
+    val widgets: WidgetControls,
     /** Installs a newer version of the app. */
     val updateApp: () -> Unit,
 )
@@ -37,7 +39,7 @@ internal class ScreenControls(
 /** The controls of the running app. */
 internal fun runtimeControls() =
     ScreenControls(MuseRoomsRuntime.state, RuntimeTalk, RuntimePhone, RuntimePairing, RuntimeWake, conversationPictures, MuseRoomsRuntime.volume, MuseRoomsRuntime.phoneNotices,
-        MuseRoomsRuntime.music, MuseRoomsRuntime::updateAppAsync)
+        MuseRoomsRuntime.music, MuseRoomsRuntime.widgets, MuseRoomsRuntime::updateAppAsync)
 
 private object RuntimeTalk : TalkControls {
     override fun start() = MuseRoomsRuntime.startVoiceCall()
