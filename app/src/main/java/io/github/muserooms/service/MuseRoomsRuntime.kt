@@ -291,10 +291,7 @@ object MuseRoomsRuntime {
         override fun frameForCall() { frameReady.trySend(Unit) }
         override fun overflow() {
             hangupCall("input_overflow")
-            _state.update {
-                it.copy(problem = Problem(Problem.Kind.OTHER,
-                    texts.get(R.string.error_input_overflow, "Recording buffer limit exceeded while waiting for call connection")))
-            }
+            failures.neverOpened()
         }
         override fun heard(pcm: ByteArray?) { if (pcm == null) VoiceRecorder.enrollment.endedIdle() else VoiceRecorder.enrollment.hear(pcm) }
         override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { WakeWords.repair() } }

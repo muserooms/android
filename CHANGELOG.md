@@ -242,6 +242,8 @@ All notable changes to this fork are recorded here. The format follows
 - "Use iPhone" within two seconds of a call made here is no longer undone, and no call is made when the phone rang after the owner's yes.
 - A conversation that starts in the moment the phone rings gives way to it, as one that was on already does.
 - Recorded calls are deleted after 24 hours also on a device that no longer takes calls.
+- A conversation that fails under Muse's own call or a held phone call no longer leaves the screen deaf to a tap; one given up while it waited for Muse says so.
+- A new scene, clip or widget replaces the old one only once it is saved; before, a full storage or a power cut could lose both.
 
 ## [0.5.0] - 2026-12-30
 

@@ -173,9 +173,9 @@ internal class Conversation(
             return null
         }
         if (!_state.value.hasMicPermission) {
-            _state.update {
-                it.copy(problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_mic_permission, "Microphone permission is not granted")))
-            }
+            // Only a note: the next tap must work as soon as it is granted.
+            _state.update { it.copy(problem = Problem(Problem.Kind.NOTE, texts.get(R.string.error_mic_permission, "Microphone permission is not granted"))) }
+            room.refused()
             return null
         }
         return pairing

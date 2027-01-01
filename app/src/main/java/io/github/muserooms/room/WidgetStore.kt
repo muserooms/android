@@ -2,6 +2,7 @@ package io.github.muserooms.room
 
 import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.base.becomes
+import io.github.muserooms.base.filesStored
 import io.github.muserooms.muse.protocol.CommandFailure
 import java.io.File
 import org.json.JSONArray
@@ -35,15 +36,25 @@ internal class WidgetStore(val dir: File) {
     /** Unpacks [zip] as [name], in place of what was saved before; the number of its files. */
     fun putZip(name: String, zip: File): Int {
         val unpacked = try { WidgetZip.unpack(zip, dir) } finally { zip.delete() }
-        delete(name, keepMeta = true)
-        if (!unpacked.renameTo(folder(name))) { unpacked.deleteRecursively(); throw notSaved() }
-        return folder(name).walkTopDown().count { it.isFile }
+        val place = folder(name)
+        // A folder cannot take another's place: the one before steps aside, and comes back if the new one cannot be kept.
+        val before = File(dir, ".before-$name").also { it.deleteRecursively() }
+        val stepped = place.renameTo(before)
+        if (!unpacked.filesStored() || !unpacked.renameTo(place)) {
+            unpacked.deleteRecursively()
+            if (stepped) before.renameTo(place)
+            throw notSaved()
+        }
+        before.deleteRecursively()
+        delete(name, keepMeta = true, except = place)
+        return place.walkTopDown().count { it.isFile }
     }
 
     /** Keeps [file], a page or a picture, as [name], in place of what was saved before. */
     fun putFile(name: String, file: File, ext: String) {
-        delete(name, keepMeta = true)
-        if (!file.becomes(File(dir, "$name.$ext"))) { file.delete(); throw notSaved() }
+        val place = File(dir, "$name.$ext")
+        if (!file.becomes(place)) { file.delete(); throw notSaved() }
+        delete(name, keepMeta = true, except = place)
     }
 
     fun putData(name: String, file: File) {
@@ -94,9 +105,9 @@ internal class WidgetStore(val dir: File) {
         }
     }
 
-    /** Removes every saved form of a widget: a single file, an unpacked folder, or both. */
-    private fun delete(name: String, keepMeta: Boolean): Boolean =
-        dir.listFiles()?.filter { (it.isDirectory && it.name == name) || (it.isFile && it.nameWithoutExtension == name && (!keepMeta || it.extension != "json")) }
+    /** Removes every saved form of a widget but [except]: a single file, an unpacked folder, or both. */
+    private fun delete(name: String, keepMeta: Boolean, except: File? = null): Boolean =
+        dir.listFiles()?.filter { it != except }?.filter { (it.isDirectory && it.name == name) || (it.isFile && it.nameWithoutExtension == name && (!keepMeta || it.extension != "json")) }
             ?.map { it.deleteRecursively() }?.any { it } == true
 
     private fun notSaved() = CommandFailure("failed", "Could not save the widget")

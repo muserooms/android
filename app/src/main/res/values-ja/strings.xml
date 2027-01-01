@@ -71,7 +71,6 @@
     <string name="error_token_refresh_temp">トークンを一時的に更新できませんでした。再試行します</string>
     <string name="error_remote_unpaired">Muse側でペアリングが解除されました</string>
     <string name="error_device_token_rejected">デバイストークンが拒否されました。ペアリングし直してください</string>
-    <string name="error_input_overflow">通話の接続を待つ間に録音の上限を超えました</string>
     <string name="preview_transcript">おはようございます。今日の東京は晴れで最高気温は14度です。午前10時から設計レビューの予定が入っています。準備しておきたい資料や確認事項はありますか？</string>
 
     <string name="cd_settings">設定</string>
