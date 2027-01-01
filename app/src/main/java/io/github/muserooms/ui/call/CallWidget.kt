@@ -29,9 +29,6 @@ private const val CALL_MUSIC_CARD_MS = 8_000L
 /** After a touch on it: time to read the playlist or press again. */
 private const val CALL_MUSIC_TOUCHED_MS = 20_000L
 
-/** Under [WIDGET_GLASS_TINT] it gives the colour the conversation's window has on white: a widget's light words stay readable. */
-private const val ON_WHITE = 0xFF9799A4.toInt()
-
 /** The widget due beside a conversation: the [music] card if asked for, else the one [shown] by name, unless it was [dismissed]. */
 internal fun widgetInCall(inCall: Boolean, music: Widget?, shown: String?, all: List<Widget>, dismissed: String?): Widget? =
     (music ?: if (!inCall || shown == null) null else all.firstOrNull { it.name == shown })
@@ -54,7 +51,7 @@ internal class CallWidget(
     private val conversing: () -> Boolean,
     private val onRoomDimmed: () -> Unit,
 ) : WidgetInCall {
-    /** With a widget beside the captions, what is behind steps back: the room, or the white of a conversation with video. */
+    /** With a widget beside the captions, the room behind steps back (under the cards, in the root). */
     val scrim = View(context).apply {
         visibility = View.GONE
         setBackgroundColor(0x80000000.toInt())
@@ -231,5 +228,10 @@ internal class CallWidget(
         (card.parent as? ViewGroup)?.removeView(card)
         parent.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         card.visibility = if (parent === view || standbyCard.shown?.name == NOW_PLAYING_NAME) View.VISIBLE else View.GONE
+    }
+
+    companion object {
+        /** Under [WIDGET_GLASS_TINT] it gives the colour the conversation's window has on white: a widget's light words stay readable. */
+        const val ON_WHITE = 0xFF9799A4.toInt()
     }
 }

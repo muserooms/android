@@ -31,7 +31,7 @@ class ScreenLayersTest {
     /** What the owner has to answer or read may not lie under what moves behind it. */
     @Test
     fun `calls lie over the conversation, and the settings over calls`() {
-        assertEquals(listOf(ScreenLayer.VIDEO, ScreenLayer.WINDOW, ScreenLayer.HOME, ScreenLayer.CONVERSATION, ScreenLayer.CALL_CARD, ScreenLayer.SETTINGS),
-            listOf(ScreenLayer.SETTINGS, ScreenLayer.CALL_CARD, ScreenLayer.CONVERSATION, ScreenLayer.HOME, ScreenLayer.WINDOW, ScreenLayer.VIDEO).sorted())
+        assertEquals(listOf(ScreenLayer.WIDGET_SCRIM, ScreenLayer.VIDEO, ScreenLayer.WINDOW, ScreenLayer.HOME, ScreenLayer.CONVERSATION, ScreenLayer.CALL_CARD, ScreenLayer.SETTINGS),
+            listOf(ScreenLayer.SETTINGS, ScreenLayer.CALL_CARD, ScreenLayer.CONVERSATION, ScreenLayer.HOME, ScreenLayer.WINDOW, ScreenLayer.VIDEO, ScreenLayer.WIDGET_SCRIM).sorted())
     }
 }

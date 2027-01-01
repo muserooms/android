@@ -8,10 +8,10 @@ internal enum class ScreenLayer {
     ROOM,
     /** The room darkens at rest. */
     REST_SHADE,
+    /** The room steps back behind a widget and the conversation beside it. Under [VIDEO]: on a darkened white the window would not stand out. */
+    WIDGET_SCRIM,
     /** A conversation with video: Muse on white. */
     VIDEO,
-    /** What is behind a widget and the conversation beside it steps back. */
-    WIDGET_SCRIM,
     /** The frosted window under the contents of the conversation, the call card and the talk card. */
     WINDOW,
     /** The clock, the widgets, the talk card. */
