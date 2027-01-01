@@ -35,7 +35,7 @@ internal class HowlStop(private val log: (String) -> Unit = {}) {
  * answering machine does too, and taking it out made the voice after it dull.
  */
 private class ToneFinder {
-    private var last = 0.0
+    private var above = true
     private var count = 0
     private var crossings = 0
     private var power = 0.0
@@ -46,8 +46,9 @@ private class ToneFinder {
 
     /** The tone's height, once it is sure to be a howl. */
     fun hear(sample: Double): Double? {
-        if ((sample >= 0) != (last >= 0)) crossings++
-        last = sample
+        val wasAbove = above
+        above = sample >= 0
+        if (above != wasAbove) crossings++
         power += sample * sample
         if (++count < SLICE) return null
         val found = slice()
