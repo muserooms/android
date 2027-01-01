@@ -58,7 +58,7 @@ internal class CallWidget(
     }
     var shown: Widget? = null
         private set
-    /** The widget the owner tapped away in this call; it stays away until the call ends. */
+    /** The widget the owner tapped away in this call; it stays away until it is asked for again or the call ends. */
     private var dismissed: String? = null
     private var web: WebView? = null
     /** Set when Muse plays or changes the music during this call. */
@@ -136,6 +136,7 @@ internal class CallWidget(
         // once Muse plays or changes the music in the call, or shows the player. Its time to be at the
         // front of the home screen does not count here.
         val asked = WidgetControls.shown.value?.takeIf { System.currentTimeMillis() < it.until }
+        if (asked?.asked == true && asked.name == dismissed) dismissed = null
         val player = if (inCall && musicAsked && !music.hidden) music.entry(front = false) else null
         val due = widgetInCall(inCall, player, asked?.name, WidgetControls.widgets.value, dismissed)
         if (due?.name == shown?.name && due?.stamp == shown?.stamp) return

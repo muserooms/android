@@ -88,16 +88,18 @@ class CallWidgetViewTest {
         .also { screen.show(it.scrim); screen.show(it.view) }
 
     @Before
-    fun saved() {
+    fun files() {
+        WidgetControls.inCall = { inCall }
         for (name in listOf("memo", "weather")) File(disk.root, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
         WidgetControls.attachDirForTest(disk.root)
         assertEquals("the widgets are read", listOf("memo", "weather"), WidgetControls.widgets.value.map { it.name }.sorted())
     }
 
     @After
-    fun done() { call.destroy(); standby.destroy(); WidgetControls.hideShown(); WidgetControls.attachDirForTest(null); scope.cancel() }
+    fun done() { WidgetControls.inCall = { false }; call.destroy(); standby.destroy(); WidgetControls.hideShown(); WidgetControls.attachDirForTest(null); scope.cancel() }
 
     private fun muse(name: String) { WidgetControls.showFor(name, 60); call.refresh(); screen.settle() }
+    private fun saved(name: String) { WidgetControls.saved(name); call.refresh(); screen.settle() }
     private val web get() = (0 until call.view.childCount).map(call.view::getChildAt).filterIsInstance<WebView>().singleOrNull()
 
     @Test
@@ -112,18 +114,28 @@ class CallWidgetViewTest {
     }
 
     @Test
-    fun `tapped away it stays away until the next conversation`() {
+    fun `tapped away it stays away until the next conversation, also when Muse saves it again`() {
         muse("memo")
         call.view.performClick()
         screen.pass(1_000)
         assertNull(call.shown)
         assertNull("Muse's wish is over too", WidgetControls.shown.value)
         assertEquals(View.GONE to View.GONE, call.view.visibility to call.scrim.visibility)
-        muse("memo")
+        saved("memo")
         assertNull(call.shown)
         inCall = false; call.refresh()
-        inCall = true; muse("memo")
+        inCall = true; saved("memo")
         assertEquals("memo", call.shown?.name)
+    }
+
+    @Test
+    fun `tapped away and asked for again it is back`() {
+        muse("memo")
+        call.view.performClick()
+        screen.pass(1_000)
+        muse("memo")
+        assertEquals("memo", call.shown?.name)
+        assertEquals(View.VISIBLE to 0f, call.view.visibility to call.view.translationX)
     }
 
     @Test

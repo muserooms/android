@@ -25,8 +25,8 @@ object WidgetControls {
     private val _widgets = MutableStateFlow<List<Widget>>(emptyList())
     val widgets: StateFlow<List<Widget>> = _widgets
 
-    /** The widget Muse asked to show now, until [until] (epoch ms). */
-    data class Shown(val name: String, val until: Long)
+    /** The widget Muse asked to show now, until [until] (epoch ms); not [asked]: it only shows because it was just saved. */
+    data class Shown(val name: String, val until: Long, val asked: Boolean = true)
     private val _shown = MutableStateFlow<Shown?>(null)
     /** Whether a call is on; set by the runtime. A widget shown in a call is brief by default. */
     @Volatile var inCall: () -> Boolean = { false }
@@ -39,9 +39,9 @@ object WidgetControls {
     fun hideShown() { _shown.value = null }
 
     /** Shows a saved widget for [seconds], as widget.show does; false when there is none by [name]. */
-    fun showFor(name: String, seconds: Int): Boolean {
+    fun showFor(name: String, seconds: Int, asked: Boolean = true): Boolean {
         if (_widgets.value.none { it.name == name }) return false
-        _shown.value = Shown(name, System.currentTimeMillis() + seconds * 1000L)
+        _shown.value = Shown(name, System.currentTimeMillis() + seconds * 1000L, asked)
         return true
     }
     val shown: StateFlow<Shown?> = _shown
@@ -66,7 +66,7 @@ object WidgetControls {
     /** [name] was saved. Made in a call: it shows there now, briefly, beside the conversation. */
     internal fun saved(name: String) {
         refresh()
-        if (inCall()) showFor(name, CALL_SECONDS)
+        if (inCall()) showFor(name, CALL_SECONDS, asked = false)
     }
 
     /** The words [name] has are now what [change] makes of them. */
