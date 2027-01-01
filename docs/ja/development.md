@@ -63,7 +63,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/words/` | 話した言葉の照合。会話を終える言葉かどうかは`EndWords.kt`が判定します。言葉そのものは、クイックアクションやチャットの切り替えの言葉と合わせて`language/`に、言語ごとに1ファイルで置いています。言語を足すときは、ファイルを1つ足して`SpokenLanguage.kt`の一覧に加えます。`SpokenWords.kt`は話した言葉からウェイクワードを取り除き、`SameWords.kt`は少し書き方の違う同じ文を見つけます |
 | `app/src/main/java/io/github/muserooms/voice/` | 「Hey Muse」（`HeyMuse.kt`。端末の言語に合わせてモデルを選びます）、持ち主専用のウェイクワードの録音と検出、ウェイクワードに続く言葉の処理 |
 | `gradle/libs.versions.toml` | 依存関係のバージョン。SDKは`museGadget` |
-| `.github/workflows/` | CI（`ci.yml`）とリリース（`release.yml`）。CIはカバレッジとテストの結果を[Codecov](https://codecov.io/gh/muserooms/android)へ送る。認証はOIDCで行い、Secretsにトークンは置かない |
+| `.github/workflows/` | CI（`ci.yml`）とリリース（`release.yml`）。CIはカバレッジとテストの結果を[Codecov](https://codecov.io/gh/muserooms/android)へ送る。認証はOIDCで行い、Secretsにトークンは置かない。カバレッジは`cobertura.py`で形式を変えて、GitHubにも送る |
 | `docs/ja/` | 日本語の文書 |
 
 端末側のもの（キオスクの設定のスクリプト、システムのオーバーレイ、システムアプリ・WebView・SDKトークンのスクリプト）は、[muserooms/echo](https://github.com/muserooms/echo)にあります。持ち主専用のウェイクワードを学習するプログラムは、[muserooms/wakeword](https://github.com/muserooms/wakeword)にあります。

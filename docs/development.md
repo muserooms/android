@@ -65,7 +65,7 @@ The unit tests also draw screens on the computer, with [Robolectric](https://rob
 | `app/src/main/java/io/github/muserooms/words/` | Comparing what was said. `EndWords.kt` tells whether the words end a conversation. The words themselves, and those of the quick actions and of switching chats, are in `language/`, one file for each language: a further language is one more file, listed in `SpokenLanguage.kt`. `SpokenWords.kt` takes the wake word off what was said, and `SameWords.kt` finds the same words written a little differently |
 | `app/src/main/java/io/github/muserooms/voice/` | "Hey Muse" (`HeyMuse.kt`, which picks the model by the device's language), the owner's own wake word: recording it, recognizing it, and what follows a wake word |
 | `gradle/libs.versions.toml` | Dependency versions. The SDK is `museGadget` |
-| `.github/workflows/` | CI (`ci.yml`) and releases (`release.yml`). CI sends the coverage and the test results to [Codecov](https://codecov.io/gh/muserooms/android), signed in with OIDC, without a token in Secrets |
+| `.github/workflows/` | CI (`ci.yml`) and releases (`release.yml`). CI sends the coverage and the test results to [Codecov](https://codecov.io/gh/muserooms/android), signed in with OIDC, without a token in Secrets, and the coverage to GitHub, in the format `cobertura.py` makes |
 | `docs/ja/` | Japanese documents |
 
 The device side (the kiosk setup script, the system overlays, and the scripts for a system app, WebView and the SDK token) is in [muserooms/echo](https://github.com/muserooms/echo). The program that trains the owner's own wake word is in [muserooms/wakeword](https://github.com/muserooms/wakeword).

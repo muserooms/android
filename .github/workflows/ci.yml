@@ -33,13 +33,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build the APKs (the release one unsigned, so that shrinking it is tried before a tag)
         run: ./gradlew --no-daemon testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug assembleRelease
-      - name: Keep the reports for Codecov, and the pictures that differ
+      - name: Write the coverage in the format that GitHub takes
+        run: python3 .github/workflows/cobertura.py app/build/reports/coverage/test/debug/report.xml app/src/main/java app/build/reports/coverage/test/debug/cobertura.xml
+      - name: Keep the reports for Codecov and GitHub, and the pictures that differ
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
             app/build/reports/coverage/test/debug/report.xml
+            app/build/reports/coverage/test/debug/cobertura.xml
             app/build/test-results/testDebugUnitTest/*.xml
             app/build/outputs/roborazzi/*_compare.png
           retention-days: 1
@@ -72,3 +75,25 @@ jobs:
         with:
           use_oidc: true
           report_type: test_results
+
+  # Also a job of its own, for its permission. GitHub takes no coverage from a fork's pull request.
+  github-coverage:
+    name: Send coverage to GitHub
+    needs: build
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-reports
+          path: app/build
+      - uses: actions/upload-code-coverage@v1
+        with:
+          file: app/build/reports/coverage/test/debug/cobertura.xml
+          language: Kotlin
+          label: code-coverage/jacoco
+          # Coverage is shown and never fails CI.
+          fail-on-error: false
