@@ -52,7 +52,7 @@ import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.bluetooth.BluetoothMusic
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.ScheduledNotice
 import io.github.muserooms.notice.NoticeSender
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.AskedPhone
@@ -556,7 +556,7 @@ object MuseRoomsRuntime {
         }
     }
 
-    fun sendNoticeNow(n: NoticeControls.Notice) = notices.sendNow(n)
+    internal fun sendNoticeNow(n: ScheduledNotice) = notices.sendNow(n)
     fun setResting(on: Boolean, listens: Boolean = false) = rest.set(on, listens)
     fun reconnectNow() = link.reconnectNow()
 

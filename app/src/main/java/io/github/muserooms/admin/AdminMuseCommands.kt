@@ -34,7 +34,7 @@ private fun BroadcastReceiver.showWidget(intent: Intent) {
 
 private fun BroadcastReceiver.sendNotice(intent: Intent) {
     // adb check without waiting for the time: --es name <notice>.
-    val n = NoticeControls.forTest(intent.getStringExtra("name") ?: "")
+    val n = NoticeControls.named(intent.getStringExtra("name") ?: "")
     if (n == null) { resultData = "ERROR: no such notice"; resultCode = 1 }
     else { MuseRoomsRuntime.sendNoticeNow(n); resultData = "OK: sending ${n.name}"; resultCode = 0 }
 }

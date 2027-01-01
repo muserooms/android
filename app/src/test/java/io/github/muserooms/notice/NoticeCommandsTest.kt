@@ -25,7 +25,7 @@ class NoticeCommandsTest {
     private var paired = true
     private val app by lazy { FakeContext(temp.root) }
     private val file get() = File(temp.root, "notices.json")
-    private val commands = NoticeControls.commands { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    private val commands = NoticeCommands(NoticeControls) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }.all()
 
     @Before fun start() = NoticeControls.load(app)
 
@@ -52,7 +52,7 @@ class NoticeCommandsTest {
     @Test fun itIsAskedForOnceEvenAfterARestart() {
         val at = soon(120)
         schedule("news", at)
-        val time = at.minusMinutes(NoticeControls.LEAD_MINUTES)
+        val time = at.minusMinutes(ScheduledNotice.LEAD_MINUTES)
         assertTrue(NoticeControls.takeDue(time.minusMinutes(1)).isEmpty())
         assertEquals(listOf("news"), NoticeControls.takeDue(time).map { it.name })
         assertTrue(NoticeControls.takeDue(time.plusMinutes(1)).isEmpty())
@@ -66,7 +66,7 @@ class NoticeCommandsTest {
     @Test fun oneThatWasOnItsWayWhenTheAppStoppedIsSentAfterwards() {
         val at = soon(120)
         schedule("news", at)
-        val time = at.minusMinutes(NoticeControls.LEAD_MINUTES)
+        val time = at.minusMinutes(ScheduledNotice.LEAD_MINUTES)
         NoticeControls.takeDue(time)
         // Something else is saved meanwhile.
         schedule("weather", at.plusHours(2))
@@ -86,7 +86,7 @@ class NoticeCommandsTest {
         assertRefused("full") { schedule("n9") }
         schedule("n8", more = arrayOf("side" to "right"))
         assertEquals(8, NoticeControls.all().size)
-        assertEquals("right", NoticeControls.forTest("n8")?.side)
+        assertEquals("right", NoticeControls.named("n8")?.side)
         commands.run("notice.remove", "name" to "n1")
         schedule("n9")
         start()

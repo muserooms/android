@@ -1,7 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.link.ChatFile
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.ScheduledNotice
 import io.github.muserooms.words.SameWords
 import java.time.LocalTime
 import org.json.JSONObject
@@ -55,7 +55,7 @@ class ThreadMessagesTest {
                 .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", thread))).map { it.text }
         assertEquals(listOf("バイバイ"), heard("u1", " バイバイ "))
         assertEquals(emptyList<String>(), heard("u1", "バイバイ"))
-        assertEquals(emptyList<String>(), heard("n1", NoticeControls.message(NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "card", "news", null))))
+        assertEquals(emptyList<String>(), heard("n1", ScheduledNotice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "card", "news", null).message()))
         assertEquals(emptyList<String>(), heard("u2", "バイバイ", at = 500))
         assertEquals(emptyList<String>(), heard("u3", "バイバイ", thread = true))
         assertEquals(emptyList<String>(), heard("m1", "バイバイ", name = "message.assistant"))
