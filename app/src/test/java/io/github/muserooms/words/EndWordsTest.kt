@@ -28,6 +28,16 @@ class EndWordsTest {
         assertFalse(EndWords.matches("ポチ、バイバイ", first = false))
     }
 
+    /** In one breath, the wake word is written down with the rest. */
+    @Test fun theFirstWordsMayHaveTheWakeWordBeforeThem() {
+        for (t in listOf("Hey Muse, never mind", "Hey Muse, stop.", "ヘイミューズ、キャンセル", "ヘイ、ミューズ。終了", "Hey Muse，取消")) {
+            assertTrue(t, EndWords.matches(t))
+            assertFalse("$t, later", EndWords.matches(t, first = false))
+        }
+        assertFalse("it may mean the phone call", EndWords.matches("ヘイミューズ、終了", phoneHeld = true))
+        for (t in listOf("Hey Muse", "ヘイミューズ", "Hey Muse, stop the music", "Hey Muse, stop?")) assertFalse(t, EndWords.matches(t))
+    }
+
     /** Asking whether it is over does not end it; a goodbye is one however it is written down. */
     @Test fun aQuestionEndsNothing() {
         for (t in listOf("終わり？", "終了？", "大丈夫？", "That's all?", "Stop?", "结束？", "结束对话？", "終わり?。")) assertFalse(t, EndWords.matches(t))

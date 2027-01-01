@@ -25,10 +25,15 @@ internal object EndWords {
     /**
      * True when [text] is only an end word; [first] when nothing else was said yet in this call. With [phoneHeld], a phone
      * call waits meanwhile: a word that may mean either is not taken for the talk ([mayMeanCall]). A goodbye may have a
-     * word or the avatar's [name] around it: はい、バイバイ. Any other word asked as a question (終わり？, That's all?) ends nothing.
+     * word or the avatar's [name] around it: はい、バイバイ. The first words may have the wake word before them, said in one
+     * breath: Hey Muse, never mind. Any other word asked as a question (終わり？, That's all?) ends nothing.
      */
     fun matches(text: String, first: Boolean = true, phoneHeld: Boolean = false, name: String = ""): Boolean =
-        isGoodbye(normalise(text), normalise(name), if (asks(text)) goodbyesAsked else goodbyes) || !asks(text) && isOneOf(text, goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet()))
+        isGoodbye(normalise(text), normalise(name), if (asks(text)) goodbyesAsked else goodbyes) ||
+            !asks(text) && endsNow(first, phoneHeld).let { words -> isOneOf(text, words) || first && isOneOf(SpokenWords.asked(text), words) }
+
+    /** What ends the talk when nothing else is said. */
+    private fun endsNow(first: Boolean, phoneHeld: Boolean) = goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet())
 
     /** True when [text] is only a word that may end the talk with Muse as well as a phone call held for it: 終了, 終わり. */
     fun mayMeanCall(text: String): Boolean = isOneOf(text, endings)

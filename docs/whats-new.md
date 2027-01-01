@@ -130,6 +130,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed Muse being told "no" when a phone call came in while you entered your passcode to allow something.
 - Fixed the music staying off and "Hey Muse" going unheard for a while after some phone calls.
 - Fixed Muse being told that nobody answered when you tapped Muse and began to talk while it was calling you.
+- Fixed "Hey Muse, never mind" not ending the conversation when you said it in one breath.
 
 ## 0.5.0 - 2026-12-30
 
