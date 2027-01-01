@@ -18,6 +18,7 @@ import io.github.muserooms.notice.NoticeGuide
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCommands
+import io.github.muserooms.phone.PhoneGuide
 import io.github.muserooms.phone.RecordingCommands
 import io.github.muserooms.phone.recording.CallSummary
 import io.github.muserooms.room.BrowserCommands
@@ -182,7 +183,7 @@ private object QuickActionFeature : Feature {
 /** The phone itself is [OwnerPhone]; here is what Muse may ask of it. */
 private object PhoneFeature : Feature {
     override val topic = "phone"
-    override fun guide() = PhoneCommands.GUIDE
+    override fun guide() = PhoneGuide.GUIDE
     override fun commands(scope: FeatureScope) =
         PhoneCommands.commands(scope.checkPaired, scope.context, scope.home.phone) { scope.home.sendRecording(scope.session, it) } +
             RecordingCommands.commands(scope.checkPaired, scope.context, scope.home.phone)

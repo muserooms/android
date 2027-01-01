@@ -1,6 +1,6 @@
 package io.github.muserooms.phone.calls
 
-import io.github.muserooms.phone.PhoneCommands
+import io.github.muserooms.phone.PhoneLists
 import io.github.muserooms.phone.calls.PastCall.Kind
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -54,7 +54,7 @@ class CallHistoryTest {
     }
 
     @Test fun tellsMuseOnlyWhatIsKnown() {
-        val json = PhoneCommands.callsJson(phone, 1, ZoneOffset.UTC, 11 * hour)
+        val json = PhoneLists.callsJson(phone, 1, ZoneOffset.UTC, 11 * hour)
         assertEquals(3, json.getInt("total"))
         val call = json.getJSONArray("calls").getJSONObject(0)
         assertEquals(1, json.getJSONArray("calls").length())

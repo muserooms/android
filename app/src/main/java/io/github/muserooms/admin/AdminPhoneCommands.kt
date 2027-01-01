@@ -11,7 +11,7 @@ import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.toNotice
 import io.github.muserooms.phone.CallOut
-import io.github.muserooms.phone.PhoneCommands
+import io.github.muserooms.phone.PhoneLists
 import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.room.LightCommands
 import io.github.muserooms.service.MuseRoomsRuntime
@@ -121,8 +121,8 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
                     sensors == "light_log" -> LightCommands.log()
                     sensors == "nearby" -> PhoneNearby.tell(MuseRoomsRuntime.askedPhone)
                     sensors == "nearby_log" -> PhoneNearby.log()
-                    intent.getBooleanExtra("calls", false) -> PhoneCommands.calls(context, null, query.orEmpty(), 100)
-                    query != null -> PhoneCommands.contacts(context, query)
+                    intent.getBooleanExtra("calls", false) -> PhoneLists.calls(context, null, query.orEmpty(), 100)
+                    query != null -> PhoneLists.contacts(context, query)
                     else -> PhoneNotices.listForMuse(1)
                 }
             }
