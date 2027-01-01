@@ -8,9 +8,11 @@ import io.github.muserooms.base.QuickStep
 import io.github.muserooms.music.Music
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.QuickAction
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickIntent
 import io.github.muserooms.talk.quick.QuickMusic
+import io.github.muserooms.talk.quick.WidgetRef
 import io.github.muserooms.words.EndWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,22 +49,22 @@ internal class QuickRequests(
      * conversation goes on.
      */
     fun take(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
-        val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { QuickActions.WidgetRef(it.name, it.words) }
-        val match = QuickActions.match(said, Music.state.value.active, widgets) as? QuickActions.Match.Steps
+        val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { WidgetRef(it.name, it.words) }
+        val steps = QuickActions.match(said, Music.state.value.active, widgets)
         // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
-        if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${match?.steps?.joinToString { it.command } ?: "none"}")
-        if (match == null) {
+        if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${steps?.joinToString { it.command } ?: "none"}")
+        if (steps == null) {
             // Not read here, but short like a request: Muse may run it; then the call closes too.
             if (QuickActions.enabled.value && QuickIntent.mayBeRequest(said)) startCandidate(callGen)
             return false
         }
-        Log.i(TAG, "Quick action: ${match.steps.joinToString { it.command }}")
+        Log.i(TAG, "Quick action: ${steps.joinToString { it.command }}")
         // Muse hears the same words and may send the music command too: only one of them runs it.
-        val runs = match.steps.map { step -> !step.command.startsWith("media.") || QuickMusic.deviceMayRun(step.command, callStartedAt) }
+        val runs = steps.map { step -> !step.command.startsWith("media.") || QuickMusic.deviceMayRun(step.command, callStartedAt) }
         scope.launch {
             hangUp(callGen)
             withContext(Dispatchers.IO) {
-                match.steps.forEachIndexed { i, step ->
+                steps.forEachIndexed { i, step ->
                     if (!runs[i]) return@forEachIndexed
                     runCatching { runStep(step, ownerKey) }.onFailure { Log.w(TAG, "Quick step ${step.command} failed: ${it.message}") }
                 }
@@ -109,7 +111,7 @@ internal class QuickRequests(
         scope.launch { hangUp(gen) }
     }
 
-    private fun runStep(step: QuickActions.Step, ownerKey: String) {
+    private fun runStep(step: QuickAction.Step, ownerKey: String) {
         val device = object : QuickStep.Device {
             override val context get() = this@QuickRequests.context()
             override fun command(name: String, params: JSONObject) = run(name, params, ownerKey)

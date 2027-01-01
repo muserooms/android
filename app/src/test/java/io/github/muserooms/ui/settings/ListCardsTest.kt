@@ -8,6 +8,7 @@ import io.github.muserooms.R
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.room.WidgetHosts
+import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
@@ -91,7 +92,7 @@ class ListCardsTest {
         val phrase = screen.texts().single { "天気予報" in it }
         assertTrue(switch(phrase).isChecked)
         switch(phrase).performClick()
-        assertEquals(setOf(QuickActions.widgetKey("weather")), QuickActions.off.value)
+        assertEquals(setOf(BuiltInPhrases.widgetKey("weather")), QuickActions.off.value)
     }
 
     @Test

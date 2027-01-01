@@ -9,8 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickIntentTest {
-    private val widgets = listOf(QuickActions.WidgetRef("morning-news", listOf("ニュース")),
-        QuickActions.WidgetRef("weather-week", listOf("天気予報", "天気", "weather")))
+    private val widgets = listOf(WidgetRef("morning-news", listOf("ニュース")),
+        WidgetRef("weather-week", listOf("天気予報", "天気", "weather")))
 
     private fun act(said: String) = QuickIntent.parse(said, widgets)
 
