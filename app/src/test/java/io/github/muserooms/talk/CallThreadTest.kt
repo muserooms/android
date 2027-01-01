@@ -79,6 +79,19 @@ class CallThreadTest {
     }
 
     @Test
+    fun `it learns when Muse is at work, until the connection ends`() {
+        val work = MuseAtWork(null) { 0L }
+        val seen = mutableListOf<Boolean>()
+        runBlocking {
+            CallThread({ session }, { false }, { true }, null, work, pause = { seen += work.now() }) { _, _, each ->
+                each(JSONObject().put("event", "agent.status").put("payload", JSONObject().put("activity_code", "working")))
+                seen += work.now()
+            }.follow(null)
+        }
+        assertEquals(listOf(true, false), seen.take(2))
+    }
+
+    @Test
     fun `the end of the conversation ends it at once`() {
         assertThrows(CancellationException::class.java) { follow { _, _ -> throw CancellationException("over") } }
         assertTrue(waits.isEmpty())

@@ -245,6 +245,7 @@ All notable changes to this fork are recorded here. The format follows
 - A conversation that fails under Muse's own call or a held phone call no longer leaves the screen deaf to a tap; one given up while it waited for Muse says so.
 - A new scene, clip or widget replaces the old one only once it is saved; before, a full storage or a power cut could lose both.
 - Asking "終わり？" or "That's all?" no longer ends the conversation, "电话挂了吗" no longer the phone call, and "この前の" or "次は" no longer changes the track.
+- The silence of a conversation is not counted while Muse works on something (`agent.status` of the chat, `MuseAtWork`), five minutes at the most.
 
 ## [0.5.0] - 2026-12-30
 

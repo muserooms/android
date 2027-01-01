@@ -176,6 +176,7 @@ internal class CallTalk(
             onCleanupFailed = { id, body -> ends.enqueue(ownerKey, session.vmId, id, body) },
         ))
         if (!calls.connect(callGen, call)) return
+        val work = MuseAtWork(request.destination, elapsedMs)
         val thread = CallThread(
             session = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session },
             speaking = { _state.value.callPhase == CallPhase.SPEAKING },
@@ -184,8 +185,12 @@ internal class CallTalk(
             },
             // By voice they come with the call.
             heard = if (media.video) media.events::onHeard else null,
+            work = work,
         )
-        val following = appScope.launch { thread.follow(request.destination) }
+        val following = appScope.launch {
+            launch { work.hold(media.silenceTimer) }
+            thread.follow(request.destination)
+        }
         val reason = try {
             call.run(media.source, VoiceLevel.Tap(media.sink))
         } finally {

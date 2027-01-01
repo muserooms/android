@@ -21,6 +21,8 @@ internal class CallThread(
     private val show: (ThreadMessages.Message) -> Boolean,
     /** What the owner said, and whether nothing before it can have been missed. Null: not asked for. */
     private val heard: ((String, Boolean) -> Unit)?,
+    /** Learns from the same events whether Muse is at work. */
+    private val work: MuseAtWork? = null,
     private val pause: suspend (Long) -> Unit = ::delay,
     /** Gives each event of a chat until the connection ends. */
     private val subscribe: suspend (LinkSession, thread: String?, suspend (JSONObject) -> Unit) -> Unit =
@@ -33,6 +35,7 @@ internal class CallThread(
             val link = session()
             if (link != null) try {
                 subscribe(link, thread) { event ->
+                    work?.feed(event)
                     if (heard != null) for (said in messages.heard(event)) heard.invoke(said, tried == 0)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
@@ -40,6 +43,7 @@ internal class CallThread(
                 e.throwIfStopped()
                 Log.i(TAG, "chat not followed: ${e.javaClass.simpleName}")
             }
+            work?.unknown()
             pause(AGAIN_MS)
         }
     }
