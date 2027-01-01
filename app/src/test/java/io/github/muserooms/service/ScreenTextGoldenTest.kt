@@ -6,7 +6,7 @@ import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.NoticeGuide
 import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.room.WidgetGuide
 import io.github.muserooms.room.widgetSize
@@ -47,7 +47,7 @@ class ScreenTextGoldenTest {
         texts["scene-brief"] = RoomGuide.brief(geo)
         texts["scene-guide"] = RoomGuide.GUIDE
         texts["widgets-guide"] = WidgetGuide.text(geo)
-        texts["notices-guide"] = NoticeControls.GUIDE
+        texts["notices-guide"] = NoticeGuide.GUIDE
         val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
         val player = object : SoundPlayer {
             override val state = SoundPlayer.State.IDLE

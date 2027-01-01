@@ -45,7 +45,7 @@ class NoticeSenderTest {
         NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, clock, { now }, { now += it; whileWaiting() })
     }
     private val today = LocalDate.of(2030, 1, 7)
-    private val asked = NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
+    private val asked = ScheduledNotice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
     /** As takeDue gives it: not marked, while the kept one is marked as sent. */
     private val kept get() = NoticeControls.all().single()
 

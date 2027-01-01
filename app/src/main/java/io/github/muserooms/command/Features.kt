@@ -12,7 +12,9 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.AppIcons
+import io.github.muserooms.notice.NoticeCommands
 import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.NoticeGuide
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCommands
@@ -139,9 +141,9 @@ private object WidgetFeature : Feature {
 
 private object NoticeFeature : Feature {
     override val topic = "notices"
-    override fun guide() = NoticeControls.GUIDE
+    override fun guide() = NoticeGuide.GUIDE
     override fun load(context: Context) = NoticeControls.load(context)
-    override fun commands(scope: FeatureScope) = NoticeControls.commands(guard = scope.checkPaired)
+    override fun commands(scope: FeatureScope) = NoticeCommands(NoticeControls, guard = scope.checkPaired).all()
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, NoticeControls.FILE))
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = NoticeControls.load(context)
 }

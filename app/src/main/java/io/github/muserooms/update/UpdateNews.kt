@@ -6,6 +6,7 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.sendChat
+import io.github.muserooms.notice.ChatFailure
 import io.github.muserooms.notice.NoticeControls
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ internal class UpdateNews(private val scope: CoroutineScope, private val context
                 e.throwIfStopped()
                 Log.w(TAG, "Update message not sent: ${e.javaClass.simpleName}")
                 // A lost link says nothing about the chat: it stays the one the notices use.
-                if (NoticeControls.chatInDoubt(e)) NoticeControls.resetChat()
+                if (ChatFailure.chatInDoubt(e)) NoticeControls.resetChat()
             } finally {
                 telling.set(false)
             }
