@@ -15,7 +15,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.kiosk.Kiosk
-import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
 import io.github.muserooms.room.SceneKind
 import io.github.muserooms.screen.ScreenGeometry
@@ -229,7 +228,7 @@ class MainActivity : Activity() {
 
     private fun followRoom() {
         uiScope.launch {
-            RoomControls.background.collect { bg ->
+            app.scene.background.collect { bg ->
                 room.setScene(bg.file, bg.kind == SceneKind.VIDEO)
                 // A new scene drops its state loop: choose it again for the new one.
                 loop.forget()
@@ -237,7 +236,7 @@ class MainActivity : Activity() {
             }
         }
         uiScope.launch {
-            RoomControls.cues.collect { cue ->
+            app.scene.cues.collect { cue ->
                 rest.usedAwake()
                 when (cue) {
                     is RoomCue.Act -> room.playAction(cue.file)
@@ -251,7 +250,7 @@ class MainActivity : Activity() {
         rest.tick()
         standby.everySecond()
         callWidget.refresh()
-        if (System.currentTimeMillis() / 1000 % 30 == 0L) RoomControls.refreshTime()
+        if (System.currentTimeMillis() / 1000 % 30 == 0L) app.scene.refreshTime()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -574,7 +573,7 @@ class MainActivity : Activity() {
         }
         val plan = ScreenPlan(st, opening.open, stageChanged = st.effectiveStage != lastStage,
             settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen, fullOpen = full.isOpen, callAsked = callAsked) {
-            RoomControls.actionFile("sleep")
+            app.scene.actionFile("sleep")
         }
         if (plan.stage != ScreenStage.STANDBY || !st.isPaired) owners.dismissPickers()
         if (plan.stage != lastStage) {
@@ -654,12 +653,12 @@ class MainActivity : Activity() {
             MuseStand.BESIDE_LEFT_WIDGET -> geo.widgetShiftPx
             MuseStand.BESIDE_RIGHT_WIDGET -> -geo.widgetShiftPx
         })
-        loop.follow(st, plan.conversation, asleep = plan.sleepClip != null, ringCard.shown, standby.music.playsInRoom) { RoomControls.actionFile(it) != null }
+        loop.follow(st, plan.conversation, asleep = plan.sleepClip != null, ringCard.shown, standby.music.playsInRoom) { app.scene.actionFile(it) != null }
             ?.let { due ->
                 room.setStateLoop(when (due) {
                     "idle" -> null
                     "sleep" -> plan.sleepClip
-                    else -> RoomControls.actionFile(due)
+                    else -> app.scene.actionFile(due)
                 })
             }
         room.setLoading(st.errorSeverity == ErrorSeverity.NONE && st.avatarLoading)

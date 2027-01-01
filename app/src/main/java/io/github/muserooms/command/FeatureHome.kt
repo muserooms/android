@@ -7,6 +7,7 @@ import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.PhoneNearby
+import io.github.muserooms.room.RoomControls
 import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.wake.WakeWordSetup
@@ -25,6 +26,8 @@ internal interface FeatureHome {
     val scheduled: NoticeControls
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
+    /** The room Muse made, behind everything else. */
+    val scene: RoomControls
     /** The web page on the screen. */
     val pages: SpaceControls
     /** The phrases that run something without a conversation. */

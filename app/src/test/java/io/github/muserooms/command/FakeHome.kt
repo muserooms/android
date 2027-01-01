@@ -9,6 +9,7 @@ import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.FakeAskedPhone
 import io.github.muserooms.phone.PhoneNearby
+import io.github.muserooms.room.RoomControls
 import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.voice.VoiceEnrollment
@@ -36,6 +37,7 @@ internal class FakeHome(private val wakeWords: WakeWords = WakeWords({ null }), 
     override val scheduled = NoticeControls()
     override val quickActions = QuickActions()
     override val pages = SpaceControls()
+    override val scene = RoomControls()
     override val nearby = PhoneNearby { phone }
     override val sensors = noSensors()
     override val notices = PhoneNotices({ null }) { null }
