@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.settings
 
 import android.graphics.Bitmap
+import android.view.View
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
@@ -30,6 +31,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /** Muse asks for the contacts: what counts as the owner's yes. */
 @RunWith(RobolectricTestRunner::class)
@@ -145,6 +147,30 @@ class OwnerQuestionsTest {
         assertNull("nothing is left to ask", screen.dialog)
     }
 
+    /** As many as a widget may ask for at once. */
+    @Test
+    fun `the buttons stay on the screen however many hosts there are`() {
+        for (language in listOf("ja-rJP", "en-rUS", "zh-rCN", "zh-rTW")) for (count in 1..WidgetHosts.MAX_HOSTS) {
+            RuntimeEnvironment.setQualifiers("+$language")
+            val there = OnScreen()
+            File(disk.root, "news.html").writeText("<p>News</p>")
+            File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "host$it.example" }).toJson()).toString())
+            WidgetControls.attachDirForTest(disk.root)
+            val pad = PinPad(there.activity, there.root, there.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
+            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, { false }, {})
+            try {
+                asking.askWidgetHosts()
+                there.settle()
+                val card = there.dialog!!
+                assertEquals("$language $count", emptyList<String>(), there.cutOff())
+                card.measure(View.MeasureSpec.makeMeasureSpec(card.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+                assertTrue("$language, $count hosts: ${card.measuredHeight} of ${there.geo.designH}", card.measuredHeight <= there.geo.designH * there.geo.scale)
+                if (language == "ja-rJP" && count == WidgetHosts.MAX_HOSTS) card.looksLike("ask-hosts-many")
+                asking.dismissHosts()
+            } finally { WidgetControls.attachDirForTest(null) }
+        }
+    }
+
     @Test
     fun `a no and a yes for once are kept apart`() = withWidget { hosts ->
         questions.askWidgetHosts()
@@ -156,7 +182,7 @@ class OwnerQuestionsTest {
 
     @Test
     fun `it waits while the phone rings, the owner has it rest or it is asked something else`() = withWidget {
-        for (busy in listOf(homeState.copy(callFace = CallFace.Ringing(PhoneCaller("Hanako"), canAnswer = true)), homeState.copy(resting = true))) {
+        for (busy in listOf(homeState.copy(callFace = CallFace.Ringing(PhoneCaller("Hanako"), canAnswer = true)), homeState.copy(museCalling = true), homeState.copy(resting = true))) {
             state.value = busy
             questions.askWidgetHosts()
             assertNull(screen.dialog)

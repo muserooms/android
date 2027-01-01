@@ -26,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -127,10 +128,36 @@ class RingCardTest {
         assertEquals(listOf("answer Muse", "decline Muse"), controls.asked)
     }
 
+    /** Else its card would ring unseen behind a web page or the settings. */
+    @Test
+    fun `Muse's call clears the screen once, as the phone's does`() {
+        show(museCalls.copy(resting = true))
+        show(museCalls.copy(museUnclear = true))
+        assertEquals(1, told.count { it == "comes" })
+        assertFalse("ends" in told)
+        show(homeState)
+        assertEquals(1, told.count { it == "ends" })
+    }
+
     @Test
     fun `Muse's call wakes a screen at rest`() {
         show(museCalls.copy(resting = true))
         assertTrue("wake" in told)
+    }
+
+    /** The card changes with the next drawing, a moment after the question. */
+    @Test
+    fun `a press is the answer to the person on the card, not to one who came after`() {
+        val first = CallOut.Card(Callee("山田 花子", "090-0000-0001", "mobile"))
+        val second = CallOut.Card(Callee("佐藤 一郎", "090-0000-0002", "mobile"))
+        asked.value = first
+        show(homeState)
+        asked.value = second
+        screen.tap("発信")
+        fun CallOut.Card.answered() = runBlocking { awaitAnswer(1) }
+        assertEquals(true, first.answered())
+        assertNull("nobody was asked about this one yet", second.answered())
+        asked.value = null
     }
 
     /** Every call Muse makes needs a yes of its own. */

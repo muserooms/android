@@ -312,6 +312,7 @@ internal class StandbyScreen(
             avatarWaited = facts.avatarWaited,
             roomless = facts.roomless,
             talkCard = talkCard.open,
+            callCard = host.ringShown,
             wakeUnreadable = WakeWords.state.value.unreadable,
             track = music.notice(),
             update = AppUpdater.available.value?.let { activity.getString(R.string.standby_update_available, it.version) } ?: "",

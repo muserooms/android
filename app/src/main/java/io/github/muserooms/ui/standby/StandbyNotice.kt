@@ -15,6 +15,8 @@ internal data class NoticeFacts(
     val roomless: Boolean = false,
     /** The talk card is up; its hint is where the line would be. */
     val talkCard: Boolean = false,
+    /** The call card is up, with a call or the question whether to make one. */
+    val callCard: Boolean = false,
     /** The owner's own wake word cannot be read. */
     val wakeUnreadable: Boolean = false,
     /** The track playing, or empty. */
@@ -100,7 +102,7 @@ internal data class StandbyNotice(
 
         private fun kindOf(st: MuseRoomsUiState, facts: NoticeFacts, hasAvatar: Boolean, phoneAway: Boolean): Kind = when {
             // A call, of the phone or of Muse, has the whole screen (RingCard); the line waits.
-            st.callFace != null || st.museCalling -> Kind.NONE
+            st.callFace != null || st.museCalling || facts.callCard -> Kind.NONE
             st.errorSeverity == ErrorSeverity.AUTH_REQUIRED -> Kind.PAIR_AGAIN
             // The device sends a pending call end again on its own; no button for that.
             // It reconnects by itself (at once when Wi-Fi returns); the grey mark says it is offline.
