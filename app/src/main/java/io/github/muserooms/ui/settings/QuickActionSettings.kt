@@ -13,7 +13,7 @@ import io.github.muserooms.talk.quick.QuickActions
 
 /** Whether the owner's quick actions work, and which there are. */
 internal class QuickActionSettings(
-    private val activity: Activity, private val quickActions: QuickActionsCard,
+    private val activity: Activity, private val actions: QuickActions, private val list: QuickActionsCard,
 ) : SettingsGroup {
     override val title = R.string.settings_section_quick
     override val icon = R.drawable.ic_bolt
@@ -21,8 +21,8 @@ internal class QuickActionSettings(
     private lateinit var quickSwitch: Switch
 
     override fun addRows(pane: SettingsPane) {
-        quickSwitch = activity.museSwitch(activity.getString(R.string.settings_row_quick)) { QuickActions.setEnabled(it) }
-        quickSwitch.isChecked = QuickActions.enabled.value
+        quickSwitch = activity.museSwitch(activity.getString(R.string.settings_row_quick)) { actions.setEnabled(it) }
+        quickSwitch.isChecked = actions.enabled.value
         // Two lines: the name, and in a few words what it does.
         pane.row(activity.getString(R.string.settings_row_quick)).apply {
             (getChildAt(0) as TextView).apply {
@@ -39,10 +39,10 @@ internal class QuickActionSettings(
             (getChildAt(0).layoutParams as LinearLayout.LayoutParams).height = 88
             addView(quickSwitch, 90, 60)
         }
-        pane.row(activity.getString(R.string.settings_row_quick_list)).option(activity.getString(R.string.settings_action_show)) { quickActions.show() }
+        pane.row(activity.getString(R.string.settings_row_quick_list)).option(activity.getString(R.string.settings_action_show)) { list.show() }
     }
 
     override fun render(st: MuseRoomsUiState) {
-        quickSwitch.isChecked = QuickActions.enabled.value
+        quickSwitch.isChecked = actions.enabled.value
     }
 }

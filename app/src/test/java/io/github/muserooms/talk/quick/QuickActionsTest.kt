@@ -1,6 +1,8 @@
 package io.github.muserooms.talk.quick
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.command.FakeHome
+import io.github.muserooms.command.Features
 import io.github.muserooms.command.testFeatures
 import io.github.muserooms.widget.WidgetControls
 import org.junit.Assert.assertEquals
@@ -13,15 +15,16 @@ import org.junit.rules.TemporaryFolder
 
 class QuickActionsTest {
     @get:Rule val temp = TemporaryFolder()
-    @Before fun offered() = QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
+    private val quickActions = QuickActions()
+    @Before fun offered() = quickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
 
     /** Without them the owner's saved phrases are dropped when the app starts. */
     @Test fun whatTheFeaturesOfferIsThereAfterAStart() {
-        QuickActions.load(FakeContext(temp.root), emptyList())
-        val features = testFeatures()
+        val home = FakeHome()
+        val features = Features.of(home)
         features.all.filterIsInstance<QuickActionFeature>().single().load(FakeContext(temp.root))
-        assertEquals(emptyList<String>(), features.quickSteps.map { it.command }.filter { QuickActions.stepOf(it) == null })
-        assertEquals("widget.show", QuickActions.inPhrase("widget.show")?.command)
+        assertEquals(emptyList<String>(), features.quickSteps.map { it.command }.filter { home.quickActions.stepOf(it) == null })
+        assertEquals("widget.show", home.quickActions.inPhrase("widget.show")?.command)
     }
 
     private val widgets = listOf(WidgetRef("morning-news", listOf("ニュース")), WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
@@ -47,7 +50,7 @@ class QuickActionsTest {
     @Test fun aWidgetWithoutWordsIsLeftToMuse() {
         val nameless = listOf(WidgetRef("weather-week"))
         for (said in listOf("天気を表示して", "天気予報を閉じて", "Show the weather", "显示天气")) {
-            assertNull(said, QuickActions.match(said, musicActive = true, widgets = nameless))
+            assertNull(said, quickActions.match(said, musicActive = true, widgets = nameless))
             assertTrue(said, QuickIntent.mayBeRequest(said))
         }
     }
@@ -59,16 +62,16 @@ class QuickActionsTest {
     }
 
     @Test fun showsThePlayerWhileAPhoneIsConnected() {
-        val m = QuickActions.match("音楽プレイヤー表示して", musicActive = true, widgets = widgets)
+        val m = quickActions.match("音楽プレイヤー表示して", musicActive = true, widgets = widgets)
         assertEquals(WidgetControls.PLAYER, m?.single()?.params?.optString("name"))
-        assertNull(QuickActions.match("音楽プレイヤー表示して", musicActive = false, widgets = widgets))
+        assertNull(quickActions.match("音楽プレイヤー表示して", musicActive = false, widgets = widgets))
     }
 
     @Test fun closesTheWidget() {
         assertEquals("widget.hide", widgetStep("ウィジェット閉じて")?.command)
         assertEquals("widget.hide", widgetStep("天気予報を閉じて")?.command)
         assertEquals("widget.hide", widgetStep("ウイジェットを閉じて。")?.command)
-        val m = QuickActions.match("ミューズ、ウィジェット閉じて", musicActive = false, widgets = widgets)
+        val m = quickActions.match("ミューズ、ウィジェット閉じて", musicActive = false, widgets = widgets)
         assertEquals("widget.hide", m?.single()?.command)
     }
 
@@ -83,7 +86,7 @@ class QuickActionsTest {
             {"phrase":"おやすみ","steps":[{"command":"media.pause"},{"command":"display.set_brightness","params":{"percent":10}}]},
             {"phrase":"だめ","steps":[{"command":"chat.create"}]}
         ]""") }
-        val parsed = QuickStore(file).read { QuickActions.inPhrase(it) != null }
+        val parsed = QuickStore(file).read { quickActions.inPhrase(it) != null }
         assertEquals(1, parsed.size)
         assertEquals(listOf("media.pause", "display.set_brightness"), parsed[0].steps.map { it.command })
         assertEquals(QuickAction.key("おやすみなさい"), QuickAction.key("おやすみなさい。"))

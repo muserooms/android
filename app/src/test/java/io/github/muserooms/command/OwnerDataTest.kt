@@ -17,6 +17,8 @@ import io.github.muserooms.notice.scheduled.ScheduledNotice
 import io.github.muserooms.phone.recording.CallRecordings
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.QuickAction
+import io.github.muserooms.talk.quick.QuickActionFeature
 import io.github.muserooms.voice.wakeFile
 import io.github.muserooms.wake.WakeWords
 import java.io.File
@@ -103,6 +105,17 @@ class OwnerDataTest {
         assertEquals(emptyList<String>(), home.widgets.widgets.value.map { it.name })
         assertNull(home.widgets.shown.value)
         assertEquals(emptyList<String>(), home.scheduled.all().map { it.name })
+    }
+
+    @Test fun theirPhrasesAreReadAtTheStartAndForgottenWithTheOwner() {
+        fun started() = FakeHome().also { Features.of(it).load(app) }
+        started().quickActions.add(QuickAction("good night", listOf(QuickAction.Step("media.pause"))))
+
+        val home = started()
+        assertEquals(listOf("good night"), home.quickActions.actions.value.map { it.phrase })
+        runBlocking { Features.of(home).all.filterIsInstance<QuickActionFeature>().single().forgetOwner(app) }
+        assertEquals(emptyList<String>(), home.quickActions.actions.value.map { it.phrase })
+        assertEquals("nor after a restart", emptyList<String>(), started().quickActions.actions.value.map { it.phrase })
     }
 
     /** Then it is tried again: they are not left behind without a word. */

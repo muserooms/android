@@ -54,7 +54,7 @@ internal class Features(val all: List<Feature>, private val deviceSteps: List<Qu
                 WidgetFeature({ home.widgets }, home::ran),
                 NoticeFeature { home.scheduled },
                 BrowserFeature,
-                QuickActionFeature { features.quickSteps },
+                QuickActionFeature({ home.quickActions }) { features.quickSteps },
                 PhoneFeature({ home.phone }, { home.notices }, { home.nearby }, { home.sensors }, home::sendRecording),
                 LightFeature { home.sensors },
                 WakeWordFeature({ home.wakeWord }, home::deleteOwnWakeWord),

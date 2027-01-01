@@ -9,7 +9,6 @@ import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.notice.scheduled.NoticeGuide
 import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.widget.WidgetGuide
 import io.github.muserooms.widget.widgetSize
 import org.junit.After
@@ -30,7 +29,7 @@ class ScreenTextGoldenTest {
     @get:Rule val temp = TemporaryFolder()
 
     /** The commands name the steps a quick action may take. */
-    @Before fun offered() = QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
+    @Before fun offered() = MuseRoomsRuntime.quickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
     @After fun reset() { ScreenGeometry.current = ScreenGeometry.ECHO_SHOW_5 }
 
     @Suppress("UNCHECKED_CAST")

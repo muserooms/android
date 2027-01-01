@@ -27,6 +27,7 @@ import org.json.JSONObject
 /** Requests in the first words of a conversation that close it once they are done: by the device itself, or by Muse. */
 internal class QuickRequests(
     private val scope: CoroutineScope,
+    private val actions: QuickActions,
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val calls: ActiveCall,
     /** Closes this conversation as a quick action. */
@@ -54,12 +55,12 @@ internal class QuickRequests(
      */
     fun take(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
         val named = widgets.value.sortedBy { it.stamp }.map { WidgetRef(it.name, it.words) }
-        val steps = QuickActions.match(said, music.value.active, named)
+        val steps = actions.match(said, music.value.active, named)
         // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
         if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${steps?.joinToString { it.command } ?: "none"}")
         if (steps == null) {
             // Not read here, but short like a request: Muse may run it; then the call closes too.
-            if (QuickActions.enabled.value && QuickIntent.mayBeRequest(said)) startCandidate(callGen)
+            if (actions.enabled.value && QuickIntent.mayBeRequest(said)) startCandidate(callGen)
             return false
         }
         Log.i(TAG, "Quick action: ${steps.joinToString { it.command }}")
@@ -107,7 +108,7 @@ internal class QuickRequests(
     /** Muse ran [name] for the call's first words: when it is a quick command, close the call. */
     fun museRan(name: String) {
         val gen = quickCandidateGen
-        if (gen == 0L || QuickActions.stepOf(name) == null) return
+        if (gen == 0L || actions.stepOf(name) == null) return
         if (gen != calls.gen || elapsedMs() > quickCandidateUntil) { quickCandidateGen = 0L; return }
         quickCandidateGen = 0L
         Log.i(TAG, "Quick action by Muse: $name")
@@ -120,7 +121,7 @@ internal class QuickRequests(
             override val context get() = this@QuickRequests.context()
             override fun command(name: String, params: JSONObject) = run(name, params, ownerKey)
         }
-        QuickActions.stepOf(step.command)?.run?.invoke(device, step.params)
+        actions.stepOf(step.command)?.run?.invoke(device, step.params)
     }
 
     private companion object {

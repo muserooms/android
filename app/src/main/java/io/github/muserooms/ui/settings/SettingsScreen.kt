@@ -38,7 +38,7 @@ internal class SettingsScreen(
     /** In the order of the tabs. */
     private val groups = listOf(
         talk,
-        QuickActionSettings(activity, QuickActionsCard(activity, cards, app.widgets)),
+        QuickActionSettings(activity, app.quickActions, QuickActionsCard(activity, cards, app.quickActions, app.widgets)),
         PhoneSettings(activity, app, pickers, host, PhoneNoticesCard(activity, cards, scope, badges, app.notices),
             MuseAccessCard(activity, cards, app.phone, app.notices)),
         ScreenSettings(activity, WidgetHostsCard(activity, cards, scope, app.widgets), restTime, host),

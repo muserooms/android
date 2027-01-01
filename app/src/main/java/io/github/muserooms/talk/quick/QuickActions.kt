@@ -18,9 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
  * all [BuiltInPhrases].
  * Anything else goes to Muse, which may do it: then the call closes too ([QuickRequests.museRan]).
  */
-internal object QuickActions {
-    const val FILE = "quick-actions.json"
-    private const val MAX_ACTIONS = 100
+internal class QuickActions {
+    companion object {
+        const val FILE = "quick-actions.json"
+        private const val MAX_ACTIONS = 100
+    }
 
     private val _actions = MutableStateFlow<List<QuickAction>>(emptyList())
     val actions: StateFlow<List<QuickAction>> = _actions
