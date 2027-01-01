@@ -6,7 +6,6 @@ import io.github.muserooms.audio.MuseVoice
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -29,6 +28,8 @@ internal class MuseRing(
         fun ownerOnPhone(): Boolean
         /** The phone the owner set for talk is not connected. */
         fun phoneAway(): Boolean
+        /** The owner says their wake word for the training. */
+        fun recordingVoice(): Boolean
         /** Opens a conversation: Muse speaks first ([greeting]), or it hears the answer to the ring ([answering]). */
         fun startTalk(greeting: Boolean = false, answering: Boolean = false): Boolean
         fun hangUp(reason: String, expectedCall: Long? = null, chime: Boolean = true)
@@ -122,7 +123,7 @@ internal class MuseRing(
         fun busy(why: String): Nothing = throw CommandFailure("busy", "The Echo Show cannot call now: $why. Try later, or pin a note with display.card.")
         val st = _state.value
         if (calls.active) busy("a conversation is on")
-        if (VoiceRecorder.enrollment.active) busy("the owner is recording their wake word, which takes about 3 minutes")
+        if (room.recordingVoice()) busy("the owner is recording their wake word, which takes about 3 minutes")
         if (st.phoneCalls.ringing != null) busy("the owner's phone is ringing")
         if (st.phoneCalls.talking) busy("the owner is on the phone")
         if (room.phoneAway()) busy("the owner's phone is away")

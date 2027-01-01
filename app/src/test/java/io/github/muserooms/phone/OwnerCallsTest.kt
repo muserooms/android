@@ -32,6 +32,8 @@ class OwnerCallsTest {
     private inner class Room : OwnerCalls.Room {
         override var inTalk = false
         var canTalk = true
+        var recordingStopped = 0
+        override fun stopRecordingVoice() { recordingStopped++ }
         override fun startTalk(): Boolean { steps += "talk"; inTalk = canTalk; return canTalk }
         override fun hangUp(reason: String, expectedCall: Long?) { steps += "end talk: $reason" + (expectedCall?.let { " $it" } ?: ""); inTalk = false }
         override fun stopVoice() { steps += "voice off" }
@@ -61,6 +63,7 @@ class OwnerCallsTest {
         room.inTalk = true
         calls.follow(rings)
         assertEquals(listOf("music off", "end talk: phone_ringing", "voice off"), steps)
+        assertEquals("nobody goes on saying the wake word", 1, room.recordingStopped)
         assertTrue(calls.ownerOnPhone)
         steps.clear()
         // The same call told of again changes nothing.

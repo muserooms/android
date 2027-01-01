@@ -6,7 +6,6 @@ import io.github.muserooms.audio.RecordedVoice
 import io.github.muserooms.muse.audio.AndroidSoundPlayer
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.wake.VoiceRecorder
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicLong
 
@@ -14,6 +13,8 @@ import java.util.concurrent.atomic.AtomicLong
 internal class MuseSound(
     private val inCall: () -> Boolean,
     private val voice: RecordedVoice,
+    /** The owner says their wake word for the training. */
+    private val recordingVoice: () -> Boolean,
     private val context: () -> Context?,
 ) {
     private val lock = Any()
@@ -35,7 +36,7 @@ internal class MuseSound(
         override val interruptions get() = this@MuseSound.interruptions.get()
         override val state: SoundPlayer.State
             get() {
-                if (inCall() || voice.playing || VoiceRecorder.enrollment.active) return SoundPlayer.State.BUSY
+                if (inCall() || voice.playing || recordingVoice()) return SoundPlayer.State.BUSY
                 if (muted()) return SoundPlayer.State.MUTED
                 return synchronized(lock) {
                     current?.state?.takeIf { it != SoundPlayer.State.CLOSED } ?: SoundPlayer.State.IDLE
@@ -54,7 +55,7 @@ internal class MuseSound(
 
     /** The owner says their wake word for the training: any other sound would be recorded with it. */
     fun notWhileRecording() {
-        if (VoiceRecorder.enrollment.active) throw CommandFailure("busy", RECORDING_VOICE)
+        if (recordingVoice()) throw CommandFailure("busy", RECORDING_VOICE)
     }
 
     fun muted(): Boolean {

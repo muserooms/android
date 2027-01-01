@@ -55,6 +55,8 @@ internal class OwnerPhone(
         fun museLines(): List<String>?
         /** Starts one inside a phone call. */
         fun startTalk(): Boolean
+        /** The owner does not say their wake word for the training any more. */
+        fun stopRecordingVoice()
         fun hangUp(reason: String, expectedCall: Long? = null)
         /** Stops Muse's recorded voice. */
         fun stopVoice()
@@ -72,6 +74,7 @@ internal class OwnerPhone(
     val calls = OwnerCalls(scope, _state, { echo?.let(::EchoLine) }, object : OwnerCalls.Room {
         override val inTalk get() = room.inTalk
         override fun startTalk() = room.startTalk()
+        override fun stopRecordingVoice() = room.stopRecordingVoice()
         override fun hangUp(reason: String, expectedCall: Long?) = room.hangUp(reason, expectedCall)
         override fun stopVoice() = room.stopVoice()
         override fun quiet(busy: Boolean) { this@OwnerPhone.quiet?.follow(busy) }

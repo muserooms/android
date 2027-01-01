@@ -34,6 +34,8 @@ class MuseRingTest {
         var onPhone = false
         /** The conversation after the answer button does not open. */
         var closed = false
+        var recording = false
+        override fun recordingVoice() = recording
         override fun ownerOnPhone() = onPhone
         var away = false
         override fun phoneAway() = away
@@ -130,6 +132,9 @@ class MuseRingTest {
         fun refused() = assertEquals("busy", (runCatching { ringAndAnswer { fail("spoke") } }.exceptionOrNull() as? CommandFailure)?.code)
         for (s in busy) { state.value = s; refused(); assertEquals(s, state.value) }
         state.value = idle
+        room.recording = true
+        refused()
+        room.recording = false
         room.away = true
         refused()
         assertTrue(starts.isEmpty())

@@ -8,7 +8,6 @@ import io.github.muserooms.ui.homeState
 import io.github.muserooms.voice.VoiceEnrollment.Line
 import io.github.muserooms.voice.VoiceEnrollment.Place
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,17 +20,15 @@ import org.robolectric.RobolectricTestRunner
 class VoiceTakingTest {
     private val state = MutableStateFlow(homeState.copy(hasMicPermission = true, resting = true))
     private var inCall = false
-    private val taking = VoiceTaking(state, { inCall }, ScreenRest(state, WakeCallGuard()))
+    private val enrollment = VoiceRecorder({ null }).enrollment
+    private val taking = VoiceTaking(state, { inCall }, ScreenRest(state, WakeCallGuard()), enrollment)
     private val lines = listOf(Line("owner", "ねえテスト", Place.NEAR))
-
-    @After
-    fun done() = VoiceRecorder.enrollment.end()
 
     @Test
     fun `it begins on the home screen, which wakes`() {
         assertTrue(taking.begin(lines))
         assertFalse(state.value.resting)
-        assertEquals("ねえテスト", VoiceRecorder.enrollment.session.value!!.let { it.lines[it.done].phrase })
+        assertEquals("ねえテスト", enrollment.session.value!!.let { it.lines[it.done].phrase })
     }
 
     @Test

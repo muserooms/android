@@ -13,6 +13,7 @@ internal class VoiceTaking(
     private val state: StateFlow<MuseRoomsUiState>,
     private val inCall: () -> Boolean,
     private val rest: ScreenRest,
+    private val enrollment: VoiceEnrollment,
 ) {
     /** Nothing else wants the microphone or the screen. */
     val possible: Boolean
@@ -24,12 +25,12 @@ internal class VoiceTaking(
     fun begin(person: String, phrases: List<String>, count: Int): Boolean {
         if (!possible || !Regex("[a-z0-9]{1,20}").matches(person)) return false
         rest.end()
-        return VoiceRecorder.enrollment.begin(person, phrases, count)
+        return enrollment.begin(person, phrases, count)
     }
 
     fun begin(lines: List<VoiceEnrollment.Line>): Boolean {
         if (!possible) return false
         rest.end()
-        return VoiceRecorder.enrollment.begin(lines)
+        return enrollment.begin(lines)
     }
 }
