@@ -3,6 +3,7 @@ package io.github.muserooms.talk
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.link.EndCallSender
+import io.github.muserooms.link.FakeMuse
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.OwnedControlSession
@@ -20,7 +21,9 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.state.partPictures
 import io.github.muserooms.talk.pictures.ChatPictures
+import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
@@ -51,6 +54,7 @@ class CallTalkTest {
     private val setups = mutableListOf<CallSetup>()
     private val call = FakeCall()
     private val pictures = ChatPictures()
+    private var shown = 0
     private var whileTalking = {}
     private var openSession: suspend () -> Pair<LinkSession, CompletableDeferred<Unit>>? = { session() to stopSignal }
     private var control: OwnedControlSession? = null
@@ -82,7 +86,7 @@ class CallTalkTest {
             override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
             override fun hangUp(reason: String) { steps += "hang up $reason" }
-            override fun messageShown() = Unit
+            override fun messageShown() { shown++ }
         },
         pictures,
         newSessions = { FreshSessions { _, _ -> steps += "connect"; openSession() } },
@@ -268,6 +272,49 @@ class CallTalkTest {
     @Test fun aSideChatOfAnotherMuseIsNotOpened() {
         val chats = mapOf("Cooking" to "00000000-0000-4000-8000-000000000001")
         refuses(talk(chats = ChatTargets("Cooking", chats, "another-vm")))
+    }
+
+    /** A Muse that puts two pictures in the chat of the conversation, and has the files of those in [files]. */
+    private fun withPictures(files: Map<String, String>, test: (FakeMuse) -> Unit) = FakeMuse { asked ->
+        if (asked.path == "/chat/subscribe") FakeMuse.Reply(200, """{"type":"event","event":"delta.presentation","payload":{"id":"p","kind":"image","data":{"images":[""" +
+            """{"path":"vm://workspace/a.png","mime":"image/png"},{"path":"vm://workspace/b.png","mime":"image/png"}]}}}""" + "\n")
+        else files[asked.path]?.let { FakeMuse.Reply(200, it) } ?: FakeMuse.Reply(404, "")
+    }.use { muse ->
+        pictures.load(File(dir, "pictures"))
+        control = OwnedControlSession("owner", muse.session, 1)
+        test(muse)
+    }
+    private val both = mapOf("/fs/raw/workspace/a.png" to "a cat", "/fs/raw/workspace/b.png" to "a dog")
+    private fun until(what: String, so: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000L
+        while (!so()) { assertTrue(what, System.nanoTime() < end); Thread.sleep(5) }
+    }
+
+    /** From Muse's chat over the link to the captions, and by the owner's words to the whole screen. */
+    @Test fun picturesMuseSendsInTheTalkComeWithTheirFiles() = withPictures(both) {
+        whileTalking = {
+            until("both files") { pictures.files.value.values.count { it != null } == 2 }
+            assertEquals(listOf("p-0", "p-1"), partPictures(state.value.transcriptText).second)
+            setups.single().events.onHeard(ThreadMessages.Heard("画像を拡大して", here = true), fromStart = true)
+            assertEquals("p-0", pictures.full.look.value.shown?.id)
+        }
+        runBlocking { talk().run(this) }
+        assertEquals(listOf("a cat", "a dog"), listOf("p-0", "p-1").map { pictures.files.value[it]?.readText() })
+        assertEquals("the phone's notification of them is not needed", 1, shown)
+    }
+
+    /** Nobody has said yes to her call: nothing of the chat shows in the room yet. */
+    @Test fun whileMusesCallWaitsHerPicturesDoNotShow() = withPictures(both) { muse ->
+        state.value = state.value.copy(museCalling = true)
+        whileTalking = {
+            until("the chat was read") { muse.asked.isNotEmpty() }
+            Thread.sleep(100)
+        }
+        runBlocking { talk().run(this) }
+        assertEquals("", state.value.transcriptText)
+        assertTrue(pictures.full.look.value.all.isEmpty())
+        assertEquals("no file is fetched", setOf("/chat/subscribe"), muse.asked.map { it.path }.toSet())
+        assertEquals(0, shown)
     }
 
     @Test fun theChosenSideChatIsTheOneTalkedIn() = runBlocking {
