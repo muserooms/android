@@ -58,6 +58,14 @@ class FullPicturesTest {
             "画像を閉じて" to Act.CLOSE, "Close the picture" to Act.CLOSE, "关闭" to Act.CLOSE,
         )
         for ((said, want) in cases) assertEquals(said, want, PictureWords.asked(said, open = true))
+        val freely = mapOf(
+            "画像全画面表示して。" to Act.OPEN, "この画像を全画面で見たいな" to Act.OPEN, "さっきの写真フルスクリーンで表示してくれる？" to Act.OPEN, "can you show that in full screen?" to Act.OPEN, "把图片全屏给我看" to Act.OPEN,
+            "全画面をやめて" to Act.CLOSE, "全画面解除" to Act.CLOSE, "画面閉じて。" to Act.CLOSE, "もう閉じていいよ" to Act.CLOSE, "それ閉じてくれる？" to Act.CLOSE, "leave full screen" to Act.CLOSE,
+            "次の画像を見せて" to Act.NEXT, "前の写真を見せてくれる？" to Act.PREVIOUS, "show me the next picture please" to Act.NEXT,
+        )
+        for ((said, want) in freely) assertEquals(said, want, PictureWords.asked(said, open = true))
+        for (said in listOf("全画面をやめて", "画面閉じて", "次の画像を見せて")) assertNull("$said, with none open", PictureWords.asked(said, open = false))
+        for (said in listOf("YouTubeを全画面で", "ブラウザを閉じて", "部屋の背景を全画面にして", "open the web page in full screen")) assertNull(said, PictureWords.asked(said, open = true))
         for (said in listOf("次の予定は？", "前に言ったこと", "画像", "猫の画像を送って", "音量を大きくして", "what's next", "")) assertNull(said, PictureWords.asked(said, open = true))
     }
 }

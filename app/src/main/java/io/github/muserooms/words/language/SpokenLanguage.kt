@@ -62,4 +62,12 @@ internal class PictureWordList(
     /** A picture or a video, with what ties it to the rest: 次の画像, 画像を大きくして. */
     val things: List<String>,
     val tails: List<String>,
+    /** The whole screen by its name: a request with it is about a picture, unless it has one of [others] in it. */
+    val full: List<String>,
+    /** With [full]: away from it. */
+    val leave: List<String>,
+    /** Somewhere in a short request while one has the screen: away with it. */
+    val shut: List<String>,
+    /** What else can be large, be closed or be asked for. */
+    val others: List<String>,
 )

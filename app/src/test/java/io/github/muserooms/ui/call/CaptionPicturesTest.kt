@@ -43,7 +43,7 @@ class CaptionPicturesTest {
         assertEquals(listOf("a" to false, "d" to true), captions.of(ids).map { it.id to it.video })
         assertSame(bitmap, captions.of(ids).first().picture)
         assertEquals("the screen hears of each", 4, changes)
-        pictures.begin()
+        pictures.clear()
         assertEquals(emptyList<CaptionPicture>(), captions.of(ids))
     }
 }

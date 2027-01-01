@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The pictures of the last conversation, fetched from Muse's VM. They go when the next one begins, and with their owner. */
+/** The pictures of the last conversation, fetched from Muse's VM. They go when new ones come in another conversation, and with their owner. */
 internal class ChatPictures(private val pause: suspend (Long) -> Unit = ::delay) {
     /** Which there are, and which has the whole screen. */
     val full = FullPictures()
@@ -32,18 +32,29 @@ internal class ChatPictures(private val pause: suspend (Long) -> Unit = ::delay)
     /** The app starts, or its owner is gone: nothing is left of before. */
     fun load(folder: File) {
         dir = folder
-        begin()
+        clear()
     }
 
-    /** A new conversation has none yet. */
+    /** A new conversation has none yet: the last ones can still be asked for until it has. */
     fun begin() {
+        full.close()
+        old = true
+    }
+
+    @Volatile private var old = false
+
+    fun clear() {
+        old = false
         full.have(emptyList())
         _files.value = emptyMap()
         dir?.listFiles()?.forEach { it.delete() }
     }
 
     /** [media] came in the conversation: they have their place, and wait for [fetch]. */
-    fun expect(media: List<ChatMedia>) = full.have((full.look.value.all + media).distinctBy { it.id })
+    fun expect(media: List<ChatMedia>) {
+        if (old) clear()
+        full.have((full.look.value.all + media).distinctBy { it.id })
+    }
 
     /** Gets the files of [media] from Muse's VM. */
     suspend fun fetch(media: List<ChatMedia>, vm: VmFiles.Vm) {

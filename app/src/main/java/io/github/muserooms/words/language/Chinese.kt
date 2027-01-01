@@ -51,6 +51,10 @@ internal object Chinese : SpokenLanguage {
         close = listOf("关闭", "關閉", "关掉", "關掉", "退出全屏", "退出全螢幕"),
         things = listOf("图片", "圖片", "照片", "视频", "影片"),
         tails = listOf("吧", "一下"),
+        full = listOf("全屏", "全螢幕"),
+        leave = listOf("退出", "关", "關", "不要", "取消"),
+        shut = listOf("关闭", "關閉", "关掉", "關掉", "退出"),
+        others = listOf("浏览器", "瀏覽器", "网页", "網頁", "小组件", "小工具", "背景", "房间", "房間", "YouTube"),
     )
 
     override val mainChat = listOf("主聊天", "主对话", "主對話")

@@ -1,5 +1,6 @@
 package io.github.muserooms.talk.pictures
 
+import android.os.SystemClock
 import io.github.muserooms.state.ChatMedia
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -7,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** The pictures and videos of the conversation, and which of them has the whole screen. By a tap and by [PictureWords] alike. */
-internal class FullPictures {
+internal class FullPictures(private val elapsedMs: () -> Long = SystemClock::elapsedRealtime) {
     /** [at]: the one on the whole screen; null for none. */
     data class Look(val all: List<ChatMedia> = emptyList(), val at: Int? = null) {
         val shown: ChatMedia? get() = at?.let(all::getOrNull)
@@ -29,13 +30,20 @@ internal class FullPictures {
     fun take(said: String): Boolean {
         val l = look.value
         if (l.all.isEmpty()) return false
-        when (PictureWords.asked(said, open = l.at != null) ?: return false) {
-            // The newest: it is the one being talked about.
-            PictureWords.Act.OPEN -> if (l.at == null) open(l.all.last().id)
-            PictureWords.Act.NEXT -> step(1)
-            PictureWords.Act.PREVIOUS -> step(-1)
-            PictureWords.Act.CLOSE -> close()
-        }
+        act(PictureWords.asked(said, open = l.at != null) ?: return false)
+        saidAt = elapsedMs()
         return true
+    }
+
+    /** When [take] last did something. */
+    @Volatile var saidAt: Long? = null
+        private set
+
+    fun act(what: PictureWords.Act) = when (what) {
+        // The newest: it is the one being talked about.
+        PictureWords.Act.OPEN -> look.value.run { if (at == null && all.isNotEmpty()) open(all.last().id) }
+        PictureWords.Act.NEXT -> step(1)
+        PictureWords.Act.PREVIOUS -> step(-1)
+        PictureWords.Act.CLOSE -> close()
     }
 }

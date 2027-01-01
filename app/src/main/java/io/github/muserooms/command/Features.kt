@@ -28,6 +28,7 @@ import io.github.muserooms.room.VmFiles
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.room.WidgetGuide
 import io.github.muserooms.talk.pictures.ChatPictures
+import io.github.muserooms.talk.pictures.PictureCommands
 import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
@@ -107,10 +108,10 @@ private object AllowedFeature : Feature {
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = MuseReadGate.forgetOwner()
 }
 
-/** The pictures of the last conversation. It has no command: they come by the chat. */
+/** The pictures of the last conversation; they come by the chat. */
 private object PictureFeature : Feature {
     override fun load(context: Context) = conversationPictures.load(File(context.filesDir, ChatPictures.FOLDER))
-    override fun commands(scope: FeatureScope) = emptyList<Command>()
+    override fun commands(scope: FeatureScope) = PictureCommands(conversationPictures.full, guard = scope.checkPaired).all()
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, ChatPictures.FOLDER))
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = load(context)
 }

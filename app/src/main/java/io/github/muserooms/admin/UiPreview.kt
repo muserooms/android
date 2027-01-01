@@ -13,6 +13,7 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.talk.pictures.conversationPictures
 import java.time.LocalDateTime
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -110,6 +111,16 @@ internal class UiPreview(
                     transcriptText = previewSamples().run { "$USER_LINE$question\n\n$answer\n\n$USER_LINE$remark" },
                 )
             }
+            // Muse sent pictures; "picture_full": one of them on the whole screen.
+            "pictures", "picture_full" -> {
+                _state.update {
+                    it.copy(callPhase = CallPhase.LISTENING, transcriptText = previewSamples().run { "$USER_LINE$question\n\n$answer\n${PicturePreview.line}" })
+                }
+                previewStream = scope.launch {
+                    PicturePreview.send(conversationPictures)
+                    if (mode == "picture_full") conversationPictures.full.run { open(look.value.all[1].id) }
+                }
+            }
             // The conversation as a video call before its picture comes; with "conversation" for the words.
             "video_call" -> _state.update { it.copy(talkHasVideo = true, callPhase = CallPhase.SPEAKING) }
             // A fixed time and a plain name for screenshots; "reset" shows the real ones again.
@@ -154,6 +165,7 @@ internal class UiPreview(
             }
             "reset" -> {
                 room.hangUp("ui_preview")
+                conversationPictures.clear()
                 val face = previewFace.also { previewFace = null }
                 val name = previewMuseName.also { previewMuseName = null }
                 val link = previewLink.also { previewLink = null }

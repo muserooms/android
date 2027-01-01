@@ -89,6 +89,7 @@ class DeviceControlsTest {
                 "media.queue",
                 "media.show_queue",
                 "media.play_item",
+                "picture.full",
                 "display.set_scene",
                 "display.clear_scene",
                 "scene.add_action",

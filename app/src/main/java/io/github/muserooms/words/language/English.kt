@@ -56,6 +56,10 @@ internal object English : SpokenLanguage {
         close = listOf("close", "close it", "close the", "make it smaller", "exit full screen"),
         things = listOf("picture", "image", "photo", "video"),
         tails = listOf("please", "now"),
+        full = listOf("full screen", "fullscreen"),
+        leave = listOf("exit", "close", "leave", "stop", "not", "don't"),
+        shut = listOf("close", "exit"),
+        others = listOf("browser", "web", "page", "widget", "background", "room", "YouTube"),
     )
 
     override val mainChat = listOf("main")

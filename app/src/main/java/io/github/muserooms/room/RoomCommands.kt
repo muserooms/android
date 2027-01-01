@@ -21,7 +21,7 @@ internal class RoomCommands(
         Command(
             name = "display.set_scene",
             description = "Show a scene you made on this VM on the Echo Show standby screen (${RoomGuide.panel(geo)}; scenes are ${geo.sceneW}x${geo.sceneH} panoramas that pan): " +
-                "a seamless looping video (a picture also works).",
+                "a seamless looping video (a picture also works). It becomes the background of your room; to enlarge a picture from the chat use picture.full.",
             required = mapOf(
                 "path" to Parameter(JsonType.STRING,
                     "Path on this VM, e.g. workspace/room.mp4. H.264 MP4 up to 24 MiB, or PNG/JPEG/WebP up to 8 MiB."),

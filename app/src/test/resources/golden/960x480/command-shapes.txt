@@ -12,6 +12,7 @@ chat.current 30000
 chat.list 30000
 chat.switch 30000 name:STRING
 chat.create 30000 name:STRING select:BOOLEAN confirmed:BOOLEAN
+picture.full 30000 [action:STRING]
 display.set_scene 180000 path:STRING [time:STRING]
 display.clear_scene 30000 [time:STRING]
 scene.add_action 180000 name:STRING path:STRING

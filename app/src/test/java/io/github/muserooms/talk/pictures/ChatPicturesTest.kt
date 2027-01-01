@@ -44,6 +44,21 @@ class ChatPicturesTest {
         assertEquals("woof", pictures.files.value["dog"]!!.readText())
     }
 
+    /** "さっきの画像を全画面で" in the next conversation. */
+    @Test
+    fun `the last ones stay until the next conversation has some`() {
+        vm.has(cat.source, "meow"); vm.has(dog.source, "woof")
+        come(cat)
+        pictures.full.open("cat")
+        pictures.begin()
+        assertNull("it does not cover the new conversation", pictures.full.look.value.at)
+        assertTrue(pictures.full.take("さっきの画像を全画面で見せて"))
+        assertEquals("meow", runBlocking { pictures.file(cat)!!.readText() })
+        come(dog)
+        assertEquals(listOf(dog), pictures.full.look.value.all)
+        assertEquals(1, dir.list()!!.size)
+    }
+
     /** Muse may be saving a widget just then. */
     @Test
     fun `while another file is on its way it waits`() {
@@ -55,10 +70,10 @@ class ChatPicturesTest {
     }
 
     @Test
-    fun `a new conversation begins without them, also with one still on its way`() {
+    fun `cleared there is nothing left, also of one still on its way`() {
         vm.has(cat.source, "meow"); vm.has(dog.source, "woof")
         come(dog)
-        vm.meanwhile = { pictures.begin() }
+        vm.meanwhile = { pictures.clear() }
         come(cat)
         assertTrue(pictures.files.value.isEmpty() && pictures.full.look.value.all.isEmpty())
         assertEquals(emptyList<String>(), dir.list()!!.toList())
@@ -66,8 +81,8 @@ class ChatPicturesTest {
     }
 
     @Test
-    fun `the conversation over, it is not asked for again`() {
-        whileWaiting = { pictures.begin() }
+    fun `gone meanwhile, it is not asked for again`() {
+        whileWaiting = { pictures.clear() }
         come(cat)
         assertEquals(1, waits.size)
     }

@@ -118,7 +118,7 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `ACTION_KIOSK_ON`、`ACTION_KIOSK_OFF`、`ACTION_KIOSK_REMOVE_OWNER` | キオスク（[kiosk.md](kiosk.md)） |
 | `ACTION_RESET_PIN` | 設定のパスコードを消す |
 | `ACTION_CHECK_UPDATE` | 新しいバージョンを今すぐ確かめる。`--ez install true`で、あれば入れる（入れるのはリリースビルドのみ）。8秒以内に応答し、時間のかかる処理はバックグラウンドで続ける。結果はログ（`AppUpdater`）に出力する |
-| `ACTION_PREVIEW_UI --es mode <名前>` | 画面の見た目を見本の状態にする。`standby`、`clock`（時刻を固定）、`conversation`、`side_chat`、`call_failed`、`chat_gone`、`video_call`、`now_playing`、`speaking`、`thinking`、`warning`、`phone_ringing`、`phone_talking`、`muse_calling`（電話の見本）、`setup1`〜`setup4`など。`reset`で戻す |
+| `ACTION_PREVIEW_UI --es mode <名前>` | 画面の見た目を見本の状態にする。`standby`、`clock`（時刻を固定）、`conversation`、`side_chat`、`pictures`、`picture_full`、`call_failed`、`chat_gone`、`video_call`、`now_playing`、`speaking`、`thinking`、`warning`、`phone_ringing`、`phone_talking`、`muse_calling`（電話の見本）、`setup1`〜`setup4`など。`reset`で戻す |
 | `ACTION_PREVIEW_LOCALE --es locale en-US` | デバッグビルドだけ。アプリの表示言語を端末と別にして、アプリを再起動する。空の値で端末の言語に戻す |
 | `ACTION_MIC_TAP`、`ACTION_WAKE_TEST` | デバッグビルドだけ。ウェイクワードの検出器に入力した直前8秒の音声をWAVファイルに書き出す。WAVファイルを検出器に入力してスコアを返す |
 | `ACTION_BROWSER`、`ACTION_OPEN_MUSE` | ブラウザの操作を、Museを通さずに試す（`ACTION_BROWSER`はデバッグビルドだけ） |
