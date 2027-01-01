@@ -2,7 +2,6 @@ package io.github.muserooms.command
 
 import android.os.Looper
 import android.webkit.CookieManager
-import io.github.muserooms.browser.SpaceControls
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
@@ -20,10 +19,11 @@ import org.robolectric.Shadows.shadowOf
 /** The device goes to someone else: the browser is signed in nowhere any more. */
 @RunWith(RobolectricTestRunner::class)
 class OwnersSignInTest {
-    private val browser = testFeatures().all.single { it.topic == "browser" }
+    private val home = FakeHome()
+    private val browser = Features.of(home).all.single { it.topic == "browser" }
     private val cookies = CookieManager.getInstance()
 
-    @After fun stop() { SpaceControls.close(); cookies.removeAllCookies(null) }
+    @After fun stop() { cookies.removeAllCookies(null) }
 
     /** Runs it beside Android's main thread, which the test stands in for; returns what it threw. */
     private fun forget(stepMs: Long = 10): Throwable? {
@@ -37,10 +37,10 @@ class OwnersSignInTest {
 
     @Test fun theOpenPageAndEverySignInGo() {
         for (site in listOf("https://muse.ai", "https://example.com")) cookies.setCookie(site, "session=theirs")
-        SpaceControls.show()
+        home.pages.show()
         assertTrue(cookies.hasCookies())
         assertNull(forget())
-        assertNull("nothing of theirs on the screen", SpaceControls.open.value)
+        assertNull("nothing of theirs on the screen", home.pages.open.value)
         assertFalse(cookies.hasCookies())
         assertEquals(emptyList<String>(), listOf("https://muse.ai", "https://example.com").mapNotNull { cookies.getCookie(it) })
     }

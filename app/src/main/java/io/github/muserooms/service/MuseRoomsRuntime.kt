@@ -23,6 +23,7 @@ import io.github.muserooms.base.RightClock
 import io.github.muserooms.base.installedAt
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.base.oneRound
+import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.command.DeviceCommandHandler
 import io.github.muserooms.command.DeviceGuide
 import io.github.muserooms.command.FeatureHome
@@ -149,6 +150,7 @@ object MuseRoomsRuntime {
     internal val music = BluetoothMusic({ appContext }, volume)
     internal val scheduled = NoticeControls()
     internal val quickActions = QuickActions()
+    internal val pages = SpaceControls()
     internal val nearby = PhoneNearby { askedPhone }
     internal val sensors = Sensors({ appContext }, scope, nearby::seen) { _state.value.resting }
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
@@ -177,6 +179,7 @@ object MuseRoomsRuntime {
         override val widgets get() = this@MuseRoomsRuntime.widgets
         override val scheduled get() = this@MuseRoomsRuntime.scheduled
         override val quickActions get() = this@MuseRoomsRuntime.quickActions
+        override val pages get() = this@MuseRoomsRuntime.pages
         override val nearby get() = this@MuseRoomsRuntime.nearby
         override val sensors get() = this@MuseRoomsRuntime.sensors
         override val phone get() = askedPhone

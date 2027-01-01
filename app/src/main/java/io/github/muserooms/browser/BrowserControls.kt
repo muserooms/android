@@ -5,7 +5,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** Who works the browser on the screen ([SpaceControls]), and whether Muse may. */
-object BrowserControls {
+internal class BrowserControls {
+    companion object {
+        /** Muse doing nothing this long gives the browser back to the person. */
+        const val MUSE_IDLE_MS = 45_000L
+    }
+
     /** The browser on the screen, set by the activity while it is there. */
     interface Bridge {
         /** Runs [script] in the page shown and returns its JSON result; null when the browser is closed. */
@@ -31,8 +36,6 @@ object BrowserControls {
     val allowed: StateFlow<Boolean> = _allowed
     @Volatile private var switchStays = false
     @Volatile private var museActedAt = 0L
-    /** Muse doing nothing this long gives the browser back to the person. */
-    const val MUSE_IDLE_MS = 45_000L
 
     /** The switch goes off: Muse neither sees nor works the page until it is on again. */
     fun takeOver() { _allowed.value = false; _control.value = Control.PERSON }

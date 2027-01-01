@@ -13,14 +13,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-internal object BrowserFeature : Feature {
+internal class BrowserFeature(private val pages: () -> SpaceControls) : Feature {
     override val topic = "browser"
     override fun guide() = BrowserGuide.GUIDE
-    override fun commands(scope: FeatureScope) = BrowserCommands(SpaceControls, BrowserControls, scope.checkPaired).all()
+    override fun commands(scope: FeatureScope) = BrowserCommands(pages(), scope.checkPaired).all()
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
     override suspend fun forgetOwner(context: Context) = withContext(Dispatchers.Main) {
         // An open page would still show what is theirs, and could keep something again until it has faded out.
-        SpaceControls.close()
+        pages().close()
         delay(PAGE_GONE_MS)
         WebStorage.getInstance().deleteAllData()
         val cookies = CookieManager.getInstance()
@@ -30,6 +30,8 @@ internal object BrowserFeature : Feature {
         WebView(context).run { clearCache(true); destroy() }
     }
 
-    private const val COOKIES_MS = 10_000L
-    private const val PAGE_GONE_MS = 600L
+    private companion object {
+        const val COOKIES_MS = 10_000L
+        const val PAGE_GONE_MS = 600L
+    }
 }

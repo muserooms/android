@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.StateFlow
  * URL of their own or SDK API; the web app at muse.ai is the only way in, after the owner signs in
  * on the device once.
  */
-object SpaceControls {
+internal class SpaceControls {
+    /** Who works the page, and whether Muse may. */
+    val browser = BrowserControls()
     /** The page to show, or null when muse.ai is closed. The stamp reopens the same page. */
     data class Request(val url: String, val stamp: Long = System.nanoTime())
 
@@ -25,7 +27,7 @@ object SpaceControls {
     fun putAway() = end(switchStays = true)
 
     private fun end(switchStays: Boolean) {
-        if (_open.value != null) BrowserControls.closing(switchStays)
+        if (_open.value != null) browser.closing(switchStays)
         _open.value = null
     }
 }

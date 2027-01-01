@@ -6,7 +6,8 @@ import io.github.muserooms.muse.protocol.Parameter
 import org.json.JSONObject
 
 /** Muse's commands for the browser: opening and closing it, and using the page. [guard] throws once the pairing a command came with is gone. */
-internal class BrowserCommands(private val pages: SpaceControls, private val browser: BrowserControls, private val guard: () -> Unit) {
+internal class BrowserCommands(private val pages: SpaceControls, private val guard: () -> Unit) {
+    private val browser = pages.browser
     private val actions = BrowserActions(browser)
 
     fun all(): List<Command> = listOf(

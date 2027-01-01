@@ -11,7 +11,6 @@ import android.webkit.WebView
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.base.PreviewSamples
-import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
@@ -49,7 +48,7 @@ class LayersOnScreenTest {
     @After
     fun close() {
         MuseRoomsRuntime.askedPhone.callOut.card.value?.answer(false)
-        SpaceControls.close()
+        MuseRoomsRuntime.pages.close()
         noMoreWidgets()
         MuseRoomsRuntime.setResting(false)
         MuseRoomsRuntime.attachStoreForTest(null, null, MuseRoomsUiState())
@@ -155,9 +154,9 @@ class LayersOnScreenTest {
     @Test
     fun `the question comes over a web page and wakes a screen at rest`() {
         home()
-        SpaceControls.show(); screen.pass(1_500)
+        MuseRoomsRuntime.pages.show(); screen.pass(1_500)
         var asked = ask()
-        assertNull("the page goes", SpaceControls.open.value)
+        assertNull("the page goes", MuseRoomsRuntime.pages.open.value)
         touch(activity.getString(R.string.dialog_call_out_call))
         screen.until { asked.isCompleted }
         MuseRoomsRuntime.setResting(true); screen.pass(1_500)

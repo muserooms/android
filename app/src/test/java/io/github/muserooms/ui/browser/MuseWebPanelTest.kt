@@ -37,7 +37,8 @@ import org.robolectric.shadows.ShadowJsPromptResult
 class MuseWebPanelTest {
     private val screen = OnScreen()
     private var closed = 0
-    private val panel = MuseWebPanel(screen.activity, screen.geo) { closed++ }.also { screen.show(it) }
+    private val browser = BrowserControls()
+    private val panel = MuseWebPanel(screen.activity, browser, screen.geo) { closed++ }.also { screen.show(it) }
     private val address get() = all(panel).filterIsInstance<EditText>().single()
     private val pages get() = all(panel).filterIsInstance<WebView>()
 
@@ -46,7 +47,7 @@ class MuseWebPanelTest {
     @After
     fun done() {
         panel.release()
-        BrowserControls.reset()
+        browser.reset()
     }
 
     private fun open(url: String = "https://example.com/news") { panel.open(url); screen.settle() }
@@ -67,7 +68,7 @@ class MuseWebPanelTest {
     @Test
     fun `a page's question goes as soon as the browser closes, and none comes after`() {
         val dialogs = PageDialogs(screen.activity, MuseCards(screen.activity, screen.geo.scale) {})
-        val asking = MuseWebPanel(screen.activity, screen.geo, askForPage = dialogs::ask) {}.also { screen.root.addView(it); it.open("https://example.org/") }
+        val asking = MuseWebPanel(screen.activity, browser, screen.geo, askForPage = dialogs::ask) {}.also { screen.root.addView(it); it.open("https://example.org/") }
         val page = all(asking).filterIsInstance<WebView>().single()
         fun alert(): JsResult = ShadowJsPromptResult.newInstance().also { shadowOf(page).webChromeClient!!.onJsAlert(page, "https://example.org/", "Hello", it) }
         val first = alert()
@@ -88,7 +89,7 @@ class MuseWebPanelTest {
         panel.looksLike("browser-bar")
         panel.desktop = true
         assertTrue("X11" in pages.single().settings.userAgentString)
-        val next = MuseWebPanel(screen.activity, screen.geo) {}.also { screen.root.addView(it); it.open("https://example.org/") }
+        val next = MuseWebPanel(screen.activity, browser, screen.geo) {}.also { screen.root.addView(it); it.open("https://example.org/") }
         assertTrue(next.desktop && "X11" in all(next).filterIsInstance<WebView>().single().settings.userAgentString)
         next.release()
         screen.root.removeView(next)
@@ -130,11 +131,11 @@ class MuseWebPanelTest {
     @Test
     fun `while Muse works the page, the bar says so and back takes over`() {
         open()
-        BrowserControls.handToMuse()
+        browser.handToMuse()
         panel.setMuseWorking(true)
         assertTrue(address.text.toString(), address.text.toString() != "example.com" && "example.com" in address.text)
         assertTrue(panel.back())
-        assertFalse(BrowserControls.allowed.value)
+        assertFalse(browser.allowed.value)
         panel.setMuseWorking(false)
         assertEquals("example.com", address.text.toString())
     }
@@ -161,11 +162,11 @@ class MuseWebPanelTest {
     @Test
     fun `the switch gives the page to Muse and takes it back`() {
         open()
-        assertTrue("on when it opens", BrowserControls.allowed.value)
+        assertTrue("on when it opens", browser.allowed.value)
         screen.tap("Museに任せる")
-        assertFalse(BrowserControls.allowed.value)
+        assertFalse(browser.allowed.value)
         screen.tap("Museに任せる")
-        assertTrue(BrowserControls.allowed.value)
+        assertTrue(browser.allowed.value)
     }
 
     /** Muse reads the page and steps back through the same panel; each counts as use, so the browser stays open. */

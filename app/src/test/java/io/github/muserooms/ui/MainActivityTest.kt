@@ -14,14 +14,13 @@ import android.webkit.WebView
 import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
-import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
-import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.ui.standby.StandbyHost
+import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.findsNow
 import java.io.File
@@ -61,7 +60,7 @@ class MainActivityTest {
     /** The app goes on in the next test, as it does without its screen. */
     @After
     fun close() {
-        SpaceControls.close()
+        MuseRoomsRuntime.pages.close()
         MuseRoomsRuntime.setResting(false)
         MuseRoomsRuntime.attachStoreForTest(null, null, MuseRoomsUiState())
         show("reset")
@@ -133,9 +132,9 @@ class MainActivityTest {
         assertShows(samples.people.first())
         assertFalse(has("自動終了（無音時）"))
         show("reset"); home()
-        SpaceControls.show(); screen.pass(1_000)
+        MuseRoomsRuntime.pages.show(); screen.pass(1_000)
         show("phone_ringing")
-        assertNull(SpaceControls.open.value)
+        assertNull(MuseRoomsRuntime.pages.open.value)
         assertShows(samples.people.first())
     }
 
@@ -214,10 +213,10 @@ class MainActivityTest {
     @Test
     fun `a web page takes the back key first, and an opened app stays as it is`() {
         home()
-        SpaceControls.show(); screen.pass(1_000)
-        assertTrue(SpaceControls.open.value != null)
+        MuseRoomsRuntime.pages.show(); screen.pass(1_000)
+        assertTrue(MuseRoomsRuntime.pages.open.value != null)
         back(); back()
-        assertNull(SpaceControls.open.value)
+        assertNull(MuseRoomsRuntime.pages.open.value)
         running.newIntent(Intent())
         running.windowFocusChanged(true)
         screen.pass(500)

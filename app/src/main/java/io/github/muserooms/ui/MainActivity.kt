@@ -14,7 +14,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.R
-import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
@@ -169,7 +168,7 @@ class MainActivity : Activity() {
         override val recordingVoice get() = app.wake.enrollment.active
         override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
         override fun setResting(on: Boolean, listens: Boolean) = MuseRoomsRuntime.setResting(on, listens)
-        override fun closePage() { full.close(); SpaceControls.close() }
+        override fun closePage() { full.close(); app.pages.close() }
         override fun closeCovers() = owners.closeAll()
     }
     private val rest: RestKeeper = RestKeeper(restHost, SystemClock::elapsedRealtime)
@@ -404,7 +403,7 @@ class MainActivity : Activity() {
         // before the conversation card. At the screen's lower right, the card's corner.
         callScreen.window.corner.let { layers.add(ScreenLayer.HANG_UP, callScreen.hangUp, geo.scaledParams(callScreen.hangUp, it.x, it.y, it.w, it.h)) }
         canvas(ScreenLayer.SETUP, setup.view)
-        browser = Browser(this, geo, rest::used)
+        browser = Browser(this, geo, app.pages, rest::used)
         layers.add(ScreenLayer.PAGE, browser.panel, whole())
         full = FullPage(this, geo) { rest.usedAwake(); renderNow() }
         layers.add(ScreenLayer.FULL, full.view, whole())

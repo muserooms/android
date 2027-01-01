@@ -11,29 +11,30 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class BrowserActionsTest {
-    private val actions = BrowserActions(BrowserControls)
+    private val browser = BrowserControls()
+    private val actions = BrowserActions(browser)
 
     private fun reading(during: () -> Unit) = runCatching {
-        BrowserControls.bridge = object : BrowserControls.Bridge {
+        browser.bridge = object : BrowserControls.Bridge {
             override suspend fun eval(script: String): String { during(); return "\"{\\\"text\\\":\\\"secret\\\"}\"" }
             override suspend fun back() = false
             override suspend fun settle(maxMs: Long) = Unit
             override suspend fun desktop() = false
             override suspend fun setDesktop(on: Boolean) = Unit
         }
-        try { runBlocking { actions.perform("read", JSONObject()) } } finally { BrowserControls.bridge = null }
+        try { runBlocking { actions.perform("read", JSONObject()) } } finally { browser.bridge = null }
     }
 
     @Test fun switchedOffMuseSeesNothing() {
-        BrowserControls.reset()
+        browser.reset()
         assertEquals("secret", reading {}.getOrThrow().getString("text"))
         // Off while the page answers, and off from the start.
-        repeat(2) { assertEquals("person_in_control", (reading { BrowserControls.takeOver() }.exceptionOrNull() as? CommandFailure)?.code) }
-        BrowserControls.reset()
+        repeat(2) { assertEquals("person_in_control", (reading { browser.takeOver() }.exceptionOrNull() as? CommandFailure)?.code) }
+        browser.reset()
     }
 
     @Test fun badArgumentsAreTheCallersMistake() {
-        BrowserControls.reset()
+        browser.reset()
         for ((name, params) in listOf("click" to "{}", "click" to """{"id":"x"}""", "type" to """{"id":1}""", "scroll" to "{}", "desktop" to "{}")) {
             try {
                 runBlocking { actions.perform(name, JSONObject(params)) }
@@ -58,10 +59,10 @@ class BrowserActionsTest {
     }
 
     private fun on(page: BrowserControls.Bridge?, name: String, params: String = "{}"): JSONObject {
-        BrowserControls.reset()
-        BrowserControls.bridge = page
+        browser.reset()
+        browser.bridge = page
         try { return runBlocking { actions.perform(name, JSONObject(params)) } }
-        finally { BrowserControls.bridge = null; BrowserControls.reset() }
+        finally { browser.bridge = null; browser.reset() }
     }
 
     @Test fun aClickAnswersWithThePageItLedTo() {
@@ -100,12 +101,12 @@ class BrowserActionsTest {
 
     @Test fun whileMuseIsSwitchedOffThePagesStayAsTheyAre() {
         val page = Page()
-        BrowserControls.bridge = page
-        BrowserControls.takeOver()
+        browser.bridge = page
+        browser.takeOver()
         try {
             assertRefused("person_in_control") { runBlocking { actions.perform("desktop", JSONObject("""{"on":true}""")) } }
             assertEquals(emptyList<String>(), page.steps)
-        } finally { BrowserControls.bridge = null; BrowserControls.reset() }
+        } finally { browser.bridge = null; browser.reset() }
     }
 
     @Test fun withoutABrowserThereIsNothingToUse() {
