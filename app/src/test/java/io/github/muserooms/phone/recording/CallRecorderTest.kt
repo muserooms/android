@@ -1,7 +1,7 @@
 package io.github.muserooms.phone.recording
 
 import io.github.muserooms.FakeSealer
-import io.github.muserooms.phone.sound.CallSound
+import io.github.muserooms.phone.sound.CALL_RATE
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -34,13 +34,13 @@ class CallRecorderTest {
         var heard = 0
         override fun write(samples: ShortArray) { this.samples += samples.size; heard = maxOf(heard, samples.maxOf { it.toInt() }) }
         override fun soFar(): ByteArray { check(!draftsFail) { "no room" }; return whole() }
-        private fun whole() = ByteArray(samples / CallSound.RATE) { 'a'.code.toByte() }
+        private fun whole() = ByteArray(samples / CALL_RATE) { 'a'.code.toByte() }
         override fun finish() = whole()
         override fun close() { ended = true }
     }
     private val made = java.util.Collections.synchronizedList(mutableListOf<Letters>())
     private var refuseAfter = Int.MAX_VALUE
-    private val halfMinute = ShortArray(CallSound.RATE * 30)
+    private val halfMinute = ShortArray(CALL_RATE * 30)
     private fun recorder(kept: CallRecordings, onLost: () -> Unit = {}) =
         CallRecorder(kept, {}, { if (made.size >= refuseAfter) error("no encoder") else Letters().also { made += it } }, onLost)
     private fun files() = folder.root.list().orEmpty().map { it.substringAfter('-') }.sorted()
@@ -55,7 +55,7 @@ class CallRecorderTest {
         repeat(3) { recorder.room(halfMinute) }
         // A killed app would leave this much.
         until("a draft") { files() == listOf("0-90.draft") }
-        recorder.room(ShortArray(CallSound.RATE * 4))
+        recorder.room(ShortArray(CALL_RATE * 4))
         recorder.close()
         until("the whole call") { files() == listOf("0-94.sealed") }
         val call = recordings.list().single()

@@ -51,7 +51,7 @@ internal class MelBands {
         var j = 0
         for (i in 1 until SPAN) {
             var bit = SPAN shr 1
-            while (j and bit != 0) { j = j xor bit; bit = bit shr 1 }
+            while ((j and bit) != 0) { j = j xor bit; bit = bit shr 1 }
             j = j or bit
             if (i < j) { val r = re[i]; re[i] = re[j]; re[j] = r; val m = im[i]; im[i] = im[j]; im[j] = m }
         }

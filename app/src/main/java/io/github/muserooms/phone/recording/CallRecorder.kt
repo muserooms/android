@@ -1,6 +1,6 @@
 package io.github.muserooms.phone.recording
 
-import io.github.muserooms.phone.sound.CallSound
+import io.github.muserooms.phone.sound.CALL_RATE
 import io.github.muserooms.phone.sound.CallTape
 import io.github.muserooms.phone.sound.TapeMix
 import java.util.concurrent.LinkedBlockingQueue
@@ -58,7 +58,7 @@ internal class CallRecorder(
             newPart().use { out ->
                 val samples = fill(out) { soFar -> keepDraft(started, part, soFar, out) }
                 // The call can end right where a part did: there is nothing in the next one then.
-                if (samples > 0) recordings.save(started, part, (samples / CallSound.RATE).toInt(), out.finish())
+                if (samples > 0) recordings.save(started, part, (samples / CALL_RATE).toInt(), out.finish())
             }
             part++
         }
@@ -67,7 +67,7 @@ internal class CallRecorder(
 
     /** A recording goes on without its draft. */
     private fun keepDraft(started: Long, part: Int, samples: Long, out: Part) {
-        try { recordings.draft(started, part, (samples / CallSound.RATE).toInt(), out.soFar()) }
+        try { recordings.draft(started, part, (samples / CALL_RATE).toInt(), out.soFar()) }
         catch (e: Exception) { log("no draft of the recording: ${e.message}") }
     }
 
@@ -91,9 +91,9 @@ internal class CallRecorder(
         /** Six seconds. */
         const val MAX_WAITING = 300
         /** Eight minutes: with room to spare under the 2 MiB a message may carry. */
-        const val PART_SAMPLES = CallSound.RATE * 60L * 8
+        const val PART_SAMPLES = CALL_RATE * 60L * 8
         /** Half a minute: what a killed app may lose. */
-        const val DRAFT_SAMPLES = CallSound.RATE * 30L
+        const val DRAFT_SAMPLES = CALL_RATE * 30L
         /** 64 minutes. */
         const val MOST_PARTS = 8
     }

@@ -355,7 +355,7 @@ internal class StandbyScreen(
             if (activity.isDestroyed) return@postDelayed
             if (here) card.reload()
             if (call) host.inCall.reload()
-        }, pageCrashes.wait(SystemClock.elapsedRealtime()))
+        }, pageCrashes.waitMs(SystemClock.elapsedRealtime()))
     }
 
     fun release() = card.destroy()

@@ -2,7 +2,7 @@ package io.github.muserooms.phone.sound
 
 import java.io.Closeable
 
-/** Records a phone call: what each side sends, in blocks at [CallSound.RATE]. Never waits. */
+/** Records a phone call: what each side sends, in blocks at [CALL_RATE]. Never waits. */
 internal interface CallTape : Closeable {
     /** Our side as the caller hears it. */
     fun room(samples: ShortArray)
@@ -31,6 +31,6 @@ internal class TapeMix {
 
     companion object {
         /** 0.3 s: more only means that the clocks drifted apart. */
-        const val MOST_WAITING = CallSound.RATE * 3 / 10
+        const val MOST_WAITING = CALL_RATE * 3 / 10
     }
 }

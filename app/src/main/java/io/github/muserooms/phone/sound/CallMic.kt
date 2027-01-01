@@ -10,7 +10,7 @@ import java.io.IOException
 
 /** What the caller hears of the room. */
 internal interface CallMic : Closeable {
-    /** The next short block at [CallSound.RATE], or null when the microphone has stopped. */
+    /** The next short block at [CALL_RATE], or null when the microphone has stopped. */
     fun read(): ShortArray?
 }
 
@@ -22,10 +22,10 @@ internal class EchoMic(private val loan: MicLoan) : CallMic {
     private val record: AudioRecord
 
     init {
-        val least = AudioRecord.getMinBufferSize(CallSound.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val least = AudioRecord.getMinBufferSize(CALL_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         loan.take()
         @SuppressLint("MissingPermission")
-        record = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, CallSound.RATE, AudioFormat.CHANNEL_IN_MONO,
+        record = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, CALL_RATE, AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT, maxOf(least, BLOCK * 2 * 8))
         try {
             if (record.state != AudioRecord.STATE_INITIALIZED) throw IOException("the microphone did not open")
@@ -50,6 +50,6 @@ internal class EchoMic(private val loan: MicLoan) : CallMic {
 
     private companion object {
         /** 20 ms, as the device's audio brings it. */
-        const val BLOCK = CallSound.RATE / 50
+        const val BLOCK = CALL_RATE / 50
     }
 }

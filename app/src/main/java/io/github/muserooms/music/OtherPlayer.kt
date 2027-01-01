@@ -52,7 +52,7 @@ internal interface OtherPlayer {
             val (index, entry) = MusicModel.pickEntry(player.queue, params)
             val state = player.state
             val id = entry.queueId
-            if (id == null || (state != null && state.can and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM == 0L)) throw cannot("media.play_item")
+            if (id == null || (state != null && (state.can and PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM) == 0L)) throw cannot("media.play_item")
             player.playItem(id)
             return told(player).put("index", index).put("title", entry.title).put("result", "sent")
         }
@@ -70,7 +70,7 @@ internal interface OtherPlayer {
                 "media.restart" -> PlaybackState.ACTION_SEEK_TO to player::restart
                 else -> throw CommandFailure("unsupported", "unknown media command")
             }
-            if (state.can and action == 0L) throw cannot(name)
+            if ((state.can and action) == 0L) throw cannot(name)
             press()
             return told(player).put("result", "sent")
         }

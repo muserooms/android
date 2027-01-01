@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HowlStopTest {
-    private val rate = CallSound.RATE
+    private val rate = CALL_RATE
     private val block = rate * 16 / 1_000
 
     /** Something like a voice: a pitch that moves, with overtones, in syllables. */
