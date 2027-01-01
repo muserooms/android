@@ -209,6 +209,13 @@ object CallVolume {
     /** The caller's level in a phone call, on the music's scale ([io.github.muserooms.phone.sound.CallLoudness]); null outside one. */
     @Volatile internal var callLevel: Int? = null
 
+    /** The caller is not at [callLevel]: the phone set Android's call volume, or a raise is still to come. */
+    internal fun callerMoved(ctx: Context): Boolean {
+        val audio = audioOf(ctx)?.takeIf { VoiceOutput.apart } ?: return false
+        val level = callLevel ?: return false
+        return audio.getStreamVolume(VOICE_STREAM) != steps(audio).of(level).index
+    }
+
     private var raise: Runnable? = null
 
     /** Android's call volume as last seen outside a phone call, where it is kept. */
