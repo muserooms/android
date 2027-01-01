@@ -17,8 +17,9 @@ class FakeAudioManager : AudioManager() {
     override fun isStreamMute(stream: Int) = stream == STREAM_MUSIC && musicMuted
     override fun getStreamMaxVolume(stream: Int) = if (stream == STREAM_MUSIC) 15 else 5
     override fun getStreamMinVolume(stream: Int) = if (stream == STREAM_MUSIC) 0 else 1
-    /** This device does not tell how loud a level is. */
-    override fun getStreamVolumeDb(stream: Int, index: Int, device: Int) = Float.NaN
+    /** How loud a level of a stream is, in dB; unless a test says so, this device does not tell. */
+    var loudness: (stream: Int, index: Int) -> Float = { _, _ -> Float.NaN }
+    override fun getStreamVolumeDb(stream: Int, index: Int, device: Int) = loudness(stream, index)
     /** Hidden in the public SDK. */
     @Suppress("unused") fun getLastAudibleStreamVolume(stream: Int) = levels.getValue(stream)
 }
