@@ -119,6 +119,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When Muse sends several widgets or rooms at once, all of them are saved.
 - A notice late in the evening still comes when the connection returns only after midnight, and after a power cut notices wait until the clock is right.
 - When Muse sends two voice messages at once, one no longer cuts off the other.
+- The name of your Muse no longer turns into "Muse" when the connection comes back.
 
 ## 0.5.0 - 2026-12-30
 

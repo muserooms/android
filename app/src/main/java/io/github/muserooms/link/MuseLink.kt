@@ -285,13 +285,14 @@ internal class MuseLink(
         } else {
             AvatarAssets()
         }
-        val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: "Muse"
         val keptChats = ChatTargets.takeOver(baseDir, ownerKey, vmId, room.mainChatNames())
         _state.update { prev ->
             if (active.get() !== link || !session.isReadyAndOpen || (st != null && !st.matchesPairing(ownerKey))) {
                 prev
             } else {
                 val sameOwner = prev.pairedOwnerKey == ownerKey
+                // Not told this time: her name has not changed by that.
+                val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: prev.museName.takeIf { sameOwner && it.isNotBlank() } ?: "Muse"
                 endCalls.withoutError(prev.copy(
                     isPaired = true,
                     pairedOwnerKey = ownerKey,

@@ -254,6 +254,17 @@ class MuseLinkTest {
         assertEquals("owner", state.value.pairedOwnerKey)
     }
 
+    @Test fun aConnectionThatDoesNotTellTheNameKeepsTheOneKnown() {
+        register(link, OpenSession(), name = "Jolly")
+        register(link, OpenSession(), name = null, seq = 2)
+        assertEquals("Jolly", state.value.museName)
+        register(link, OpenSession(), name = " ", seq = 3)
+        assertEquals("Jolly", state.value.museName)
+        state.value = state.value.copy(pairedOwnerKey = "last-owner")
+        register(link, OpenSession(), name = null, seq = 4)
+        assertEquals("not another owner's", "Muse", state.value.museName)
+    }
+
     @Test fun theEndOfAnOldLinkDoesNotTakeTheNewOneOffTheScreen() {
         register(link, OpenSession())
         link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.CLOSED))
