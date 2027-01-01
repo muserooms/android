@@ -181,8 +181,8 @@ internal class StandbyScreen(
     val widget get() = card.shown
     /** The side Muse makes room at for the notices (true: right), or null when none is up. */
     val noticeSide: Boolean? get() = if (notices.up) clock.right else null
-    /** The side the owner looks at (true: right). */
-    val side get() = look.side
+    /** The side the owner looks at (true: right), or null. */
+    val side: Boolean? get() = look.side
     val dragged get() = drag.on
 
     /** Follows the widgets, the music and the phone's notices. */
@@ -203,9 +203,7 @@ internal class StandbyScreen(
     /** A widget asked for by name ("天気予報を表示して") comes forward over a look chosen earlier. */
     private fun onWidgetShown(asked: Boolean) {
         if (asked && !host.conversing) {
-            look.pick = null
-            look.side = null
-            look.centre = false
+            look.turnAnew(HomeLook.Place.USUAL)
             if (talkCard.open) setTalkLook(false)
         }
         // Asked for last: it takes the player's place.
@@ -233,15 +231,16 @@ internal class StandbyScreen(
 
     /** The owner turns to a side's widgets (true: right), or back to the usual view. */
     fun lookAt(right: Boolean?) {
-        look.side = right
-        if (right != null) look.centre = false
+        when {
+            right != null -> look.turn(if (right) HomeLook.Place.RIGHT else HomeLook.Place.LEFT)
+            look.place != HomeLook.Place.CENTRE -> look.turn(HomeLook.Place.USUAL)
+        }
         updateWidget()
     }
 
     /** The owner turns to the talk card, or back to Muse in the middle. */
     fun lookAtTalk(on: Boolean) {
-        look.side = null
-        look.centre = !on
+        look.turn(if (on) HomeLook.Place.USUAL else HomeLook.Place.CENTRE)
         setTalkLook(on)
         updateWidget()
     }
@@ -249,10 +248,12 @@ internal class StandbyScreen(
     /** A swipe brought the scene to rest at [to]: centre, the talk card, or beside a side's widgets. */
     fun snapped(to: Float) {
         val chosen = SwipeLook.at(to)
-        look.side = chosen.side
-        look.centre = chosen.centre
+        look.turnAnew(when (chosen.side) {
+            true -> HomeLook.Place.RIGHT
+            false -> HomeLook.Place.LEFT
+            null -> if (chosen.centre) HomeLook.Place.CENTRE else HomeLook.Place.USUAL
+        })
         setTalkLook(chosen.talkCard)
-        look.pick = null
         drag.snapped()
         updateWidget()
     }

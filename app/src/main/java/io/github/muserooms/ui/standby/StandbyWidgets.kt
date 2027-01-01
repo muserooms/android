@@ -23,11 +23,10 @@ internal class StandbyWidgets(
             home.clear
         val nowMs = System.currentTimeMillis()
         val now = java.time.LocalTime.now()
-        if (look.side != null && (!onHome || untouched())) look.side = null
-        if (look.centre && (!onHome || untouched())) look.centre = false
+        if (!onHome || untouched()) look.turn(HomeLook.Place.USUAL)
         if (home.talkLook && (!onHome || untouched())) home.leaveTalkLook()
         val base = stack.base(look, onHome, home.talkLook || home.ringShown, nowMs, now)
-        if (look.pick != null && untouched()) look.pick = null
+        if (untouched()) look.unflip()
         val due = stack.picked(base, look.pick)
         val was = card.shown
         val same = due?.name == was?.name && due?.stamp == was?.stamp
@@ -35,7 +34,7 @@ internal class StandbyWidgets(
             // Debug builds only: why the card changed, to follow a flicker.
             if (io.github.muserooms.BuildConfig.DEBUG) android.util.Log.d("MuseRoomsWidget",
                 "show ${due?.name} (was ${was?.name}) home=$onHome stage=${st.effectiveStage} engaged=${home.callEngaged} " +
-                    "centre=${look.centre} side=${look.side} talk=${home.talkLook} ${music.trace} ${home.pillTrace}")
+                    "look=${look.place} talk=${home.talkLook} ${music.trace} ${home.pillTrace}")
             card.put(due)
             home.render(st)
         }
@@ -51,7 +50,7 @@ internal class StandbyWidgets(
     fun flip(dir: Int) {
         val cur = card.shown ?: return
         val next = stack.neighbour(cur, dir) ?: return
-        look.pick = next.name
+        look.flipTo(next.name)
         home.lastInteractionMs = SystemClock.elapsedRealtime()
         card.flip(dir) { home.updateWidget() }
     }

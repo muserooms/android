@@ -76,16 +76,16 @@ class MusicFrontTest {
     }
 
     @Test fun `music that starts brings its card over an earlier look, for a while`() {
-        look.centre = true; look.pick = "weather"; home.talkLook = true
+        look.turn(HomeLook.Place.CENTRE); look.flipTo("weather"); home.talkLook = true
         plays()
-        assertFalse(look.centre)
+        assertEquals(HomeLook.Place.USUAL, look.place)
         assertNull(look.pick)
         assertFalse(home.talkLook)
         assertEquals(NOW_PLAYING_NAME, music.entry()?.name)
         home.widgetShown = music.entry()
         waitOver()
         assertNull(music.entry())
-        assertTrue(look.centre)
+        assertEquals(HomeLook.Place.CENTRE, look.place)
         // Still there to flip to.
         assertNotNull(music.entry(front = false))
     }
@@ -96,7 +96,7 @@ class MusicFrontTest {
         home.lastInteractionMs = now + 10_000L
         waitOver()
         assertNotNull(music.entry())
-        assertFalse(look.centre)
+        assertEquals(HomeLook.Place.USUAL, look.place)
         assertNotNull(home.due)
     }
 
@@ -108,7 +108,7 @@ class MusicFrontTest {
         assertNotNull(music.entry())
         home.state = MuseRoomsUiState()
         waitOver()
-        assertTrue(look.centre)
+        assertEquals(HomeLook.Place.CENTRE, look.place)
     }
 
     @Test fun `a ringing phone's sound is not music`() {
@@ -125,7 +125,7 @@ class MusicFrontTest {
         assertEquals("Song  ·  Singer", music.notice())
         music.bring()
         assertEquals("", music.notice())
-        look.centre = true
+        look.turn(HomeLook.Place.CENTRE)
         assertEquals("Song  ·  Singer", music.notice())
         home.widgetShown = music.entry(front = false)
         assertEquals("", music.notice())
@@ -150,7 +150,7 @@ class MusicFrontTest {
         source.state = playing.copy(playback = "paused")
         music.onVoicePaused(true)
         assertNull(music.entry())
-        assertTrue(look.centre)
+        assertEquals(HomeLook.Place.CENTRE, look.place)
         assertEquals(now, home.lastInteractionMs)
     }
 
@@ -187,7 +187,7 @@ class MusicFrontTest {
     }
 
     @Test fun `nothing asked for yet changes nothing`() {
-        look.pick = "weather"
+        look.flipTo("weather")
         music.onAsked(0L); music.onQueueAsked(0L); music.onPutAway(0L)
         assertEquals("weather", look.pick)
         assertFalse(page.queueShown)
