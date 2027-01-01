@@ -155,6 +155,19 @@ class EndCallSenderTest {
         assertEquals(2, muse.asked.size)
     }
 
+    /** Two ends wait, and the owner pairs anew between them: the second is not the next owner's. */
+    @Test fun aNewPairingWhileOneIsSentKeepsTheOthersBack() {
+        for (call in listOf("one", "two")) ends.enqueue("owner", "vm", call, call.toByteArray(), autoFlush = false)
+        FakeMuse {
+            store.unpair(); store.saveNewPairing(testPairing("next-owner"))
+            FakeMuse.Reply(200, """{"ok":true,"result":{"ok":true}}""")
+        }.use { muse ->
+            link = OwnedControlSession("owner", muse.session, 1)
+            runBlocking { ends.flush("owner") }
+            assertEquals(listOf("one"), muse.asked.map { it.text })
+        }
+    }
+
     @Test fun anotherErrorOnTheScreenStaysWhenTheEndIsConfirmed() = withMuse(200, """{"ok":true,"result":{"ok":true}}""") {
         unconfirmed()
         state.value = state.value.copy(problem = Problem(Problem.Kind.NO_WIFI, "Wi-Fi is disconnected"))

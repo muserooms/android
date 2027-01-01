@@ -83,6 +83,7 @@ internal class RoomCommands(
             name = "scene.brief",
             description = "Get the full brief for making your home scene for the Echo Show screen. Read it before building or changing a scene.",
         ) {
+            guard()
             JSONObject().put("brief", RoomGuide.brief(geo))
         },
         Command(
