@@ -8,7 +8,6 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.CallCoordinator
 import io.github.muserooms.talk.ThreadMessages.Heard
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,17 +19,15 @@ import org.robolectric.Shadows.shadowOf
 /** What is said in a conversation while a question shows: it may open what is the owner's, so it must be meant for it. */
 @RunWith(RobolectricTestRunner::class)
 class AnswerByVoiceTest {
+    private val ask = OwnerAsk()
     private val answers = mutableListOf<Any>()
     private val askedAt = AnswerTiming::class.java.getDeclaredField("askedAt").apply { isAccessible = true }
 
-    @After
-    fun noQuestion() { OwnerAsk.voiceTarget = null; OwnerAsk.callTarget = null }
-
     /** The question has been on the screen for a while. */
-    private fun timeToRead() = askedAt.setLong(OwnerAsk.timing, askedAt.getLong(OwnerAsk.timing) - 2_500L)
-    private fun mayRead() { OwnerAsk.voiceTarget = { answers += it } }
-    private fun mayCall() { OwnerAsk.callTarget = { answers += it } }
-    private fun say(words: String) = OwnerAsk.answerByVoice(words).also { shadowOf(Looper.getMainLooper()).idle() }
+    private fun timeToRead() = askedAt.setLong(ask.timing, askedAt.getLong(ask.timing) - 2_500L)
+    private fun mayRead() { ask.voiceTarget = { answers += it } }
+    private fun mayCall() { ask.callTarget = { answers += it } }
+    private fun say(words: String) = ask.answerByVoice(words).also { shadowOf(Looper.getMainLooper()).idle() }
 
     @Test
     fun `without a question a yes is only talk`() {
@@ -70,7 +67,7 @@ class AnswerByVoiceTest {
     @Test
     fun `in a conversation with video only what was said here answers`() {
         var ended = 0
-        val talk = CallCoordinator(MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING)), { true }, CallSilenceTimer {}, onEndWord = { ended++ }) {}
+        val talk = CallCoordinator(MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING)), { true }, CallSilenceTimer {}, onEndWord = { ended++ }, onAnswer = ask::answerByVoice) {}
         fun heard(words: String, here: Boolean) { talk.onHeard(Heard(words, here), fromStart = true); shadowOf(Looper.getMainLooper()).idle() }
         mayCall(); timeToRead()
         heard("発信。", here = false)
@@ -84,8 +81,8 @@ class AnswerByVoiceTest {
     @Test
     fun `an answer reaches the question it was given to, not the one that came meanwhile`() {
         mayRead(); timeToRead()
-        assertTrue(OwnerAsk.answerByVoice("いいよ"))
-        OwnerAsk.voiceTarget = { answers += "the next question" }
+        assertTrue(ask.answerByVoice("いいよ"))
+        ask.voiceTarget = { answers += "the next question" }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf<Any>(Answer.ONCE), answers)
     }

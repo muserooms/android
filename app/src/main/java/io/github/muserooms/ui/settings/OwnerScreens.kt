@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
-import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.recording.RecordAsk
@@ -49,7 +48,7 @@ internal class OwnerScreens(
     private val pinPad: PinPad = PinPad(activity, root, geo, scope, mark, host::touched) { questions.askWidgetHosts() }
     val gate: OwnerGate = OwnerGate(activity, pin, pinPad, { app.state.value }) { if (settingsOpen) settings.render(app.state.value) }
     private val pickers = SettingsPickers(activity, scope, app, cards)
-    val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, app.widgets, app.phone.callOut, { pickers.isShowing }, host::wake)
+    val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, app.widgets, app.phone.callOut, app.ownerAsk, { pickers.isShowing }, host::wake)
     private val consents = ConsentCards(activity, cards, gate, app.phone, host::wake)
     private val voiceCard = VoiceCard(activity, cards, scope, app.wake.enrollment)
     private val tokenDialog = TokenDialog(activity, app.pairing, cards)
@@ -146,13 +145,13 @@ internal class OwnerScreens(
     /** Muse is asked to call someone: the call card asks the owner, who answers there or by voice. */
     private fun askCallOut(card: CallOut.Card?) {
         pinPad.drop(card)
-        OwnerAsk.callTarget = null
+        app.ownerAsk.callTarget = null
         if (card != null && !card.placing) {
             host.wake()
             host.closePage()
             uncoverCard()
             // A yes said aloud needs an owner no PIN is needed for.
-            OwnerAsk.callTarget = { yes -> if (!yes || gate.trusted()) card.answer(yes) }
+            app.ownerAsk.callTarget = { yes -> if (!yes || gate.trusted()) card.answer(yes) }
         }
         host.changed()
         if (card == null) questions.askWidgetHosts()

@@ -2,6 +2,7 @@ package io.github.muserooms.service
 
 import android.view.Surface
 import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.link.PairingControls
@@ -46,6 +47,7 @@ internal class ScreenControls(
     val pages: SpaceControls,
     val scene: RoomControls,
     val readGate: MuseReadGate,
+    val ownerAsk: OwnerAsk,
     /** Installs a newer version of the app. */
     val updateApp: () -> Unit,
 )
@@ -53,7 +55,7 @@ internal class ScreenControls(
 /** The controls of the running app. */
 internal fun runtimeControls() =
     ScreenControls(MuseRoomsRuntime.state, RuntimeTalk, RuntimePhone, RuntimePairing, RuntimeWake, conversationPictures, MuseRoomsRuntime.volume, MuseRoomsRuntime.phoneNotices,
-        MuseRoomsRuntime.music, MuseRoomsRuntime.widgets, MuseRoomsRuntime.scheduled, MuseRoomsRuntime.sensors, MuseRoomsRuntime.quickActions, MuseRoomsRuntime.updater, MuseRoomsRuntime.pages, MuseRoomsRuntime.scene, MuseRoomsRuntime.readGate, MuseRoomsRuntime::updateAppAsync)
+        MuseRoomsRuntime.music, MuseRoomsRuntime.widgets, MuseRoomsRuntime.scheduled, MuseRoomsRuntime.sensors, MuseRoomsRuntime.quickActions, MuseRoomsRuntime.updater, MuseRoomsRuntime.pages, MuseRoomsRuntime.scene, MuseRoomsRuntime.readGate, MuseRoomsRuntime.ownerAsk, MuseRoomsRuntime::updateAppAsync)
 
 private object RuntimeTalk : TalkControls {
     override fun start() = MuseRoomsRuntime.startVoiceCall()

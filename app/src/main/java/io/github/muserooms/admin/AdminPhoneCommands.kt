@@ -109,7 +109,7 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
         else -> null
     }
     when {
-        answer != null -> OwnerAsk.voiceTarget?.let { t -> android.os.Handler(android.os.Looper.getMainLooper()).post { t(answer) } }
+        answer != null -> MuseRoomsRuntime.ownerAsk.voiceTarget?.let { t -> android.os.Handler(android.os.Looper.getMainLooper()).post { t(answer) } }
         else -> kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             val query = intent.getStringExtra("query")
             val sensors = intent.getStringExtra("sensors")

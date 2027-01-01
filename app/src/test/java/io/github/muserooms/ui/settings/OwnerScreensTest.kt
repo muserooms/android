@@ -5,7 +5,6 @@ import android.view.View
 import io.github.muserooms.FakeControls
 import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReads
-import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.phone.recording.RecordAsk
@@ -51,7 +50,6 @@ class OwnerScreensTest {
 
     @After
     fun done() {
-        OwnerAsk.callTarget = null
         owners.release()
         scope.cancel()
     }
@@ -102,10 +100,10 @@ class OwnerScreensTest {
         scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
         assertEquals(listOf("wake", "close page", "changed"), told)
-        OwnerAsk.callTarget!!(true)
+        controls.all.ownerAsk.callTarget!!(true)
         screen.settle()
         assertNull("answered", controls.callOut.card.value)
-        assertNull(OwnerAsk.callTarget)
+        assertNull(controls.all.ownerAsk.callTarget)
     }
 
     /** Nobody could press the card under them, and the question would run out. */
@@ -122,7 +120,7 @@ class OwnerScreensTest {
         screen.settle()
         assertFalse(owners.cover)
         assertNotNull("still asked", controls.callOut.card.value)
-        OwnerAsk.callTarget!!(false)
+        controls.all.ownerAsk.callTarget!!(false)
         screen.settle()
     }
 
@@ -132,10 +130,10 @@ class OwnerScreensTest {
         owners.follow()
         scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
-        OwnerAsk.callTarget!!(true)
+        controls.all.ownerAsk.callTarget!!(true)
         screen.settle()
         assertNotNull("still asked", controls.callOut.card.value)
-        OwnerAsk.callTarget!!(false)
+        controls.all.ownerAsk.callTarget!!(false)
         screen.settle()
         assertNull(controls.callOut.card.value)
     }

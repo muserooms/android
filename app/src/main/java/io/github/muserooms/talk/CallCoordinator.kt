@@ -2,7 +2,6 @@ package io.github.muserooms.talk
 
 import android.util.Log
 import io.github.muserooms.ask.OwnerAnswers
-import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.VoiceCallEvent
@@ -23,6 +22,8 @@ internal class CallCoordinator(
     private val onEndWord: () -> Unit = {},
     /** The user's first words were only a quick action ("next song"); true when the device took it. */
     private val onQuickAction: (String) -> Boolean = { false },
+    /** The user answers a question on the screen ("いいよ", "だめ"), at any point; true when it was one. */
+    private val onAnswer: (String) -> Boolean = { false },
     /** The user wants a picture of this conversation on the whole screen, the next one, or none ("次"), at any point; true when it was done. */
     private val onPictureWords: (String) -> Boolean = { false },
     /** The user asked for another chat ("back to main"), at any point; true when the device took it. */
@@ -124,7 +125,7 @@ internal class CallCoordinator(
                 }
                 if (!museAnswer && cleaned.isNotBlank() && onChatWords(cleaned)) return
                 // A question on screen (Muse reading the notices, a widget's hosts): "いいよ", "今後も許可" or "だめ" answers it.
-                if (cleaned.isNotBlank() && !museAnswer) OwnerAsk.answerByVoice(cleaned)
+                if (cleaned.isNotBlank() && !museAnswer) onAnswer(cleaned)
                 // "Hey Muse ... never mind": the first words being only an end word close
                 // the call before the conversation card opens for nothing.
                 val endWord = !museAnswer && EndWords.matches(cleaned, first = !transcript.hasUserLine, phoneHeld = phoneHeld, name = _state.value.museName)
@@ -162,7 +163,7 @@ internal class CallCoordinator(
         val text = said.text
         if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
         // "発信" to the call card. "やめて" answers it too, and is then no goodbye.
-        val answer = said.here && OwnerAsk.answerByVoice(text)
+        val answer = said.here && onAnswer(text)
         if (!answer && onPictureWords(text)) {
             Log.i("MuseRoomsCall", "The owner's words were for the pictures")
             heard = true

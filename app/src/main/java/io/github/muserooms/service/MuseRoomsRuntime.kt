@@ -11,6 +11,7 @@ import io.github.muserooms.admin.PreviewLocale
 import io.github.muserooms.admin.UiPreview
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.audio.MicLoan
@@ -155,6 +156,7 @@ object MuseRoomsRuntime {
     internal val pages = SpaceControls()
     internal val scene = RoomControls()
     internal val readGate = MuseReadGate()
+    internal val ownerAsk = OwnerAsk()
     internal val nearby = PhoneNearby { askedPhone }
     internal val sensors = Sensors({ appContext }, scope, nearby::seen) { _state.value.resting }
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
@@ -280,6 +282,7 @@ object MuseRoomsRuntime {
         override fun changeChat(said: String) = chatByWords.take(said)
         override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
         override fun hangUp(reason: String) = hangupCall(reason)
+        override fun answerQuestion(said: String) = ownerAsk.answerByVoice(said)
         override fun messageShown() = phoneNotices.dropShownInConversation()
     }
 

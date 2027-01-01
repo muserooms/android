@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  */
 internal class OwnerQuestions(
     private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate, private val pad: PinPad,
-    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val widgets: WidgetControls, private val callOut: CallOut,
+    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val widgets: WidgetControls, private val callOut: CallOut, private val ask: OwnerAsk,
     private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
 ) {
     private var readsDialog: Dialog? = null
@@ -98,8 +98,8 @@ internal class OwnerQuestions(
             card.button(activity.getString(R.string.dialog_owner_ask_once), false) { tap(OwnerAsk.Answer.ONCE) },
             card.button(activity.getString(R.string.dialog_owner_ask_always), true) { tap(OwnerAsk.Answer.ALWAYS) },
         )
-        OwnerAsk.voiceTarget = voice
-        card.dialog.setOnDismissListener { if (OwnerAsk.voiceTarget === voice) OwnerAsk.voiceTarget = null; onDismiss() }
+        ask.voiceTarget = voice
+        card.dialog.setOnDismissListener { if (ask.voiceTarget === voice) ask.voiceTarget = null; onDismiss() }
         return card.show(cancelable = false).also { onAsked() }
     }
 

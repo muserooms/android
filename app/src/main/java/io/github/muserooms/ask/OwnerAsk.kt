@@ -8,7 +8,7 @@ import android.os.Looper
  * to it: no, yes this time, or yes from now on. While it shows, words said in the conversation answer it too
  * ([answerByVoice]); what they say is for [OwnerAnswers] to tell.
  */
-object OwnerAsk {
+internal class OwnerAsk {
     enum class Answer { ONCE, ALWAYS, DENY }
 
     /** The question on screen, which takes an answer said aloud; null when none shows. */
@@ -20,7 +20,7 @@ object OwnerAsk {
         set(value) { field = value; if (value != null) timing.asked() }
 
     /** Words from before a question came up do not answer it. */
-    internal val timing = AnswerTiming { System.nanoTime() / 1_000_000 }
+    val timing = AnswerTiming { System.nanoTime() / 1_000_000 }
 
     /** An answer said in the conversation while a question shows; true if it was one. */
     fun answerByVoice(said: String): Boolean {
