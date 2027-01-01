@@ -1,6 +1,7 @@
 package io.github.muserooms.service
 
 import android.view.Surface
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.phone.PhoneControls
@@ -24,13 +25,14 @@ internal class ScreenControls(
     val pairing: PairingControls,
     val wake: WakeControls,
     val pictures: ChatPictures,
+    val volume: CallVolume,
     /** Installs a newer version of the app. */
     val updateApp: () -> Unit,
 )
 
 /** The controls of the running app. */
 internal fun runtimeControls() =
-    ScreenControls(MuseRoomsRuntime.state, RuntimeTalk, RuntimePhone, RuntimePairing, RuntimeWake, conversationPictures, MuseRoomsRuntime::updateAppAsync)
+    ScreenControls(MuseRoomsRuntime.state, RuntimeTalk, RuntimePhone, RuntimePairing, RuntimeWake, conversationPictures, MuseRoomsRuntime.volume, MuseRoomsRuntime::updateAppAsync)
 
 private object RuntimeTalk : TalkControls {
     override fun start() = MuseRoomsRuntime.startVoiceCall()

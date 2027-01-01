@@ -6,6 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CallVolumeTest {
+    private val volume = CallVolume({ null })
+
     @Test fun musicGoesDownToAThirdButNotSilent() {
         assertEquals(5, CallVolume.duckedIndex(15))
         assertEquals(3, CallVolume.duckedIndex(8))
@@ -39,7 +41,7 @@ class CallVolumeTest {
     }
 
     @Test fun selfChangeIsShort() {
-        assertFalse(CallVolume.selfChange(now = Long.MAX_VALUE / 2))
-        assertTrue(!CallVolume.ducked)
+        assertFalse(volume.selfChange(now = Long.MAX_VALUE / 2))
+        assertTrue(!volume.ducked)
     }
 }

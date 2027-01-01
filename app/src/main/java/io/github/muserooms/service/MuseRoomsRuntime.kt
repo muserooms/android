@@ -142,9 +142,12 @@ object MuseRoomsRuntime {
     private var store: GadgetStateStore? = null
     private var storeDir: File? = null
 
-    internal val voiceRecorder = VoiceRecorder({ appContext })
+    internal val volume = CallVolume({ appContext })
+    private val earcons = EarconPlayer(volume::chimeVolume)
+    private val museVoice = MuseVoice(volume)
+    internal val voiceRecorder = VoiceRecorder({ appContext }, earcons)
     internal val wakeWords = WakeWords({ appContext })
-    private val sound = MuseSound({ isCallActive }, MuseVoice, { voiceRecorder.enrollment.active }) { appContext }
+    private val sound = MuseSound({ isCallActive }, museVoice, { voiceRecorder.enrollment.active }) { appContext }
     internal var soundPlayerFactory: () -> SoundPlayer by sound::newPlayer
     internal val runtimeSoundPlayer: SoundPlayer get() = sound.player
     internal fun closeSoundPlayer() = sound.close()
@@ -159,6 +162,7 @@ object MuseRoomsRuntime {
     private val notes = PinnedNotes { appContext?.getSharedPreferences("pinned_notice", Context.MODE_PRIVATE) }
     /** What the features may use of all this. */
     private val featureHome = object : FeatureHome {
+        override val volume get() = this@MuseRoomsRuntime.volume
         override val phone get() = askedPhone
         override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
@@ -167,8 +171,8 @@ object MuseRoomsRuntime {
     }
     private val features = Features.of(featureHome)
     private val ownerData = OwnerData(_state, notes, features.all)
-    private val music = MusicUnderTalk(_state)
-    private val speech: MuseSpeech = MuseSpeech(_state, sound, MuseVoice, music, { appContext }, { isCallActive }, { phone.calls.ownerOnPhone })
+    private val music = MusicUnderTalk(_state, volume)
+    private val speech: MuseSpeech = MuseSpeech(_state, sound, museVoice, music, { appContext }, { isCallActive }, { phone.calls.ownerOnPhone })
 
     private val links = LinkCoordinator(
         scope, { store }, { _state.value.linkConnected }, { isCallActive },
@@ -178,7 +182,7 @@ object MuseRoomsRuntime {
     private val video = LiveVideo(_state) { isCallActive }
     private val preRollBuffer = PreRollFrameBuffer()
     private val wakeCalls = WakeCallGuard()
-    private val callDevice = AndroidCallDevice { appContext }
+    private val callDevice = AndroidCallDevice(earcons, volume) { appContext }
 
     private val endCalls: EndCallSender = EndCallSender(scope, _state, { store }, { link.control }, wakeCalls, texts, { link.reconnect() })
 
@@ -188,7 +192,7 @@ object MuseRoomsRuntime {
     private val notices = NoticeSender(scope, _state, { store }, link, RightClock({ appContext?.installedAt() ?: 0L }))
     private val updateNews = UpdateNews(scope) { appContext }
     private val rest = ScreenRest(_state, wakeCalls)
-    private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment)
+    private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment, museVoice)
 
     private val musicOnce = MusicOnce()
     private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce)
@@ -237,6 +241,7 @@ object MuseRoomsRuntime {
     }
 
     private fun ringRoom(): MuseRing.Room = object : MuseRing.Room {
+        override fun voicePlaying() = museVoice.playing
         override fun recordingVoice() = voiceRecorder.enrollment.active
         override fun ownerOnPhone() = phone.calls.ownerOnPhone
         override fun phoneAway() = phone.chosen.blocksTalk
@@ -264,7 +269,7 @@ object MuseRoomsRuntime {
     )
 
     private val micLoan = MicLoan()
-    private val phone: OwnerPhone = OwnerPhone(scope, _state, { appContext }, ::callPrefs, micLoan, phoneRoom())
+    private val phone: OwnerPhone = OwnerPhone(scope, _state, { appContext }, ::callPrefs, micLoan, volume, phoneRoom())
 
     private fun phoneRoom(): OwnerPhone.Room = object : OwnerPhone.Room {
         override val inTalk get() = isCallActive
@@ -299,7 +304,7 @@ object MuseRoomsRuntime {
         }
         override fun wokeAlone() {
             preRollBuffer.muteUntil(SystemClock.elapsedRealtime() + callDevice.startSoundMs())
-            EarconPlayer.playWakeChime()
+            earcons.playWakeChime()
         }
         override fun frameForCall() { frameReady.trySend(Unit) }
         override fun overflow() {
@@ -329,7 +334,7 @@ object MuseRoomsRuntime {
         refreshStateFromDisk()
         restoreSettings(ctx)
         startPhone(ctx)
-        BluetoothMusic.start(ctx)
+        BluetoothMusic.start(ctx, volume)
         Sensors.start(ctx, scope, { PhoneNearby.seen(phone) }) { _state.value.resting }
         // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
         if (ownerLeft) scope.launch { ownerData.forget(ctx) }
@@ -343,7 +348,7 @@ object MuseRoomsRuntime {
         appContext = PreviewLocale.wrap(ctx)
         // Before anything tells Muse about the screen: the briefs and guides use its size.
         readScreenGeometry(ctx)
-        EarconPlayer.loadClips(ctx)
+        earcons.loadClips(ctx)
         SpokenWords.ownWakeWord = { wakeWords.state.value.own }
         WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
         features.load(ctx)
@@ -358,9 +363,9 @@ object MuseRoomsRuntime {
 
     private fun prepareSound(ctx: Context) {
         VoiceOutput.choose(ctx)
-        CallVolume.recover(ctx)
-        CallVolume.makeRoom(ctx)
-        CallVolume.syncVoice(ctx)
+        volume.recover()
+        volume.makeRoom()
+        volume.syncVoice()
     }
 
     private fun followConversation(ctx: Context) {
@@ -368,13 +373,13 @@ object MuseRoomsRuntime {
             _state.collect {
                 oneRound(TAG, "following the conversation") {
                     rest.follow(it)
-                    music.follow(ctx, it)
+                    music.follow(it)
                     // A Wi-Fi kick held back by a call runs once the call is over.
                     if (network.kickPending && it.callPhase == CallPhase.IDLE) network.tryKick()
                 }
             }
         }
-        scope.launch { music.followMusic(ctx) }
+        scope.launch { music.followMusic() }
     }
 
     /** The pairing and the tokens. */
@@ -590,7 +595,7 @@ object MuseRoomsRuntime {
     private val chatMove = ChatMove(scope, _state, ChatMoveRoom(calls, links, conversation))
     private val chatByWords = ChatByWords(scope, _state, chat, chatMove, ::mainChatNames)
 
-    private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, musicOnce, notes::save)
+    private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, musicOnce, volume, notes::save)
 
     private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom(), featureHome, features)
 

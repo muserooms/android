@@ -5,7 +5,7 @@ package io.github.muserooms.audio
  * the volume comes back once nothing plays any more. Meanwhile [level] is the music's own level, for
  * everyone else who reads or changes it. [out], [finish] and [cancel] come from one thread.
  */
-internal class MusicFade(
+internal class VolumeFade(
     private val read: () -> Int,
     private val write: (Int) -> Unit,
     /** Runs a step after a delay: a Handler on the device, a clock in tests. */

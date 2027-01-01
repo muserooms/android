@@ -5,7 +5,6 @@ import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
-import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.audio.VoiceOutput
 import java.io.IOException
 import kotlin.coroutines.resume
@@ -25,7 +24,7 @@ internal interface RecordedVoice {
  * Muse's recorded voice (`sound.speak`, the message of `muserooms.call`) on the call's voice
  * stream, as Muse's voice in a conversation, so the phone's music can go down under it.
  */
-internal object MuseVoice : RecordedVoice {
+internal class MuseVoice(private val volume: CallVolume) : RecordedVoice {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var player: MediaPlayer? = null
     /** Moves on at every play and stop, so a stop while a clip prepares keeps it from starting. */
@@ -70,7 +69,7 @@ internal object MuseVoice : RecordedVoice {
             runCatching { p.release() }
             return@withContext 0
         }
-        LoudVoice.clipVolume().let { p.setVolume(it, it) }
+        volume.clipVolume().let { p.setVolume(it, it) }
         player = p
         p.setOnCompletionListener { finish(p, onEnd) }
         p.setOnErrorListener { _, _, _ -> finish(p, onEnd); true }

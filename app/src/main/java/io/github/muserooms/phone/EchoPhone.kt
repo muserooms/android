@@ -2,6 +2,7 @@ package io.github.muserooms.phone
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.phone.calls.HandsFree
 import io.github.muserooms.phone.calls.HandsFreeState
@@ -18,8 +19,9 @@ import io.github.muserooms.phone.sound.EchoSpeaker
  * it is ([loudness]). Only on an Echo Show with callaudio; elsewhere [install] gives null and
  * MuseRooms only shows who is calling.
  */
-internal class EchoPhone private constructor(
+internal class EchoPhone(
     context: Context,
+    volume: CallVolume,
     mic: MicLoan,
     chosen: () -> String?,
     /** The call or [muted] changed. Comes from other threads. */
@@ -28,8 +30,8 @@ internal class EchoPhone private constructor(
     recordsAll: () -> Boolean,
     openTape: () -> CallTape?,
 ) {
-    private val voice = CallVoice(::CallAudioSocket, ::EchoSpeaker, { EchoMic(mic) }, ::noSound, { Log.i(TAG, it) }, openEar, recordsAll, openTape)
-    val loudness = CallLoudness(context)
+    private val voice = CallVoice(::CallAudioSocket, { EchoSpeaker(volume) }, { EchoMic(mic) }, ::noSound, { Log.i(TAG, it) }, openEar, recordsAll, openTape)
+    val loudness = CallLoudness(context, volume)
     val line = HandsFree(context, chosen, ::follow)
     @Volatile private var state = HandsFreeState()
 
@@ -87,9 +89,9 @@ internal class EchoPhone private constructor(
     companion object {
         private const val TAG = "MuseRoomsCall"
 
-        fun install(context: Context, mic: MicLoan, chosen: () -> String?, openEar: () -> CallEar?, recordsAll: () -> Boolean, openTape: () -> CallTape?,
+        fun install(context: Context, volume: CallVolume, mic: MicLoan, chosen: () -> String?, openEar: () -> CallEar?, recordsAll: () -> Boolean, openTape: () -> CallTape?,
             onChange: (HandsFreeState, muted: Boolean) -> Unit): EchoPhone? =
-            if (CallAudioSocket.installed()) EchoPhone(context, mic, chosen, onChange, openEar, recordsAll, openTape).also { it.line.start() } else null
+            if (CallAudioSocket.installed()) EchoPhone(context, volume, mic, chosen, onChange, openEar, recordsAll, openTape).also { it.line.start() } else null
 
         /**
          * The sound is here while a call comes in too (the phone sends its ringtone), but nobody talks before

@@ -12,14 +12,14 @@ import org.json.JSONObject
 /** Sets the device's volume and brightness, in percent, and tells what came of it. */
 internal object DeviceLevels {
     /** [silent]: the volume is at 0 now. */
-    fun setVolume(ctx: Context, percent: Int, silent: () -> Unit): JSONObject {
+    fun setVolume(ctx: Context, volume: CallVolume, percent: Int, silent: () -> Unit): JSONObject {
         val audio = ctx.getSystemService(AudioManager::class.java)
             ?: throw CommandFailure("unavailable", "The device's audio service is not ready. Try again shortly.")
         if (audio.isVolumeFixed) throw CommandFailure("unsupported", "volume is fixed")
         val max = CallVolume.top(audio)
         // During a call that has the music down, this is the level it comes back to.
-        CallVolume.setMusicIndex(ctx, levelForPercent(percent, max))
-        val actual = CallVolume.musicIndex(audio)
+        volume.setMusicIndex(levelForPercent(percent, max))
+        val actual = volume.musicIndex(audio)
         if (actual == 0) silent()
         return JSONObject().put("percent", (actual * 100.0 / max).roundToInt()).put("level", actual).put("max_level", max)
     }

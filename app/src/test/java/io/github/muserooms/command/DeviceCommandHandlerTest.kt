@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.assertRefused
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.state.MuseRoomsUiState
@@ -24,7 +25,7 @@ class DeviceCommandHandlerTest {
     private var app: Context? = null
     private lateinit var store: GadgetStateStore
     private val musicOnce = MusicOnce { 0L }
-    private val handler = DeviceCommandHandler(state, { store }, { app }, {}, musicOnce, { owner, text -> saved += owner to text })
+    private val handler = DeviceCommandHandler(state, { store }, { app }, {}, musicOnce, CallVolume({ app }), { owner, text -> saved += owner to text })
 
     @Before fun pair() {
         store = GadgetStateStore(temp.newFolder())

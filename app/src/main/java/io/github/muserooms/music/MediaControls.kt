@@ -7,7 +7,6 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import io.github.muserooms.ask.CommandPermissions
-import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
@@ -39,7 +38,7 @@ internal object MediaControls {
         context.getSystemService(NotificationManager::class.java)
             ?.isNotificationListenerAccessGranted(ComponentName(context, MediaAccessService::class.java)) == true
 
-    fun execute(context: Context, name: String, params: JSONObject = JSONObject()): JSONObject {
+    fun execute(context: Context, fade: MusicFade, name: String, params: JSONObject = JSONObject()): JSONObject {
         val manager = context.getSystemService(MediaSessionManager::class.java)
             ?: throw CommandFailure("unavailable", "The device's media service is not ready. Try again shortly.")
         val controller = try {
@@ -47,10 +46,7 @@ internal object MediaControls {
         } catch (_: SecurityException) {
             throw CommandFailure(CommandPermissions.REQUIRED, "Allow notification access for MuseRooms in Android Settings")
         } ?: throw CommandFailure("no_active_media_session", "no active media session")
-        return OtherPlayer.run(AndroidPlayer(controller), name, params, object : MusicFade {
-            override fun out(playing: () -> Boolean, stop: () -> Unit) = CallVolume.fadeOut(context, playing, stop)
-            override fun cancel() = CallVolume.cancelFade()
-        })
+        return OtherPlayer.run(AndroidPlayer(controller), name, params, fade)
     }
 
     private class AndroidPlayer(private val controller: MediaController) : OtherPlayer {

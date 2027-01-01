@@ -23,15 +23,12 @@ class CallLoudnessTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val audio = app.getSystemService(AudioManager::class.java)
     private val top = CallVolume.top(audio)
-    private val loudness = CallLoudness(app)
+    private val volume = CallVolume({ app })
+    private val loudness = CallLoudness(app, volume)
     private val music get() = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
 
     @Before
     fun usual() {
-        // One for the whole app: another test may have left its music fading out or muted.
-        CallVolume.finishFade()
-        CallVolume.mutedForPhone = false
-        CallVolume.callLevel = null
         app.getSharedPreferences("phone_call_volume", Application.MODE_PRIVATE).edit().clear().commit()
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 6, 0)
     }
@@ -44,12 +41,12 @@ class CallLoudnessTest {
     @Test
     fun `a call starts as loud as Muse, and the keys move the caller only`() {
         loudness.begin()
-        assertEquals(6, CallVolume.callLevel)
+        assertEquals(6, volume.callLevel)
         loudness.step(up = true)
         assertEquals(7f / top, loudness.level, 0.001f)
         assertEquals(6, music)
         loudness.end()
-        assertNull(CallVolume.callLevel)
+        assertNull(volume.callLevel)
         assertEquals("Muse's again", 6f / top, loudness.level, 0.001f)
     }
 
@@ -57,15 +54,15 @@ class CallLoudnessTest {
     fun `the caller is never silent, nor louder than the top`() {
         loudness.begin()
         repeat(30) { loudness.step(up = false) }
-        assertEquals(1, CallVolume.callLevel)
+        assertEquals(1, volume.callLevel)
         repeat(30) { loudness.step(up = true) }
-        assertEquals(top, CallVolume.callLevel)
+        assertEquals(top, volume.callLevel)
     }
 
     @Test
     fun `without a call the keys are not the caller's`() {
         loudness.step(up = true)
-        assertNull(CallVolume.callLevel)
+        assertNull(volume.callLevel)
     }
 
     /** Music turned down for the evening must not make the next caller hard to hear. */
@@ -75,9 +72,9 @@ class CallLoudnessTest {
         repeat(3) { loudness.step(up = true) }
         loudness.end()
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 2, 0)
-        CallLoudness(app).run {
+        CallLoudness(app, volume).run {
             begin()
-            assertEquals(9, CallVolume.callLevel)
+            assertEquals(9, volume.callLevel)
             end()
         }
         assertEquals(2, music)
@@ -100,7 +97,7 @@ class CallLoudnessTest {
         phoneSets(1)
         pass(2_000)
         assertEquals(ours, audio.getStreamVolume(voice))
-        assertEquals("the level is the owner's", 6, CallVolume.callLevel)
+        assertEquals("the level is the owner's", 6, volume.callLevel)
     }
 
     @Test

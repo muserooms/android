@@ -3,7 +3,9 @@ package io.github.muserooms.talk
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
+import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.AppScreen
 import io.github.muserooms.muse.audio.AndroidPcm24kTrack
@@ -24,13 +26,15 @@ internal interface CallDevice {
     /** Keeps the CPU and the screen on until the returned function runs. */
     fun keepAwake(): () -> Unit
     fun openSpeaker(): Speaker
+    /** Muse's voice, as loud as it should be, to the speaker's [sink]. */
+    fun louder(sink: VoicePcmSink): LoudVoice
 }
 
-internal class AndroidCallDevice(private val context: () -> Context?) : CallDevice {
-    override fun startSoundMs() = maxOf(WAKE_CHIME_MUTE_MS, EarconPlayer.wakeChimeDurationMs() + 70L)
-    override fun playStart() = EarconPlayer.playWakeChime()
-    override fun playReady() = EarconPlayer.playReadyChime()
-    override fun playEnd() = EarconPlayer.playEndChime()
+internal class AndroidCallDevice(private val earcons: EarconPlayer, private val volume: CallVolume, private val context: () -> Context?) : CallDevice {
+    override fun startSoundMs() = maxOf(WAKE_CHIME_MUTE_MS, earcons.wakeChimeDurationMs() + 70L)
+    override fun playStart() = earcons.playWakeChime()
+    override fun playReady() = earcons.playReadyChime()
+    override fun playEnd() = earcons.playEndChime()
 
     override fun wakeDisplayAndBringToFront() {
         val ctx = context() ?: return
@@ -80,6 +84,8 @@ internal class AndroidCallDevice(private val context: () -> Context?) : CallDevi
 
     // Muse's voice on its own stream, so the music can go down while it talks.
     override fun openSpeaker() = AndroidPcm24kTrack(usage = VoiceOutput.usage).let { CallDevice.Speaker(it, it) }
+
+    override fun louder(sink: VoicePcmSink) = LoudVoice(sink, volume)
 
     private companion object {
         const val WAKE_CHIME_MUTE_MS = 340L

@@ -4,13 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class MusicFadeTest {
+class VolumeFadeTest {
     private var now = 0L
     private val steps = mutableListOf<Pair<Long, () -> Unit>>()
     private val levels = mutableListOf(8)
     private var stopped = 0
     private var playing = true
-    private val fade = MusicFade({ levels.last() }, { levels += it }, { ms, step -> steps += now + ms to step })
+    private val fade = VolumeFade({ levels.last() }, { levels += it }, { ms, step -> steps += now + ms to step })
 
     private fun out() = fade.out({ playing }) { stopped++ }
 
@@ -28,7 +28,7 @@ class MusicFadeTest {
     @Test
     fun `the music goes down before it stops and comes back in silence`() {
         out()
-        pass(MusicFade.FADE_MS - 1)
+        pass(VolumeFade.FADE_MS - 1)
         assertEquals(listOf(8, 7, 6, 5, 4, 3, 2, 1, 0), levels)
         assertEquals(0, stopped)
         assertEquals(8, fade.level)
@@ -36,9 +36,9 @@ class MusicFadeTest {
         assertEquals(1, stopped)
         pass(300)  // the player still plays: not back yet
         playing = false
-        pass(MusicFade.TAIL_MS - 1)
+        pass(VolumeFade.TAIL_MS - 1)
         assertEquals(0, levels.last())
-        pass(MusicFade.POLL_MS + 1)
+        pass(VolumeFade.POLL_MS + 1)
         assertEquals(8, levels.last())
         assertNull(fade.level)
     }

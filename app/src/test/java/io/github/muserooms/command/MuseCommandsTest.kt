@@ -4,6 +4,7 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.assertRefused
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.matchesPairing
@@ -70,7 +71,7 @@ class MuseCommandsTest {
     private val home = FakeHome { steps += "ran $it" }
     private val made by lazy {
         MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
-            DeviceCommandHandler(state, { store }, { app }, {}, MusicOnce(), { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
+            DeviceCommandHandler(state, { store }, { app }, {}, MusicOnce(), CallVolume({ app }), { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
     private fun commandsOf(owner: String): List<Command> = made.build(closedSession(), owner, object : SoundPlayer {

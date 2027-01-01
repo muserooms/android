@@ -19,12 +19,12 @@ import io.github.muserooms.widget.WidgetFeature
 import java.io.File
 
 /** Everything the room can do for Muse. The rest of the app goes through this only. [all] is in the order Muse gets the commands. */
-internal class Features(val all: List<Feature>) {
+internal class Features(val all: List<Feature>, private val deviceSteps: List<QuickStep> = emptyList()) {
     val topics: List<String> get() = all.mapNotNull { it.topic }
 
     fun guide(topic: String): String? = all.find { it.topic == topic }?.guide()
 
-    val quickSteps: List<QuickStep> get() = DeviceSteps.all + all.flatMap { it.quickSteps }
+    val quickSteps: List<QuickStep> get() = deviceSteps + all.flatMap { it.quickSteps }
 
     fun ownerFiles(filesDir: File): List<File> = all.flatMap { it.ownerFiles(filesDir) }
 
@@ -58,7 +58,7 @@ internal class Features(val all: List<Feature>) {
                 PhoneFeature({ home.phone }, home::sendRecording),
                 LightFeature,
                 WakeWordFeature({ home.wakeWord }, home::deleteOwnWakeWord),
-            ))
+            ), DeviceSteps(home.volume).all)
             return features
         }
     }

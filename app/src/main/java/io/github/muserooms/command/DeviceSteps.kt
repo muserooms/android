@@ -11,7 +11,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject
 
 /** The music, the volume and the brightness in quick actions. */
-internal object DeviceSteps {
+internal class DeviceSteps(private val volume: CallVolume) {
     val all: List<QuickStep> = listOf(
         plain("media.play", R.string.quick_step_play),
         plain("media.pause", R.string.quick_step_pause),
@@ -36,7 +36,7 @@ internal object DeviceSteps {
 
     private fun volume(command: String, @StringRes label: Int, up: Boolean) = QuickStep(command, label = { res, _ -> res.getString(label) }) { params ->
         context?.getSystemService(AudioManager::class.java)?.let { audio ->
-            command("audio.set_volume", JSONObject().put("percent", nextVolume(CallVolume.musicIndex(audio), CallVolume.top(audio), up, params.optBoolean("small"))))
+            command("audio.set_volume", JSONObject().put("percent", nextVolume(volume.musicIndex(audio), CallVolume.top(audio), up, params.optBoolean("small"))))
         }
     }
 
@@ -47,16 +47,18 @@ internal object DeviceSteps {
         }
     }
 
-    /** In percent, from [index] of [max]: about a fifth of the range, a tenth for "a little"; at least one step. */
-    internal fun nextVolume(index: Int, max: Int, up: Boolean, little: Boolean): Int {
-        val by = maxOf(1, max / if (little) 10 else 5)
-        val next = (if (up) index + by else index - by).coerceIn(0, max)
-        return (next * 100 + max / 2) / max
-    }
+    companion object {
+        /** In percent, from [index] of [max]: about a fifth of the range, a tenth for "a little"; at least one step. */
+        fun nextVolume(index: Int, max: Int, up: Boolean, little: Boolean): Int {
+            val by = maxOf(1, max / if (little) 10 else 5)
+            val next = (if (up) index + by else index - by).coerceIn(0, max)
+            return (next * 100 + max / 2) / max
+        }
 
-    /** In percent, from the system's [level] of 255. It never goes dark. */
-    internal fun nextBrightness(level: Int, up: Boolean, little: Boolean): Int {
-        val by = if (little) 10 else 25
-        return (level * 100 / 255 + if (up) by else -by).coerceIn(1, 100)
+        /** In percent, from the system's [level] of 255. It never goes dark. */
+        fun nextBrightness(level: Int, up: Boolean, little: Boolean): Int {
+            val by = if (little) 10 else 25
+            return (level * 100 / 255 + if (up) by else -by).coerceIn(1, 100)
+        }
     }
 }

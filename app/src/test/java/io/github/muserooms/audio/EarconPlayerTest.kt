@@ -22,25 +22,25 @@ class EarconPlayerTest {
     private class Sound(val pcm: ByteArray, val rate: Int) { val ms get() = pcm.size / 2 * 1_000L / rate }
     private val played = LinkedBlockingQueue<Sound>()
     private val listener = ShadowAudioTrack.OnAudioDataWrittenListener { _: AudioTrack, data, format -> played += Sound(data, format.sampleRate) }
-    private val clips = listOf("connectClip", "disconnectClip").map { EarconPlayer::class.java.getDeclaredField(it).apply { isAccessible = true } }
+    private val earcons = EarconPlayer { 1f }
     private val app: Application = RuntimeEnvironment.getApplication()
 
     @Before
-    fun start() { clips.forEach { it.set(null, null) }; ShadowAudioTrack.addAudioDataListener(listener) }
+    fun start() { ShadowAudioTrack.addAudioDataListener(listener) }
 
     @After
-    fun done() { clips.forEach { it.set(null, null) }; ShadowAudioTrack.removeAudioDataListener(listener) }
+    fun done() { ShadowAudioTrack.removeAudioDataListener(listener) }
 
     private fun next(): Sound? = played.poll(3, TimeUnit.SECONDS)
     private fun Sound.samples() = List(pcm.size / 2) { (pcm[it * 2].toInt() and 0xFF) or (pcm[it * 2 + 1].toInt() shl 8) }
 
     @Test
     fun `without the clips there are notes, that begin and end without a click`() {
-        EarconPlayer.playWakeChime()
+        earcons.playWakeChime()
         val wake = next()!!
-        assertEquals("the microphone is deaf for as long", EarconPlayer.wakeChimeDurationMs(), wake.ms)
-        EarconPlayer.playReadyChime()
-        EarconPlayer.playEndChime()
+        assertEquals("the microphone is deaf for as long", earcons.wakeChimeDurationMs(), wake.ms)
+        earcons.playReadyChime()
+        earcons.playEndChime()
         for (sound in listOf(wake, next()!!, next()!!)) {
             val samples = sound.samples()
             assertTrue("it can be heard", samples.max() > 5_000)
@@ -50,15 +50,15 @@ class EarconPlayerTest {
 
     @Test
     fun `with the clips those play, and nothing more once the conversation is ready`() {
-        EarconPlayer.loadClips(app)
-        EarconPlayer.playWakeChime()
+        earcons.loadClips(app)
+        earcons.playWakeChime()
         val wake = next()!!
-        assertEquals(EarconPlayer.wakeChimeDurationMs(), wake.ms)
-        EarconPlayer.playReadyChime()
-        EarconPlayer.playEndChime()
+        assertEquals(earcons.wakeChimeDurationMs(), wake.ms)
+        earcons.playReadyChime()
+        earcons.playEndChime()
         val end = next()!!
         assertTrue("another sound", !end.pcm.contentEquals(wake.pcm))
-        EarconPlayer.playWakeChime()
+        earcons.playWakeChime()
         assertArrayEquals("again the same", wake.pcm, next()!!.pcm)
         assertNull(played.poll())
     }
@@ -67,8 +67,8 @@ class EarconPlayerTest {
     @Test
     fun `a sound that cannot play does not stop the next`() {
         ShadowAudioTrack.enableIllegalStateOnPlay(true)
-        try { EarconPlayer.playStepChime(); next() } finally { Thread.sleep(50); ShadowAudioTrack.enableIllegalStateOnPlay(false) }
-        EarconPlayer.playStepChime()
+        try { earcons.playStepChime(); next() } finally { Thread.sleep(50); ShadowAudioTrack.enableIllegalStateOnPlay(false) }
+        earcons.playStepChime()
         assertTrue(next()!!.ms > 100)
     }
 }

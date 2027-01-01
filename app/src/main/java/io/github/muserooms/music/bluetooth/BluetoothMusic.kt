@@ -34,6 +34,7 @@ internal object BluetoothMusic : MusicPlayer {
     private var context: Context? = null
     @Volatile private var sound: MusicSound? = null
     private var link: MusicLink? = null
+    @Volatile private var volume: CallVolume? = null
 
     private val phone: MusicPhone = MusicPhone(later, object : MusicPhone.Room {
         override fun ready() { link?.recover() }
@@ -46,14 +47,13 @@ internal object BluetoothMusic : MusicPlayer {
         override fun open(events: MusicEvents) = context?.let { BluetoothMusicService(it, main, events) }
         override fun phone(playback: String) = phone.connected(playback)
         override val streaming get() = sound?.streaming
-        override val onPhone get() = CallVolume.mutedForPhone
+        override val onPhone get() = volume?.mutedForPhone == true
         override val link get() = BluetoothMusic.link
         override val fade = object : MusicFade {
             override fun out(playing: () -> Boolean, stop: () -> Unit) {
-                val ctx = context ?: return stop()
-                CallVolume.fadeOut(ctx, playing, stop)
+                volume?.fadeOut(playing, stop) ?: stop()
             }
-            override fun cancel() = CallVolume.cancelFade()
+            override fun cancel() { volume?.cancelFade() }
         }
         override fun loadArt(uri: String, done: (Bitmap?) -> Unit) {
             val ctx = context ?: return
@@ -74,11 +74,12 @@ internal object BluetoothMusic : MusicPlayer {
     override val queueAsked = music.asked.queueAsked
     override val orders get() = music.orders.count
 
-    fun start(ctx: Context) {
+    fun start(ctx: Context, volume: CallVolume) {
         val app = ctx.applicationContext
         main.post {
             if (context != null) return@post
             context = app
+            this.volume = volume
             phone.registerReceiver(app)
             sound = MusicSound(app, main, music::publish)
             link = MusicLink(app.getSharedPreferences("bluetooth_music", Context.MODE_PRIVATE), later, SystemClock::elapsedRealtime) { phone.sink?.let(::BluetoothSink) }

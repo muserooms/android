@@ -49,6 +49,9 @@ class MuseRingTest {
         override fun hangUp(reason: String, expectedCall: Long?, chime: Boolean) {
             if (calls.stop(expectedCall) { false } != null) hangUps += reason
         }
+        /** For how many more looks Muse's message sounds. */
+        var sounding = 0
+        override fun voicePlaying() = sounding > 0 && sounding-- > 0
         var silenced = 0
         override fun stopVoice() { silenced++ }
     }
@@ -101,6 +104,12 @@ class MuseRingTest {
     @Test fun thePhoneRingingDuringTheMessageEndsIt() {
         assertEquals("no_answer", ringAndAnswer { onlyIf -> assertTrue(onlyIf()); room.onPhone = true; assertFalse(onlyIf()) })
         assertTrue(starts.isEmpty())
+    }
+
+    @Test fun theMicrophoneWaitsForTheEndOfTheMessage() {
+        room.sounding = 2
+        onListening = { assertEquals(0, room.sounding); ring.answered(true, calls.gen) }
+        assertEquals("accepted", ringAndAnswer())
     }
 
     @Test fun hangingUpWhileItWaitsIsNoAnswer() = runBlocking {

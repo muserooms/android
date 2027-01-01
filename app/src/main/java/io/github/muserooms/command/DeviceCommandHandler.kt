@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.SystemClock
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.music.MediaControls
 import io.github.muserooms.music.Music
+import io.github.muserooms.music.PlayerFade
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.sanitizeDisplayText
@@ -23,6 +25,7 @@ internal class DeviceCommandHandler(
     private val appContext: () -> Context?,
     private val closeSoundPlayer: () -> Unit,
     private val musicOnce: MusicOnce,
+    private val volume: CallVolume,
     private val savePinned: (ownerKey: String, text: String) -> Unit = { _, _ -> },
 ) {
     internal fun executeDeviceCommand(
@@ -33,7 +36,7 @@ internal class DeviceCommandHandler(
         quick: Boolean = false,
     ): JSONObject = when (name) {
         in MediaControls.descriptions -> music(name, params, ownerKey, quick)
-        "audio.set_volume" -> level(params, ownerKey) { ctx, percent -> DeviceLevels.setVolume(ctx, percent, closeSoundPlayer) }
+        "audio.set_volume" -> level(params, ownerKey) { ctx, percent -> DeviceLevels.setVolume(ctx, volume, percent, closeSoundPlayer) }
         "display.set_brightness" -> level(params, ownerKey, DeviceLevels::setBrightness)
         "muserooms.health" -> health()
         "display.card" -> pin(sanitizeDisplayText(params.optString("text", "")).trim().take(200), ownerKey)
@@ -61,7 +64,7 @@ internal class DeviceCommandHandler(
             }
             throw CommandPermissions.missingAccess()
         }
-        return MediaControls.execute(ctx, name, params)
+        return MediaControls.execute(ctx, PlayerFade(volume), name, params)
     }
 
     private fun level(params: JSONObject, ownerKey: String?, set: (Context, Int) -> JSONObject): JSONObject {

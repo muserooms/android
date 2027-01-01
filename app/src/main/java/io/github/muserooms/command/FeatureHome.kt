@@ -1,5 +1,6 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.wake.WakeWordSetup
@@ -7,6 +8,8 @@ import org.json.JSONObject
 
 /** What the features need of the running app. Each gets only its own part, in [Features.of]. */
 internal interface FeatureHome {
+    /** How loud the music and Muse are. */
+    val volume: CallVolume
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone
     /** The setup of a wake word of the owner's own. */

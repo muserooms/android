@@ -2,6 +2,7 @@ package io.github.muserooms.admin
 
 import android.app.Application
 import io.github.muserooms.FakeSealer
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.voice.VoiceSamples
 import io.github.muserooms.wake.VoiceRecorder
 import java.io.File
@@ -26,7 +27,7 @@ class RecordedVoicesTest {
     private val asked = mutableListOf<Triple<String, List<String>, Int>>()
     /** With a keystore of the test's own, as Android's is not on the computer. */
     private val samples by lazy { VoiceSamples(disk.root, FakeSealer()) }
-    private val recorder = VoiceRecorder({ app }) { samples }
+    private val recorder = VoiceRecorder({ app }, EarconPlayer { 1f }) { samples }
 
     @Before
     fun madeUp() {

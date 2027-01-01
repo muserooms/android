@@ -3,11 +3,11 @@ package io.github.muserooms.service
 import android.app.Application
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.OwnerAsk
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.OwnerPhone
-import io.github.muserooms.phone.calls.HandsFreeState
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
@@ -43,8 +43,7 @@ class AdbCommandsTest {
     private fun withCallSound(onMute: (Boolean) -> Unit) {
         // The app starts with the first thing it is asked, and looks at its device then.
         adb("WAKE_WORD")
-        echo.set(phone, EchoPhone::class.java.declaredConstructors.single { it.parameterCount == 7 }.apply { isAccessible = true }.newInstance(
-            app, MicLoan(), { null as String? }, { _: HandsFreeState, off: Boolean -> onMute(off) }, { null }, { false }, { null }))
+        echo.set(phone, EchoPhone(app, CallVolume({ app }), MicLoan(), { null }, { _, off -> onMute(off) }, { null }, { false }, { null }))
     }
 
     private fun logged(tag: String, text: String) = ShadowLog.getLogsForTag(tag).any { text in it.msg }

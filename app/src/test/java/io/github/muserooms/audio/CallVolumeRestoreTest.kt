@@ -1,30 +1,20 @@
 package io.github.muserooms.audio
 
-import android.content.Context
 import android.media.AudioManager
 import android.media.FakeAudioManager
 import io.github.muserooms.FakeContext
-import org.junit.After
-import org.junit.AfterClass
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Test
-import java.io.File
 
 /** The music's volume around a conversation: it always comes back, to the level the owner wants. */
 class CallVolumeRestoreTest {
-    companion object {
-        /** One of each for all: the app keeps the first it saw. */
-        private val audio = FakeAudioManager()
-        private val app = FakeContext(File("unused"))
-        private val android = CallVolume.audioOf
-
-        @BeforeClass @JvmStatic fun useOurs() { CallVolume.audioOf = { audio } }
-        @AfterClass @JvmStatic fun putBack() { CallVolume.audioOf = android }
-    }
+    private val audio = FakeAudioManager()
+    private val app = FakeContext(File("unused"))
+    private val volume = CallVolume({ app }, { audio })
 
     private val kept = app.prefs("call_volume").kept
     private var music
@@ -34,181 +24,165 @@ class CallVolumeRestoreTest {
 
     @Before fun music10() { kept.clear(); music = 10 }
 
-    @After fun callOver() {
-        CallVolume.mutedForPhone = false
-        CallVolume.restore(app)
-        assertFalse(CallVolume.ducked)
-    }
-
     @Test fun theMusicComesBackAfterTheCall() {
-        CallVolume.duck(app)
+        volume.duck()
         assertEquals(4, music)
-        assertEquals(10, CallVolume.musicIndex(audio))
-        CallVolume.restore(app)
+        assertEquals(10, volume.musicIndex(audio))
+        volume.restore()
         assertEquals(10, music)
         assertTrue(kept.isEmpty())
         // Only once: what the owner sets then stays.
         music = 7
-        CallVolume.restore(app)
+        volume.restore()
         assertEquals(7, music)
     }
 
     @Test fun aVolumeSetInTheCallIsForAfterIt() {
-        CallVolume.duck(app)
-        CallVolume.setMusicIndex(app, 6)
+        volume.duck()
+        volume.setMusicIndex(6)
         assertEquals(4, music)
-        assertTrue(CallVolume.step(app, up = true))
+        assertTrue(volume.step(up = true))
         assertEquals(4, music)
-        CallVolume.restore(app)
+        volume.restore()
         assertEquals(7, music)
     }
 
     @Test fun anAppStoppedInACallBringsTheMusicBackAtItsNextStart() {
-        CallVolume.duck(app)
+        volume.duck()
         val left = HashMap(kept)
-        CallVolume.restore(app)
+        volume.restore()
         kept += left; music = 4
-        CallVolume.recover(app)
+        volume.recover()
         assertEquals(10, music)
         // Not at every start.
         music = 4
-        CallVolume.recover(app)
+        volume.recover()
         assertEquals(4, music)
     }
 
     @Test fun aLevelSetSinceTheAppStoppedIsKept() {
-        CallVolume.duck(app)
+        volume.duck()
         val left = HashMap(kept)
-        CallVolume.restore(app)
+        volume.restore()
         kept += left; music = 8
-        CallVolume.recover(app)
+        volume.recover()
         assertEquals(8, music)
     }
 
     @Test fun mutedMusicIsNotTakenForAVolumeOfZero() {
-        CallVolume.duck(app)
+        volume.duck()
         val left = HashMap(kept)
-        CallVolume.restore(app)
+        volume.restore()
         kept += left; music = 4; audio.musicMuted = true
-        CallVolume.recover(app)
+        volume.recover()
         assertEquals(10, music)
     }
 
     @Test fun aConversationThatAPhoneCallEndsLeavesTheMusicForLater() {
-        CallVolume.duck(app)
-        audio.musicMuted = true; CallVolume.mutedForPhone = true
-        CallVolume.restore(app)
+        volume.duck()
+        audio.musicMuted = true; volume.mutedForPhone = true
+        volume.restore()
         assertTrue(audio.musicMuted)
-        assertEquals(10, CallVolume.musicIndex(audio))
-        audio.musicMuted = false; CallVolume.mutedForPhone = false
-        CallVolume.unmuted(app)
+        assertEquals(10, volume.musicIndex(audio))
+        audio.musicMuted = false; volume.mutedForPhone = false
+        volume.unmuted()
         assertEquals(10, music)
     }
 
     @Test fun aFadeCutOffByARestartDoesNotLeaveSilence() {
         kept["faded_from"] = 9; music = 0
-        CallVolume.recover(app)
+        volume.recover()
         assertEquals(9, music)
         assertTrue(kept.isEmpty())
     }
 
     @Test fun aStepIsLeftForTheVoiceAboveTheMusic() {
-        CallVolume.setMusicIndex(app, 15)
+        volume.setMusicIndex(15)
         assertEquals(14, music)
-        assertTrue("nothing to do at the top", CallVolume.step(app, up = true))
-        assertFalse("the key is Android's", CallVolume.step(app, up = false))
+        assertTrue("nothing to do at the top", volume.step(up = true))
+        assertFalse("the key is Android's", volume.step(up = false))
         // Set higher in Android's own settings.
         music = 15
-        CallVolume.syncVoice(app)
+        volume.syncVoice()
         assertEquals(14, music)
     }
 
     @Test fun theVoiceGoesDownAtOnceButNotUpWhileItSounds() {
-        CallVolume.setMusicIndex(app, 2)
+        volume.setMusicIndex(2)
         assertEquals(1, voice)
-        CallVolume.setMusicIndex(app, 14)
+        volume.setMusicIndex(14)
         assertEquals("the louder step waits", 1, voice)
     }
 
     @Test fun roomForTheVoiceIsMadeOnce() {
-        CallVolume.makeRoom(app)
+        volume.makeRoom()
         assertEquals(9, music)
-        CallVolume.makeRoom(app)
+        volume.makeRoom()
         assertEquals(9, music)
     }
 
     @Test fun musicAsLowAsItGoesIsNotTurnedDown() {
         music = 1
-        CallVolume.duck(app)
-        assertFalse(CallVolume.ducked)
+        volume.duck()
+        assertFalse(volume.ducked)
         assertEquals(1, music)
     }
 
     @Test fun aSecondConversationKeepsTheLevelFromBeforeTheFirst() {
-        CallVolume.duck(app)
-        CallVolume.duck(app)
-        CallVolume.restore(app)
+        volume.duck()
+        volume.duck()
+        volume.restore()
         assertEquals(10, music)
     }
 
     @Test fun theVolumeKeysMoveTheLevelForAfterTheCallAndStopAtTheEnds() {
-        CallVolume.duck(app)
-        assertTrue(CallVolume.step(app, up = false))
-        assertEquals(9, CallVolume.musicIndex(audio))
-        repeat(20) { CallVolume.step(app, up = true) }
-        assertEquals(14, CallVolume.musicIndex(audio))
-        repeat(20) { CallVolume.step(app, up = false) }
-        assertEquals(0, CallVolume.musicIndex(audio))
-        CallVolume.restore(app)
+        volume.duck()
+        assertTrue(volume.step(up = false))
+        assertEquals(9, volume.musicIndex(audio))
+        repeat(20) { volume.step(up = true) }
+        assertEquals(14, volume.musicIndex(audio))
+        repeat(20) { volume.step(up = false) }
+        assertEquals(0, volume.musicIndex(audio))
+        volume.restore()
         assertEquals("the owner turned it off", 0, music)
     }
 
     /** The caller has a level of their own, which the music's does not move. */
     @Test fun inAPhoneCallTheVoiceFollowsTheCallersLevel() {
-        CallVolume.setMusicIndex(app, 14)
-        try {
-            CallVolume.callLevel = 2
-            CallVolume.syncVoice(app)
-            assertEquals(1, voice)
-            assertEquals(14, music)
-        } finally { CallVolume.callLevel = null }
+        volume.setMusicIndex(14)
+        volume.callLevel = 2
+        volume.syncVoice()
+        assertEquals(1, voice)
+        assertEquals(14, music)
     }
 
     /** As on a model whose call volume is the owner's: neither music, a conversation nor a phone call changes it for good. */
     @Test fun aCallVolumeSetByHandStaysWhereTheModelKeepsIt() {
-        val asked = CallVolume.keepsCallVolume
-        CallVolume.keepsCallVolume = { true }
-        try {
-            for (manual in listOf(1, 4)) {
-                audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, manual, 0)
-                CallVolume.syncVoice(app)
-                CallVolume.setMusicIndex(app, 14)
-                CallVolume.duck(app)
-                assertEquals(manual, voice)
-                CallVolume.restore(app)
-                assertEquals(manual, voice)
-            }
-            CallVolume.callLevel = 2
-            CallVolume.syncVoice(app)
-            assertEquals("the caller has a level of their own", 1, voice)
-            CallVolume.callLevel = null
-            CallVolume.syncVoice(app)
-            assertEquals("back after the phone call", 4, voice)
-        } finally {
-            CallVolume.callLevel = null
-            CallVolume.keepsCallVolume = asked
+        val volume = CallVolume({ app }, { audio }, { true })
+        for (manual in listOf(1, 4)) {
+            audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, manual, 0)
+            volume.syncVoice()
+            volume.setMusicIndex(14)
+            volume.duck()
+            assertEquals(manual, voice)
+            volume.restore()
+            assertEquals(manual, voice)
         }
+        volume.callLevel = 2
+        volume.syncVoice()
+        assertEquals("the caller has a level of their own", 1, voice)
+        volume.callLevel = null
+        volume.syncVoice()
+        assertEquals("back after the phone call", 4, voice)
     }
 
     @Test fun withoutAnAudioServiceNothingBreaks() {
-        CallVolume.audioOf = { null }
-        try {
-            var stopped = 0
-            CallVolume.fadeOut(app, { true }) { stopped++ }
-            assertEquals("the player still stops", 1, stopped)
-            CallVolume.duck(app); CallVolume.syncVoice(app); CallVolume.setMusicIndex(app, 5)
-            assertFalse(CallVolume.ducked || CallVolume.step(app, up = true))
-        } finally { CallVolume.audioOf = { audio } }
+        val volume = CallVolume({ app }, { null })
+        var stopped = 0
+        volume.fadeOut({ true }) { stopped++ }
+        assertEquals("the player still stops", 1, stopped)
+        volume.duck(); volume.syncVoice(); volume.setMusicIndex(5)
+        assertFalse(volume.ducked || volume.step(up = true))
         assertEquals(10, music)
     }
 }

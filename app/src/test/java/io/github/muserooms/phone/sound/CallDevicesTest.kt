@@ -1,5 +1,6 @@
 package io.github.muserooms.phone.sound
 
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import java.io.IOException
 import kotlin.math.sin
@@ -54,7 +55,7 @@ class CallDevicesTest {
     /** Robolectric's speaker takes no 16-bit samples, so this is about the speaker's own part: it opens, measures and closes. */
     @Test
     fun `the speaker measures how loud the caller is, and closes`() {
-        val speaker = EchoSpeaker()
+        val speaker = EchoSpeaker(CallVolume({ null }))
         assertTrue(speaker.report, "caller null dB" in speaker.report)
         repeat(100) { block -> speaker.play(ShortArray(CallSound.RATE / 50) { i -> (3_000 * sin((block * 320 + i) * 0.1)).toInt().toShort() }) }
         assertTrue(speaker.report, Regex("caller -2[0-9] dB, up by [0-9]+ dB").containsMatchIn(speaker.report))
@@ -64,7 +65,7 @@ class CallDevicesTest {
     @Test
     fun `a speaker that does not start is not kept`() {
         ShadowAudioTrack.enableIllegalStateOnPlay(true)
-        assertThrows(IllegalStateException::class.java) { EchoSpeaker() }
+        assertThrows(IllegalStateException::class.java) { EchoSpeaker(CallVolume({ null })) }
     }
 
     /** Any other Android has no callaudio: the call is then the phone's own. */
