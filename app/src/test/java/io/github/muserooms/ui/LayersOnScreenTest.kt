@@ -1,5 +1,8 @@
 package io.github.muserooms.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -31,8 +34,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 
 /**
- * What lies over what, tried with a finger: a button counts only if a touch at its place gets to it, through all that
- * lies above. Where a layer is missing or covered, nobody can answer.
+ * What lies over what, tried with the eye and a finger: a button counts only if its colour is on the screen and a touch
+ * at its place gets to it. Where its layer is missing or covered, nobody can answer.
  */
 @RunWith(WholeApp::class)
 class LayersOnScreenTest {
@@ -74,6 +77,15 @@ class LayersOnScreenTest {
         screen.pass(1_500)
     }
 
+    /** The button to call is as green as it is made, beside its picture. */
+    private fun green(text: String): Boolean {
+        val at = views().single { it.isShown && it.contentDescription == text && it.isClickable }
+        val where = IntArray(2).also(at::getLocationOnScreen)
+        val seen = Bitmap.createBitmap(screen.root.width, screen.root.height, Bitmap.Config.ARGB_8888).also { screen.root.draw(Canvas(it)) }
+            .getPixel(where[0] + at.width / 2, where[1] + at.height / 8)
+        return Color.green(seen) > 180 && Color.red(seen) < 80 && Color.blue(seen) < 120
+    }
+
     private fun widget(name: String) {
         File(disk.root, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
         WidgetControls.attachDirForTest(disk.root)
@@ -89,6 +101,7 @@ class LayersOnScreenTest {
             home(); show(mode)
             val asked = ask()
             assertTrue("$mode: ${screen.texts()}", person in screen.texts())
+            assertTrue("$mode: nothing lies over it", green(activity.getString(R.string.dialog_call_out_call)))
             touch(activity.getString(button))
             screen.until { asked.isCompleted }
             assertNull(mode, CallOut.card.value)
