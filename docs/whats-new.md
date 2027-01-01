@@ -112,6 +112,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When you put a phone call on hold on the iPhone and go on with it, mute and recording stay as you set them.
 - After a conversation that failed, a tap to talk always works again. A room or widget that cannot be saved leaves the one before in place.
 - Asking "That's all?" no longer ends the conversation.
+- A conversation no longer ends while Muse is still working on something, such as making a picture.
 
 ## 0.5.0 - 2026-12-30
 
