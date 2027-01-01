@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.update
 internal class WakeSettings(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val prefs: () -> SharedPreferences?,
+    private val words: WakeWords,
     private val listenAnew: () -> Unit,
 ) {
     fun restore() {
@@ -26,22 +27,22 @@ internal class WakeSettings(
 
     /** The owner chose what wakes Muse; false when their own word is not there. */
     fun useOwn(own: Boolean): Boolean {
-        if (WakeWords.state.value.useOwn == own) return true
-        if (!WakeWords.use(own)) return false
+        if (words.state.value.useOwn == own) return true
+        if (!words.use(own)) return false
         listenAnew()
         return true
     }
 
     /** The owner pressed for it: [bytes] is the wake word from now on. */
     fun replaceOwn(bytes: ByteArray) {
-        WakeWords.install(bytes)
-        WakeWords.use(true)
+        words.install(bytes)
+        words.use(true)
         listenAnew()
     }
 
     /** Deletes the learned word; "Hey Muse" listens again. */
     fun deleteOwn() {
-        WakeWords.delete()
+        words.delete()
         listenAnew()
     }
 

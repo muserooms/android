@@ -42,7 +42,7 @@ class WakeRecordingsTest {
         override fun use(word: ByteArray) = error("must not be used")
     }
 
-    private val words = WakeWordSetup(recorder, room)
+    private val words = WakeWordSetup(recorder, WakeWords({ null }), room)
 
     @Before
     fun recorded() {

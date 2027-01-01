@@ -32,7 +32,7 @@ internal class TalkSettings(
         wordRow = pane.row(activity.getString(R.string.settings_row_wake_word))
         word = wordRow.picker { pickers.showWakeWord() }
         sensitivity = pane.row(activity.getString(R.string.settings_row_sensitivity, WakeWords.HEY_MUSE))
-        renderWakeWord(WakeWords.state.value)
+        renderWakeWord(app.wake.word.value)
         sensitivityChoice = sensitivity.choice(listOf(R.string.settings_sensitivity_low, R.string.settings_sensitivity_default, R.string.settings_sensitivity_high).map(activity::getString)) {
             app.wake.setSensitivity(SENSITIVITIES[it])
         }
@@ -49,7 +49,7 @@ internal class TalkSettings(
     }
 
     override fun render(st: MuseRoomsUiState) {
-        renderWakeWord(WakeWords.state.value)
+        renderWakeWord(app.wake.word.value)
         val selectedChat = st.chats?.selected
         chatButton.text = when (selectedChat) {
             null -> activity.getString(R.string.settings_chat_load_error)

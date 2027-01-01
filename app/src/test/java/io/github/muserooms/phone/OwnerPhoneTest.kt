@@ -14,6 +14,7 @@ import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
+import io.github.muserooms.voice.DeafEar
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,7 @@ class OwnerPhoneTest {
         override var inTalk = false
         override fun museLines(): List<String>? = null
         override fun startTalk() = false
+        override fun openWakeWord() = DeafEar
         override fun stopRecordingVoice() = Unit
         override fun hangUp(reason: String, expectedCall: Long?) { told += reason; inTalk = false }
         override fun stopVoice() { told += "voice stops" }

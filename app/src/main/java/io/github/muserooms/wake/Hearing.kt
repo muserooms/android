@@ -34,6 +34,8 @@ internal class Hearing(
     /** What it needs of the app, and tells it. */
     interface Room {
         val callActive: Boolean
+        /** Which word wakes Muse now. */
+        val word: WakeWords.State
         /** Why the service keeps the wake word off right now (a call still closing, an unconfirmed end), or null. */
         val block: String?
         /** Whether another app has the microphone, see [MicSharing]. */
@@ -133,7 +135,7 @@ internal class Hearing(
         if (nowElapsed - micLogAt > 60_000L) {
             micLogAt = nowElapsed
             Log.i(TAG, "Mic level rms=${rms(pcmBytes)} silent=$silent gate=$gate " +
-                "wake best=${"%.2f".format(maxOf(nearMiss, detector.takePeakScore()))} ($sensitivity, ${if (WakeWords.state.value.useOwn) "own" else "hey_muse"})")
+                "wake best=${"%.2f".format(maxOf(nearMiss, detector.takePeakScore()))} ($sensitivity, ${if (room.word.useOwn) "own" else "hey_muse"})")
             nearMiss = 0f
         }
     }

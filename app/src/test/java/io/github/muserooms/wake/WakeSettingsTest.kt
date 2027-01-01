@@ -11,7 +11,7 @@ class WakeSettingsTest {
     private val prefs = FakePrefs()
     private val state = MutableStateFlow(MuseRoomsUiState())
     private var anew = 0
-    private val wake = WakeSettings(state, { prefs }) { anew++ }
+    private val wake = WakeSettings(state, { prefs }, WakeWords({ null })) { anew++ }
 
     @Test fun theSensitivityIsHeardAtOnceAndSurvivesARestart() {
         wake.setSensitivity(WakeSensitivity.HIGH)
@@ -19,7 +19,7 @@ class WakeSettingsTest {
         wake.setSensitivity(WakeSensitivity.HIGH)
         assertEquals("no change, no gap in listening", 1, anew)
         val restarted = MutableStateFlow(MuseRoomsUiState())
-        WakeSettings(restarted, { prefs }) {}.restore()
+        WakeSettings(restarted, { prefs }, WakeWords({ null })) {}.restore()
         assertEquals(WakeSensitivity.HIGH, restarted.value.wakeSensitivity)
     }
 }

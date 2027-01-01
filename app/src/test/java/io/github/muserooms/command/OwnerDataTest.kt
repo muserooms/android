@@ -42,12 +42,10 @@ class OwnerDataTest {
 
     @Before fun start() {
         MuseReadGate.load(FakePrefs())
-        WakeWords.attachForTest(app, FakeSealer())
     }
 
     @After fun stop() {
         MuseReadGate.load(FakePrefs())
-        WakeWords.attachForTest(null)
     }
 
     @Test fun theirFilesGoWithThePairingAndTheDevicesStay() {
@@ -70,16 +68,16 @@ class OwnerDataTest {
         recordings.save(System.currentTimeMillis(), 0, 60, byteArrayOf(1))
         assertEquals(1, recordings.list().size)
         File(temp.root, WakeWords.FILE).writeBytes(FakeSealer().seal(wakeFile()))
-        WakeWords.attachForTest(app, FakeSealer())
-        assertTrue(WakeWords.use(true))
+        val words = WakeWords({ app }, { FakeSealer() }).also { it.start() }
+        assertTrue(words.use(true))
 
-        val features = Features.of(FakeHome().apply { phone.recorded = recordings })
+        val features = Features.of(FakeHome(words).apply { phone.recorded = recordings })
         OwnerData(state, notes, features.all, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
         assertEquals("", notes.saved("owner"))
         assertEquals("", state.value.pinnedNotice)
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
         assertEquals(0, recordings.list().size)
-        assertEquals(WakeWords.HEY_MUSE, WakeWords.state.value.phrase)
+        assertEquals(WakeWords.HEY_MUSE, words.state.value.phrase)
         assertFalse(File(temp.root, WakeWords.FILE).exists())
     }
 

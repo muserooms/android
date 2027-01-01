@@ -73,4 +73,11 @@ class EndWordsTest {
         // Without her name it is part of the words.
         assertEquals("ねえ天気", SpokenWords.asked("ねえ、天気"))
     }
+
+    @Test fun norIsTheOwnersOwnWakeWord() = try {
+        SpokenWords.ownWakeWord = { "おはようハナ" }
+        assertEquals("天気", SpokenWords.asked("おはようハナ、天気"))
+    } finally {
+        SpokenWords.ownWakeWord = { null }
+    }
 }

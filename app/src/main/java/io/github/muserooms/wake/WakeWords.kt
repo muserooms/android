@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.HttpsFiles
+import io.github.muserooms.base.OnceReady
 import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.SecretSealer
@@ -28,11 +29,17 @@ import kotlinx.coroutines.flow.update
  * is kept encrypted, as it is made from a person's voice. While it is in use nothing else wakes Muse: should it not
  * run, the device tries again, says so on the screen, and does not listen to everyone again by itself.
  */
-internal object WakeWords {
-    const val HEY_MUSE = "Hey Muse"
-    /** Under the app's files; goes with the pairing. */
-    const val FILE = "wake-word.sealed"
-    const val MOST_BYTES = 1_000_000
+internal class WakeWords(
+    context: () -> Context?,
+    makeSealer: () -> SecretSealer = { AndroidKeystoreSealer("muserooms-voice") },
+    private val speechOf: (Context) -> SpeechModelFile = { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = HttpsFiles::get) },
+) {
+    companion object {
+        const val HEY_MUSE = "Hey Muse"
+        /** Under the app's files; goes with the pairing. */
+        const val FILE = "wake-word.sealed"
+        const val MOST_BYTES = 1_000_000
+    }
 
     /** [own]: the learned word, if there is one. [unreadable]: it is in use, but cannot run now. */
     data class State(val own: String? = null, val useOwn: Boolean = false, val unreadable: Boolean = false) {
@@ -42,26 +49,20 @@ internal object WakeWords {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
     @Volatile private var model: WakeModel? = null
-    private var app: Context? = null
+    // The app itself: its language follows the device's.
+    private val ready = OnceReady(context) { it.applicationContext }
+    private val app get() = ready.value
+    private var started = false
     private var heyMuse: HeyMuse? = null
-    private val keystore: SecretSealer by lazy { AndroidKeystoreSealer("muserooms-voice") }
-    private var testSealer: SecretSealer? = null
-    private var testSpeech: SpeechModelFile? = null
-    private val sealer get() = testSealer ?: keystore
+    private val sealer by lazy(makeSealer)
 
-    /** Tests start anew with a made-up app, keystore and speech model; null: as before the start. */
+    /** Reads which word is in use, once the app is ready. */
     @Synchronized
-    internal fun attachForTest(context: Context?, sealer: SecretSealer? = null, speech: SpeechModelFile? = null) {
-        app = null; heyMuse = null; model = null; testSealer = sealer; testSpeech = speech
-        _state.value = State()
-        context?.let(::initialize)
-    }
-
-    @Synchronized
-    fun initialize(context: Context) {
-        if (app != null) return
-        app = context.applicationContext
-        heyMuse = app?.let(::heyMuseFor)
+    fun start() {
+        val app = app
+        if (started || app == null) return
+        started = true
+        heyMuse = heyMuseFor(app)
         val file = file() ?: return
         if (!file.exists()) return
         val use = prefs()?.getBoolean("own", false) == true
@@ -166,6 +167,6 @@ internal object WakeWords {
     }
 
     private fun file() = app?.let { File(it.filesDir, FILE) }
-    private fun speech() = testSpeech ?: app?.let { SpeechModelFile(File(it.filesDir, SpeechModelFile.NAME), fetch = HttpsFiles::get) }
+    private fun speech() = app?.let(speechOf)
     private fun prefs() = app?.getSharedPreferences("wake_word", Context.MODE_PRIVATE)
 }

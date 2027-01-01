@@ -18,7 +18,6 @@ import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.SwipeLook
 import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.wake.WakeWords
 import io.github.muserooms.widget.WidgetControls
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -33,6 +32,8 @@ internal interface StandbyHost {
     /** The call card is up. */
     val ringShown: Boolean
     val pageOpen: Boolean
+    /** The owner's own wake word is in use, but cannot run. */
+    val wakeUnreadable: Boolean
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -314,7 +315,7 @@ internal class StandbyScreen(
             roomless = facts.roomless,
             talkCard = talkCard.open,
             callCard = host.ringShown,
-            wakeUnreadable = WakeWords.state.value.unreadable,
+            wakeUnreadable = host.wakeUnreadable,
             track = music.notice(),
             update = AppUpdater.available.value?.let { activity.getString(R.string.standby_update_available, it.version) } ?: "",
         )) { activity.getString(it) }

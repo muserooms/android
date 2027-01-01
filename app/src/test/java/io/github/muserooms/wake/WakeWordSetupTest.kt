@@ -1,5 +1,6 @@
 package io.github.muserooms.wake
 
+import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakeSealer
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -17,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -46,17 +46,16 @@ class WakeWordSetupTest {
     }
 
     private val recorder = VoiceRecorder({ app })
-    private val words = WakeWordSetup(recorder, room)
+    private val wakeWords = with { _ -> SpeechModelFile(File(dir, "model"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") { _, _ -> "abc".toByteArray() } }
+    private val words = WakeWordSetup(recorder, wakeWords, room)
+
+    private fun with(speech: (Context) -> SpeechModelFile) = WakeWords({ app }, { FakeSealer() }, speech).also { it.start() }
 
     @Before fun start() {
-        WakeWords.attachForTest(app, FakeSealer(), SpeechModelFile(File(dir, "model"),
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") { _, _ -> "abc".toByteArray() })
         recorder.delete(WakeCourse.KINDS)
         setup.clear()
         setup["phrase"] = "ねえミューズ"; setup["reading"] = "ねえ ミューズ"
     }
-
-    @After fun stop() = WakeWords.attachForTest(null)
 
     private fun recorded() { word.mkdirs(); File(word, "01.sealed").writeText("a voice") }
 
@@ -94,7 +93,7 @@ class WakeWordSetupTest {
         val failing = object : WakeWordSetup.Room by room {
             override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) = withTimeout(1) { delay(60_000) }
         }
-        assertEquals("failed", pressing(true, WakeAsk.What.SEND) { WakeWordSetup(recorder, failing).send(app) })
+        assertEquals("failed", pressing(true, WakeAsk.What.SEND) { WakeWordSetup(recorder, wakeWords, failing).send(app) })
         assertEquals(1, recorder.count(WakeCourse.KINDS))
     }
 
@@ -103,12 +102,13 @@ class WakeWordSetupTest {
         recorded()
         assertEquals("no_answer", pressing(null, WakeAsk.What.USE) { words.add(app) { wakeFile() } })
         assertEquals(0, used.size)
-        assertEquals(WakeWords.State(), WakeWords.state.value)
+        assertEquals(WakeWords.State(), wakeWords.state.value)
         assertEquals(1, recorder.count(WakeCourse.KINDS))
     }
 
     @Test fun withoutTheSpeechModelTheOwnerIsNotAsked() {
-        WakeWords.attachForTest(app, FakeSealer(), SpeechModelFile(File(dir, "no-model"), "00") { _, _ -> throw IOException("offline") })
+        val offline = with { _ -> SpeechModelFile(File(dir, "no-model"), "00") { _, _ -> throw IOException("offline") } }
+        val words = WakeWordSetup(recorder, offline, room)
         assertEquals("download_failed", refusal { words.add(app) { wakeFile() } })
         assertNull(WakeAsk.question.value)
     }
@@ -138,7 +138,7 @@ class WakeWordSetupTest {
     @Test fun aNoToTheNewWordChangesNothing() {
         recorded()
         assertEquals("declined", pressing(false, WakeAsk.What.USE) { words.add(app) { wakeFile() } })
-        assertEquals(WakeWords.State(), WakeWords.state.value)
+        assertEquals(WakeWords.State(), wakeWords.state.value)
         assertEquals(0, used.size)
         // They may still change their mind.
         assertEquals(1, recorder.count(WakeCourse.KINDS))
@@ -159,7 +159,7 @@ class WakeWordSetupTest {
         setup.clear()
         assertEquals("not_found", refusal { words.add(app) { error("must not be fetched") } })
         assertNull(WakeAsk.question.value)
-        assertEquals(WakeWords.State(), WakeWords.state.value)
+        assertEquals(WakeWords.State(), wakeWords.state.value)
     }
 
     @Test fun aWordThatWakesTooEasilyIsNotRecorded() {
@@ -179,7 +179,7 @@ class WakeWordSetupTest {
                 return true
             }
         }
-        val words = WakeWordSetup(recorder, ready)
+        val words = WakeWordSetup(recorder, wakeWords, ready)
         words.record(app, WakeWish.of("ねえミューズ", "ねえ ミューズ"))
         runBlocking {
             assertEquals("the ones of before are gone", 0, withTimeout(10_000) { opened.await() })

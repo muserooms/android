@@ -12,6 +12,7 @@ import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeControls
+import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The features as the screens see them: shows [state], and keeps what was asked in [asked]. */
@@ -47,6 +48,7 @@ internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneContro
     override fun start(force: Boolean) { asked += "pair" }
     override fun stop() { asked += "stop pairing" }
 
+    override val word = MutableStateFlow(WakeWords.State())
     override val enrollment = VoiceRecorder({ null }).enrollment
     override fun setSensitivity(next: WakeSensitivity) { asked += "sensitivity $next" }
     override fun useOwn(own: Boolean) { asked += "own word $own" }

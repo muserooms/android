@@ -68,6 +68,7 @@ private object RuntimePairing : PairingControls {
 }
 
 private object RuntimeWake : WakeControls {
+    override val word get() = MuseRoomsRuntime.wakeWords.state
     override val enrollment get() = MuseRoomsRuntime.voiceRecorder.enrollment
     override fun setSensitivity(next: WakeSensitivity) { MuseRoomsRuntime.setWakeSensitivity(next) }
     override fun useOwn(own: Boolean) { MuseRoomsRuntime.useOwnWakeWord(own) }
