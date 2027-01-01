@@ -33,7 +33,7 @@ private fun BroadcastReceiver.wakeTest(context: Context, intent: Intent) {
         val b = f.readBytes()
         val pcm = java.nio.ByteBuffer.wrap(b, 44, b.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
         val all = ShortArray(pcm.remaining()).also { pcm.get(it) }
-        val det = io.github.muserooms.muse.wakeword.WakeWordDetector(sens)
+        val det = WakeWords.openHeyMuse(sens)
         var hits = 0; var peak = 0f
         try {
             var i = 0

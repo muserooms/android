@@ -24,6 +24,8 @@ There are three ways to start a conversation:
 
 You can go on speaking right after "Hey Muse": "Hey Muse, what's the weather today?" If you say only "Hey Muse" and wait, the connect sound of Muse's own apps plays a moment later. When you start with a tap, it plays right away. While it plays (about half a second) the microphone does not listen, so start talking after it.
 
+When the Echo Show is set to Japanese, "Hey Muse" also works as it is said in Japanese (「ヘイ、ミューズ」).
+
 If you say only a set phrase after "Hey Muse", such as "next track" or "show the weather forecast", the app does just that without opening a conversation. For details, see [quick-actions.md](quick-actions.md).
 
 To end a conversation, say only a word such as "bye" or "that's all" ("OK, bye" works too), or press the red phone button. If you stay silent, it ends on its own after a while. The silence is counted from when Muse finishes speaking. You can choose how long it waits with "End after silence" in the settings: Short, Standard or Long.

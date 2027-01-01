@@ -227,6 +227,7 @@ These are features that MuseRooms added and the official design does not have. T
 | Ending a conversation with end words | The app reads the transcript of the user's speech and ends the call on a goodbye phrase. The official design leaves ending to Muse (`session_control` stop). A misheard word can end the call. |
 | Quick actions | When the first words after the wake word are only "next song", "show the weather forecast" or a registered phrase, the app performs the action and ends the call. The official design does not have this. |
 | Captions of the user's own words | The ESP32 firmware reads the transcript, but the Linux client does not. Not shown in video calls. |
+| The "Hey Muse" model | While the device is in Japanese, the app uses a model that learned Japanese and English pronunciation (`HeyMuse`), because the official one learned only English. In other languages, and when that model does not run, it uses the official one. |
 | Quiet voice detection | When the RMS level stays at 120 or more for 80 ms, the app extends the silence timer. It never mutes audio. |
 | Handling of unconfirmed conversation ends | Follows the ESP32 firmware rules (up to 3 times in 10 minutes, no retry on 4xx). Unlike the Linux client, the app goes back to listening for the wake word by itself once it gives up. |
 | Preparing before a conversation | The app connects the voice call session ahead of time, so conversations start sooner. The official client connects for each call. |

@@ -2,6 +2,7 @@ package io.github.muserooms.wake
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.R
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.becomes
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
@@ -9,6 +10,7 @@ import io.github.muserooms.muse.protocol.SecretSealer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.muse.wakeword.WakeWordDetector
 import io.github.muserooms.voice.DeafEar
+import io.github.muserooms.voice.HeyMuse
 import io.github.muserooms.voice.HeyMuseEar
 import io.github.muserooms.voice.OwnVoiceDetector
 import io.github.muserooms.voice.SpeechEmbedding
@@ -41,6 +43,7 @@ internal object WakeWords {
     val state: StateFlow<State> = _state
     @Volatile private var model: WakeModel? = null
     private var app: Context? = null
+    private var heyMuse: HeyMuse? = null
     private val keystore: SecretSealer by lazy { AndroidKeystoreSealer("muserooms-voice") }
     private var testSealer: SecretSealer? = null
     private var testSpeech: SpeechModelFile? = null
@@ -49,7 +52,7 @@ internal object WakeWords {
     /** Tests start anew with a made-up app, keystore and speech model; null: as before the start. */
     @Synchronized
     internal fun attachForTest(context: Context?, sealer: SecretSealer? = null, speech: SpeechModelFile? = null) {
-        app = null; model = null; testSealer = sealer; testSpeech = speech
+        app = null; heyMuse = null; model = null; testSealer = sealer; testSpeech = speech
         _state.value = State()
         context?.let(::initialize)
     }
@@ -58,6 +61,7 @@ internal object WakeWords {
     fun initialize(context: Context) {
         if (app != null) return
         app = context.applicationContext
+        heyMuse = app?.let(::heyMuseFor)
         val file = file() ?: return
         if (!file.exists()) return
         val use = prefs()?.getBoolean("own", false) == true
@@ -144,10 +148,21 @@ internal object WakeWords {
 
     /** Opens what listens now. Throws when it cannot run. */
     fun open(sensitivity: WakeSensitivity): WakeEar {
-        if (!_state.value.useOwn) return HeyMuseEar(WakeWordDetector(sensitivity))
+        if (!_state.value.useOwn) return openHeyMuse(sensitivity)
         val own = model ?: throw IllegalStateException("the owner's wake word cannot be read")
         val speech = speech()?.read() ?: throw IllegalStateException("the speech model is missing")
         return OwnVoiceDetector(own, WakeModel.Level.valueOf(sensitivity.name), SpeechEmbedding(speech))
+    }
+
+    /** "Hey Muse", whichever word is in use. */
+    fun openHeyMuse(sensitivity: WakeSensitivity): WakeEar = heyMuse?.open(sensitivity) ?: HeyMuseEar(WakeWordDetector(sensitivity))
+
+    /** Whether what [open] gave is for another language than the device has now. */
+    val outdated get() = !_state.value.useOwn && heyMuse?.outdated == true
+
+    private fun heyMuseFor(app: Context) = HeyMuse(app.filesDir, { app.resources.configuration.locales[0]?.language },
+        { app.resources.openRawResource(R.raw.hey_muse_ja_en).use { it.readBytes() } }) { sensitivity, model ->
+        HeyMuseEar(WakeWordDetector(sensitivity, model = model))
     }
 
     private fun file() = app?.let { File(it.filesDir, FILE) }
