@@ -12,7 +12,7 @@ class CallTranscriptTest {
         assertEquals("first", transcript.update("a", "first", true))
         assertEquals("first\n\nsecond", transcript.update("b", "second", true))
         assertEquals("first\n\nsecond", transcript.update("b", "second", true))
-        assertEquals("x".repeat(2400), transcript.update("c", "x".repeat(2600), true))
+        assertEquals("x".repeat(2399), transcript.update("c", "x".repeat(2600), true))
     }
 
     private val transcript = CallTranscript()
@@ -59,6 +59,18 @@ class CallTranscriptTest {
         user("question")
         reply("b", "y".repeat(2600))
         assertEquals(true, transcript.hasUserLine)
+    }
+
+    /** An empty line parts one speaker from the next: the rest would show as Muse's words. */
+    @Test fun aMessageTypedWithEmptyLinesIsAllTheOwners() {
+        assertEquals(lines("me:buy milk\nand bread\nthanks"), user("buy milk\n\nand bread\n \n\nthanks"))
+    }
+
+    @Test fun aVeryLongMessageOfTheOwnerIsStillTheirs() {
+        val shown = user("x".repeat(3_000) + "end")
+        assertEquals(USER_LINE, shown.first())
+        assertEquals(2400, shown.length)
+        assertEquals("end", shown.takeLast(3))
     }
 
     @Test fun aWrittenMessageStandsInItsPlaceUnlessItIsSpoken() {

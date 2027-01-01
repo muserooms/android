@@ -267,6 +267,7 @@ All notable changes to this fork are recorded here. The format follows
 - After an answered phone call, the iPhone's notice of the ring counts no more (`AnsweredRing`). Where it stayed longer than the call, the owner was taken to be on the phone until it went, 3 minutes after the ring at most: the music stayed off, and "Hey Muse" was not answered.
 - When the owner opens a conversation of their own while Muse calls them, `muserooms.call` answers "accepted" with a note, no longer "no_answer" (`MuseRing.takenByOwner`). Muse's call is refused at once while the owner is dialling (`ownerOnPhone`).
 - "Hey Muse, never mind", said in one breath, closes the conversation (`EndWords.matches`). The words were compared together with the wake word, so only a goodbye worked there.
+- The captions keep who said a long message, or one with empty lines in it (`CallTranscript`). Such a message of the owner showed in part as Muse's, and the mark of its speaker could be cut off.
 
 ## [0.5.0] - 2026-12-30
 
