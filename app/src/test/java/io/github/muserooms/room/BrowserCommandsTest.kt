@@ -14,7 +14,7 @@ import org.junit.Test
 /** Muse opens and closes the browser on the screen. */
 class BrowserCommandsTest {
     private var paired = true
-    private val commands = SpaceControls.commands { if (!paired) throw CommandFailure("unpaired", "not paired") }
+    private val commands = BrowserCommands(SpaceControls, BrowserControls) { if (!paired) throw CommandFailure("unpaired", "not paired") }.all()
 
     @After fun close() { SpaceControls.show(); SpaceControls.close(); BrowserControls.reset() }
 
@@ -48,7 +48,7 @@ class BrowserCommandsTest {
     }
 
     @Test fun anAddressAPathOrWordsOpenAPage() {
-        for ((asked, page) in listOf("" to SpaceControls.HOME, "youtube.com" to "https://youtube.com", "/spaces" to "https://muse.ai/spaces")) {
+        for ((asked, page) in listOf("" to WebAddress.HOME, "youtube.com" to "https://youtube.com", "/spaces" to "https://muse.ai/spaces")) {
             assertEquals(page, commands.run("display.open_browser", "url" to asked).getString("opened"))
             assertEquals(page, SpaceControls.open.value?.url)
         }

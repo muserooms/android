@@ -18,7 +18,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WebAddress
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
 
@@ -116,7 +116,7 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
             }
             setOnEditorActionListener { _, action, _ ->
                 if (action != EditorInfo.IME_ACTION_GO && action != EditorInfo.IME_NULL) return@setOnEditorActionListener false
-                val url = runCatching { SpaceControls.addressFor(text.toString()) }.getOrNull()
+                val url = runCatching { WebAddress.of(text.toString()) }.getOrNull()
                 endTyping()
                 if (url != null) host.go(url)
                 true
@@ -153,11 +153,11 @@ internal class BrowserBar(context: Context, private val geo: ScreenGeometry, pri
     /** The site shown, and that Muse works on it; not while someone types. */
     fun showSite() {
         if (typing) return
-        val site = SpaceControls.label(host.address)
+        val site = WebAddress.label(host.address)
         address.setText(if (museWorks) context.getString(R.string.browser_muse_working, site) else site)
     }
 
-    fun showSite(url: String) = address.setText(SpaceControls.label(url))
+    fun showSite(url: String) = address.setText(WebAddress.label(url))
 
     /** Muse works the page ([muse]), so nobody types; or the person does. */
     fun setMuseWorks(muse: Boolean) {
