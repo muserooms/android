@@ -1,5 +1,6 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
+import io.github.muserooms.notice.NoticeApp
 import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
@@ -38,7 +39,7 @@ class AncsRouterTest {
     @Test fun aCallRingsUntilThePhoneRemovesIt() {
         added(1, Ancs.CATEGORY_INCOMING_CALL)
         assertEquals(1, asked.size)
-        answer(1, Ancs.PHONE_APP, "Sato", "Incoming call", "mobile")
+        answer(1, NoticeApp.IPHONE_PHONE, "Sato", "Incoming call", "mobile")
         assertEquals(listOf(PhoneCalls(PhoneCaller("Sato", "mobile"))), calls)
         assertEquals("Sato", seen.single().title)
         removed(1)
@@ -46,9 +47,9 @@ class AncsRouterTest {
     }
 
     @Test fun anAnsweredCallStopsRingingAndGoesOnUntilThePhoneRemovesIt() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato", "Incoming call")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato", "Incoming call")
         removed(1)
-        added(2, Ancs.CATEGORY_ACTIVE_CALL); answer(2, Ancs.PHONE_APP, "Sato", "Current call")
+        added(2, Ancs.CATEGORY_ACTIVE_CALL); answer(2, NoticeApp.IPHONE_PHONE, "Sato", "Current call")
         assertEquals(PhoneCalls(talking = true), calls.last())
         runSteps(AncsRouter.RING_MAX_MS) // a call may last longer than a ring
         assertEquals(PhoneCalls(talking = true), calls.last())
@@ -57,8 +58,8 @@ class AncsRouterTest {
     }
 
     @Test fun aSecondCallWaitingAndThenGoneShowsTheFirstAgain() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
-        added(2, Ancs.CATEGORY_INCOMING_CALL); answer(2, Ancs.PHONE_APP, "Kato")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato")
+        added(2, Ancs.CATEGORY_INCOMING_CALL); answer(2, NoticeApp.IPHONE_PHONE, "Kato")
         removed(2)
         assertEquals(PhoneCalls(PhoneCaller("Sato")), calls.last())
         removed(1)
@@ -66,7 +67,7 @@ class AncsRouterTest {
     }
 
     @Test fun aRingThatIsNeverRemovedStopsOnItsOwn() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato")
         runSteps(AncsRouter.RING_MAX_MS)
         assertEquals(PhoneCalls(), calls.last())
     }
@@ -74,7 +75,7 @@ class AncsRouterTest {
     @Test fun aRemovalBeforeTheAnswerDropsIt() {
         added(1, Ancs.CATEGORY_INCOMING_CALL)
         removed(1)
-        answer(1, Ancs.PHONE_APP, "Sato")
+        answer(1, NoticeApp.IPHONE_PHONE, "Sato")
         assertTrue(calls.isEmpty())
         assertEquals(listOf(1), gone)
     }
@@ -118,7 +119,7 @@ class AncsRouterTest {
     }
 
     @Test fun aResetEndsTheRingAndForgetsWhatWasWaiting() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato")
         added(4, 4); answer(4, "jp.naver.line", "A")
         router.reset()
         assertEquals(PhoneCalls(), calls.last())
@@ -156,11 +157,11 @@ class AncsRouterTest {
     }
 
     @Test fun aRingGoesOnWhileTheLinkMoves() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato")
         linkMoves()
         // The same uid may mean something else on the new link.
         removed(1)
-        added(7, Ancs.CATEGORY_INCOMING_CALL, before); answer(7, Ancs.PHONE_APP, "Sato")
+        added(7, Ancs.CATEGORY_INCOMING_CALL, before); answer(7, NoticeApp.IPHONE_PHONE, "Sato")
         runSteps(AncsRouter.HOLD_MS)
         assertEquals(listOf(PhoneCalls(PhoneCaller("Sato"))), calls)
         removed(7)
@@ -168,7 +169,7 @@ class AncsRouterTest {
     }
 
     @Test fun aRingThatEndedWhileTheLinkMovedEndsAMomentLater() {
-        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, Ancs.PHONE_APP, "Sato")
+        added(1, Ancs.CATEGORY_INCOMING_CALL); answer(1, NoticeApp.IPHONE_PHONE, "Sato")
         linkMoves()
         assertEquals(1, calls.size)
         runSteps(AncsRouter.HOLD_MS)

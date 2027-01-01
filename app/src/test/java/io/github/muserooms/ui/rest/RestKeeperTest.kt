@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.rest
 
 import android.view.MotionEvent
-import io.github.muserooms.notice.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.PhoneCaller

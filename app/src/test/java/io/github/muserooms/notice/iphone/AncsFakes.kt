@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.state.PhoneCalls

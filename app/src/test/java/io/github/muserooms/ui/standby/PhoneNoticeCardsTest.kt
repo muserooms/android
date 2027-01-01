@@ -7,8 +7,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.muserooms.notice.Notice
-import io.github.muserooms.notice.PhoneNotice
-import io.github.muserooms.notice.toNotice
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.looksLike

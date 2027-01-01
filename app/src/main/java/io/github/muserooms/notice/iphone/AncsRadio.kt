@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 /**
  * Which of the phone's two radios to ask for its notices, and how long to wait for it. They are also there over the link

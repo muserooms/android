@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.scheduled
 
 import io.github.muserooms.base.CommandArgs
 import io.github.muserooms.base.replaceWith

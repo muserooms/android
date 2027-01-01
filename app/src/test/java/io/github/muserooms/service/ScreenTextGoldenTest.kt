@@ -6,7 +6,7 @@ import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.notice.NoticeGuide
+import io.github.muserooms.notice.scheduled.NoticeGuide
 import io.github.muserooms.room.RoomGuide
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.talk.quick.QuickActions

@@ -1,5 +1,8 @@
 package io.github.muserooms.notice
 
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.toNotice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

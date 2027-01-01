@@ -8,9 +8,9 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
-import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.notice.toNotice
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades

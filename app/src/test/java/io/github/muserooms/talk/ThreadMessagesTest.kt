@@ -1,7 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.link.ChatFile
-import io.github.muserooms.notice.ScheduledNotice
+import io.github.muserooms.notice.scheduled.ScheduledNotice
 import io.github.muserooms.words.SameWords
 import java.time.LocalTime
 import org.json.JSONObject

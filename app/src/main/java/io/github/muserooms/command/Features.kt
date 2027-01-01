@@ -8,7 +8,7 @@ import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.browser.BrowserFeature
 import io.github.muserooms.muse.protocol.Command
-import io.github.muserooms.notice.NoticeFeature
+import io.github.muserooms.notice.scheduled.NoticeFeature
 import io.github.muserooms.phone.PhoneFeature
 import io.github.muserooms.room.SceneFeature
 import io.github.muserooms.sensor.LightFeature

@@ -4,7 +4,7 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.FakeContext
 import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.closedSession
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.scheduled.NoticeControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.After

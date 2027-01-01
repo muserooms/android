@@ -3,10 +3,10 @@ package io.github.muserooms.ui.settings
 import android.graphics.Bitmap
 import android.widget.FrameLayout
 import io.github.muserooms.base.HttpsFiles
-import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.notice.iPhoneNoticeId
-import io.github.muserooms.notice.toNotice
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike

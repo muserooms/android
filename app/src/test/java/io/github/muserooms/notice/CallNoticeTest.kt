@@ -16,7 +16,7 @@ class CallNoticeTest {
     @Test fun aCallByItsCategoryOrApp() {
         assertTrue(CallNotice.isOne("a.b", NoticeKind.ACTIVE_CALL, ""))
         assertTrue(CallNotice.isOne("a.b", NoticeKind.MISSED_CALL, ""))
-        assertTrue(CallNotice.isOne(Ancs.PHONE_APP, NoticeKind.OTHER, ""))
+        assertTrue(CallNotice.isOne(NoticeApp.IPHONE_PHONE, NoticeKind.OTHER, ""))
     }
 
     @Test fun ordinaryNews() {

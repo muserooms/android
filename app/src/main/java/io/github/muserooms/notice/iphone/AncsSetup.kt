@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 /**
  * The steps from a connection to its first notice, one after the other as GATT wants them: bigger packets, the services,

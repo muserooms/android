@@ -13,11 +13,11 @@ import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.music.Music
-import io.github.muserooms.notice.AncsClient
 import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.notice.iPhoneNoticeId
-import io.github.muserooms.notice.toNotice
+import io.github.muserooms.notice.iphone.AncsClient
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.phone.calls.toEntry
 import io.github.muserooms.phone.nearby.BondedPhone

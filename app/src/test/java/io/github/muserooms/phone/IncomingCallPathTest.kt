@@ -1,8 +1,9 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.notice.Ancs
-import io.github.muserooms.notice.AncsRouter
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.NoticeApp
+import io.github.muserooms.notice.iphone.Ancs
+import io.github.muserooms.notice.iphone.AncsRouter
+import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.phone.calls.CallFaces
 import io.github.muserooms.phone.calls.HandsFreeState
 import io.github.muserooms.phone.calls.PhoneCallList
@@ -66,7 +67,7 @@ class IncomingCallPathTest {
         event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7)
         assertArrayEquals(Ancs.askAttributes(7), asked.single())
         assertTrue(faces.isEmpty())
-        tells(7, Ancs.PHONE_APP, "山田花子")
+        tells(7, NoticeApp.IPHONE_PHONE, "山田花子")
         line(ringing = true)
         assertEquals(CallFace.Ringing(hanako, canAnswer = true), faces.last())
         assertEquals(1, arrivals.count { it == CallArrival.Step.COMES })
@@ -74,7 +75,7 @@ class IncomingCallPathTest {
 
     @Test fun fromTheRingOverTheTalkToTheEnd() {
         line()
-        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, Ancs.PHONE_APP, "山田花子")
+        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, NoticeApp.IPHONE_PHONE, "山田花子")
         line(ringing = true)
         pass(5_000)
         line(active = true)
@@ -89,20 +90,20 @@ class IncomingCallPathTest {
     }
 
     @Test fun declinedOnThePhoneTheCardGoes() {
-        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, Ancs.PHONE_APP, "山田花子")
+        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, NoticeApp.IPHONE_PHONE, "山田花子")
         event(Ancs.EVENT_REMOVED, Ancs.CATEGORY_INCOMING_CALL, 7)
         assertNull(faces.last())
         assertEquals(CallArrival.Step.ENDS, arrivals.last())
     }
 
     @Test fun theLinkGoingAwayEndsTheRing() {
-        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, Ancs.PHONE_APP, "山田花子")
+        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, NoticeApp.IPHONE_PHONE, "山田花子")
         router.reset()
         assertNull(faces.last())
     }
 
     @Test fun aMessageDuringTheRingIsNewsAndLeavesTheCard() {
-        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, Ancs.PHONE_APP, "山田花子")
+        event(Ancs.EVENT_ADDED, Ancs.CATEGORY_INCOMING_CALL, 7); tells(7, NoticeApp.IPHONE_PHONE, "山田花子")
         val shown = faces.toList()
         event(Ancs.EVENT_ADDED, 4, 8); tells(8, "com.example.chat", "佐藤", "夕食は7時でいい？\nまた連絡します", packet = 3)
         pass(AncsRouter.NAME_WAIT_MS)

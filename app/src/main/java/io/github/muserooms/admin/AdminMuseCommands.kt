@@ -6,7 +6,7 @@ import io.github.muserooms.browser.BrowserActions
 import io.github.muserooms.browser.BrowserControls
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.browser.WebAddress
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.widget.WidgetControls

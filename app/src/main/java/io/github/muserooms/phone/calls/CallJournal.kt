@@ -1,7 +1,8 @@
 package io.github.muserooms.phone.calls
 
-import io.github.muserooms.notice.Ancs
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.NoticeApp
+import io.github.muserooms.notice.iphone.Ancs
+import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.state.PhoneCalls
 
 /** One phone call, for the history. */
@@ -108,7 +109,7 @@ internal class CallJournal(
             // Nobody picked up a call the owner made: made all the same.
             from != null || c.outgoing == true -> if (c.outgoing ?: !c.rang) CallRecord.Outcome.OUTGOING else CallRecord.Outcome.ANSWERED
             // Another app's call says nothing when it is answered.
-            c.rangOnLine || c.notice?.app == Ancs.PHONE_APP -> CallRecord.Outcome.NOT_ANSWERED
+            c.rangOnLine || c.notice?.app == NoticeApp.IPHONE_PHONE -> CallRecord.Outcome.NOT_ANSWERED
             else -> CallRecord.Outcome.UNKNOWN
         }
         keep(CallRecord(c.at, c.notice, c.number, outcome, c.here, if (from == null) 0 else c.talkedTo - from))

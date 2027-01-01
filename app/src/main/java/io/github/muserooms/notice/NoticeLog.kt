@@ -29,7 +29,7 @@ internal class NoticeLog(private val max: Int = 500, private val keepMs: Long = 
     fun clear() { entries = emptyList() }
 
     /** An entry of an older version has Apple's number instead. */
-    private fun kind(o: JSONObject) = NoticeKind.of(o.optString("kind")) ?: Ancs.kind(o.optInt("category"))
+    private fun kind(o: JSONObject) = NoticeKind.of(o.optString("kind")) ?: NoticeKind.ofApple(o.optInt("category"))
 
     /** What Muse may ask about: the owner allows it to read their iPhone's notices, and no other source's. */
     private val ofPhone get() = entries.filter { it.source == NoticeSource.IPHONE }

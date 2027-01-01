@@ -3,7 +3,7 @@ package io.github.muserooms.notice
 /** Where a notice comes from. Each source turns what it receives into a [Notice]; what follows is the same for all. */
 internal data class NoticeSource(val name: String) {
     companion object {
-        /** The set iPhone, over Bluetooth ([AncsClient]). */
+        /** The set iPhone, over Bluetooth (`notice/iphone/`). */
         val IPHONE = NoticeSource("iphone")
     }
 }
@@ -17,6 +17,9 @@ internal data class NoticeApp(val source: NoticeSource, val id: String) {
     val key: String get() = if (source == NoticeSource.IPHONE) id else "${source.name}/$id"
 
     companion object {
+        /** The iPhone's own Phone app, by its bundle id. */
+        const val IPHONE_PHONE = "com.apple.mobilephone"
+
         /** The app of a [key]. An iPhone's bundle id has no slash. */
         fun of(key: String): NoticeApp =
             if ('/' in key) NoticeApp(NoticeSource(key.substringBefore('/')), key.substringAfter('/')) else NoticeApp(NoticeSource.IPHONE, key)
@@ -33,6 +36,12 @@ internal enum class NoticeKind {
 
     companion object {
         fun of(word: String): NoticeKind? = entries.find { it.word == word }
+
+        /** Apple's category, by its [number]: an iPhone tells it, and the log of an older version has it. */
+        fun ofApple(number: Int): NoticeKind = APPLE.getOrElse(number) { OTHER }
+
+        private val APPLE = listOf(OTHER, INCOMING_CALL, MISSED_CALL, VOICEMAIL, SOCIAL, SCHEDULE, EMAIL, NEWS, HEALTH_AND_FITNESS,
+            BUSINESS_AND_FINANCE, LOCATION, ENTERTAINMENT, ACTIVE_CALL)
     }
 }
 

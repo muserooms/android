@@ -1,7 +1,7 @@
 package io.github.muserooms.phone.calls
 
-import io.github.muserooms.notice.Ancs
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.NoticeApp
+import io.github.muserooms.notice.iphone.PhoneNotice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -13,7 +13,7 @@ class KeptCallsTest {
 
     @Test fun anAnsweredCallKeepsItsLengthAndPlace() = assertEquals(
         PastCall(5L, PastCall.Kind.ANSWERED, "090-0000-0001", "Hanako", talkSeconds = 61, here = true),
-        back(CallRecord(5L, notice(Ancs.PHONE_APP, "Phone", "Hanako"), "090-0000-0001", CallRecord.Outcome.ANSWERED, true, 61_900L)))
+        back(CallRecord(5L, notice(NoticeApp.IPHONE_PHONE, "Phone", "Hanako"), "090-0000-0001", CallRecord.Outcome.ANSWERED, true, 61_900L)))
 
     @Test fun everyOutcomeHasItsKind() = assertEquals(
         listOf(PastCall.Kind.ANSWERED, PastCall.Kind.MISSED, PastCall.Kind.OUTGOING, PastCall.Kind.UNKNOWN),
