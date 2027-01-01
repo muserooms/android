@@ -71,7 +71,6 @@
     <string name="error_token_refresh_temp">暂时无法更新令牌，正在重试</string>
     <string name="error_remote_unpaired">已在 Muse 中解除配对</string>
     <string name="error_device_token_rejected">设备令牌被拒绝，请重新配对</string>
-    <string name="error_input_overflow">等待连接时录音超出上限</string>
     <string name="preview_transcript">早上好。今天晴，最高气温 14 度。上午 10 点有设计评审。需要我帮你准备什么资料吗？</string>
 
     <string name="cd_settings">设置</string>

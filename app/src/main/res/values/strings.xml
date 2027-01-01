@@ -74,7 +74,6 @@
     <string name="error_token_refresh_temp">Temporary token refresh failure. Retrying.</string>
     <string name="error_remote_unpaired">Unpaired from Muse</string>
     <string name="error_device_token_rejected">Device token rejected. Please pair again.</string>
-    <string name="error_input_overflow">Recording buffer limit exceeded while waiting for call connection</string>
     <string name="preview_transcript">Good morning. It\'s sunny today with a high of 14°C. You have a design review scheduled at 10:00 AM. Are there any notes or items you\'d like to prepare?</string>
 
     <string name="cd_settings">Settings</string>

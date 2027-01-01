@@ -15,6 +15,11 @@ internal fun File.replaceWith(text: String): Boolean {
  */
 internal fun File.becomes(file: File): Boolean = runCatching {
     check(isFile) // Opening it would make an empty one.
-    FileOutputStream(this, true).use { it.fd.sync() }
+    store()
     renameTo(file)
 }.getOrDefault(false)
+
+/** All files of this folder are on the storage, not only on their way there; the folder may take its place now. */
+internal fun File.filesStored(): Boolean = runCatching { walkTopDown().filter { it.isFile }.forEach { it.store() } }.isSuccess
+
+private fun File.store() = FileOutputStream(this, true).use { it.fd.sync() }

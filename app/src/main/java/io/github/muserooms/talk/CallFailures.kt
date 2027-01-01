@@ -23,7 +23,8 @@ internal class CallFailures(
     /** The conversation of [request] is over because of [failure]. Muse's own call and a held phone call have their own cards. */
     fun failed(request: CallRequest, failure: CallFailure) {
         val st = _state.value
-        if (request.greeting || request.answering || st.museCalling || st.phoneHeld) return
+        // Nobody could close a card that does not show, and with the warning left a tap would start nothing.
+        if (request.greeting || request.answering || st.museCalling || st.phoneHeld) return _state.update(::withoutWarning)
         val chat = request.chats?.selected?.takeIf { request.threadId == null && request.destination != null }
         scope.launch {
             var shown = failure
@@ -38,11 +39,15 @@ internal class CallFailures(
         }
     }
 
-    /** The owner has read it. With the link up, its warning is over too. */
-    fun close() = _state.update { s ->
-        val read = s.copy(callFailure = null)
-        if (s.linkConnected && s.errorSeverity == ErrorSeverity.NETWORK_WARNING) ends.withoutError(read) else read
-    }
+    /** The conversation was given up because Muse did not answer before the owner's words filled the buffer. */
+    fun neverOpened() = _state.update { if (it.museCalling || it.phoneHeld) it else it.copy(callFailure = CallFailure(CallFailure.Why.UNREACHABLE)) }
+
+    /** The owner has read it. */
+    fun close() = _state.update { withoutWarning(it.copy(callFailure = null)) }
+
+    /** With the link up, the warning of a conversation that failed is over too; else the link takes it away when it is back. */
+    private fun withoutWarning(s: MuseRoomsUiState) =
+        if (s.linkConnected && s.errorSeverity == ErrorSeverity.NETWORK_WARNING) ends.withoutError(s) else s
 
     private companion object { const val LOOK_MS = 5_000L }
 }

@@ -92,6 +92,32 @@ class CallFailuresTest {
         assertNull(state.value.callFailure)
     }
 
+    /** No card shows then, so nobody could end the warning, and a tap to talk would do nothing. */
+    @Test fun afterAFailureWithoutACardTheOwnerCanStillTalk() {
+        val warned = state.value.copy(problem = Problem(Problem.Kind.OTHER, "Call error"))
+        state.value = warned
+        failures.failed(request(answering = true), server)
+        assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
+        state.value = warned.copy(museCalling = true)
+        failures.failed(request(), server)
+        assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
+        // Muse cannot be reached: that is still to be told.
+        state.value = warned.copy(linkConnected = false)
+        failures.failed(request(answering = true), server)
+        assertEquals(ErrorSeverity.NETWORK_WARNING, state.value.errorSeverity)
+    }
+
+    @Test fun oneThatNeverOpenedSaysSoUnlessAnotherCardIsUp() {
+        failures.neverOpened()
+        assertEquals(CallFailure(CallFailure.Why.UNREACHABLE), state.value.callFailure)
+        assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
+        for (busy in listOf(state.value.copy(callFailure = null, museCalling = true), state.value.copy(callFailure = null, phoneHeld = true))) {
+            state.value = busy
+            failures.neverOpened()
+            assertNull(state.value.callFailure)
+        }
+    }
+
     @Test fun closingItEndsItsWarningWhenTheLinkIsUp() {
         val warned = state.value.copy(callFailure = server, problem = Problem(Problem.Kind.OTHER, "Call error"))
         state.value = warned

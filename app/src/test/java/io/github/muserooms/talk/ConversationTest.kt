@@ -12,6 +12,7 @@ import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.IOException
 import java.nio.file.Files
@@ -261,6 +262,16 @@ class ConversationTest {
         assertFalse(calls.active)
         assertFalse("talk" in steps)
         room.onPhone = false
+    }
+
+    @Test fun withoutTheMicrophoneItIsRefusedUntilItIsGranted() {
+        state.value = state.value.copy(hasMicPermission = false)
+        assertFalse(conversation.start())
+        assertEquals(1, room.refusals)
+        // A warning would keep the next tap from reaching here.
+        assertEquals(ErrorSeverity.NONE, state.value.errorSeverity)
+        state.value = state.value.copy(hasMicPermission = true)
+        assertTrue(conversation.start())
     }
 
     @Test fun insideAPhoneCallItIsByVoiceAlsoWithVideoOn() {

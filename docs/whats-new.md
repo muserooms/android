@@ -110,6 +110,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Opening the Wi-Fi settings from the home screen, and changing the passcode in the setup, now ask for your passcode first.
 - Muse's calls, and the question whether to call someone, are no longer hidden behind a web page, the settings or another question.
 - When you put a phone call on hold on the iPhone and go on with it, mute and recording stay as you set them.
+- After a conversation that failed, a tap to talk always works again. A room or widget that cannot be saved leaves the one before in place.
 
 ## 0.5.0 - 2026-12-30
 

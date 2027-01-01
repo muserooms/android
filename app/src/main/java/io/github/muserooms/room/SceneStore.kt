@@ -26,10 +26,12 @@ internal class SceneStore(val dir: File) {
 
     fun removeScene(night: Boolean) = scenes(night).forEach { it.delete() }
 
-    /** Keeps [file] as the scene of the day or the [night]. */
+    /** Keeps [file] as the scene of the day or the [night]. The one before goes only when the new one is safe. */
     fun putScene(file: File, night: Boolean, ext: String): File {
-        removeScene(night)
-        return File(dir, prefix(night) + ext).also { file.keptAs(it, "scene") }
+        val place = File(dir, prefix(night) + ext)
+        file.keptAs(place, "scene")
+        scenes(night).filter { it != place }.forEach { it.delete() }
+        return place
     }
 
     private fun prefix(night: Boolean) = if (night) "background-night." else "background."
@@ -41,8 +43,9 @@ internal class SceneStore(val dir: File) {
     fun clipNames(): List<String> = saved().map { it.nameWithoutExtension }.sorted()
 
     fun putClip(file: File, name: String, ext: String) {
-        removeClip(name)
-        file.keptAs(File(clipsDir, "$name.$ext"), "action")
+        val place = File(clipsDir, "$name.$ext")
+        file.keptAs(place, "action")
+        saved().filter { it.nameWithoutExtension == name && it != place }.forEach { it.delete() }
     }
 
     /** False when there was none. */

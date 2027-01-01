@@ -1,9 +1,11 @@
 package io.github.muserooms.room
 
+import io.github.muserooms.muse.protocol.CommandFailure
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -52,6 +54,26 @@ class SceneStoreTest {
         val picture = scene(night = false, at = 2_000, ext = "png")
         assertEquals(RoomBackground(picture, SceneKind.IMAGE, 2_000), store.background(night = false))
         assertEquals(listOf(picture), store.dir.listFiles()!!.filter { it.isFile })
+    }
+
+    /** As when the storage is full. */
+    @Test
+    fun `what cannot be kept leaves the one there was`() {
+        val day = scene(night = false, at = 1_000)
+        store.putClip(arrived(1_000), "wave", "mp4")
+        val lost = File(temp.root, "never-arrived")
+        assertThrows(CommandFailure::class.java) { store.putScene(lost, false, "mp4") }
+        assertThrows(CommandFailure::class.java) { store.putScene(lost, false, "png") }
+        assertThrows(CommandFailure::class.java) { store.putClip(lost, "wave", "webm") }
+        assertEquals(day, store.background(night = false).file)
+        assertEquals("wave.mp4", store.clip("wave")?.name)
+    }
+
+    @Test
+    fun `a clip of another kind takes the place of the old one`() {
+        store.putClip(arrived(1_000), "wave", "mp4")
+        store.putClip(arrived(2_000), "wave", "webm")
+        assertEquals(listOf("wave.webm"), store.clipsDir.list()!!.toList())
     }
 
     @Test
