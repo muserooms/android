@@ -181,16 +181,22 @@ internal class HomeClock(private val context: Context, private val geo: ScreenGe
         val dip = time.digitBottom() - date.digitBottom()
         val top = clockBase + dip - ((DATE_H - (dm.descent - dm.ascent)) / 2f - dm.ascent)
         date.gravity = (if (right) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
-        // Then, once both are laid out, close whatever is left between the drawn lines.
-        date.post {
-            if (dateBeside != true) return@post
-            val gap = (time.top + time.baseline + dip) - (date.top + date.baseline)
-            if (gap != 0) {
-                (date.layoutParams as FrameLayout.LayoutParams).topMargin += gap
-                date.requestLayout()
-            }
-        }
         date.moveTo(place.dateBesideTime(kotlin.math.round(top).toInt()))
+        // Then, once it is laid out there, close whatever is left between the drawn lines. Not sooner: measured
+        // from where it was before, it would end up off the line.
+        date.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int, t: Int, r: Int, b: Int, oldL: Int, oldT: Int, oldR: Int, oldB: Int) {
+                date.removeOnLayoutChangeListener(this)
+                date.post { if (dateBeside == true) closeGap(dip) }
+            }
+        })
+    }
+
+    private fun closeGap(dip: Int) {
+        val gap = (time.top + time.baseline + dip) - (date.top + date.baseline)
+        if (gap == 0) return
+        (date.layoutParams as FrameLayout.LayoutParams).topMargin += gap
+        date.requestLayout()
     }
 
     private fun TextView.digitBottom(): Int = Rect().also { paint.getTextBounds("1", 0, 1, it) }.bottom
