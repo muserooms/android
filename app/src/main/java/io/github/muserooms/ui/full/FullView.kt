@@ -28,7 +28,7 @@ internal class FullView(context: Context, private val geo: ScreenGeometry, priva
     }
 
     private val content = FrameLayout(context)
-    private var shown: FullContent? = null
+    private val turn = PageTurn(content)
     private val close = button(R.drawable.ic_close, context.getString(R.string.cd_close), CLOSE) { host.close() }
     private val previous = button(R.drawable.ic_chevron_left, context.getString(R.string.cd_full_previous), STEP) { host.step(-1) }
     private val next = button(R.drawable.ic_chevron_left, context.getString(R.string.cd_full_next), STEP) { host.step(1) }.apply { rotation = 180f }
@@ -51,14 +51,9 @@ internal class FullView(context: Context, private val geo: ScreenGeometry, priva
 
     /** Shows [next], or nothing any more. */
     fun show(next: FullContent?) {
-        val before = shown
-        if (before === next) return
-        shown = next
-        content.removeAllViews()
-        before?.gone()
+        turn.to(next)
         if (next == null) return
         contentDescription = next.title
-        content.addView(next.view, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         val place = next.place
         previous.visibility = visible(place?.hasPrevious == true)
         this.next.visibility = visible(place?.hasNext == true)

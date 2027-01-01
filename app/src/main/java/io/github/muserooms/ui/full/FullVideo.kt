@@ -42,6 +42,8 @@ internal class FullVideo(context: Context, private val file: File, override val 
         picture.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
     }
 
+    /** Its last frame stays to be seen. The one that comes may be a video too, and only one is decoded at a time. */
+    override fun leaving() = player.stop()
     override fun gone() = player.stop()
 
     companion object {
