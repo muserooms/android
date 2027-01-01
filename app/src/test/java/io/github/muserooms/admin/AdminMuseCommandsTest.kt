@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Looper
-import io.github.muserooms.browser.SpaceControls
+import io.github.muserooms.service.MuseRoomsRuntime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,7 +27,7 @@ class AdminMuseCommandsTest {
     }.also { r -> app.registerReceiver(r, IntentFilter().apply { MUSE_ADMIN.keys.forEach(::addAction) }) }
 
     @After
-    fun done() { app.unregisterReceiver(receiver); SpaceControls.close() }
+    fun done() { app.unregisterReceiver(receiver); MuseRoomsRuntime.pages.close() }
 
     private fun send(action: String, extras: Intent.() -> Unit = {}): Pair<Int, String?> {
         var answer: Pair<Int, String?>? = null
@@ -42,10 +42,10 @@ class AdminMuseCommandsTest {
     @Test
     fun `the browser opens a page and closes`() {
         assertEquals(0 to "OK: https://example.com", send("ACTION_OPEN_MUSE") { putExtra("url", "example.com") })
-        assertEquals("https://example.com", SpaceControls.open.value?.url)
+        assertEquals("https://example.com", MuseRoomsRuntime.pages.open.value?.url)
         assertEquals(1 to "ERROR: http(s) pages only", send("ACTION_OPEN_MUSE") { putExtra("url", "file:///data") })
         assertEquals(0 to "OK: closed", send("ACTION_OPEN_MUSE") { putExtra("close", true) })
-        assertNull(SpaceControls.open.value)
+        assertNull(MuseRoomsRuntime.pages.open.value)
     }
 
     @Test

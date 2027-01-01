@@ -1,6 +1,7 @@
 package io.github.muserooms.command
 
 import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
@@ -24,6 +25,8 @@ internal interface FeatureHome {
     val scheduled: NoticeControls
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
+    /** The web page on the screen. */
+    val pages: SpaceControls
     /** The phrases that run something without a conversation. */
     val quickActions: QuickActions
     /** Whether the owner is near, going by their phone. */

@@ -22,6 +22,8 @@ import io.github.muserooms.ui.common.MUSE_BLUE
  */
 internal class MuseWebPanel(
     context: Context,
+    /** Who works the page, and whether Muse may. */
+    private val browser: BrowserControls,
     private val geo: ScreenGeometry = ScreenGeometry.current,
     /** Shows a page's own question, see [WebPages.Host.ask]. */
     private val askForPage: (PageQuestion) -> (() -> Unit)? = { null },
@@ -31,7 +33,7 @@ internal class MuseWebPanel(
         override val address get() = pages.url
         override fun back() { this@MuseWebPanel.back() }
         override fun go(url: String) = pages.go(url)
-        override fun switchControl() { if (BrowserControls.allowed.value) BrowserControls.takeOver() else BrowserControls.handToMuse() }
+        override fun switchControl() { if (browser.allowed.value) browser.takeOver() else browser.handToMuse() }
         override fun close() = onClose()
     }
     private val pagesHost = object : WebPages.Host {
@@ -55,7 +57,7 @@ internal class MuseWebPanel(
     private var museWorking = false
     private val idleCheck = object : Runnable {
         override fun run() {
-            BrowserControls.checkIdle()
+            browser.checkIdle()
             if (museWorking) postDelayed(this, 2_000L)
         }
     }
@@ -83,7 +85,7 @@ internal class MuseWebPanel(
             setOnClickListener { bar.nudgeControl() }
         }
         addView(museFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { topMargin = bar.tall })
-        showControl(BrowserControls.allowed.value)
+        showControl(browser.allowed.value)
         CookieManager.getInstance().setAcceptCookie(true)
     }
 
@@ -133,7 +135,7 @@ internal class MuseWebPanel(
     }
 
     fun open(url: String) {
-        if (!shown) BrowserControls.reset()
+        if (!shown) browser.reset()
         shown = true
         removeCallbacks(teardown)
         exitFullScreen()
@@ -152,7 +154,7 @@ internal class MuseWebPanel(
     fun back(fromMuse: Boolean = false): Boolean {
         if (fullView != null) { exitFullScreen(); return true }
         // The person pressing back while Muse works takes the browser over.
-        if (museWorking && !fromMuse) { BrowserControls.takeOver(); return true }
+        if (museWorking && !fromMuse) { browser.takeOver(); return true }
         if (bar.typing) { bar.endTyping(); return true }
         return pages.back()
     }
@@ -164,7 +166,7 @@ internal class MuseWebPanel(
     fun release(fadeMs: Long = 0L) {
         shown = false
         pages.dropQuestions()
-        BrowserControls.reset()
+        browser.reset()
         exitFullScreen()
         bar.endTyping()
         removeCallbacks(teardown)

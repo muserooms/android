@@ -11,6 +11,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.command.FeatureHome
 import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.wakeword.WakeSensitivity
@@ -41,6 +42,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -133,6 +135,20 @@ class RunningAppTest {
         assertFalse(MuseRoomsRuntime.widgets.inCall())
         MuseRoomsRuntime.applyUiPreview("conversation")
         assertTrue(MuseRoomsRuntime.widgets.inCall())
+    }
+
+    /** Else what Muse does would not show, and what the owner chooses would not reach Muse. */
+    @Test
+    fun `Muse's commands and the screens work on the same things`() {
+        val home = MuseRoomsRuntime::class.java.getDeclaredField("featureHome").apply { isAccessible = true }.get(MuseRoomsRuntime) as FeatureHome
+        assertSame(controls.volume, home.volume)
+        assertSame(controls.widgets, home.widgets)
+        assertSame(controls.scheduled, home.scheduled)
+        assertSame(controls.notices, home.notices)
+        assertSame(controls.quickActions, home.quickActions)
+        assertSame(controls.sensors, home.sensors)
+        assertSame(controls.pages, home.pages)
+        assertSame(controls.phone.callOut, home.phone.callOut)
     }
 
     /** Off deletes it, too. */
