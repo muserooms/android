@@ -64,7 +64,17 @@ object SpaceControls {
     val open: StateFlow<Request?> = _open
 
     fun show(url: String = HOME) { _open.value = Request(url) }
-    fun close() { _open.value = null }
+
+    /** The person at the screen closes the page, or the device does after a while unused. */
+    fun close() = end(switchStays = false)
+
+    /** The page goes for something else, which Muse may have caused: a switch that is off must not come on again through it. */
+    fun putAway() = end(switchStays = true)
+
+    private fun end(switchStays: Boolean) {
+        if (_open.value != null) BrowserControls.closing(switchStays)
+        _open.value = null
+    }
 
     /** A page from what Muse or ADB sent (an address, a muse.ai path or words to search); empty: muse.ai. */
     fun resolve(raw: String): String = addressFor(raw)
@@ -92,7 +102,7 @@ object SpaceControls {
         ) {
             guard()
             val was = _open.value != null
-            close()
+            putAway()
             JSONObject().put("closed", was)
         },
     )

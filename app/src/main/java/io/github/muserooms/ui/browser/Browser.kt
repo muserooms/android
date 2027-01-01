@@ -38,8 +38,8 @@ internal class Browser(activity: Activity, geo: ScreenGeometry, onUsed: () -> Un
     /** One page back, or out of the browser. */
     fun back() { if (!panel.back()) SpaceControls.close() }
 
-    /** Has it closed, if it is open. */
-    fun close() { if (isOpen) SpaceControls.close() }
+    /** Has it make room for what comes up, if it is open. */
+    fun putAway() { if (isOpen) SpaceControls.putAway() }
 
     fun release() {
         BrowserControls.bridge = null
