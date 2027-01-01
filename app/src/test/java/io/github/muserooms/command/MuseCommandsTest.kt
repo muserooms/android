@@ -11,8 +11,11 @@ import io.github.muserooms.link.closedSession
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
+import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.run
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.chat.ChatCommands
@@ -23,6 +26,7 @@ import java.net.HttpURLConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -77,18 +81,29 @@ class MuseCommandsTest {
 
     @Before fun paired() { store.saveNewPairing(testPairing("hanako")) }
 
+    /** Something of the right kind for everything [this] must be given. */
+    private fun Command.needs(): Array<Pair<String, Any?>> {
+        @Suppress("UNCHECKED_CAST") val needed = Command::class.java.getDeclaredField("required").apply { isAccessible = true }.get(this) as Map<String, Parameter>
+        return needed.map { (name, kind) ->
+            name to when (kind.type) {
+                JsonType.STRING -> "a"
+                JsonType.INTEGER, JsonType.NUMBER -> 1
+                JsonType.BOOLEAN -> true
+                JsonType.OBJECT -> JSONObject()
+                JsonType.ARRAY -> JSONArray()
+            }
+        }.toTypedArray()
+    }
+
+    /** All there are: one that is added later and does not ask whose Muse it is fails here. */
     private fun assertAllRefused() {
-        val calls = listOf(
-            "sound.speak" to mapOf("path" to "a.mp3"), "muserooms.call" to mapOf("path" to "a.mp3", "topic" to "Dinner"),
-            "display.card" to mapOf("text" to "Hello"), "muserooms.health" to emptyMap(),
-            "audio.set_volume" to mapOf("percent" to 50), "display.set_brightness" to mapOf("percent" to 50),
-            "media.play" to emptyMap(), "chat.current" to emptyMap(), "chat.list" to emptyMap(), "chat.switch" to mapOf("name" to "Main"),
-            "scene.list" to emptyMap(), "widget.list" to emptyMap(), "notice.list" to emptyMap(), "quick.list" to emptyMap(),
-            "phone.notifications" to emptyMap(), "phone.calls" to emptyMap(), "phone.recording" to emptyMap(), "light.now" to emptyMap(),
-            "phone.call" to mapOf("to" to "Hanako"), "wakeword.status" to emptyMap(), "browser.read" to emptyMap(),
-            "muserooms.guide" to mapOf("topic" to "scene"), "muserooms.update" to mapOf("install" to true), "muserooms.history" to emptyMap(),
-        )
-        for ((name, params) in calls) assertRefused("unpaired") { hanakos.run(name, *params.toList().toTypedArray()) }
+        // The SDK's own: it asks the session.
+        val ours = hanakos.filter { it.name != "sound.play" }
+        val obeyed = ours.associate { c ->
+            c.name to (runCatching { hanakos.run(c.name, *c.needs()) }.fold({ "done" }, { (it as? CommandFailure)?.code ?: it.toString() }))
+        }.filterValues { it != "unpaired" }
+        assertEquals(emptyMap<String, String>(), obeyed)
+        assertTrue("${ours.size}", ours.size > 60)
         assertEquals(emptyList<String>(), steps)
         assertEquals("", state.value.pinnedNotice)
     }

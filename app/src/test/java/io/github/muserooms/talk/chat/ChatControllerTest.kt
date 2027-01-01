@@ -167,6 +167,26 @@ class ChatControllerTest {
         assertEquals("[${ChatTargets.FIRST_MESSAGE}]", sent.getString("message"))
     }
 
+    /** Muse and the settings can ask at the same time. */
+    @Test fun whileOneChangeIsOnAnotherIsRefused() {
+        var second: Throwable? = null
+        withMuse({ asked ->
+            second = runCatching { change("Cooking") }.exceptionOrNull()
+            FakeMuse.Reply(200, JSONObject().put("session_id", JSONObject(asked.text).getString("session_id")).put("is_thread", true).put("message_id", "m").toString())
+        }) { change("Gardening", ChatAction.CREATE, over = session) }
+        assertEquals("busy", (second as CommandFailure).code)
+        assertEquals("Main", state.value.chats?.selected)
+        change("Cooking")
+        assertEquals("and not for ever", "Cooking", state.value.chats?.selected)
+    }
+
+    /** The new owner's list must not become the last one's. */
+    @Test fun whatMuseSaysAboutTheChatsOfTheLastOwnerChangesNothingForTheNext() {
+        withMuse({ pairedTo[0] = "next-owner"; FakeMuse.Reply(404, "{}") }) { runBlocking { control.dropGone() } }
+        assertEquals(chats, state.value.chats)
+        assertEquals(0, dir.list().orEmpty().size)
+    }
+
     /** It would go to the wrong chat from then on. */
     @Test fun anAnswerAboutAnotherChatIsNoConfirmation() = withMuse({
         FakeMuse.Reply(200, """{"session_id":"${UUID.randomUUID()}","is_thread":true,"message_id":"m"}""")

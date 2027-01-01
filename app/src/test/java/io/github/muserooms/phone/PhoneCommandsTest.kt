@@ -11,6 +11,8 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.calls.PastCall
 import io.github.muserooms.run
 import java.time.ZoneOffset
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -54,6 +56,21 @@ class PhoneCommandsTest {
         assertEquals("declined", (asked.await().exceptionOrNull() as CommandFailure).code)
     }
 
+    /** Each about the thing it reads: a yes to one is no yes to another. */
+    @Test fun whatIsReadOfThePhoneNeedsTheOwnersYesToThatVeryThing() {
+        for ((command, what) in listOf("phone.notifications" to MuseReads.NOTICES, "phone.nearby" to MuseReads.NEARBY, "phone.nearby_log" to MuseReads.NEARBY)) {
+            MuseReads.entries.filter { it != what }.forEach { MuseReadGate.setAlways(it, true) }
+            val told = CompletableFuture.supplyAsync { runCatching { commands.run(command) }.exceptionOrNull() }
+            val end = System.nanoTime() + 5_000_000_000L
+            while (MuseReadGate.question.value == null && !told.isDone && System.nanoTime() < end) Thread.sleep(2)
+            val question = MuseReadGate.question.value
+            assertEquals(command, what, question?.what)
+            question!!.answer(OwnerAsk.Answer.DENY)
+            assertEquals(command, "declined", (told.get(5, TimeUnit.SECONDS) as CommandFailure).code)
+            MuseReadGate.forgetOwner()
+        }
+    }
+
     @Test fun onlyTheLastFiveRecordingsCanBeAskedFor() {
         for (number in listOf(null, 2, -3, 9, "two")) commands.run("phone.recording", "call" to number)
         assertEquals(listOf(1, 2, 1, 5, 1), sent)
@@ -71,7 +88,7 @@ class PhoneCommandsTest {
         val calls = listOf(
             PastCall(now + 5_000L, PastCall.Kind.MISSED, ""),
             PastCall(0L, PastCall.Kind.ANSWERED, "090-0000-0001", name = "Hanako", talkSeconds = 65, here = true),
-            PastCall(0L, PastCall.Kind.OUTGOING, "090-0000-0002"),
+            PastCall(0L, PastCall.Kind.OUTGOING, "090-0000-0002", app = "Sample Calls", talkSeconds = 30),
         )
         val told = PhoneCommands.callsJson(calls, 2, ZoneOffset.UTC, now)
         assertEquals(3, told.getInt("total"))
@@ -85,5 +102,8 @@ class PhoneCommandsTest {
         assertEquals("1970-01-01 00:00", hanako.getString("time"))
         assertEquals(10, hanako.getInt("minutes_ago"))
         assertEquals("echo_show", hanako.getString("talked_on"))
+        val inAnApp = PhoneCommands.callsJson(calls, 20, ZoneOffset.UTC, now).getJSONArray("calls").getJSONObject(2)
+        assertEquals("Sample Calls", inAnApp.getString("app"))
+        assertEquals("iphone", inAnApp.getString("talked_on"))
     }
 }
