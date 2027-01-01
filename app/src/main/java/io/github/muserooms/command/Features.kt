@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import android.webkit.WebView
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.base.forgetEach
@@ -34,6 +35,7 @@ import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -139,15 +141,19 @@ private object BrowserFeature : Feature {
     override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = withContext(Dispatchers.Main) {
-        // An open page would still show what is theirs, and could keep something again.
+        // An open page would still show what is theirs, and could keep something again until it has faded out.
         SpaceControls.close()
+        delay(PAGE_GONE_MS)
         WebStorage.getInstance().deleteAllData()
         val cookies = CookieManager.getInstance()
         withTimeout(COOKIES_MS) { suspendCancellableCoroutine { done -> cookies.removeAllCookies { if (done.isActive) done.resume(Unit) } } }
         withContext(Dispatchers.IO) { cookies.flush() }
+        // The pages themselves, as the disk keeps them. Any web view reaches the one cache of the app.
+        WebView(context).run { clearCache(true); destroy() }
     }
 
     private const val COOKIES_MS = 10_000L
+    private const val PAGE_GONE_MS = 600L
 }
 
 private object QuickActionFeature : Feature {

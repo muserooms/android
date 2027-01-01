@@ -254,6 +254,7 @@ All notable changes to this fork are recorded here. The format follows
 - A second recorded message of Muse is refused as `busy` while the first one is still being downloaded; it used to cut the first short.
 - Muse's name stays as it was when a new connection does not tell it; it fell back to "Muse".
 - The widget of a scheduled notice with `days` shows by itself on those days only. Asked for, it shows on any day.
+- Browser: a password, PIN or one-time code field that the page shows as plain text is known by its name and its words (`pass`, `pw`, `pin`, `otp`, パスワード, 密码 …). Unpairing waits until the open page is gone and deletes the cache too.
 
 ## [0.5.0] - 2026-12-30
 
