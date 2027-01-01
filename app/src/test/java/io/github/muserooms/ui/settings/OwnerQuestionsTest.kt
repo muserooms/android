@@ -46,17 +46,17 @@ class OwnerQuestionsTest {
     private val pad = PinPad(screen.activity, screen.root, screen.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
     private val gate = OwnerGate(screen.activity, pin, pad, { state.value }) {}
     private val widgets = noWidgets()
-    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), { false }, {})
+    private val voice = OwnerAsk()
+    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), voice, { false }, {})
 
     @After
     fun done() {
-        OwnerAsk.voiceTarget = null
         scope.cancel()
     }
 
     private fun ask(name: String = "Hanako") = MuseReadGate.Question(MuseReads.CONTACTS, name).also { questions.askMuseReads(it); screen.settle() }
     private fun MuseReadGate.Question.answered() = runBlocking { awaitAnswer(1) }
-    private fun say(answer: OwnerAsk.Answer) { OwnerAsk.voiceTarget?.invoke(answer); screen.settle() }
+    private fun say(answer: OwnerAsk.Answer) { voice.voiceTarget?.invoke(answer); screen.settle() }
 
     @Test
     fun `each button is its own answer, and the card goes`() {
@@ -93,6 +93,18 @@ class OwnerQuestionsTest {
         screen.tap("今回のみ許可")
         screen.tap("キャンセル")
         assertEquals(OwnerAsk.Answer.DENY, question.answered())
+    }
+
+    /** Or the next "いいよ" in the talk would be taken for an answer to it. */
+    @Test
+    fun `a card that is gone takes no more words`() {
+        for (goes in listOf({ screen.tap("拒否") }, { questions.askMuseReads(null) })) {
+            ask()
+            assertNotNull(voice.voiceTarget)
+            goes()
+            screen.settle()
+            assertNull(voice.voiceTarget)
+        }
     }
 
     /** Anyone in the room can speak. */
@@ -160,7 +172,7 @@ class OwnerQuestionsTest {
             File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "api$it.weather.example" }).toJson()).toString())
             widgets.load(disk.root)
             val pad = PinPad(there.activity, there.root, there.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
-            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), { false }, {})
+            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), voice, { false }, {})
             run {
                 asking.askWidgetHosts()
                 there.settle()

@@ -58,6 +58,8 @@ internal class CallTalk(
         fun endPhoneCall(said: String, callGen: Long): Boolean
         /** They ask for another chat; true when the conversation moves there. */
         fun changeChat(said: String): Boolean
+        /** They answer a question on the screen (Muse reading something, a call to make); true when they did. */
+        fun answerQuestion(said: String): Boolean
         /** The answer to Muse's call: yes, no, or null when they do not say which. */
         fun answerMuse(yes: Boolean?, callGen: Long)
         fun hangUp(reason: String)
@@ -155,6 +157,7 @@ internal class CallTalk(
         _state, { calls.isOn(callGen) }, silenceTimer,
         onEndWord = { appScope.launch { words.hangUp("end_word") } },
         onQuickAction = { said -> words.endPhoneCall(said, callGen) || request.byWake && quick.take(said, request.startedAt, callGen, ownerKey) },
+        onAnswer = words::answerQuestion,
         onPictureWords = pictures.full::take,
         onChatWords = words::changeChat,
         onTalk = { quick.showTalk(callGen) },

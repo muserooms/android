@@ -24,6 +24,7 @@ import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.talk.CallTalk
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
@@ -150,6 +151,20 @@ class RunningAppTest {
         assertSame(controls.scene, home.scene)
         assertSame(controls.readGate, home.readGate)
         assertSame(controls.phone.callOut, home.phone.callOut)
+    }
+
+    /** "はい" in the conversation is for the card the screen shows. */
+    @Test
+    fun `what is said in a conversation answers the question on the screen`() {
+        val words = MuseRoomsRuntime::class.java.getDeclaredMethod("callWords").apply { isAccessible = true }.invoke(MuseRoomsRuntime) as CallTalk.Words
+        val heard = mutableListOf<Boolean>()
+        assertFalse(words.answerQuestion("はい"))
+        controls.ownerAsk.callTarget = { heard += it }
+        try {
+            adb.until { words.answerQuestion("いいえ") }
+            settle()
+            assertEquals(listOf(false), heard)
+        } finally { controls.ownerAsk.callTarget = null }
     }
 
     /** Off deletes it, too. */

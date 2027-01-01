@@ -12,6 +12,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.RealtimeCall
 import io.github.muserooms.muse.protocol.SavedPairing
+import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.rtc.VideoCall
@@ -59,6 +60,7 @@ class CallTalkTest {
     private val call = FakeCall()
     private val pictures = ChatPictures()
     private var shown = 0
+    private val asked = mutableListOf<String>()
     private var whileTalking = {}
     private var openSession: suspend () -> Pair<LinkSession, CompletableDeferred<Unit>>? = { session() to stopSignal }
     private var control: OwnedControlSession? = null
@@ -90,6 +92,7 @@ class CallTalkTest {
             override fun changeChat(said: String) = false
             override fun answerMuse(yes: Boolean?, callGen: Long) = Unit
             override fun hangUp(reason: String) { steps += "hang up $reason" }
+            override fun answerQuestion(said: String) = false.also { asked += said }
             override fun messageShown() { shown++ }
         },
         pictures,
@@ -111,6 +114,17 @@ class CallTalkTest {
         talk.close()
         assertTrue(stopSignal.isCompleted)
         assertEquals("close speaker", steps.last())
+    }
+
+    /** With and without video the words come by other ways. */
+    @Test fun whatTheOwnerSaysIsTriedAsAnAnswerToTheQuestionOnTheScreen() = runBlocking {
+        whileTalking = {
+            state.value = state.value.copy(callPhase = CallPhase.LISTENING)
+            setups.single().events.onVoice(VoiceCallEvent.UserTranscript("1", "いいよ"))
+            setups.single().events.onHeard(ThreadMessages.Heard("だめ", here = true), fromStart = true)
+        }
+        talk().run(this)
+        assertEquals(listOf("いいよ", "だめ"), asked)
     }
 
     @Test fun museSpeaksFirstByVoiceOnly() = runBlocking {
