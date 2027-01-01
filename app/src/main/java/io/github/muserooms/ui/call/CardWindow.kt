@@ -4,8 +4,8 @@ import android.content.Context
 import android.graphics.Color
 import android.view.View
 import android.widget.FrameLayout
-import io.github.muserooms.ui.standby.CARD_RADIUS
-import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.common.CARD_RADIUS
+import io.github.muserooms.ui.glass.CardGlass
 
 /**
  * The one frosted window that the conversation, the call card and the talk card share, under the contents

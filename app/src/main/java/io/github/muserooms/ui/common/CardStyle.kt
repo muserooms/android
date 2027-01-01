@@ -1,4 +1,4 @@
-package io.github.muserooms.ui.standby
+package io.github.muserooms.ui.common
 
 import android.graphics.Outline
 import android.view.View
@@ -15,9 +15,6 @@ internal const val SIDE_CARD_SHIFT_PX = 60f
 internal const val SIDE_CARD_IN_DELAY_MS = 120L
 internal const val SIDE_CARD_IN_MS = 520L
 internal const val SIDE_CARD_OUT_MS = 320L
-
-/** How long a side the owner tapped stays in view untouched. */
-internal const val SIDE_LOOK_MS = 60_000L
 
 internal fun roundedOutline(radiusPx: Float): ViewOutlineProvider = object : ViewOutlineProvider() {
     override fun getOutline(view: View, outline: Outline) {

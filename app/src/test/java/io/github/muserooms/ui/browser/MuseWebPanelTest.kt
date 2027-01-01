@@ -12,8 +12,8 @@ import android.widget.EditText
 import io.github.muserooms.R
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike
-import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

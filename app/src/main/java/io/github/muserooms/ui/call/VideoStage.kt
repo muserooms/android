@@ -26,7 +26,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.ui.common.canvasParams
 import io.github.muserooms.ui.common.place
-import io.github.muserooms.ui.standby.roundedOutline
+import io.github.muserooms.ui.common.roundedOutline
 import kotlin.math.hypot
 
 /**

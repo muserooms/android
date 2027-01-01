@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.ui.common.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

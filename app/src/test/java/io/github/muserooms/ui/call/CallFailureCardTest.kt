@@ -4,9 +4,9 @@ import io.github.muserooms.FakeControls
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallFailure.Why
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
-import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel

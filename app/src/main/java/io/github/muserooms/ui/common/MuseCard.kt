@@ -1,4 +1,4 @@
-package io.github.muserooms.ui.settings
+package io.github.muserooms.ui.common
 
 import android.app.Activity
 import android.app.Dialog
@@ -16,9 +16,6 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import io.github.muserooms.ui.common.label
-import io.github.muserooms.ui.common.mint
-import io.github.muserooms.ui.common.roundedBg
 
 /** Makes the [MuseCard]s, at the screen's [scale], and knows which of them show. [onTouch]: a button of one was pressed. */
 internal class MuseCards(private val activity: Activity, val scale: Float, val onTouch: () -> Unit) {

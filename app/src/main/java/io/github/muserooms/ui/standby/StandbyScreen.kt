@@ -15,6 +15,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.browser.PageCrashes
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.common.place
+import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.SwipeLook
 import io.github.muserooms.update.AppUpdater

@@ -6,15 +6,13 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import io.github.muserooms.ui.room.RoomView
-import io.github.muserooms.ui.standby.CardGlass
-import io.github.muserooms.ui.standby.roundedOutline
+import io.github.muserooms.ui.common.roundedOutline
 
 /**
- * Frosted glass behind the cards over the [room], drawn with every frame of its video ([SceneGl]).
+ * Frosted glass behind the cards over the [ground], drawn with every frame of its video ([SceneGl]).
  * Where GL fails, the cards are plain grey.
  */
-internal class LiveGlass(private val room: RoomView, private val scene: SceneGl) : CardGlass {
+internal class LiveGlass(private val ground: GlassGround, private val scene: SceneGl) : CardGlass {
     private class Glass(val host: FrameLayout, val view: TextureView)
 
     private val glasses = mutableListOf<Glass>()
@@ -25,11 +23,11 @@ internal class LiveGlass(private val room: RoomView, private val scene: SceneGl)
     init {
         // Before each frame of the screen: a card, or the scene, may be on its way.
         val follow = ViewTreeObserver.OnPreDrawListener { refresh(); true }
-        room.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        ground.view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(follow)
             override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(follow)
         })
-        if (room.isAttachedToWindow) room.viewTreeObserver.addOnPreDrawListener(follow)
+        if (ground.view.isAttachedToWindow) ground.view.viewTreeObserver.addOnPreDrawListener(follow)
     }
 
     override fun frost(card: FrameLayout, radius: Float, tint: Int): FrameLayout {
@@ -64,15 +62,15 @@ internal class LiveGlass(private val room: RoomView, private val scene: SceneGl)
     /** Tells where the cards are now, if any has moved. New frames of the video need no word from here. */
     private fun refresh(force: Boolean = false) {
         if (scene.failed) return goPlain()
-        val box = room.sceneBox()
-        room.getLocationOnScreen(origin)
+        val box = ground.sceneBox()
+        ground.view.getLocationOnScreen(origin)
         val now = if (box == null) emptyList() else glasses.mapNotNull { g ->
             val texture = g.view.surfaceTexture
             if (texture == null || !g.host.isShown || g.host.width == 0) return@mapNotNull null
             g.host.getLocationOnScreen(at)
             // In screen px: the cards' layer may be scaled.
-            val w = g.host.width * room.cardScale
-            val h = g.host.height * room.cardScale
+            val w = g.host.width * ground.cardScale
+            val h = g.host.height * ground.cardScale
             val part = box.behind((at[0] - origin[0]).toFloat(), (at[1] - origin[1]).toFloat(), w, h) ?: return@mapNotNull null
             SceneGl.Pane(texture, (w / 2).toInt().coerceAtLeast(2), (h / 2).toInt().coerceAtLeast(2), part)
         }

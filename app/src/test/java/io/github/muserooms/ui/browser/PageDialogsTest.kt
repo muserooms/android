@@ -1,8 +1,8 @@
 package io.github.muserooms.ui.browser
 
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike
-import io.github.muserooms.ui.settings.MuseCards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

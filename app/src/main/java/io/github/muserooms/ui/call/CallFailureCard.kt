@@ -7,8 +7,8 @@ import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallFailure.Why
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.common.PerimeterFrameView.SignalMode
-import io.github.muserooms.ui.settings.MuseCards
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest

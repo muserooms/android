@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.ui.OnScreen
-import io.github.muserooms.ui.standby.WIDGET_GLASS_TINT
+import io.github.muserooms.ui.common.WIDGET_GLASS_TINT
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

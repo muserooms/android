@@ -2,6 +2,7 @@ package io.github.muserooms.ui.settings
 
 import io.github.muserooms.R
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.update.WhatsNew
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

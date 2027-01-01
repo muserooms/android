@@ -3,7 +3,7 @@ package io.github.muserooms.ui.call
 import android.view.View
 import android.widget.FrameLayout
 import io.github.muserooms.ui.OnScreen
-import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.glass.CardGlass
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

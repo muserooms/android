@@ -14,13 +14,13 @@ import io.github.muserooms.music.Music
 import io.github.muserooms.room.Widget
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.ui.common.CARD_RADIUS
 import io.github.muserooms.ui.common.Fades
-import io.github.muserooms.ui.standby.CARD_RADIUS
-import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.common.WIDGET_GLASS_TINT
+import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.standby.MusicFront
 import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
 import io.github.muserooms.ui.standby.NowPlayingCard
-import io.github.muserooms.ui.standby.WIDGET_GLASS_TINT
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetInCall
 import io.github.muserooms.ui.standby.WidgetPages

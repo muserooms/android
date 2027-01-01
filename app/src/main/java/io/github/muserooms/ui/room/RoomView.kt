@@ -16,6 +16,7 @@ import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.room.Pictures
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.ui.glass.GlassGround
 import io.github.muserooms.ui.glass.SceneBox
 import io.github.muserooms.ui.glass.SceneGl
 import java.io.File
@@ -31,10 +32,10 @@ import java.util.concurrent.Executors
  * This view wires the parts in `ui/room/`: what plays ([SceneClips]), the player ([ClipPlayer]) and
  * its watchdog ([ClipWatch]), the sideways slide ([SceneSlide]) and the held frame ([HeldFrame]).
  */
-class RoomView @JvmOverloads constructor(
+internal class RoomView @JvmOverloads constructor(
     context: Context,
     private val geo: ScreenGeometry = ScreenGeometry.current,
-) : FrameLayout(context) {
+) : FrameLayout(context), GlassGround {
     private companion object {
         const val TAG = "MuseRoomsRoom"
     }
@@ -428,11 +429,11 @@ class RoomView @JvmOverloads constructor(
         return frames.luma(left, top, right, bottom, spaceW, spaceH)
     }
 
-    /** One design unit of the cards in screen px. */
-    internal val cardScale: Float get() = geo.scale
+    override val view: View get() = this
+    override val cardScale: Float get() = geo.scale
 
-    /** Where the scene is drawn, or null while there is none (the empty room is plain white). */
-    internal fun sceneBox(): SceneBox? {
+    /** Null in the empty room too: it is plain white. */
+    override fun sceneBox(): SceneBox? {
         if (!hasScene || width == 0) return null
         val m = FloatArray(9)
         if (picture.visibility == View.VISIBLE && !playsVideo) {
