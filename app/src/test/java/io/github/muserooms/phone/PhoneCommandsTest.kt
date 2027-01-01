@@ -7,10 +7,14 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.assertRefused
+import io.github.muserooms.base.FeatureScope
+import io.github.muserooms.command.noSensors
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.calls.PastCall
 import io.github.muserooms.run
+import io.github.muserooms.service.MuseRoomsRuntime
 import java.time.ZoneOffset
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -34,9 +38,10 @@ class PhoneCommandsTest {
     private var paired = true
     private val sent = mutableListOf<Int>()
     private val notices = PhoneNotices({ null }) { null }
-    private val commands = PhoneCommands.commands(
-        { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }, FakeAskedPhone(), notices,
-    ) { number -> sent += number; JSONObject() }
+    private val phone = FakeAskedPhone()
+    private val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
+    private val commands = PhoneFeature({ phone }, { notices }, { PhoneNearby { phone } }, { noSensors() }) { _, number -> sent += number; JSONObject() }
+        .commands(FeatureScope(session, { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }))
 
     @After fun forget() = MuseReadGate.forgetOwner()
 

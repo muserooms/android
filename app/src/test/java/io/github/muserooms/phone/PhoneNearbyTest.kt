@@ -30,8 +30,9 @@ class PhoneNearbyTest {
     }
 
     private val phone = FakeAskedPhone()
+    private val nearby = PhoneNearby { phone }
     private val pauses = mutableListOf<Long>()
-    private fun look() = runBlocking { PhoneNearby.look(phone) { pauses += it } }
+    private fun look() = runBlocking { nearby.look { pauses += it } }
 
     @Test fun itReadsTheSignalSeveralTimes() {
         repeat(Nearness.READINGS) { phone.signal += -50 }
@@ -55,7 +56,7 @@ class PhoneNearbyTest {
 
     @Test fun withNoPhoneSetTheOwnerIsNotEvenAsked() {
         phone.address = null
-        val e = assertThrows(CommandFailure::class.java) { runBlocking { PhoneNearby.tell(phone) } }
+        val e = assertThrows(CommandFailure::class.java) { runBlocking { nearby.tell() } }
         assertTrue("No phone is set" in e.message.orEmpty())
     }
 }

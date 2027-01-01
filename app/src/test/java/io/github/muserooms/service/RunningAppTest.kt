@@ -11,6 +11,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.notice.iphone.PhoneNotice
@@ -139,15 +140,18 @@ class RunningAppTest {
         adb("WAKE_WORD")
         MuseReadGate.setAlways(MuseReads.LIGHT, true)
         try {
-            Sensors.setLogging(false)
-            assertFalse(runBlocking { LightCommands.log() }.getBoolean("logging"))
+            controls.sensors.setLogging(false)
+            assertFalse(runBlocking { LightCommands(controls.sensors).log() }.getBoolean("logging"))
             adb.until { !File(app.filesDir, Sensors.LOG_FILE).exists() }
-            Sensors.setLogging(true)
-            assertTrue(runBlocking { LightCommands.log() }.getBoolean("logging"))
+            controls.sensors.setLogging(true)
+            assertTrue(runBlocking { LightCommands(controls.sensors).log() }.getBoolean("logging"))
             Settings.System.putInt(app.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 51)
-            assertEquals(20, runBlocking { LightCommands.now() }.getInt("screen_percent"))
-            assertEquals(20, runBlocking { Sensors.now() }!!.screen)
-        } finally { MuseReadGate.setAlways(MuseReads.LIGHT, false) }
+            assertEquals(20, runBlocking { LightCommands(controls.sensors).now() }.getInt("screen_percent"))
+            assertEquals(20, runBlocking { controls.sensors.now() }!!.screen)
+            MuseRoomsRuntime.setResting(true)
+            assertEquals(DeviceProfile.current.screen.restPercent, runBlocking { controls.sensors.now() }!!.screen)
+            assertNull("no phone is set, so the owner is not looked for", runBlocking { controls.sensors.now() }!!.owner.ifEmpty { null })
+        } finally { MuseRoomsRuntime.setResting(false); MuseReadGate.setAlways(MuseReads.LIGHT, false) }
     }
 
     @Test

@@ -5,6 +5,8 @@ import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.AskedPhone
+import io.github.muserooms.phone.PhoneNearby
+import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.widget.WidgetControls
 import org.json.JSONObject
@@ -21,6 +23,10 @@ internal interface FeatureHome {
     val scheduled: NoticeControls
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
+    /** Whether the owner is near, going by their phone. */
+    val nearby: PhoneNearby
+    /** The light around the device and its log. */
+    val sensors: Sensors
     /** The setup of a wake word of the owner's own. */
     val wakeWord: WakeWordSetup
     /** Sends the recording of the phone call [number] (1: the latest) to Muse. */

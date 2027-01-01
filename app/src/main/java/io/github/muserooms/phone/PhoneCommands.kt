@@ -13,7 +13,8 @@ import org.json.JSONObject
 
 /** What Muse can ask of the owner's iPhone: its notifications, calls and contacts. The owner is asked first ([MuseReadGate]). */
 internal object PhoneCommands {
-    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, notices: PhoneNotices, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
+    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, notices: PhoneNotices, nearby: PhoneNearby,
+        nearbyLog: suspend () -> JSONObject, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
         Command(
             name = "phone.notifications",
             description = "List the owner's iPhone notifications of the last week that the Echo Show kept, newest first: time, minutes_ago, " +
@@ -79,7 +80,7 @@ internal object PhoneCommands {
             timeoutMs = 60_000L,
         ) {
             guard()
-            PhoneNearby.tell(phone)
+            nearby.tell()
         },
         Command(
             name = "phone.nearby_log",
@@ -89,7 +90,7 @@ internal object PhoneCommands {
             timeoutMs = 50_000L,
         ) {
             guard()
-            PhoneNearby.log()
+            nearbyLog()
         },
         Command(
             name = "phone.call",
