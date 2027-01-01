@@ -13,6 +13,7 @@ import io.github.muserooms.ui.standby.StandbyNotice.Kind
 import io.github.muserooms.ui.standby.StandbyNotice.Tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,6 +44,10 @@ class StandbyNoticeTest {
         val wifi = warning.copy(problem = Problem(Problem.Kind.NO_WIFI, words(R.string.error_wifi_disconnected)))
         assertEquals(words(R.string.standby_no_wifi), notice(wifi, long).text)
         assertEquals(Tap.RECONNECT, notice(wifi, long).tap)
+        val silent = homeState.copy(linkConnected = false, vmUnreachable = true)
+        assertEquals(words(R.string.standby_open_muse) to Tap.RECONNECT, notice(silent, long).let { it.text to it.tap })
+        assertNull("without an avatar no microphone either", notice(silent.copy(avatarAssets = AvatarAssets()), long).icon)
+        assertEquals("no Wi-Fi comes first", words(R.string.standby_no_wifi), notice(silent.copy(problem = wifi.problem), long).text)
     }
 
     @Test
@@ -135,10 +140,12 @@ class LinkOutageTest {
     }
 
     @Test
-    fun `a sleeping VM and a needed pairing are no outage`() {
-        for (st in listOf(down.copy(linkResting = true), down.copy(suspendedVmId = "vm"), down.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, "")))) {
-            assertFalse(outage.long(st, 1_000))
-            assertFalse(outage.long(st, 900_000))
-        }
+    fun `a VM that does not answer is one too, a needed pairing is not`() {
+        val silent = down.copy(vmUnreachable = true)
+        assertFalse(outage.long(silent, 1_000))
+        assertTrue(outage.long(silent, 121_000))
+        val lost = down.copy(problem = Problem(Problem.Kind.PAIR_AGAIN, ""))
+        assertFalse(outage.long(lost, 200_000))
+        assertFalse(outage.long(lost, 900_000))
     }
 }

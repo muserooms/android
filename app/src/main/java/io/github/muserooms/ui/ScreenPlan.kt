@@ -13,7 +13,7 @@ import java.io.File
  *
  * [callOpen]: the conversation has come into view. [stageChanged]: the last plan had another stage.
  * [settingsOpen], [pageOpen]: the owner has the settings, or a page in the browser, open. [callAsked]: a card
- * asks whether to call someone. [sleepLoop] is Muse's own sleeping clip if it left one; the VM cannot make one while it sleeps.
+ * asks whether to call someone. [sleepLoop] is Muse's own sleeping clip if it left one.
  */
 internal class ScreenPlan(
     st: MuseRoomsUiState,
@@ -29,20 +29,19 @@ internal class ScreenPlan(
     val conversation = stage == ScreenStage.CALL && callOpen
     /** A conversation without video: its window has the right side. */
     val captions = conversation && !st.talkHasVideo
-    val suspended = stage == ScreenStage.STANDBY && st.suspendedVmId != null
     /** At rest, with the room dimmed. */
-    val resting = stage == ScreenStage.STANDBY && st.resting && !suspended
+    val resting = stage == ScreenStage.STANDBY && st.resting
     /** The panel's brightness goes down. */
     val low = stage == ScreenStage.STANDBY && st.resting
     /** The clock and the cards: on the home screen, and while a call has not come into view yet. */
-    val home = (stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callOpen && !(st.talkHasVideo && callAsked))) && !suspended && !resting
+    val home = (stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callOpen && !(st.talkHasVideo && callAsked))) && !resting
     val setup = stage == ScreenStage.SETUP
-    val sleepClip: File? = if (suspended || resting) sleepLoop() else null
+    val sleepClip: File? = if (resting) sleepLoop() else null
     /** Live H.264 and avatar clips share the hardware decoder, so the room steps aside for live video. */
     val liveVideo = stage == ScreenStage.CALL && st.talkHasVideo
     /** Muse's live video is on the screen: also beside the card that asks whether to call someone. */
     val videoInView = liveVideo && (callOpen || callAsked)
-    val room = !setup && (!suspended || sleepClip != null)
+    val room = !setup
     /** muse.ai covers everything but the call edge; the room pauses underneath. */
     val page = pageOpen && room
     /** The settings stay open, unless a conversation has just begun: it takes them away. */
@@ -92,7 +91,7 @@ internal enum class MuseStand {
  * so does the ring while Muse's avatar is still on its way.
  */
 internal fun museAlone(plan: ScreenPlan, st: MuseRoomsUiState, hasScene: Boolean, widgetUp: Boolean): Boolean =
-    !hasScene && !plan.setup && !plan.suspended && !widgetUp &&
+    !hasScene && !plan.setup && !widgetUp &&
         st.errorSeverity == ErrorSeverity.NONE && (st.avatarAssets.hasAnyMedia || st.avatarLoading)
 
 /** The avatar's clip for where the call stands. */

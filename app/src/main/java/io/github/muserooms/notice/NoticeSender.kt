@@ -6,7 +6,6 @@ import io.github.muserooms.base.oneRound
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
-import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.state.MuseRoomsUiState
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +23,6 @@ internal class NoticeSender(
     private val link: ControlLink,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     private val pause: suspend (Long) -> Unit = { delay(it) },
-    private val wake: suspend (GadgetStateStore, SavedPairing, String) -> Unit = { st, pairing, vm -> st.wake(pairing, vm) },
 ) {
     private var loopJob: Job? = null
 
@@ -47,35 +45,21 @@ internal class NoticeSender(
     }
 
     /**
-     * Sends a due notice to Muse in the device's own chat. A sleeping VM is woken for it (the one
-     * exception to never waking it), and the control link is given a few minutes to come up.
+     * Sends a due notice to Muse in the device's own chat. While the control link is down it is given a few
+     * minutes to come up; the connection service wakes a VM that does not answer.
      */
     internal suspend fun send(n: NoticeControls.Notice) {
         val st = store() ?: return NoticeControls.settled(n)
         val pairing = st.loadPairing() ?: return NoticeControls.settled(n)
         fun readyLink() = link.control?.takeIf { it.ownerKey == pairing.pairingId && it.session.isReadyAndOpen }
-        if (readyLink() == null) {
-            // It can rest without the server's list saying so: then it only does not answer.
-            val sleeping = state.value.suspendedVmId ?: link.lastVm?.takeIf { it.first == pairing.pairingId && state.value.linkResting }?.second
-            if (sleeping != null) {
-                Log.i(TAG, "Waking the VM for notice ${n.name}")
-                try {
-                    wake(st, pairing, sleeping)
-                } catch (e: Exception) {
-                    e.throwIfStopped()
-                    // The link may still come up by itself, so the notice waits for it all the same.
-                    Log.w(TAG, "Waking for notice ${n.name} failed: ${e.javaClass.simpleName}: ${e.message}")
-                }
-                link.retryNow()
-            }
-        }
+        if (readyLink() == null && state.value.vmUnreachable) link.retryNow()
         val until = elapsedMs() + 4 * 60_000L
         var open = readyLink()
         var looks = 0
         while (open == null && elapsedMs() < until) {
             pause(3_000L)
-            // Waking takes a while, and a link that found the VM asleep waits minutes before it looks again.
-            if (++looks % 5 == 0 && state.value.linkResting) link.retryNow()
+            // Waking takes a while, and the service waits up to a minute between two tries.
+            if (++looks % 5 == 0 && state.value.vmUnreachable) link.retryNow()
             open = readyLink()
         }
         if (open == null) {

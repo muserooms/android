@@ -85,7 +85,7 @@ All notable changes to this fork are recorded here. The format follows
 - "Let Muse do it" in the browser is a switch that shows whether Muse may work the page, and is on when the browser opens. It looked off then, and after 45 idle seconds, though Muse could act. While it
   is off Muse can neither read the page nor open another one, which turned it on again.
 - `browser.read` never gives what is in a password field. A field without an `aria-label` was labelled with its value. Fields for passwords shown as plain text, by their name or `autocomplete`, count too.
-- After Muse's VM rested, a scheduled notice wakes it also when it only did not answer, asks for the link again while it wakes, and is tried again within its hour when it could not be sent; it was
+- While Muse's VM does not answer, a scheduled notice asks for the link again every 15 seconds, and is tried again within its hour when it could not be sent; it was
   marked as sent before that. A conversation that woke the VM also has the link for commands connect at once, not minutes later.
 - A failed look for a new version is repeated after 10 minutes, not after six hours, and a failed automatic update within the same hour, not the next day. Muse is told of an update again when the
   message did not go out.
@@ -152,8 +152,7 @@ All notable changes to this fork are recorded here. The format follows
   about an unreadable wake word has no dark microphone on its dark ground.
 - Settings, a passcode pad or a question left open over a web page that plays sound close by themselves too, after the same time as elsewhere (`IdleScreen`).
   The page goes on. Before, the sound kept them open.
-- A scheduled notice whose wake-up of Muse's VM fails says so in the log, and stopping it while it wakes really stops it (`NoticeSender`). The token dialog goes
-  with its screen, and `reset` of `ACTION_PREVIEW_UI` ends the `offline` sample too.
+- The token dialog goes with its screen, and `reset` of `ACTION_PREVIEW_UI` ends the `offline` sample too.
 - `muserooms.call`: when the owner presses the answer button, Muse is told `accepted` only once the conversation is on. When it cannot open, Muse gets `no_answer`
   with the reason, instead of going on as if they were talking (`MuseRing`).
 - Conversations with video: Muse is on white over the whole screen, which opens from a point (`VideoStage`), instead of in a round frame. The live video shows Muse
@@ -224,6 +223,10 @@ All notable changes to this fork are recorded here. The format follows
   question mark, and endings such as 「どうする」, 「教えてね」, "let me know" and 「吗」 (`Questions`).
 - Muse Gadget SDK v0.10.3. In a conversation with video, sound has to last about 0.3 s to count as speech: any short one cancelled the countdown on
   silence. The longer wait after a question of Muse lasts until its next reply.
+- The link to Muse follows the official clients when the VM does not answer: it asks for the VM to be woken (`POST /vm/wake`) and tries again after
+  2 seconds to a minute, also when the server lists the VM as `SUSPENDED` (`ServicePolicy` with its defaults). The full screen "Muse is suspended" is
+  gone. The home screen stays, "Hey Muse" and a tap still start a conversation, and after two minutes a line at the bottom says to open Muse on a phone
+  (`vmUnreachable`), since the server may refuse to wake the VM for a device.
 
 ## [0.5.0] - 2026-12-30
 

@@ -83,7 +83,7 @@ internal class SavedOwner(
                 pairedUsername = pairing?.username ?: "",
                 museName = effectiveName,
                 linkConnected = effectiveConnected,
-                suspendedVmId = if (sameOwner) prev.suspendedVmId else null,
+                vmUnreachable = sameOwner && prev.vmUnreachable,
                 avatarAssets = if (!sameOwner) {
                     effectiveCachedAvatar
                 } else if (prev.avatarAssets.ownerKey == ownerKey && prev.avatarAssets.hasAnyMedia) {

@@ -43,9 +43,8 @@ data class MuseRoomsUiState(
     val linkConnected: Boolean = false,
     /** The device has a working network (validated); false while Wi-Fi is away. */
     val networkUp: Boolean = true,
-    /** The link waits for Muse's VM to wake (it rests); a call wakes it, so talk stays allowed. */
-    val linkResting: Boolean = false,
-    val suspendedVmId: String? = null,
+    /** Muse's VM did not answer at the last try. A conversation may still wake it, so talk stays allowed. */
+    val vmUnreachable: Boolean = false,
     val linkStatusText: String = "Unpaired",
     val pairingWindowOpen: Boolean = false,
     val pairingRemainingSec: Int = 0,
@@ -125,28 +124,17 @@ data class MuseRoomsUiState(
     val errorSeverity: ErrorSeverity get() = problem?.kind?.severity ?: ErrorSeverity.NONE
     val errorMessage: String get() = problem?.message.orEmpty()
 
-    internal fun observeVm(owner: String, vmId: String, suspended: Boolean): MuseRoomsUiState {
-        if (!isPaired || pairedOwnerKey != owner || linkConnected) return this
-        // Keep the notice until the control link registers, even if the VM is already starting.
-        if (suspendedVmId == vmId) return this
-        if (!suspended) return copy(suspendedVmId = null)
-        return copy(suspendedVmId = vmId, problem = null)
-    }
+    /** Paired, but without the control link, so the mark is grey. A needed re-pair has its own screen. */
+    val linkDown: Boolean get() = isPaired && !linkConnected && errorSeverity != ErrorSeverity.AUTH_REQUIRED
 
-    /**
-     * Muse cannot be reached now: paired, but the control link is down and not because the VM rests
-     * (a call wakes a resting VM) or a re-pair is needed (that has its own screen). The mark is grey
-     * then, and a conversation does not start.
-     */
-    val linkBlocksTalk: Boolean
-        get() = isPaired && !linkConnected && suspendedVmId == null && !linkResting &&
-            errorSeverity != ErrorSeverity.AUTH_REQUIRED
+    /** No conversation starts while the link is down, unless it is only the VM that does not answer. */
+    val linkBlocksTalk: Boolean get() = linkDown && !vmUnreachable
 
     /** The side chat the conversation is in; empty in the main one, and while Muse only calls. */
     val sideChatName: String get() = if (museCalling || activeChatName == ChatTargets.MAIN) "" else activeChatName
 
     /** Grey and still trying: the network is up, so the link is on its way (moving grey mark). */
-    val linkConnecting: Boolean get() = linkBlocksTalk && networkUp
+    val linkConnecting: Boolean get() = linkDown && networkUp
 
     val effectiveStage: ScreenStage
         get() = when {

@@ -18,13 +18,9 @@ Where this app differs from the official one is listed in [muse-sdk-gaps.md](mus
 
 ## How this app uses the SDK
 
-The SDK's `GadgetService` handles the connection to Muse. The app passes its policies in `ServicePolicy`. It passes these 3 policies.
+The SDK's `GadgetService` handles the connection to Muse. The app passes its policies in `ServicePolicy`. The app keeps the official behaviour and sets only one thing: while there is no network, it waits and does not try to connect.
 
-- Do not wake a suspended VM. Wake it only to start a conversation or to send a notice
-- Do not connect to a VM with `vm_state: SUSPENDED`
-- Wait while there is no network
-
-The app calls `retryNow()` when Wi-Fi comes back, when pairing completes and when it has woken the VM for a notice. It calls `reconnect()` when the "can't reach Muse" message is tapped and when it sends a conversation end that could not be sent before.
+The app calls `retryNow()` when Wi-Fi comes back, when pairing completes and while a notice waits for a VM that does not answer. It calls `reconnect()` when the "can't reach Muse" message is tapped and when it sends a conversation end that could not be sent before.
 
 As the owner's data, the app passes the room scene (`room`), widgets (`widgets`), notices (`notices.json`) and the history of the iPhone's notifications and calls (`phone_notices.sealed`) to `GadgetStateStore`. These are deleted when the pairing is gone.
 

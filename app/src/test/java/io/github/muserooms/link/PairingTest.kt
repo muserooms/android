@@ -97,7 +97,7 @@ class PairingTest {
         notes.save("hanako", "Dentist at 10")
         ChatTargets("Cooking", mapOf("Cooking" to UUID.randomUUID().toString()), "vm-1").save(storeDir, "hanako")
         saved.show()
-        state.value = state.value.copy(transcriptText = "What Hanako said", museName = "Jolly", suspendedVmId = "vm-1")
+        state.value = state.value.copy(transcriptText = "What Hanako said", museName = "Jolly", vmUnreachable = true)
         hanakosCall = calls.begin("hanako") { true }
         assertEquals("Cooking", state.value.chats?.selected)
         assertEquals("Dentist at 10", state.value.pinnedNotice)
@@ -151,7 +151,7 @@ class PairingTest {
         assertEquals("taro", state.value.pairedOwnerKey)
         assertTrue(state.value.isPaired)
         assertNothingOfHanako()
-        assertNull(state.value.suspendedVmId)
+        assertFalse(state.value.vmUnreachable)
         assertTrue("end talk: owner_switched" in steps)
         assertFalse(endCalls.hasPending("hanako"))
         assertNull(links.cachedVmTarget)

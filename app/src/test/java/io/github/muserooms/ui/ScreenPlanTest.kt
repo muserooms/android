@@ -22,7 +22,7 @@ class ScreenPlanTest {
 
     /** The layers that show, from the bottom to the top. */
     private fun ScreenPlan.layers() = listOfNotNull("room".takeIf { room }, "home".takeIf { home }, "conversation".takeIf { conversation },
-        "setup".takeIf { setup }, "suspended".takeIf { suspended }, "page".takeIf { page }, "mark".takeIf { mark }, "settings".takeIf { settings })
+        "setup".takeIf { setup }, "page".takeIf { page }, "mark".takeIf { mark }, "settings".takeIf { settings })
 
     private fun plan(st: MuseRoomsUiState, callOpen: Boolean = false) = ScreenPlan(st, callOpen)
 
@@ -64,14 +64,16 @@ class ScreenPlanTest {
     }
 
     @Test
-    fun `a suspended VM shows its page, or Muse asleep in its room`() {
-        val st = homeState.copy(suspendedVmId = "vm", linkConnected = false)
-        assertEquals(listOf("suspended", "mark"), plan(st).layers())
-        val asleep = ScreenPlan(st, callOpen = false) { clip }
-        assertEquals(listOf("room", "suspended", "mark"), asleep.layers())
-        assertEquals(clip, asleep.sleepClip)
-        assertTrue("dark as well when it rests", plan(st.copy(resting = true)).low)
-        assertNull("only asleep", ScreenPlan(homeState, callOpen = false) { clip }.sleepClip)
+    fun `a VM that does not answer leaves the home screen as it is`() {
+        val st = homeState.copy(vmUnreachable = true, linkConnected = false)
+        assertEquals(plan(homeState).layers(), plan(st).layers())
+        assertTrue(plan(st).home)
+    }
+
+    @Test
+    fun `Muse's own sleeping clip plays only at rest`() {
+        assertEquals(clip, ScreenPlan(homeState.copy(resting = true), callOpen = false) { clip }.sleepClip)
+        assertNull(ScreenPlan(homeState, callOpen = false) { clip }.sleepClip)
     }
 
     @Test

@@ -61,7 +61,7 @@ Muse makes the room over several rounds. One round makes up to 6 videos.
 | --- | --- |
 | The usual loop | All the time on the standby screen |
 | Connecting, listening, thinking, speaking | In a conversation, in that state |
-| Sleeping | While Muse is suspended, and while the screen rests |
+| Sleeping | While the screen rests |
 | Music | While music from your phone plays on the Echo Show. Ask for the avatar listening to music or DJing |
 | Incoming call | While the iPhone you set rings, beside the caller's card ([phone-gate.md](phone-gate.md#incoming-calls)) |
 | Short moves (waving, jumping, any name) | Once, when Muse plays it; then the loop comes back |

@@ -4,6 +4,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
+import io.github.muserooms.muse.protocol.ServicePolicy
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
@@ -56,15 +57,21 @@ class ServiceEventsTest {
         assertEquals(before, state)
     }
 
-    @Test fun aRestingVmLetsTalkAndMarksTheLinkResting() {
+    @Test fun aVmThatDoesNotAnswerStaysGreyButLetsTalk() {
         assertTrue(state.linkBlocksTalk)
-        runtime.link.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
-        assertTrue(state.linkResting)
-        // A call wakes a resting VM, so the grey "cannot reach Muse" rule does not apply.
+        runtime.link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNREACHABLE))
+        // A conversation may wake it.
         assertFalse(state.linkBlocksTalk)
-        runtime.link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
-        assertFalse(state.linkResting)
+        assertTrue(state.linkDown)
+        assertTrue(state.linkConnecting)
+        runtime.link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.CLOSED))
         assertTrue(state.linkBlocksTalk)
+    }
+
+    @Test fun theLinkKeepsTheOfficialPolicyBesidesTheNetwork() {
+        val online = { true }
+        assertEquals(ServicePolicy(isNetworkAvailable = online), runtime.linkPolicy.copy(isNetworkAvailable = online))
+        assertFalse("no network in this test", runtime.linkPolicy.isNetworkAvailable())
     }
 
     @Test fun talkIsRefusedWhileMuseCannotBeReached() {
@@ -74,12 +81,6 @@ class ServiceEventsTest {
         // Refused before any other check: no microphone message, no setup screen.
         assertEquals("", state.errorMessage)
         assertEquals(null, state.setupOverrideStep)
-    }
-
-    @Test fun aSuspendedVmShowsTheRestingNotice() {
-        runtime.link.onServiceEvent(ServiceEvent.VmChosen("vm-1", suspended = true))
-        assertEquals("vm-1", state.suspendedVmId)
-        assertFalse(state.linkConnected)
     }
 
     @Test fun anUnpairFromMuseTakesTheDeviceBackToSetup() {

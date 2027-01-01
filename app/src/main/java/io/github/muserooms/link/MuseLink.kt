@@ -30,8 +30,6 @@ import kotlinx.coroutines.launch
 internal interface ControlLink {
     /** The link that was registered last; its session may have closed since. */
     val control: OwnedControlSession?
-    /** The owner and the VM the link chose last. */
-    val lastVm: Pair<String, String>?
     /** Cuts short a wait of the service, if it is in one. */
     fun retryNow()
 }
@@ -70,16 +68,14 @@ internal class MuseLink(
     }
 
     /**
-     * The SDK's connection service (refresh, VM lookup, control link, reconnects), with this app's
-     * policy: let a sleeping VM rest, honour vm_state SUSPENDED, and wait while offline.
+     * The SDK's connection service (refresh, VM lookup, control link, reconnects), as the
+     * official clients do it. Only without a network it waits instead of trying.
      */
     @Volatile private var service: GadgetService? = null
     private var serviceJob: Job? = null
     private val active = AtomicReference<OwnedControlSession?>(null)
     private val nextSessionSeq = AtomicLong(0L)
     @Volatile private var lastWaitReason: WaitReason? = null
-    @Volatile override var lastVm: Pair<String, String>? = null
-        private set
 
     override val control: OwnedControlSession? get() = active.get()
     override val waiting: Boolean get() = service?.isWaiting == true
@@ -161,27 +157,17 @@ internal class MuseLink(
         val owner = st.loadPairing()?.pairingId.orEmpty()
         when (event) {
             is ServiceEvent.Waiting -> {
-                // Says why the mark is not blue yet: offline, a token retry, a resting VM, a backoff.
+                // Says why the mark is not blue yet: offline, a token retry, a backoff.
                 if (event.reason != lastWaitReason || event.reason == WaitReason.RETRY) {
                     Log.i(TAG, "Muse link waits ${event.delayMs / 1000}s: ${event.reason}")
                 }
                 lastWaitReason = event.reason
-                val resting = event.reason == WaitReason.VM_RESTING
-                if (resting != _state.value.linkResting) _state.update { it.copy(linkResting = resting) }
                 onServiceWaiting(event.reason)
             }
-            is ServiceEvent.VmChosen -> {
-                room.clearWifiWarning()
-                lastVm = owner to event.vmId
-                _state.update { s ->
-                    val seen = s.observeVm(owner, event.vmId, event.suspended)
-                    if (event.suspended && st.matchesPairing(owner)) seen.copy(linkConnected = false) else seen
-                }
-            }
+            is ServiceEvent.VmChosen -> room.clearWifiWarning()
             is ServiceEvent.Registered -> {
                 val connection = event.connection ?: return
                 CallDiagnostics.record("control", "registered")
-                if (_state.value.linkResting) _state.update { it.copy(linkResting = false) }
                 onRegistered(
                     ownerKey = connection.pairing.pairingId,
                     pairingUsername = connection.pairing.username,
@@ -210,6 +196,7 @@ internal class MuseLink(
             WaitReason.OFFLINE -> _state.update {
                 if (!it.isPaired) it else it.copy(
                     linkConnected = false,
+                    vmUnreachable = false,
                     linkStatusText = texts.get(R.string.status_wifi_disconnected, "Wi-Fi disconnected"),
                     problem = Problem(Problem.Kind.NO_WIFI, texts.get(R.string.error_wifi_disconnected, "Wi-Fi is disconnected")),
                 )
@@ -217,16 +204,18 @@ internal class MuseLink(
             WaitReason.TOKEN -> _state.update {
                 if (!it.isPaired) it else it.copy(
                     linkConnected = false,
+                    vmUnreachable = false,
                     linkStatusText = texts.get(R.string.status_waiting_auth_refresh, "Waiting to refresh auth"),
                     problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_token_refresh_temp, "Temporary token refresh failure. Retrying.")),
                 )
             }
             WaitReason.NO_VM -> _state.update {
-                if (!it.isPaired) it else it.copy(linkConnected = false, linkStatusText = texts.get(R.string.status_waiting_vm, "Waiting for VM"))
+                if (!it.isPaired) it else it.copy(linkConnected = false, vmUnreachable = false, linkStatusText = texts.get(R.string.status_waiting_vm, "Waiting for VM"))
             }
             WaitReason.UNPAIRED -> _state.update {
                 if (it.isPaired) it else it.copy(linkConnected = false, linkStatusText = texts.get(R.string.status_unpaired, "Unpaired"))
             }
+            // No VM rests: the app keeps the official policy.
             WaitReason.RETRY, WaitReason.VM_RESTING -> Unit
         }
     }
@@ -245,6 +234,7 @@ internal class MuseLink(
             if (isLive(ownerKey)) s
             else s.copy(
                 linkConnected = false,
+                vmUnreachable = outcome == LinkOutcome.UNREACHABLE,
                 linkStatusText = if (s.isPaired) {
                     texts.format(R.string.status_reconnecting, "%1\$s reconnecting…", s.museName)
                 } else {
@@ -310,7 +300,7 @@ internal class MuseLink(
                     museName = name,
                     linkConnected = true,
                     linkStatusText = texts.format(R.string.status_connected, "%1\$s connected", name),
-                    suspendedVmId = null,
+                    vmUnreachable = false,
                     avatarAssets = if (!sameOwner) {
                         diskAvatar
                     } else if (prev.avatarAssets.ownerKey == ownerKey && prev.avatarAssets.hasAnyMedia) {

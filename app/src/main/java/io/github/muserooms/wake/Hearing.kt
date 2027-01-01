@@ -228,7 +228,6 @@ internal class Hearing(
             callActive -> "call"
             service != null -> service
             now < s.postHangupGuardUntilElapsedMs -> "after_hangup"
-            s.suspendedVmId != null -> "vm_asleep"
             !s.isPaired -> "unpaired"
             s.effectiveStage != ScreenStage.STANDBY -> "screen_${s.effectiveStage.name.lowercase()}"
             s.resting && !s.restListens -> "resting"

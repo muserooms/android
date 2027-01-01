@@ -202,19 +202,17 @@ object MuseRoomsRuntime {
         override fun unpaired(hangupReason: String, message: String) = pairing.unpaired(hangupReason, message)
     }
 
-    /** The SDK's connection service with this app's commands and policy. */
+    /** As the official clients do it; only without a network the service waits instead of trying. */
+    internal val linkPolicy by lazy { ServicePolicy(isNetworkAvailable = network::isOnline) }
+
+    /** The SDK's connection service with this app's commands. */
     private fun gadgetService(st: GadgetStateStore, onEvent: (ServiceEvent) -> Unit) = GadgetService(
         st,
         // The service fills in each pairing's node id.
         buildDeviceDescription(nodeId = ""),
         commands = { owner -> commands.build(this, owner.pairingId, sound.player) },
         onEvent = onEvent,
-        policy = ServicePolicy(
-            // The VM is left to sleep; a call or a due notice wakes it on purpose.
-            wakeUnreachableVm = false,
-            skipSuspendedVm = true,
-            isNetworkAvailable = network::isOnline,
-        ),
+        policy = linkPolicy,
         onCommandEvent = CallDiagnostics::record,
         // Crash reports stay off: none are recorded or sent unless the owner opts in.
     )

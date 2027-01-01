@@ -39,7 +39,7 @@ Form: video made with your video generation
 - The room must not shift between videos. Follow "Keeping every clip aligned" below for every clip.
 - With the same camera, room, framing and 1440x480 size (no zooming in, no close-ups, no other places unless asked), make short clips and save each with scene.add_action:
   - connect, listen, think, speak: seamless loops the device plays automatically during calls, in that state.
-  - sleep: a calm seamless loop of you asleep in the room, dimmer light. The device plays it while your VM is suspended, so make it now; you cannot run then.
+  - sleep: a calm seamless loop of you asleep in the room, dimmer light. The device plays it while the screen rests.
   - music (optional, when the owner asks; always saved under the name music, even for a DJ set): a seamless loop of you with music in the room: listening to it (swaying to the beat, nodding along) or playing a DJ set, whichever the owner prefers (ask if they did not say). The device loops it on standby while the owner's phone plays music through the Echo Show; without it the main loop plays.
   - incoming (optional, when the owner asks; always saved under the name incoming): a seamless loop of you noticing a call coming in on the owner's phone in the room (turning toward it, a little start, waving them over to it), as the owner prefers. The device loops it while the owner's iPhone rings, with the caller's card beside you; without it the main loop plays.
   - walk, jump, wave, shopping, or any name you like: one-shot clips, inserted into the main loop. scene.action plays one exactly once, then the main loop comes back by itself: it never loops, and there is no stop. To show it again, call scene.action again after it ends. They do not need to loop.

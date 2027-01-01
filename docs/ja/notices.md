@@ -19,11 +19,11 @@ Museは`notice.schedule`で予定を登録します。登録した予定は`noti
 
 たとえば7:00から10:00に表示する予定なら、端末は6:50に依頼し、届いたものを7:00から10:00まで表示します。
 
-## 休止中のVM
+## Museが応答しないとき
 
-端末は、ふだんは休止中のMuseのVMを起こしません。起こすのは、会話を始めるときと、お知らせを依頼するときだけです。
+MuseのVMが応答しない間、端末はふだんと同じようにVMを起こすよう依頼し、15秒ごとに接続を試します。
 
-起こしてから4分たってもMuseに接続できなければ、その日の送信は中止します。このときログに残るのは`Notice <名前> not sent`です。
+4分たってもMuseに接続できなければ、その日の送信は中止します。このときログに残るのは`Notice <名前> not sent`です。
 
 ## 送信できなかったとき
 
@@ -59,5 +59,5 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | ファイル | 内容 |
 | --- | --- |
 | `app/.../notice/NoticeControls.kt` | 予定の保存、時刻の判定、Muse向けのコマンド |
-| `app/.../notice/NoticeSender.kt` | `ensureLoop`（30秒ごとに確認）と`send`（VMを起こして送信） |
+| `app/.../notice/NoticeSender.kt` | `ensureLoop`（30秒ごとに確認）と`send`（接続を待って送信） |
 | `app/src/test/.../NoticeScheduleTest.kt` | 時刻の判定のテスト |

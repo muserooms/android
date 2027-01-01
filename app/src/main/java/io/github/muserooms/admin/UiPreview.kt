@@ -92,17 +92,16 @@ internal class UiPreview(
             // One setup screen as it looks (1 token, 2 pairing, 3 passcode, 4 done); "reset" or its
             // close button leaves it. Nothing is started: pairing waits for its button.
             "setup1", "setup2", "setup3", "setup4" -> _state.update { it.copy(setupOverrideStep = mode.last().digitToInt()) }
-            "suspended" -> _state.update { it.copy(suspendedVmId = "preview") }
-            // For a look at the offline mark; the next link event or "reset" puts the real state back.
-            "offline" -> {
+            // For a look at the offline mark, and after two minutes the line; the next link event or "reset" puts the
+            // real state back. "unreachable": only the VM does not answer.
+            "offline", "unreachable" -> {
                 if (previewLink == null) previewLink = _state.value.linkConnected
-                _state.update { it.copy(linkConnected = false) }
+                _state.update { it.copy(linkConnected = false, vmUnreachable = mode == "unreachable") }
             }
             "warning" -> _state.update { it.copy(problem = Problem(Problem.Kind.OTHER, "preview")) }
             // The card shows only with no standby notice, as it does while a phone plays music; the
             // gate itself is untouched, and "reset" shows the real connection again.
             "now_playing" -> _state.update { it.copy(phoneConnected = true) }
-            "unsuspended" -> _state.update { if (it.suspendedVmId == "preview") it.copy(suspendedVmId = null) else it }
             // "side_chat": the same in a side chat, with its name.
             "conversation", "side_chat" -> _state.update {
                 it.copy(
@@ -177,7 +176,7 @@ internal class UiPreview(
                         phoneConnected = room.phoneConnected,
                         // A link lost meanwhile does not come back with it: showSaved looks at the real one.
                         linkConnected = it.linkConnected || link == true,
-                        suspendedVmId = it.suspendedVmId.takeIf { vm -> vm != "preview" },
+                        vmUnreachable = it.vmUnreachable && link == null,
                         pinnedNotice = notes.saved(it.pairedOwnerKey),
                     )
                 }

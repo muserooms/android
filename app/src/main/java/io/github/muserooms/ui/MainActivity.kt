@@ -62,7 +62,6 @@ import io.github.muserooms.ui.mark.MuseMark
 import io.github.muserooms.ui.rest.RestDim
 import io.github.muserooms.ui.rest.RestHost
 import io.github.muserooms.ui.rest.RestKeeper
-import io.github.muserooms.ui.rest.SuspendedScreen
 import io.github.muserooms.ui.room.RoomView
 import io.github.muserooms.ui.room.SceneLoop
 import io.github.muserooms.ui.room.StillPicture
@@ -124,7 +123,6 @@ class MainActivity : Activity() {
     private lateinit var glass: CardGlass
     private lateinit var dim: RestDim
     private lateinit var standby: StandbyScreen
-    private lateinit var suspended: SuspendedScreen
     private lateinit var setup: SetupScreen
     private lateinit var owners: OwnerScreens
     private lateinit var browser: Browser
@@ -364,7 +362,6 @@ class MainActivity : Activity() {
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
         callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
         setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)
-        suspended = SuspendedScreen(this, geo)
 
         perimeterView = PerimeterFrameView(this).apply {
             voiceLevel = { m ->
@@ -395,10 +392,9 @@ class MainActivity : Activity() {
         // before the conversation card. At the screen's lower right, the card's corner.
         callScreen.window.corner.let { rootFrame.placeScaled(geo, callScreen.hangUp, it.x, it.y, it.w, it.h) }
         rootFrame.addView(setup.view, geo.canvasParams(setup.view))
-        rootFrame.addView(suspended.view, geo.canvasParams(suspended.view))
         browser = Browser(this, geo, rest::used)
         rootFrame.addView(browser.panel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        // Muse's mark, top left on every screen; its colour tells online, offline or suspended.
+        // Muse's mark, top left on every screen; its colour tells online or offline.
         mark = MuseMark(this, markArt) { app.state.value }
         geo.mark.let { rootFrame.placeScaled(geo, mark.view, it.x, it.y, it.w, it.h) }
         micHint = MicHint(this, fades) { app.state.value }
@@ -584,7 +580,7 @@ class MainActivity : Activity() {
         renderRoom(st, plan)
 
         when (plan.stage) {
-            ScreenStage.STANDBY -> if (!plan.suspended) standby.render(st, StandbyFacts(
+            ScreenStage.STANDBY -> standby.render(st, StandbyFacts(
                 outage = outage.long(st, SystemClock.elapsedRealtime()), avatarWaited = room.waiting, roomless = room.centred, hasScene = room.hasScene))
             ScreenStage.CALL -> {
                 standby.hideNotice()
@@ -605,8 +601,6 @@ class MainActivity : Activity() {
         val light = edge.follow(st, SystemClock.elapsedRealtime())
         perimeterView.setSignal(light, plan.low)
         perimeterView.setCountdown(if (light == PerimeterFrameView.SignalMode.LISTENING) st.hangupSeconds else 0)
-        suspended.setSleepClip(plan.sleepClip != null)
-        suspended.view.fadeTo(plan.suspended)
         dim.setShade(plan.resting, sleepClip = plan.sleepClip != null)
     }
 

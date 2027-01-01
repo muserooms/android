@@ -88,8 +88,6 @@
     <string name="cd_mic_off">マイクオフ</string>
     <string name="cd_mic_on">マイクオン</string>
 
-    <string name="suspended_title">Museは休止中です</string>
-    <string name="suspended_hint">ほかの端末でMuseを開くと再開します</string>
 
     <string name="standby_action_repair">再ペアリング</string>
     <string name="standby_avatar_loading">Museを読み込んでいます</string>
@@ -315,6 +313,7 @@
     <string name="mic_hint_press">長押しでマイクをオン</string>
     <string name="standby_no_wifi">Wi-Fiに接続できません</string>
     <string name="standby_no_link">Museに接続できません（タップで再接続）</string>
+    <string name="standby_open_muse">スマホなどでMuseを開くとつながります</string>
     <string name="settings_section_talk">会話</string>
     <string name="settings_section_screen">画面</string>
     <string name="settings_section_quick">音声操作</string>
