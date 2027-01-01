@@ -10,7 +10,9 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.EditText
 import io.github.muserooms.R
+import io.github.muserooms.browser.BrowserActions
 import io.github.muserooms.browser.BrowserControls
+import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike
@@ -19,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,6 +98,25 @@ class MuseWebPanelTest {
         screen.root.removeView(next)
         panel.desktop = false
         assertFalse("X11" in pages.single().settings.userAgentString)
+    }
+
+    /** Muse is told that the browser is not open, so nothing may have changed. */
+    @Test
+    fun `with the browser closed the pages stay as they were left`() {
+        browser.bridge = PageBridge(panel) {}
+        val scope = CoroutineScope(Dispatchers.Main)
+        fun ask() = scope.async { runCatching { BrowserActions(browser).perform("desktop", JSONObject("""{"on":true}""")) } }.also { screen.settle() }
+        try {
+            assertEquals("not_open", (ask().getCompleted().exceptionOrNull() as? CommandFailure)?.code)
+            assertFalse(panel.desktop)
+            open()
+            ask()
+            assertTrue(panel.desktop)
+        } finally {
+            panel.desktop = false
+            scope.cancel()
+            browser.bridge = null
+        }
     }
 
     @Test

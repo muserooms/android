@@ -21,7 +21,8 @@ internal class BrowserControls {
         suspend fun settle(maxMs: Long)
         /** Whether sites are asked for their pages for computers; setting it loads the page shown anew. */
         suspend fun desktop(): Boolean
-        suspend fun setDesktop(on: Boolean)
+        /** False when the browser is closed; nothing changes then. */
+        suspend fun setDesktop(on: Boolean): Boolean
     }
 
     @Volatile var bridge: Bridge? = null

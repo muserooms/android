@@ -63,7 +63,7 @@ internal class BrowserActions(private val browser: BrowserControls) {
             val on = params.getBoolean("on")
             val b = browser.bridge ?: throw notOpen()
             browser.museActs()
-            b.setDesktop(on)
+            if (!b.setDesktop(on)) throw notOpen()
             JSONObject().put("desktop", on).put("page", settled())
         }
         else -> throw CommandFailure("invalid_params", "unknown browser action $name")
