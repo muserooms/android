@@ -6,6 +6,7 @@ import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -38,17 +39,44 @@ internal class MuseRing(
         fun stopVoice()
     }
 
-    /** How Muse's call was answered: accepted, talking (the owner opened a conversation of their own), declined, unclear, phone (the owner's phone needs them), no_answer or cancelled; null while it rings. */
-    private val museAnswer = java.util.concurrent.atomic.AtomicReference<String?>()
+    /** How a call of Muse's ended, and what [call] tells her of it. */
+    private enum class Answer(val told: String, val note: String) {
+        ACCEPTED("accepted", "They said yes and the conversation is on: go on to your point. " +
+            "They have heard your call, so do not ask again."),
+        /** The owner opened a conversation of their own instead. */
+        TALKING("accepted", "The owner began to talk to you on their own while you called: that conversation is on. " +
+            "Hear them first, then come to your point."),
+        DECLINED("declined", "The owner cannot talk now."),
+        UNCLEAR("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
+            "Take it as neither: write to them in the chat, or try later."),
+        /** Accepted by the button, which has to open a conversation first. */
+        NOT_OPENED("no_answer", "They pressed the answer button, but the conversation could not open. " +
+            "Write to them in the chat, or try later."),
+        /** The owner's phone needs them. */
+        PHONE("no_answer", "The owner's phone rang or is in a call, so your call ended. Try later, or pin a note with display.card."),
+        NOBODY("no_answer", "No answer. Try later, or pin a note with display.card."),
+        CANCELLED("no_answer", NOBODY.note);
 
-    /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
-    private fun settle(answer: String): Boolean = museAnswer.compareAndSet(null, answer)
+        fun json(): JSONObject = JSONObject().put("answer", told).put("note", note)
+    }
 
-    /** Whether the conversation of this ring opened, once it was accepted; the answer button has to open one first. */
-    @Volatile private var opened = CompletableDeferred<Boolean>()
+    /** One call of Muse's. The next may begin while the conversation of this one opens, so each keeps its own answer. */
+    private class Ring {
+        private val settled = AtomicReference<Answer?>()
+        /** Null while it rings. */
+        val answer: Answer? get() = settled.get()
+        /** Whether its conversation opened, once it was accepted. */
+        val opened = CompletableDeferred<Boolean>()
+        /** The call whose answer said neither yes nor no; 0 when none did. */
+        @Volatile var unclearGen = 0L
 
-    /** The call whose answer said neither yes nor no; 0 when none did. */
-    @Volatile private var museUnclearGen = 0L
+        /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
+        fun settle(answer: Answer): Boolean = settled.compareAndSet(null, answer)
+    }
+
+    /** The last one. Whether it still rings is in the state ([MuseRoomsUiState.museCalling]), for the screen too. */
+    @Volatile private var last = Ring()
+    private val ringing: Ring? get() = last.takeIf { _state.value.museCalling }
 
     /**
      * `muserooms.call`: the ring card and Muse's recorded message ([speak], which looks at its condition again before
@@ -61,30 +89,27 @@ internal class MuseRing(
      */
     suspend fun call(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit): JSONObject {
         refuseWhenBusy()
-        museAnswer.set(null)
-        val conversation = CompletableDeferred<Boolean>()
-        opened = conversation
-        museUnclearGen = 0L
+        val ring = Ring()
+        last = ring
         _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
-        val microphone = AnswerMicrophone()
+        val microphone = AnswerMicrophone(ring)
         try {
-            speak { _state.value.museCalling && museAnswer.get() == null && !room.ownerOnPhone() }
-            while (museAnswer.get() == null && _state.value.museCalling && microphone.goesOn()) delay(150L)
+            speak { _state.value.museCalling && ring.answer == null && !room.ownerOnPhone() }
+            while (ring.answer == null && _state.value.museCalling && microphone.goesOn()) delay(150L)
         } finally {
-            if (settle("cancelled")) {
+            if (ring.settle(Answer.CANCELLED)) {
                 // Cancelled or failed: nothing may keep ringing or listening.
                 microphone.close()
                 room.stopVoice()
             }
             _state.update { it.copy(museCalling = false, museUnclear = false) }
         }
-        // The next ring may begin while this one's conversation opens: it keeps its own answer.
-        val answer = museAnswer.get()
-        return result(if (answer == "accepted" && !conversation.await()) "not_opened" else answer)
+        val answer = ring.answer ?: Answer.NOBODY
+        return (if (answer == Answer.ACCEPTED && !ring.opened.await()) Answer.NOT_OPENED else answer).json()
     }
 
     /** The microphone under the ring card: it opens once the message is over, and again after an unclear answer. */
-    private inner class AnswerMicrophone {
+    private inner class AnswerMicrophone(private val ring: Ring) {
         /** The call that listens for the answer; 0 while none does. */
         private var gen = 0L
         private var askedAgain = 0
@@ -94,16 +119,16 @@ internal class MuseRing(
 
         /** One look at how it stands: false when the ring is over, with its answer settled. */
         fun goesOn(): Boolean {
-            if (room.ownerOnPhone()) return over("phone")
+            if (room.ownerOnPhone()) return over(Answer.PHONE)
             if (room.voicePlaying() || _state.value.museSpeaking) return true
             do {
                 // The call with the unclear answer may still be closing.
-                if (gen == 0L && !open()) return elapsedMs() < reopenUntil || over("no_answer")
-                val unclear = museUnclearGen == gen
-                if (unclear && askedAgain == MUSE_ASK_AGAIN) return over("unclear")
+                if (gen == 0L && !open()) return elapsedMs() < reopenUntil || over(Answer.NOBODY)
+                val unclear = ring.unclearGen == gen
+                if (unclear && askedAgain == MUSE_ASK_AGAIN) return over(Answer.UNCLEAR)
                 if (unclear) askAgain()
             } while (unclear)
-            if (!calls.isOn(gen)) return over("no_answer")
+            if (!calls.isOn(gen)) return over(Answer.NOBODY)
             return stillWaits()
         }
 
@@ -111,8 +136,8 @@ internal class MuseRing(
             if (gen != 0L && calls.isOn(gen)) room.hangUp(EndReason.MUSE_CALL_CANCELLED, expectedCall = gen)
         }
 
-        private fun over(answer: String): Boolean {
-            settle(answer)
+        private fun over(answer: Answer): Boolean {
+            ring.settle(answer)
             return false
         }
 
@@ -137,7 +162,7 @@ internal class MuseRing(
             val heard = _state.value
             if (!wait.over(elapsedMs(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) return true
             // Unless the owner answered in this very moment.
-            if (settle("no_answer")) room.hangUp(EndReason.NO_ANSWER, expectedCall = gen)
+            if (ring.settle(Answer.NOBODY)) room.hangUp(EndReason.NO_ANSWER, expectedCall = gen)
             return false
         }
     }
@@ -155,36 +180,20 @@ internal class MuseRing(
         if (st.resting && !st.restListens) busy("the owner has set the Echo Show to rest")
     }
 
-    private fun result(answer: String?): JSONObject {
-        fun ended(answer: String, note: String) = JSONObject().put("answer", answer).put("note", note)
-        return when (answer) {
-            "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
-                "They have heard your call, so do not ask again.")
-            "talking" -> ended("accepted", "The owner began to talk to you on their own while you called: that conversation is on. " +
-                "Hear them first, then come to your point.")
-            "declined" -> ended("declined", "The owner cannot talk now.")
-            "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
-                "Take it as neither: write to them in the chat, or try later.")
-            "not_opened" -> ended("no_answer", "They pressed the answer button, but the conversation could not open. " +
-                "Write to them in the chat, or try later.")
-            "phone" -> ended("no_answer", "The owner's phone rang or is in a call, so your call ended. Try later, or pin a note with display.card.")
-            else -> ended("no_answer", "No answer. Try later, or pin a note with display.card.")
-        }
-    }
-
     /** The owner's first words to Muse's call: a yes goes on as the conversation in this call, a no ends it, and null (neither) has [call] ask again. */
     fun answered(yes: Boolean?, callGen: Long) {
-        if (!_state.value.museCalling || museAnswer.get() != null || museUnclearGen == callGen) return
+        val ring = ringing ?: return
+        if (ring.answer != null || ring.unclearGen == callGen) return
         if (yes == null) {
             Log.i(TAG, "Muse's call: the answer was not clear")
             _state.update { it.copy(museUnclear = true) }
-            museUnclearGen = callGen
+            ring.unclearGen = callGen
             // Muse heard the words as talk: this call closes before it replies to them.
             room.hangUp(EndReason.MUSE_CALL_UNCLEAR, expectedCall = callGen, chime = false)
             return
         }
-        if (!settle(if (yes) "accepted" else "declined")) return
-        if (yes) opened.complete(true)
+        if (!ring.settle(if (yes) Answer.ACCEPTED else Answer.DECLINED)) return
+        if (yes) ring.opened.complete(true)
         Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
         // The conversation opens on the right at once, as one answered by the button.
         _state.update { it.copy(museCalling = false, museCallTalk = yes) }
@@ -193,23 +202,23 @@ internal class MuseRing(
 
     /** The owner opens a conversation of their own instead of answering. */
     fun takenByOwner() {
-        if (!_state.value.museCalling) return
-        settle("talking")
+        val ring = ringing ?: return
+        ring.settle(Answer.TALKING)
         _state.update { it.copy(museCalling = false) }
     }
 
     /** The answer button on Muse's call: a conversation where Muse speaks first. */
     fun accept() {
-        if (!_state.value.museCalling || !settle("accepted")) return
-        val conversation = opened
+        val ring = ringing ?: return
+        if (!ring.settle(Answer.ACCEPTED)) return
         // The card stays while the conversation connects.
         _state.update { it.copy(museCalling = false, museConnecting = true) }
-        openConversation(conversation)
+        openConversation(ring.opened)
     }
 
     /** The decline button on Muse's call. */
     fun decline() {
-        if (!_state.value.museCalling || !settle("declined")) return
+        if (ringing?.settle(Answer.DECLINED) != true) return
         _state.update { it.copy(museCalling = false) }
         if (calls.active) room.hangUp(EndReason.MUSE_CALL_DECLINED) else room.stopVoice()
     }
