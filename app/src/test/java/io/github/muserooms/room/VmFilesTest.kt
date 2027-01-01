@@ -4,6 +4,9 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.link.FakeMuse
 import io.github.muserooms.link.closedSession
 import java.io.File
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -19,9 +22,18 @@ class VmFilesTest {
 
     @Test fun aSecondFileIsRefusedWhileOneComes() {
         runBlocking {
-            VmFiles.alone { assertRefused("busy") { runBlocking { VmFiles.alone { } } } }
+            VmFiles.alone { assertRefused("busy") { runBlocking { VmFiles.alone(turnMs = 50) { } } } }
             assertEquals("free again", 1, VmFiles.alone { 1 })
         }
+    }
+
+    @Test
+    fun `files sent at the same time come one after the other`() = runBlocking {
+        val seen = mutableListOf<String>()
+        coroutineScope {
+            for (name in listOf("first", "second", "third")) launch { VmFiles.alone { seen += name; delay(20); seen += name } }
+        }
+        assertEquals(listOf("first", "first", "second", "second", "third", "third"), seen)
     }
 
     @Test fun aFailureLetsTheNextOneIn() = runBlocking {

@@ -249,6 +249,7 @@ All notable changes to this fork are recorded here. The format follows
 - A widget tapped away in a conversation shows again when `widget.show` asks for it. The service's dump and the log name the widget, scene, display and sound commands with their result, without any of their contents.
 - In a conversation with video, words said to this device (`chat_context` of `message.user`) answer a question on the screen, as they do by voice. What was typed elsewhere still does not.
 - The chat of a conversation is followed until the conversation ends, however often the link breaks. Before, a conversation with video had no captions of the owner and heard no goodbye after five breaks.
+- Files that Muse sends at the same time (rooms, widgets, their data) wait for each other for up to 20 seconds. Before, all but the first were refused as `busy`.
 
 ## [0.5.0] - 2026-12-30
 

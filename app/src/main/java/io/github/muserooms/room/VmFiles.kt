@@ -9,15 +9,23 @@ import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Files that Muse made on its VM, for any feature that takes one. [VmDownload] reads them; here is the link, and where they land. */
 internal object VmFiles {
     private val one = Mutex()
 
-    /** [work] with no other large file on its way: two at once could fill the storage unnoticed. */
-    suspend fun <T> alone(work: suspend () -> T): T {
-        if (!one.tryLock()) throw CommandFailure("busy", "Another file is being downloaded")
-        try { return work() } finally { one.unlock() }
+    /** Muse often sends a few files at once, such as two widgets. A long video is not waited for to its end. */
+    private const val TURN_MS = 20_000L
+
+    /** [work] with no other large file on its way: two at once could fill the storage unnoticed. Waits [turnMs] for its turn. */
+    suspend fun <T> alone(turnMs: Long = TURN_MS, work: suspend () -> T): T {
+        var mine = false
+        try {
+            withTimeoutOrNull(turnMs) { one.lock(); mine = true }
+            if (!mine) throw CommandFailure("busy", "Another file is still being downloaded. Try again in a minute.")
+            return work()
+        } finally { if (mine) one.unlock() }
     }
 
     /** Where the files are: Muse's VM, over one session with it. */
