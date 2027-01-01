@@ -53,14 +53,27 @@ internal class CallFaces(
         }
         if (calls.ringing != answered) answered = null
         val ringing = calls.ringing.takeIf { answered == null }
-        if (before is CallFace.Talking && ringing != null) waiting = ringing
-        if (line.active && before is CallFace.Talking && line.number.isNotEmpty() && number.isNotEmpty() && line.number != number) switch(line.number)
+        learnWho(ringing, talking = before is CallFace.Talking)
+        choose(before, rings = ringing != null || line.ringing)
+        if (!line.active) { since = null; waiting = null; others.clear() }
+        if (ringing == null && !line.ringing) ringSince = null
+        if (face == null && ringing == null && !line.active) forget()
+    }
+
+    /** Who the call is with, from both sources. */
+    private fun learnWho(ringing: PhoneCaller?, talking: Boolean) {
+        if (talking && ringing != null) waiting = ringing
+        if (line.active && talking && line.number.isNotEmpty() && number.isNotEmpty() && line.number != number) switch(line.number)
         if (line.number.isNotEmpty()) number = line.number
         // A second call that only rings while talking does not take over the name.
-        if (!line.active && before !is CallFace.Talking) ringing?.let { caller = it }
-        if (line.number.isNotEmpty() && (before !is CallFace.Talking || caller.number.isEmpty())) caller = caller.copy(number = line.number)
+        if (!line.active && !talking) ringing?.let { caller = it }
+        if (line.number.isNotEmpty() && (!talking || caller.number.isEmpty())) caller = caller.copy(number = line.number)
         // The phone's own notification knows best; it does not come for a call made from the phone.
         if (caller.name.isEmpty() && caller.number == line.number) caller = caller.copy(name = line.name)
+    }
+
+    /** What is shown after [before], now that the call stands as it does. */
+    private fun choose(before: CallFace?, rings: Boolean) {
         val start = since
         when {
             line.active && line.soundHere && start != null -> show(CallFace.Talking(caller, start, muted))
@@ -72,17 +85,16 @@ internal class CallFaces(
             line.dialing && (line.soundHere || line.placedHere) -> show(CallFace.Calling(caller))
             before is CallFace.Calling && !line.active && !line.dialing -> end(before.caller, 0)
             line.active -> show(null)
-            ringing != null || line.ringing -> {
-                val rang = ringSince ?: clock().also { ringSince = it }
-                val wait = if (caller.name.isEmpty() && caller.number.isEmpty()) rang + WHO_MS - clock() else 0
-                // The ring can come before the name and the number; a withheld one never gets any.
-                if (wait > 0 && before == null) after(wait, ::update) else show(CallFace.Ringing(caller, line.connected))
-            }
+            rings -> ring(first = before == null)
             else -> show(null)
         }
-        if (!line.active) { since = null; waiting = null; others.clear() }
-        if (ringing == null && !line.ringing) ringSince = null
-        if (face == null && ringing == null && !line.active) forget()
+    }
+
+    /** The ring can come before the name and the number, so the [first] picture waits a moment; a withheld number never comes. */
+    private fun ring(first: Boolean) {
+        val rang = ringSince ?: clock().also { ringSince = it }
+        val wait = if (caller.name.isEmpty() && caller.number.isEmpty()) rang + WHO_MS - clock() else 0
+        if (wait > 0 && first) after(wait, ::update) else show(CallFace.Ringing(caller, line.connected))
     }
 
     /** The owner took the call that waited, or went back to the first one. */
