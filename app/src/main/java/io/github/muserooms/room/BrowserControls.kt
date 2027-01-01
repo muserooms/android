@@ -76,9 +76,15 @@ object BrowserControls {
     const val TEXT_MAX = 8000
     private const val SETTLE_MS = 8_000L
 
-    /** Whether a field holds a password, also one shown as plain text by the page's "show" button. */
-    private const val SECRET = "var secret=function(e){return (e.type||'').toLowerCase()==='password'||/password|one-time-code/i.test(e.getAttribute('autocomplete')||'')||" +
-        "/passw|passcode|passphrase|pwd/i.test((e.name||'')+' '+(e.id||''))&&/^(input|textarea)$/i.test(e.tagName);};"
+    /**
+     * Whether a field holds a password, a PIN or a one-time code, also one shown as plain text by the page's "show" button: then only
+     * its name or its words tell. Short words count by themselves only: "pass" is one, "passenger", "compass" and "shipping" are not.
+     */
+    internal const val SECRET = "var secret=function(e){if(!/^(input|textarea)$/i.test(e.tagName))return false;var a=function(n){return e.getAttribute(n)||'';};" +
+        "if((e.type||'').toLowerCase()==='password'||/password|one-time-code/i.test(a('autocomplete')))return true;" +
+        "var n=[a('name'),a('id'),a('aria-label'),a('placeholder')].join(' ');" +
+        "return /passw|passcode|passphrase|pwd|パスワード|暗証番号|密码|密碼/i.test(n)||" +
+        "/(^|[^a-z])(pass|pw|pin|otp)([^a-z]|$)/i.test(n.replace(/([a-z])([A-Z])/g,'$1 $2'));};"
 
     /** A JavaScript string literal for [s]. */
     fun jsString(s: String): String = JSONObject.quote(s)

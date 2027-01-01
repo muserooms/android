@@ -121,6 +121,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When Muse sends two voice messages at once, one no longer cuts off the other.
 - The name of your Muse no longer turns into "Muse" when the connection comes back.
 - The widget of a notice for some days of the week no longer shows on the other days.
+- Muse no longer gets a password or a PIN that a page shows as plain text. Unpairing also deletes the pages the browser had kept.
 
 ## 0.5.0 - 2026-12-30
 

@@ -41,6 +41,15 @@ class BrowserControlsTest {
         assertTrue("never what is in a password field, not as its label either", js.contains("(secret(e)?'':e.value)") && js.contains("if(secret(e)){it.type='password';}else it.value="))
     }
 
+    /** A page's "show" button makes a password field a plain one: only its name and its words tell then. */
+    @Test fun aPasswordShownAsTextIsKnownByItsName() {
+        val whole = Regex("(^|[^a-z])(pass|pw|pin|otp)([^a-z]|$)", RegexOption.IGNORE_CASE)
+        assertTrue("the same words as in the script", "/${whole.pattern}/i" in BrowserControls.SECRET)
+        fun secret(name: String) = whole.containsMatchIn(name.replace(Regex("([a-z])([A-Z])"), "$1 $2"))
+        for (name in listOf("pass", "userPass", "user_pw", "login-pin", "PIN", "otp", "Enter PIN")) assertTrue(name, secret(name))
+        for (name in listOf("passenger", "compass", "shipping", "pincode", "opinion", "bypass", "q")) assertFalse(name, secret(name))
+    }
+
     @Test fun museTakesTheBrowserWhenItActs() {
         BrowserControls.takeOver()
         BrowserControls.reset()
