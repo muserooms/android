@@ -100,7 +100,7 @@ class OwnerScreensTest {
         scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
         assertEquals(listOf("wake", "close page", "changed"), told)
-        controls.all.ownerAsk.callTarget!!(true)
+        controls.all.ownerAsk.callTarget!!.take(true)
         screen.settle()
         assertNull("answered", controls.callOut.card.value)
         assertNull(controls.all.ownerAsk.callTarget)
@@ -120,7 +120,7 @@ class OwnerScreensTest {
         screen.settle()
         assertFalse(owners.cover)
         assertNotNull("still asked", controls.callOut.card.value)
-        controls.all.ownerAsk.callTarget!!(false)
+        controls.all.ownerAsk.callTarget!!.take(false)
         screen.settle()
     }
 
@@ -130,10 +130,10 @@ class OwnerScreensTest {
         owners.follow()
         scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
-        controls.all.ownerAsk.callTarget!!(true)
+        controls.all.ownerAsk.callTarget!!.take(true)
         screen.settle()
         assertNotNull("still asked", controls.callOut.card.value)
-        controls.all.ownerAsk.callTarget!!(false)
+        controls.all.ownerAsk.callTarget!!.take(false)
         screen.settle()
         assertNull(controls.callOut.card.value)
     }

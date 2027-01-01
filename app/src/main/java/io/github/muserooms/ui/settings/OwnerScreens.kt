@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.recording.RecordAsk
@@ -153,8 +154,7 @@ internal class OwnerScreens(
             host.wake()
             host.closePage()
             uncoverCard()
-            // A yes said aloud needs an owner no PIN is needed for.
-            app.ownerAsk.callTarget = { yes -> if (!yes || gate.trusted()) card.answer(yes) }
+            app.ownerAsk.callTarget = OwnerAsk.Spoken(no = false, gate::trusted, card::answer)
         }
         host.changed()
         if (card == null) questions.askWidgetHosts()

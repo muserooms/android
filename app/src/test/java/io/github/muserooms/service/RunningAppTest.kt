@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Looper
 import android.provider.Settings
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.base.PreviewSamples
@@ -159,7 +160,7 @@ class RunningAppTest {
         val words = MuseRoomsRuntime::class.java.getDeclaredMethod("callWords").apply { isAccessible = true }.invoke(MuseRoomsRuntime) as CallTalk.Words
         val heard = mutableListOf<Boolean>()
         assertFalse(words.answerQuestion("はい"))
-        controls.ownerAsk.callTarget = { heard += it }
+        controls.ownerAsk.callTarget = OwnerAsk.Spoken(false, { true }) { heard += it }
         try {
             adb.until { words.answerQuestion("いいえ") }
             settle()
