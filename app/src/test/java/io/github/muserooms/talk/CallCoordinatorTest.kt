@@ -53,6 +53,26 @@ class CallCoordinatorTest {
         assertEquals(CallPhase.LISTENING, state.value.callPhase)
     }
 
+    /** Muse starts the next thing while it still speaks: the screen stays with the voice. */
+    @Test fun workBesideTheVoiceDoesNotShowAsThinking() {
+        events.onVoice(VoiceCallEvent.Ready)
+        events.onVoice(VoiceCallEvent.AudioLevel(0, true))
+        events.onVoice(VoiceCallEvent.WorkingChanged(true))
+        assertEquals(CallPhase.SPEAKING, state.value.callPhase)
+        events.onVoice(VoiceCallEvent.WorkingChanged(false))
+        assertEquals(CallPhase.SPEAKING, state.value.callPhase)
+    }
+
+    @Test fun theVideosSizeFollowsItsFrames() {
+        events.onVideo(VideoCallEvent.VideoFrame(320, 240))
+        assertEquals(320 to 240, state.value.liveVideoWidth to state.value.liveVideoHeight)
+        val same = state.value
+        events.onVideo(VideoCallEvent.VideoFrame(320, 240))
+        assertSame("nothing to draw again", same, state.value)
+        events.onVideo(VideoCallEvent.VideoFrame(320, 480))
+        assertEquals(320 to 480, state.value.liveVideoWidth to state.value.liveVideoHeight)
+    }
+
     @Test fun closedAndReplacedCallsCannotUpdateTheScreenOrPlayReady() {
         events.onVideo(VideoCallEvent.Connected("udp"))
         assertEquals("udp", state.value.videoTransport)

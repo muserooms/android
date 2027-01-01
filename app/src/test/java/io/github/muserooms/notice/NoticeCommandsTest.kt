@@ -103,6 +103,18 @@ class NoticeCommandsTest {
         file.deleteRecursively()
     }
 
+    @Test fun theListTellsWhatWasSetAndNotWhenItLastRan() {
+        val at = soon(5)
+        schedule("news", at, "days" to "mon,fri", "side" to "right")
+        val listed = commands.run("notice.list").getJSONArray("notices").getJSONObject(0)
+        assertEquals("news", listed.getString("name"))
+        assertEquals(at.toLocalTime().toString(), listed.getString("time"))
+        assertEquals("mon,fri", listed.getString("days"))
+        assertEquals("right", listed.getString("side"))
+        assertEquals("Top news", listed.getString("request"))
+        assertFalse(listed.has("last_run"))
+    }
+
     @Test fun anotherOwnersMuseCannotSetSeeOrStopThem() {
         schedule("news")
         paired = false
