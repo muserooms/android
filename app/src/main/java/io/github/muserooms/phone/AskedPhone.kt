@@ -8,7 +8,7 @@ internal interface AskedPhone {
     val address: String?
     val connected: Boolean
     /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
-    val echo: EchoPhone?
+    val line: CallLine?
     /** Every call is recorded. */
     val recordsCalls: Boolean
     fun recordCalls(on: Boolean)

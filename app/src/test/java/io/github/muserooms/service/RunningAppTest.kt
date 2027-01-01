@@ -258,7 +258,7 @@ class RunningAppTest {
         controls.pairing.openSetupStep(null)
         assertNull(controls.phone.address)
         assertTrue(controls.phone.bonded().isEmpty())
-        assertNull(controls.phone.echo)
+        assertNull(controls.phone.line)
         assertTrue(controls.pairing.setToken("not a token").isFailure)
         controls.talk.hangUp()
         assertEquals(CallPhase.IDLE, state.callPhase)

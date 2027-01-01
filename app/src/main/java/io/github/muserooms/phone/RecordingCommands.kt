@@ -35,7 +35,7 @@ internal object RecordingCommands {
     )
 
     private fun ready(phone: AskedPhone): CallRecordings {
-        if (phone.echo == null) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
+        if (phone.line == null) throw CallLine.none()
         return phone.recorded ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
     }
 }

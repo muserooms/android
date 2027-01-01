@@ -195,18 +195,18 @@ internal class RingCard(
             if (action == CallAction.DECLINE) talk.declineMuse()
             return
         }
-        val echo = phone.echo ?: return
+        val line = phone.line ?: return
         when (action) {
-            CallAction.ANSWER -> echo.line.answer()
-            CallAction.DECLINE -> echo.line.decline()
+            CallAction.ANSWER -> line.answer()
+            CallAction.DECLINE -> line.decline()
             CallAction.HANG_UP -> {
-                echo.line.hangUp()
+                line.hangUp()
                 if (st.phoneHeld) talk.hangUp()
             }
             CallAction.BACK -> talk.hangUp()
-            CallAction.TO_PHONE -> echo.line.moveToPhone()
-            CallAction.MUTE -> echo.muted = !echo.muted
-            CallAction.RECORD -> echo.recording = !echo.recording
+            CallAction.TO_PHONE -> line.moveToPhone()
+            CallAction.MUTE -> line.muted = !line.muted
+            CallAction.RECORD -> line.recording = !line.recording
             CallAction.MUSE -> phone.talkToMuse()
             CallAction.CALL, CallAction.CANCEL -> Unit  // only before a call
         }

@@ -29,7 +29,7 @@ internal class VolumeKeys(private val context: Context, private val hud: VolumeH
     fun press(up: Boolean) {
         // On the phone the keys are the caller's volume.
         val onCall = phoneOnCall()
-        onCall?.loudness?.step(up)
+        onCall?.turn(up)
         // While a call has the music down, the key moves the level it comes back to.
         if (onCall == null && !volume.step(up)) {
             context.getSystemService(AudioManager::class.java)?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
@@ -41,8 +41,8 @@ internal class VolumeKeys(private val context: Context, private val hud: VolumeH
 
     private fun show() {
         val audio = context.getSystemService(AudioManager::class.java) ?: return
-        hud.show(phoneOnCall()?.loudness?.level ?: (volume.musicIndex(audio).toFloat() / CallVolume.top(audio)))
+        hud.show(phoneOnCall()?.loudness ?: (volume.musicIndex(audio).toFloat() / CallVolume.top(audio)))
     }
 
-    private fun phoneOnCall() = phone.echo?.takeIf { it.talking }
+    private fun phoneOnCall() = phone.line?.takeIf { it.talking }
 }

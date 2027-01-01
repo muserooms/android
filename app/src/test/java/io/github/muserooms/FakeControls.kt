@@ -13,6 +13,7 @@ import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
+import io.github.muserooms.phone.CallLine
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.nearby.BondedPhone
@@ -48,7 +49,7 @@ internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneContro
     override suspend fun changeChat(owner: String, name: String, action: ChatAction) { asked += "$action $name" }
     override suspend fun dropGoneChats() = Unit
 
-    override val echo = null
+    override var line: CallLine? = null
     override val callOut = CallOut(CoroutineScope(Dispatchers.Default))
     override val recorded = null
     override val address: String? = null

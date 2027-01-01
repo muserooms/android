@@ -56,7 +56,7 @@ internal class PhoneSettings(
                 host.askRecordCalls()
             } else app.phone.setRecordCalls(false)
         }
-        if (app.phone.echo != null) pane.row(activity.getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
+        if (app.phone.line != null) pane.row(activity.getString(R.string.settings_row_record_calls)).addView(recordCallsSwitch, 90, 60)
         // Which of the iPhone's apps may show their notifications here.
         pane.row(activity.getString(R.string.settings_row_phone_notices)).option(activity.getString(R.string.settings_action_change)) { phoneNotices.show() }
         // Kept on this device; Muse gets it only with the owner's yes.

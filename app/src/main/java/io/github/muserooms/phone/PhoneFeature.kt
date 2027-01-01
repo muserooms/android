@@ -33,7 +33,7 @@ internal class PhoneFeature(
     override suspend fun forgetOwner(context: Context) = forgetEach(
         { notices().forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
-        { phone().echo?.recording = false },
+        { phone().line?.recording = false },
         // Not skipped when they cannot be reached: it is tried again.
         { checkNotNull(phone().recorded).clear() },
         { phone().recordCalls(false) },

@@ -116,7 +116,7 @@ internal object PhoneCommands {
                 "In a call the owner can say Hey Muse: the call is held, and you and the other person do not hear each other. End the conversation soon, so the call goes on.",
         ) {
             guard()
-            CallEnd.end(phone.echo?.line)
+            CallEnd.end(phone.line)
         },
         Command(
             name = "phone.recording",

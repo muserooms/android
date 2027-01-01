@@ -73,7 +73,7 @@ private object RuntimeTalk : TalkControls {
 }
 
 private object RuntimePhone : PhoneControls {
-    override val echo get() = MuseRoomsRuntime.echoPhone
+    override val line get() = MuseRoomsRuntime.askedPhone.line
     override val callOut get() = MuseRoomsRuntime.askedPhone.callOut
     override val address get() = MuseRoomsRuntime.askedPhone.address
     override fun bonded() = MuseRoomsRuntime.bondedPhones()

@@ -19,22 +19,10 @@ internal class OwnerCalls(
     private val scope: CoroutineScope,
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
-    private val line: () -> Line?,
+    private val line: () -> CallLine?,
     private val room: Room,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
-    /** The Echo Show as the phone's hands-free. */
-    interface Line {
-        /** The phone can be called through. */
-        val connected: Boolean
-        /** The owner talks through the Echo Show now. */
-        val talking: Boolean
-        /** The call waits while the owner talks to Muse. */
-        var held: Boolean
-        fun dial(digits: String)
-        fun hangUp()
-    }
-
     /** The rest of the app, as a call changes it. */
     interface Room {
         /** A conversation with Muse is on. */
@@ -81,7 +69,7 @@ internal class OwnerCalls(
 
     /** Why no phone call can be made from here now, for Muse; null when it can. */
     fun outProblem(): String? = when {
-        line() == null -> "This Echo Show is not set up for phone calls."
+        line() == null -> CallLine.NONE
         line()?.connected != true -> "The iPhone is not connected for calls. It has to be near, with Bluetooth on."
         _state.value.phoneCalls.busy -> "The owner is on the phone already."
         else -> null

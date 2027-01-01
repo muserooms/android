@@ -10,6 +10,7 @@ import io.github.muserooms.link.ChatFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.phone.CallLine
 import io.github.muserooms.phone.sound.CallTape
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
@@ -68,7 +69,7 @@ internal class PhoneRecordings(
         val ctx = context()
         val kept = kept
         if (ctx == null || kept == null) throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        if (!takesCalls()) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
+        if (!takesCalls()) throw CallLine.none()
         val chats = _state.value.chats ?: throw CommandFailure("unavailable", "The Echo Show cannot read which chat the owner chose. Ask them to choose one in the settings (会話先).")
         return CallSummary.send(gate, ctx, kept, number) { text, name, ogg -> ChatFile.send(session, chats.threadId, text, "audio/ogg", name, ogg) }
     }
