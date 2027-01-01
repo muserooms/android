@@ -85,6 +85,7 @@ internal class OwnerPhone(
         override fun ringing(on: Boolean) = notices.setRinging(on)
         override fun quiet(busy: Boolean) { this@OwnerPhone.quiet?.follow(busy) }
     })
+    override val callOut = CallOut(scope)
     val recordings = PhoneRecordings(scope, _state, prefs, context, { echo != null }, lost = { echo?.recording = false })
     val chosen = ChosenPhone(scope, _state, prefs, radio(), followers())
 
@@ -99,7 +100,7 @@ internal class OwnerPhone(
         val main = Handler(Looper.getMainLooper())
         val later: (Long, () -> Unit) -> Unit = { ms, step -> main.postDelayed(step, ms) }
         val sources = CallSources(_state, SystemClock::elapsedRealtime, System::currentTimeMillis, later,
-            { echo?.recording == true }, { notices.keep(it.toEntry()) }, calls::follow)
+            { echo?.recording == true }, { notices.keep(it.toEntry()) }, callOut::begun, calls::follow)
         onNoticed = { calls -> main.post { sources.noticed(calls) } }
         echo = EchoPhone.install(ctx, volume, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
             main.post { sources.line(now, muted) }

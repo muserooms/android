@@ -1,6 +1,8 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.phone.recording.CallRecordings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /** A phone that is set, connected and ready for calls until a test says otherwise. */
 internal class FakeAskedPhone : AskedPhone {
@@ -9,6 +11,7 @@ internal class FakeAskedPhone : AskedPhone {
     override val echo: EchoPhone? = null
     override var recordsCalls = false
     override var recorded: CallRecordings? = null
+    override val callOut = CallOut(CoroutineScope(Dispatchers.Default))
     var problem: String? = null
     /** What the signal reads, one after the other; then it is gone. */
     val signal = ArrayDeque<Int>()

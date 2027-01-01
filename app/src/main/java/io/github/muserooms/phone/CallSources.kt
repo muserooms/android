@@ -24,11 +24,13 @@ internal class CallSources(
     /** The call that goes on is being recorded. */
     private val recording: () -> Boolean,
     keep: (CallRecord) -> Unit,
+    /** A call is on the screen. */
+    private val onShown: () -> Unit,
     private val follow: (PhoneCalls) -> Unit,
 ) {
     private val faces = CallFaces(elapsedMs, later) { face ->
         _state.update { it.copy(callFace = face) }
-        if (face != null) CallOut.begun()
+        if (face != null) onShown()
     }
     private val journal = CallJournal(epochMs, later, keep)
     private var noticed = PhoneCalls()

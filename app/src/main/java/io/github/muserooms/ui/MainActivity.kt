@@ -16,7 +16,6 @@ import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.kiosk.Kiosk
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
 import io.github.muserooms.room.SceneKind
@@ -160,7 +159,7 @@ class MainActivity : Activity() {
     // Rest, and what the owner does to the screen.
     private val restHost: RestHost = object : RestHost {
         override val state get() = app.state.value
-        override val callAsked get() = CallOut.card.value != null
+        override val callAsked get() = app.phone.callOut.card.value != null
         override val covered get() = owners.cover
         override val pageOpen get() = covered
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
@@ -570,7 +569,7 @@ class MainActivity : Activity() {
         if (isDestroyed) return
         standby.followPreview(st)
         outage.follow(st)
-        val callAsked = CallOut.card.value != null
+        val callAsked = app.phone.callOut.card.value != null
         if (opening.follow(st, asking = callAsked, now = SystemClock.uptimeMillis())) {
             rootFrame.postDelayed({ renderNow() }, CallOpening.WAIT_MS + 16)
         }

@@ -7,6 +7,8 @@ import io.github.muserooms.phone.recording.CallRecordings
 internal interface PhoneControls {
     /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
     val echo: EchoPhone?
+    /** The question whether to call someone, which Muse asks. */
+    val callOut: CallOut
     /** The address of the phone the owner chose. */
     val address: String?
     /** The phones to choose from. */

@@ -10,6 +10,7 @@ import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
+import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.service.ScreenControls
@@ -22,6 +23,8 @@ import io.github.muserooms.update.noUpdates
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeControls
 import io.github.muserooms.wake.WakeWords
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The features as the screens see them: shows [state], and keeps what was asked in [asked]. */
@@ -42,6 +45,7 @@ internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneContro
     override suspend fun dropGoneChats() = Unit
 
     override val echo = null
+    override val callOut = CallOut(CoroutineScope(Dispatchers.Default))
     override val recorded = null
     override val address: String? = null
     override fun bonded() = emptyList<BondedPhone>()

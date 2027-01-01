@@ -12,7 +12,6 @@ import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.browser.SpaceControls
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
@@ -49,7 +48,7 @@ class LayersOnScreenTest {
 
     @After
     fun close() {
-        CallOut.card.value?.answer(false)
+        MuseRoomsRuntime.askedPhone.callOut.card.value?.answer(false)
         SpaceControls.close()
         noMoreWidgets()
         MuseRoomsRuntime.setResting(false)
@@ -62,7 +61,7 @@ class LayersOnScreenTest {
     private fun home() { show("standby"); closed("あとで"); show("clock"); closed("はじめる"); screen.pass(1_500) }
     private fun closed(button: String) { if (button in screen.texts()) screen.tap(button) }
     private fun views(v: View = screen.root): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { views(g.getChildAt(it)) } }.orEmpty())
-    private fun ask(): Job = CoroutineScope(Dispatchers.Main).launch { CallOut.sample(samples) }.also { screen.pass(1_500) }
+    private fun ask(): Job = CoroutineScope(Dispatchers.Main).launch { MuseRoomsRuntime.askedPhone.callOut.sample(samples) }.also { screen.pass(1_500) }
 
     /** A finger on the middle of what reads [text]. */
     private fun touch(text: String) {
@@ -102,7 +101,7 @@ class LayersOnScreenTest {
             assertTrue("$mode: nothing lies over it", green(activity.getString(R.string.dialog_call_out_call)))
             touch(activity.getString(button))
             screen.until { asked.isCompleted }
-            assertNull(mode, CallOut.card.value)
+            assertNull(mode, MuseRoomsRuntime.askedPhone.callOut.card.value)
             assertFalse("$mode: gone after", person in screen.texts())
             show("reset")
         }
@@ -165,6 +164,6 @@ class LayersOnScreenTest {
         asked = ask()
         touch(activity.getString(R.string.dialog_call_out_call))
         screen.until { asked.isCompleted }
-        assertEquals(null, CallOut.card.value)
+        assertEquals(null, MuseRoomsRuntime.askedPhone.callOut.card.value)
     }
 }

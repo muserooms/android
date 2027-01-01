@@ -15,7 +15,6 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.browser.SpaceControls
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
@@ -366,12 +365,12 @@ class MainActivityTest {
     @Test
     fun `a call Muse is asked to make waits for the owner's yes`() {
         home()
-        val asked = CoroutineScope(Dispatchers.Main).launch { CallOut.sample(samples) }
+        val asked = CoroutineScope(Dispatchers.Main).launch { MuseRoomsRuntime.askedPhone.callOut.sample(samples) }
         screen.pass(1_500)
         assertShows(samples.people.first())
         screen.tap(activity.getString(R.string.dialog_call_out_call))
         screen.until { asked.isCompleted }
-        assertNull(CallOut.card.value)
+        assertNull(MuseRoomsRuntime.askedPhone.callOut.card.value)
         screen.pass(1_500)
         assertShows("10:08")
     }
@@ -381,7 +380,7 @@ class MainActivityTest {
     fun `the question whether to call shows in a conversation with video, too`() {
         home()
         show("video_call")
-        val asked = CoroutineScope(Dispatchers.Main).launch { CallOut.sample(samples) }
+        val asked = CoroutineScope(Dispatchers.Main).launch { MuseRoomsRuntime.askedPhone.callOut.sample(samples) }
         screen.pass(1_500)
         assertShows(samples.people.first())
         assertFalse(has("10:08"))

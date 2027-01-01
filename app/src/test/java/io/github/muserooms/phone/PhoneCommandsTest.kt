@@ -87,7 +87,7 @@ class PhoneCommandsTest {
         paired = false
         for (command in commands.map { it.name }) assertRefused("unpaired") { commands.run(command, "query" to "Hanako", "to" to "090-0000-0001") }
         assertTrue(sent.isEmpty())
-        assertNull(CallOut.card.value)
+        assertNull(phone.callOut.card.value)
     }
 
     @Test fun theHistoryTellsOnlyWhatIsKnownAndHowManyThereAre() {

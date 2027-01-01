@@ -9,7 +9,6 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.recording.RecordAsk
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
@@ -101,12 +100,12 @@ class OwnerScreensTest {
         owners.follow()
         screen.settle()
         told.clear()
-        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
         assertEquals(listOf("wake", "close page", "changed"), told)
         OwnerAsk.callTarget!!(true)
         screen.settle()
-        assertNull("answered", CallOut.card.value)
+        assertNull("answered", controls.callOut.card.value)
         assertNull(OwnerAsk.callTarget)
     }
 
@@ -120,10 +119,10 @@ class OwnerScreensTest {
         owners.gate.withOwner {}
         screen.settle()
         assertTrue(owners.settingsOpen && owners.pinOpen)
-        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
         assertFalse(owners.cover)
-        assertNotNull("still asked", CallOut.card.value)
+        assertNotNull("still asked", controls.callOut.card.value)
         OwnerAsk.callTarget!!(false)
         screen.settle()
     }
@@ -132,14 +131,14 @@ class OwnerScreensTest {
     fun `with a PIN a yes said aloud makes no call, a no counts`() {
         pin.set("1234")
         owners.follow()
-        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        scope.launch { controls.callOut.sample(PreviewSamples.of(Locale.JAPAN)) }
         screen.settle()
         OwnerAsk.callTarget!!(true)
         screen.settle()
-        assertNotNull("still asked", CallOut.card.value)
+        assertNotNull("still asked", controls.callOut.card.value)
         OwnerAsk.callTarget!!(false)
         screen.settle()
-        assertNull(CallOut.card.value)
+        assertNull(controls.callOut.card.value)
     }
 
     @Test

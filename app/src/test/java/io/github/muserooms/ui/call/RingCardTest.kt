@@ -58,7 +58,7 @@ class RingCardTest {
         .also { screen.show(it.layer); it.view.visibility = View.GONE }
     /** The question whether to call, which only Muse's own request can put up. */
     @Suppress("UNCHECKED_CAST")
-    private val asked = CallOut::class.java.getDeclaredField("_card").apply { isAccessible = true }.get(CallOut) as MutableStateFlow<CallOut.Card?>
+    private val asked = CallOut::class.java.getDeclaredField("_card").apply { isAccessible = true }.get(controls.callOut) as MutableStateFlow<CallOut.Card?>
     private val hanako = PhoneCaller("山田 花子", number = "090-0000-0001")
     private val ringing = homeState.copy(callFace = CallFace.Ringing(hanako, canAnswer = true))
     private val museCalls = homeState.copy(museCalling = true, museCallTopic = "明日の予定", museName = "Muse")
@@ -165,13 +165,13 @@ class RingCardTest {
     fun `a call to make shows whom and which number, and the owner says yes or no`() {
         val samples = PreviewSamples.of(Locale.JAPANESE)
         for (button in listOf("発信", "キャンセル")) {
-            val asked = scope.launch(Dispatchers.Unconfined) { CallOut.sample(samples) }
+            val asked = scope.launch(Dispatchers.Unconfined) { controls.callOut.sample(samples) }
             show(homeState)
             assertTrue(screen.texts().toString(), samples.people.first() in screen.texts() && screen.texts().any { samples.number(1) in it && "携帯" in it })
             card.view.looksLike("call-out")
             screen.tap(button)
             screen.until { asked.isCompleted }
-            assertNull(CallOut.card.value)
+            assertNull(controls.callOut.card.value)
             show(homeState)
             assertFalse(card.shown)
         }

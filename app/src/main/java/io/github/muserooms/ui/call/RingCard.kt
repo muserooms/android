@@ -117,7 +117,7 @@ internal class RingCard(
             museRang = museRings
             if (museRings) host.callComes() else host.callEnds()
         }
-        asked = CallOut.card.value
+        asked = phone.callOut.card.value
         val look = look(st)
         // The question whether to call, and Muse's own call after the owner had it rest again.
         if (look != null && st.callFace == null && st.resting) host.wake()

@@ -89,7 +89,7 @@ class LanguagesTest(private val language: String, qualifier: String) {
 
     @Test
     fun questions() {
-        val questions = OwnerQuestions(screen.activity, cards, gate, pad, scope, app.state, noWidgets(), { false }) {}
+        val questions = OwnerQuestions(screen.activity, cards, gate, pad, scope, app.state, noWidgets(), app.callOut, { false }) {}
         questions.askMuseReads(MuseReadGate.Question(MuseReads.CONTACTS, "Hanako")); screen.settle()
         screen.dialog!!.fits("ask-contacts")
         questions.askMuseReads(null)

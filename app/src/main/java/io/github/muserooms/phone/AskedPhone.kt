@@ -18,6 +18,8 @@ internal interface AskedPhone {
     suspend fun reach()
     /** How strong its signal is, in dBm; null when there is none to read. */
     suspend fun readSignal(): Int?
+    /** The calls Muse makes for the owner, each after a yes. */
+    val callOut: CallOut
     /** Why no call can be made now, in words for Muse; null when one can. */
     fun outProblem(): String?
     /** Ends the conversation with Muse and calls [digits]. */
