@@ -9,7 +9,6 @@ import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.music.Music
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.browser.PageCrashes
@@ -20,6 +19,7 @@ import io.github.muserooms.ui.input.HomeDrag
 import io.github.muserooms.ui.input.SwipeLook
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.WakeWords
+import io.github.muserooms.widget.WidgetControls
 import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope

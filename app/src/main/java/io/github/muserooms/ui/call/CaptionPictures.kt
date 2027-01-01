@@ -3,7 +3,7 @@ package io.github.muserooms.ui.call
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.SystemClock
-import io.github.muserooms.room.Pictures
+import io.github.muserooms.files.Pictures
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.talk.pictures.ChatPictures

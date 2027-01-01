@@ -8,7 +8,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
-import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.browser.BrowserControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
 

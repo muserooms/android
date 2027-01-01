@@ -2,7 +2,7 @@ package io.github.muserooms.talk.quick
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.command.testFeatures
-import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.widget.WidgetControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

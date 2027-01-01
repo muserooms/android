@@ -5,6 +5,7 @@ import android.util.Log
 import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.throwIfStopped
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.link.OwnedControlSession
@@ -18,7 +19,6 @@ import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
-import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.pictures.ChatPictures

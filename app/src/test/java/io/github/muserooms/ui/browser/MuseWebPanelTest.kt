@@ -10,7 +10,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.EditText
 import io.github.muserooms.R
-import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.browser.BrowserControls
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike

@@ -4,8 +4,8 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.FakeAskedPhone
 import io.github.muserooms.phone.RecordingCommands
-import io.github.muserooms.room.LightCommands
 import io.github.muserooms.run
+import io.github.muserooms.sensor.LightCommands
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.WakeWordCommands
 import io.github.muserooms.wake.WakeWordSetup

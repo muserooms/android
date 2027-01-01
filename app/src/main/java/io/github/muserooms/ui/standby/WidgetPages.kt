@@ -12,9 +12,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
-import io.github.muserooms.room.Pictures
-import io.github.muserooms.room.Widget
-import io.github.muserooms.room.WidgetHosts
+import io.github.muserooms.files.Pictures
+import io.github.muserooms.widget.Widget
+import io.github.muserooms.widget.WidgetHosts
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

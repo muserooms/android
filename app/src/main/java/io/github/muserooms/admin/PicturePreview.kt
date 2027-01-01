@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
-import io.github.muserooms.room.VmFiles
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.state.picturesLine
 import io.github.muserooms.talk.pictures.ChatPictures

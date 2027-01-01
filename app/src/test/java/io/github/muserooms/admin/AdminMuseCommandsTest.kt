@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Looper
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.browser.SpaceControls
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

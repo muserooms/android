@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.full
 
 import android.content.Context
-import io.github.muserooms.room.Pictures
+import io.github.muserooms.files.Pictures
 import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.talk.pictures.FullPictures
 import java.io.File

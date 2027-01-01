@@ -1,6 +1,9 @@
 package io.github.muserooms.room
 
 import android.content.Context
+import io.github.muserooms.files.DeviceMedia
+import io.github.muserooms.files.Media
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.screen.ScreenGeometry
@@ -68,6 +71,6 @@ object RoomControls {
         return "OK: playing $name"
     }
 
-    internal fun commands(vm: VmFiles.Vm, geo: ScreenGeometry = ScreenGeometry.current, media: SceneMedia = DeviceMedia, guard: () -> Unit): List<Command> =
+    internal fun commands(vm: VmFiles.Vm, geo: ScreenGeometry = ScreenGeometry.current, media: Media = DeviceMedia, guard: () -> Unit): List<Command> =
         RoomCommands(this, vm, geo, media, guard).all()
 }

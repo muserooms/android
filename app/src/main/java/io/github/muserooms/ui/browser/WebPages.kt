@@ -20,7 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import io.github.muserooms.room.WebAddress
+import io.github.muserooms.browser.WebAddress
 import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine

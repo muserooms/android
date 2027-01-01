@@ -6,16 +6,16 @@ import io.github.muserooms.ask.AllowedFeature
 import io.github.muserooms.base.Feature
 import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.QuickStep
+import io.github.muserooms.browser.BrowserFeature
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.notice.NoticeFeature
 import io.github.muserooms.phone.PhoneFeature
-import io.github.muserooms.room.BrowserFeature
-import io.github.muserooms.room.LightFeature
 import io.github.muserooms.room.SceneFeature
-import io.github.muserooms.room.WidgetFeature
+import io.github.muserooms.sensor.LightFeature
 import io.github.muserooms.talk.pictures.PictureFeature
 import io.github.muserooms.talk.quick.QuickActionFeature
 import io.github.muserooms.wake.WakeWordFeature
+import io.github.muserooms.widget.WidgetFeature
 import java.io.File
 
 /** Everything the room can do for Muse. The rest of the app goes through this only. [all] is in the order Muse gets the commands. */

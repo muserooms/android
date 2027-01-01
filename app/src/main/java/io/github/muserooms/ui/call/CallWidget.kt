@@ -11,8 +11,6 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.music.Music
-import io.github.muserooms.room.Widget
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.CARD_RADIUS
 import io.github.muserooms.ui.common.Fades
@@ -24,6 +22,8 @@ import io.github.muserooms.ui.standby.NowPlayingCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetInCall
 import io.github.muserooms.ui.standby.WidgetPages
+import io.github.muserooms.widget.Widget
+import io.github.muserooms.widget.WidgetControls
 
 private const val CALL_MUSIC_CARD_MS = 8_000L
 /** After a touch on it: time to read the playlist or press again. */

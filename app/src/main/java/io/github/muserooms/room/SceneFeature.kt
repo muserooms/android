@@ -3,6 +3,7 @@ package io.github.muserooms.room
 import android.content.Context
 import io.github.muserooms.base.Feature
 import io.github.muserooms.base.FeatureScope
+import io.github.muserooms.files.VmFiles
 import java.io.File
 
 internal object SceneFeature : Feature {

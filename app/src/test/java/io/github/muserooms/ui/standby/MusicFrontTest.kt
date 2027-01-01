@@ -3,9 +3,9 @@ package io.github.muserooms.ui.standby
 import android.graphics.Bitmap
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
-import io.github.muserooms.room.Widget
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.widget.Widget
 import java.io.File
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope

@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.room.WidgetHosts
+import io.github.muserooms.widget.WidgetHosts
 import java.io.File
 
 /** Widget pages live under this made-up domain, one host per widget; it never reaches the network. */

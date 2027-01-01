@@ -1,6 +1,9 @@
 package io.github.muserooms.room
 
 import io.github.muserooms.base.CommandArgs
+import io.github.muserooms.files.ClipCheck
+import io.github.muserooms.files.Media
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
@@ -14,7 +17,7 @@ import org.json.JSONObject
 
 /** Muse's commands for its room. [guard] throws once the pairing a command came with is gone. */
 internal class RoomCommands(
-    private val room: RoomControls, private val vm: VmFiles.Vm, private val geo: ScreenGeometry, private val media: SceneMedia,
+    private val room: RoomControls, private val vm: VmFiles.Vm, private val geo: ScreenGeometry, private val media: Media,
     private val guard: () -> Unit,
 ) {
     fun all(): List<Command> = listOf(

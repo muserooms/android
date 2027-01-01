@@ -9,9 +9,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
-import io.github.muserooms.room.Widget
-import io.github.muserooms.room.WidgetHosts
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.widget.Widget
+import io.github.muserooms.widget.WidgetHosts
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

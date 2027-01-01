@@ -2,7 +2,7 @@ package io.github.muserooms.ui.standby
 
 import io.github.muserooms.R
 import io.github.muserooms.base.replaceWith
-import io.github.muserooms.room.Widget
+import io.github.muserooms.widget.Widget
 import java.io.File
 
 /**

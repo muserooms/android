@@ -1,6 +1,6 @@
 package io.github.muserooms.ui.standby
 
-import io.github.muserooms.room.Widget
+import io.github.muserooms.widget.Widget
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

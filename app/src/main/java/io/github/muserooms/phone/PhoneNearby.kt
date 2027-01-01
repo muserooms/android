@@ -5,9 +5,9 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.nearby.Nearness
-import io.github.muserooms.room.OwnerSeen
-import io.github.muserooms.room.SensorLog
-import io.github.muserooms.room.Sensors
+import io.github.muserooms.sensor.OwnerSeen
+import io.github.muserooms.sensor.SensorLog
+import io.github.muserooms.sensor.Sensors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

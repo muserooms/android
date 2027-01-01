@@ -2,10 +2,10 @@ package io.github.muserooms.talk
 
 import android.content.Context
 import io.github.muserooms.audio.RecordedVoice
+import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
-import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
 import kotlinx.coroutines.CancellationException

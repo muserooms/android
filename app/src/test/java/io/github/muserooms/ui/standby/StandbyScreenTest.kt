@@ -11,12 +11,12 @@ import io.github.muserooms.R
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.toNotice
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.homeState
+import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope

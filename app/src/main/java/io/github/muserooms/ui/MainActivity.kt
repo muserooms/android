@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.R
+import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.music.Music
 import io.github.muserooms.notice.PhoneNotices
@@ -21,8 +22,6 @@ import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
 import io.github.muserooms.room.SceneKind
-import io.github.muserooms.room.SpaceControls
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.screen.readScreenGeometry
 import io.github.muserooms.service.MuseRoomsRuntime
@@ -94,6 +93,7 @@ import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.VoiceRecorder
+import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

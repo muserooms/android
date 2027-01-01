@@ -10,7 +10,6 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import io.github.muserooms.room.Widget
 import io.github.muserooms.ui.common.CARD_RADIUS
 import io.github.muserooms.ui.common.SIDE_CARD_IN_DELAY_MS
 import io.github.muserooms.ui.common.SIDE_CARD_IN_MS
@@ -19,6 +18,7 @@ import io.github.muserooms.ui.common.SIDE_CARD_SHIFT_PX
 import io.github.muserooms.ui.common.WIDGET_GLASS_TINT
 import io.github.muserooms.ui.common.roundedBg
 import io.github.muserooms.ui.glass.CardGlass
+import io.github.muserooms.widget.Widget
 
 /** The widget card of the home screen with the dots of its stack: shows a page, a picture or the music card. */
 internal class WidgetCard(
