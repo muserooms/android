@@ -48,6 +48,13 @@ class WakeModelTest {
             "version" to wakeFile({ it.put("version", 2) }), "shape" to wakeFile({ it.put("steps", 8) }), "hidden" to wakeFile({ it.put("hidden", 100_000) }),
             "missing" to wakeFile({ it.remove("thresholds") }), "threshold" to wakeFile({ it.getJSONObject("thresholds").put("high", 0.0) }),
             "phrase" to wakeFile({ it.put("phrase", "a\nb") }), "nan" to wakeFile(nan = true), "huge" to ByteArray(3_000_000),
+            "width" to wakeFile({ it.put("size", 95) }), "no phrase" to wakeFile({ it.put("phrase", "  ") }), "long phrase" to wakeFile({ it.put("phrase", "a".repeat(31)) }),
+            "never in a row" to wakeFile({ it.put("in_a_row", 0) }), "no neurons" to wakeFile({ it.put("hidden", 0) }),
+            // One that everything passes would wake at every sound; one above 1 never.
+            "low threshold" to wakeFile({ it.getJSONObject("thresholds").put("low", 0.29) }), "high threshold" to wakeFile({ it.getJSONObject("thresholds").put("high", 1.01) }),
+            "a block less" to wakeFile({ it.getJSONArray("blocks").remove(5) }), "blocks in another order" to wakeFile({ it.getJSONArray("blocks").getJSONArray(1).put(0, "mean") }),
+            "a block of another size" to wakeFile({ it.getJSONArray("blocks").getJSONArray(0).put(1, 1) }),
+            "not JSON" to good.copyOf().also { it[12] = 'x'.code.toByte() }, "a header past the end" to good.copyOf().also { it[10] = 100 }, "a header of less than nothing" to good.copyOf().also { it[11] = -1 },
         )
         for ((name, bytes) in bad) assertThrows(name, IllegalArgumentException::class.java) { WakeModel.parse(bytes) }
     }

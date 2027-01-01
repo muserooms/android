@@ -51,6 +51,7 @@ class VmSessionsTest {
     private var refresh = { false }
     private var control: OwnedControlSession? = null
     private var whileWaiting = {}
+    private var whileAsking = {}
 
     @Before fun start() {
         store.saveNewPairing(testPairing("owner"))
@@ -66,7 +67,7 @@ class VmSessionsTest {
     private fun sessions(online: Boolean = true, handshakeMs: Long = 300L) = VmSessions(
         CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
         state, calls, links, { control }, AppTexts { null }, { online }, refreshToken = { refreshed++; refresh() }, retryLink = {},
-        handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; answer },
+        handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; whileAsking(); answer },
     )
 
     private fun knowVm() = links.cacheVmTarget("owner", "vm", "old token", "127.0.0.1:${silent.localPort}")
@@ -90,6 +91,35 @@ class VmSessionsTest {
         assertNull(sessions().open(scope, allowCache = true))
         assertTrue(lookups.isEmpty())
         assertEquals("", state.value.errorMessage)
+    }
+
+    /** The end of the call comes while the server is asked, at each of the places it is asked. */
+    @Test fun hungUpWhileTheServerIsAskedNothingIsConnectedOrSaid() = runBlocking {
+        whileAsking = { calls.finish(gen) }
+        for (said in listOf(answer, emptyList<MuseVmEntry>() to 503, emptyList<MuseVmEntry>() to 401)) {
+            answer = said
+            assertNull(sessions().open(scope, allowCache = false))
+        }
+        assertEquals("the token is not refreshed for a call that is over", 0, refreshed)
+        assertNull(links.cachedVmTarget)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    @Test fun hungUpWhileTheTokenIsRefreshedItIsNotAskedAgain() = runBlocking {
+        answer = emptyList<MuseVmEntry>() to 401
+        refresh = { calls.finish(gen); false }
+        assertNull(sessions().open(scope, allowCache = false))
+        assertEquals(listOf("access"), lookups)
+        assertEquals("", state.value.errorMessage)
+    }
+
+    /** While the VM starts the device is paired with someone else: their token must not open the last owner's VM. */
+    @Test fun anotherOwnerWhileTheVmStartsEndsIt() = runBlocking {
+        knowVm()
+        whileWaiting = { store.unpair(); store.saveNewPairing(testPairing("next-owner")) }
+        assertNull(sessions().open(scope, allowCache = true))
+        assertTrue(lookups.isEmpty())
+        assertEquals("only the first try", 1, taken.size)
     }
 
     @Test fun beingStoppedEndsItWithoutAWord() = runBlocking {

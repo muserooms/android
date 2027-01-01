@@ -22,6 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /** A wake word of the owner's own: their voice leaves the device, and the word changes, only after their press. */
@@ -49,6 +50,7 @@ class WakeWordSetupTest {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") { _, _ -> "abc".toByteArray() })
         VoiceRecorder.initialize(app)
         VoiceRecorder.delete(WakeCourse.KINDS)
+        setup.clear()
         setup["phrase"] = "ねえミューズ"; setup["reading"] = "ねえ ミューズ"
     }
 
@@ -92,6 +94,21 @@ class WakeWordSetupTest {
         }
         assertEquals("failed", pressing(true, WakeAsk.What.SEND) { WakeWordSetup.send(app, failing) })
         assertEquals(1, VoiceRecorder.count(WakeCourse.KINDS))
+    }
+
+    /** Nobody in the room: the present word stays, and the file can be given again. */
+    @Test fun aNewWordNobodyPressedForChangesNothing() {
+        recorded()
+        assertEquals("no_answer", pressing(null, WakeAsk.What.USE) { WakeWordSetup.add(app, room) { wakeFile() } })
+        assertEquals(0, used.size)
+        assertEquals(WakeWords.State(), WakeWords.state.value)
+        assertEquals(1, VoiceRecorder.count(WakeCourse.KINDS))
+    }
+
+    @Test fun withoutTheSpeechModelTheOwnerIsNotAsked() {
+        WakeWords.attachForTest(app, FakeSealer(), SpeechModelFile(File(dir, "no-model"), "00") { _, _ -> throw IOException("offline") })
+        assertEquals("download_failed", refusal { WakeWordSetup.add(app, room) { wakeFile() } })
+        assertNull(WakeAsk.question.value)
     }
 
     /** "Never mind" in the same conversation: the recording must not open when it ends. */
