@@ -509,14 +509,14 @@ class MainActivity : Activity() {
     private val ownerHost = object : OwnerHost {
         override fun touched() = rest.used()
         override fun wake() = rest.wakeForQuestion()
-        override fun closePage() = browser.close()
+        override fun closePage() = browser.putAway()
         override fun message(text: String) = banner.show(text)
         override fun changed() = renderNow()
     }
 
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
     private fun uncoverCall() {
-        browser.close()
+        browser.putAway()
         owners.closeAll()
     }
 

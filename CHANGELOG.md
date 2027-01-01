@@ -231,6 +231,8 @@ All notable changes to this fork are recorded here. The format follows
 - After a new pairing, the settings tell again how to share the iPhone's notifications, until that iPhone has shared them (`PhoneNotices`).
 - What lies over what on the screen is decided in one list (`ScreenLayer`, `ScreenLayers`). The call card has a layer of its own, apart from the home
   screen, so the question whether to call someone also shows in a conversation with video. Widgets and the player show there, too.
+- "Let Muse do it", switched off in the browser, stays off when Muse closes the browser and opens it again, or a call takes its place. It came on
+  again, so Muse could get past it (`SpaceControls.putAway`).
 
 ## [0.5.0] - 2026-12-30
 

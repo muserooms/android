@@ -106,6 +106,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - With "Call mode" set to video, a short sound in the room no longer stops the countdown that ends a quiet conversation. After a question from Muse, you also keep the longer time to answer until Muse speaks again.
 - While Muse cannot be reached, the home screen stays and you can still say "Hey Muse". The full screen "Muse is suspended" is gone. After two minutes, a line at the bottom tells you to open Muse on your phone.
 - With "Call mode" set to video, a widget or the player Muse shows now comes up beside the conversation, as it does without video.
+- "Let Muse do it", once you turn it off in the browser, now stays off when Muse closes the browser and opens it again.
 
 ## 0.5.0 - 2026-12-30
 
