@@ -145,9 +145,10 @@ internal class NowPlayingCard(
     }
 
     private fun placeQueue() {
-        val listY = contentBottom - queueRows * QueueList.ROW_H
-        at(queue.list, PAD - 8, listY, box.w - 2 * PAD + 16, queueRows * QueueList.ROW_H)
-        at(queue.empty, PAD, listY, box.w - 2 * PAD, queueRows * QueueList.ROW_H)
+        val listH = queueRows * QueueList.ROW_H
+        val listY = contentBottom - listH
+        at(queue.list, PAD - 8, listY, box.w - 2 * PAD + 16, listH)
+        at(queue.empty, PAD, listY, box.w - 2 * PAD, listH)
     }
 
     /** Elapsed time left of the bar, the track's length right of it. */

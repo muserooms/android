@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.math.sqrt
 
-/** Listens to both ends of a phone call, in blocks at [CallSound.RATE]. Never waits. */
+/** Listens to both ends of a phone call, in blocks at [CALL_RATE]. Never waits. */
 internal interface CallEar : Closeable {
     /** From the microphone: the owner, and the caller out of the speaker. */
     fun room(samples: ShortArray)

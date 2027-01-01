@@ -49,11 +49,11 @@ internal object Ancs {
     fun isTalking(category: Int, app: String) = category == CATEGORY_ACTIVE_CALL && app == NoticeApp.IPHONE_PHONE
 
     /** One like [isNews], but from before the link came up. */
-    fun isEarlierNews(e: Event) = e.flags and FLAG_PRE_EXISTING != 0 && isNews(e.copy(flags = e.flags and FLAG_PRE_EXISTING.inv()))
+    fun isEarlierNews(e: Event) = (e.flags and FLAG_PRE_EXISTING) != 0 && isNews(e.copy(flags = e.flags and FLAG_PRE_EXISTING.inv()))
 
     /** A new notification to show: not a call, not one the phone had already, not a silent one. */
     fun isNews(e: Event) = !mayBeCall(e.category) && e.category != CATEGORY_MISSED_CALL &&
-        e.flags and (FLAG_PRE_EXISTING or FLAG_SILENT) == 0
+        (e.flags and (FLAG_PRE_EXISTING or FLAG_SILENT)) == 0
 
     /**
      * GetNotificationAttributes for [uid]: everything the phone tells about it. The app, the title (the

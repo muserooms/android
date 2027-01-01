@@ -23,17 +23,17 @@ internal interface CallSpeaker : Closeable {
 internal class EchoSpeaker(private val volume: CallVolume) : CallSpeaker {
     private val converter = PhoneToSpeaker()
     /** Less than for Muse: what comes out of the speaker can go back to the caller. */
-    private val lift = VoiceLift(startDb = 6f, mostDb = 10f, rate = CallSound.RATE)
+    private val lift = VoiceLift(startDb = 6f, mostDb = 10f, rate = CALL_RATE)
     private val track: AudioTrack
     private val room: PlayRoom
 
     init {
-        val least = AudioTrack.getMinBufferSize(CallSound.SPEAKER_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val least = AudioTrack.getMinBufferSize(SPEAKER_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(CallSound.SPEAKER_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setSampleRate(SPEAKER_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .setBufferSizeInBytes(least)
             .setTransferMode(AudioTrack.MODE_STREAM)
@@ -52,7 +52,7 @@ internal class EchoSpeaker(private val volume: CallVolume) : CallSpeaker {
         track.write(sound, 0, sound.size, AudioTrack.WRITE_NON_BLOCKING)
     }
 
-    override val report get() = "speaker: ${room.frames * 1_000 / CallSound.SPEAKER_RATE} ms may wait, ${track.underrunCount} breaks, caller ${lift.speechDb?.roundToInt()} dB, up by ${lift.liftDb.roundToInt()} dB, trim ${volume.voiceTrimDb.roundToInt()} dB"
+    override val report get() = "speaker: ${room.frames * 1_000 / SPEAKER_RATE} ms may wait, ${track.underrunCount} breaks, caller ${lift.speechDb?.roundToInt()} dB, up by ${lift.liftDb.roundToInt()} dB, trim ${volume.voiceTrimDb.roundToInt()} dB"
 
     override fun close() {
         runCatching { track.pause(); track.flush() }
@@ -61,6 +61,6 @@ internal class EchoSpeaker(private val volume: CallVolume) : CallSpeaker {
 
     private companion object {
         /** The Echo Show's audio takes 16 ms at a time. */
-        const val STEP = CallSound.SPEAKER_RATE * 16 / 1_000
+        const val STEP = SPEAKER_RATE * 16 / 1_000
     }
 }

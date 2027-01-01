@@ -46,7 +46,7 @@ private class ToneFinder {
 
     /** The tone's height, once it is sure to be a howl. */
     fun hear(sample: Double): Double? {
-        if (sample >= 0 != last >= 0) crossings++
+        if ((sample >= 0) != (last >= 0)) crossings++
         last = sample
         power += sample * sample
         if (++count < SLICE) return null
@@ -64,12 +64,12 @@ private class ToneFinder {
         slices++
         // A loud voice changes its height, a howl hardly does.
         if (highest - lowest > 2 + lowest / 5) { slices = 0; return null }
-        return if (slices >= SURE) total * CallSound.RATE / (2.0 * slices * SLICE) else null
+        return if (slices >= SURE) total * CALL_RATE / (2.0 * slices * SLICE) else null
     }
 
     private companion object {
         /** 32 ms. */
-        const val SLICE = CallSound.RATE * 32 / 1_000
+        const val SLICE = CALL_RATE * 32 / 1_000
         /** 7 dB below the loudest there can be: no voice is so loud for so long. */
         const val TOP = 14_000.0 * 14_000.0
         /** About 0.3 s. */
@@ -94,7 +94,7 @@ private class ToneFilter {
 
     fun start(tone: Double) {
         hz = tone
-        c = 2 * cos(2 * PI * tone / CallSound.RATE)
+        c = 2 * cos(2 * PI * tone / CALL_RATE)
         x1 = 0.0; x2 = 0.0; y1 = 0.0; y2 = 0.0
         on = true
         out = true

@@ -9,7 +9,7 @@ internal class PageCrashes {
     private var inARow = 0
 
     /** [now] on the clock; the wait in ms. */
-    fun wait(now: Long): Long {
+    fun waitMs(now: Long): Long {
         val since = now - last
         // The other pages of the same renderer.
         if (since >= SAME_MS) {

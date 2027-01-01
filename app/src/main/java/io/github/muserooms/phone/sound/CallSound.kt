@@ -5,11 +5,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tanh
 
-/** The sound of a phone call: 16 kHz, 1 channel. Each converter keeps its place between blocks. */
-internal object CallSound {
-    const val RATE = 16_000
-    const val SPEAKER_RATE = 48_000
-}
+// The sound of a phone call: 1 channel. Each converter keeps its place between blocks.
+
+/** Samples a second in a phone call. */
+internal const val CALL_RATE = 16_000
+/** Samples a second of the device's own speaker. */
+internal const val SPEAKER_RATE = 48_000
 
 /** The weights of a low-pass filter that lets through what is below [cutoff] Hz at [rate]. */
 private fun lowPass(cutoff: Double, rate: Int, taps: Int): DoubleArray {
@@ -78,8 +79,8 @@ internal class PhoneToSpeaker {
     }
 
     private companion object {
-        const val STEP = CallSound.SPEAKER_RATE / CallSound.RATE
+        const val STEP = SPEAKER_RATE / CALL_RATE
         /** Flat up to 7 kHz, the top of a call in mSBC: without it the caller sounds muffled. */
-        val WEIGHTS = lowPass(7_600.0, CallSound.SPEAKER_RATE, 144)
+        val WEIGHTS = lowPass(7_600.0, SPEAKER_RATE, 144)
     }
 }

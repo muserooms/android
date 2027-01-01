@@ -88,7 +88,7 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
         return when {
             t < 150L -> t / 150f
             t < 900L -> 1f
-            t < FLASH_MS -> 1f - (t - 900L) / (FLASH_MS - 900f)
+            t < FLASH_MS -> 1f - ((t - 900L) / (FLASH_MS - 900f))
             else -> { flashStart = 0L; 0f }
         }
     }
@@ -163,7 +163,11 @@ class PerimeterFrameView(context: android.content.Context) : View(context) {
 
     private fun currentColor(now: Long): Int {
         val t = blend(now)
-        fun mix(shift: Int) = (((colorFrom shr shift) and 0xFF) * (1 - t) + ((colorTo shr shift) and 0xFF) * t).toInt()
+        fun mix(shift: Int): Int {
+            val from = (colorFrom shr shift) and 0xFF
+            val to = (colorTo shr shift) and 0xFF
+            return (from * (1 - t) + to * t).toInt()
+        }
         return (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
     }
 

@@ -42,10 +42,10 @@ class CallDevicesTest {
 
     @Test
     fun `the call borrows the microphone, and gives it back`() {
-        mic(CallSound.RATE / 50, 100)
+        mic(CALL_RATE / 50, 100)
         val open = EchoMic(loan)
         assertTrue(loan.wanted)
-        assertEquals("20 ms", CallSound.RATE / 50, open.read()!!.size)
+        assertEquals("20 ms", CALL_RATE / 50, open.read()!!.size)
         assertEquals("a short block is not filled up with silence", List(100) { 7.toShort() }, open.read()!!.toList())
         assertNull("it stopped", open.read())
         open.close()
@@ -57,7 +57,7 @@ class CallDevicesTest {
     fun `the speaker measures how loud the caller is, and closes`() {
         val speaker = EchoSpeaker(CallVolume({ null }))
         assertTrue(speaker.report, "caller null dB" in speaker.report)
-        repeat(100) { block -> speaker.play(ShortArray(CallSound.RATE / 50) { i -> (3_000 * sin((block * 320 + i) * 0.1)).toInt().toShort() }) }
+        repeat(100) { block -> speaker.play(ShortArray(CALL_RATE / 50) { i -> (3_000 * sin((block * 320 + i) * 0.1)).toInt().toShort() }) }
         assertTrue(speaker.report, Regex("caller -2[0-9] dB, up by [0-9]+ dB").containsMatchIn(speaker.report))
         speaker.close()
     }

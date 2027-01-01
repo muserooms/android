@@ -6,7 +6,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.system.Os
 import android.system.OsConstants
-import io.github.muserooms.phone.sound.CallSound
+import io.github.muserooms.phone.sound.CALL_RATE
 import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.nio.ByteOrder
@@ -50,7 +50,7 @@ private class OggOpus(file: FileDescriptor) : AutoCloseable {
     private var written = 0L
 
     init {
-        codec.configure(MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, CallSound.RATE, 1).apply {
+        codec.configure(MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_OPUS, CALL_RATE, 1).apply {
             setInteger(MediaFormat.KEY_BIT_RATE, BIT_RATE)
             setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
         }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -73,7 +73,7 @@ private class OggOpus(file: FileDescriptor) : AutoCloseable {
         }
     }
 
-    private fun micros() = written * 1_000_000 / CallSound.RATE
+    private fun micros() = written * 1_000_000 / CALL_RATE
 
     /** True once the encoder has given all it had. */
     private fun drain(waitUs: Long): Boolean {
@@ -84,9 +84,9 @@ private class OggOpus(file: FileDescriptor) : AutoCloseable {
                 muxer.start()
             } else if (index >= 0) {
                 val data = codec.getOutputBuffer(index)!!
-                if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0 && track >= 0) muxer.writeSampleData(track, data, info)
+                if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && track >= 0) muxer.writeSampleData(track, data, info)
                 codec.releaseOutputBuffer(index, false)
-                if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return true
+                if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return true
             } else return false
         }
     }

@@ -61,7 +61,7 @@ internal object VmDownload {
         }
         if (written == 0L) throw CommandFailure("empty", "The file is empty")
         // An empty partial reply ends the loop early; a cut-off file must not be saved as complete.
-        if (total >= 0 && written != total) throw CommandFailure("download_failed", "The download ended early; try again")
+        if (written != total) throw CommandFailure("download_failed", "The download ended early; try again")
         return written
     }
 
