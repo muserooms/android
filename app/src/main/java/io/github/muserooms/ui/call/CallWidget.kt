@@ -36,7 +36,7 @@ internal fun widgetInCall(inCall: Boolean, music: Widget?, shown: String?, all: 
 
 /**
  * In a call, a widget Muse shows takes the left pane, the twin of the conversation card; so does the
- * player for a moment. [conversing]: the conversation is in view, without video. [onRoomDimmed]: the
+ * player for a moment. [conversing]: the conversation is in view. [onRoomDimmed]: the
  * room behind has just stepped back.
  */
 internal class CallWidget(
@@ -87,11 +87,15 @@ internal class CallWidget(
         visibility = View.GONE
         glass.frost(this, CARD_RADIUS, WIDGET_GLASS_TINT)
     }
+    private val ground = GlassOnWhite(view, ON_WHITE)
     private val image = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
 
     init {
         view.addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
+
+    /** The white of a conversation with video is behind, not the room. */
+    fun standOnWhite(on: Boolean) { ground.on = on }
 
     fun refresh() = update(conversing())
 
@@ -224,5 +228,10 @@ internal class CallWidget(
         (card.parent as? ViewGroup)?.removeView(card)
         parent.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         card.visibility = if (parent === view || standbyCard.shown?.name == NOW_PLAYING_NAME) View.VISIBLE else View.GONE
+    }
+
+    companion object {
+        /** Under [WIDGET_GLASS_TINT] it gives the colour the conversation's window has on white: a widget's light words stay readable. */
+        const val ON_WHITE = 0xFF9799A4.toInt()
     }
 }

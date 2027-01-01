@@ -73,11 +73,11 @@ internal class StandbyFacts(val outage: Boolean, val avatarWaited: Boolean, val 
 
 /**
  * The home screen over the room: the clock, the notice line, the talk card, the widgets with the music, and the phone's
- * notices ([noticeLayer], which lies higher). [ring] is the call card, which shares the talk card's place.
+ * notices ([noticeLayer], which lies higher).
  */
 internal class StandbyScreen(
     private val activity: Activity, private val geo: ScreenGeometry, glass: CardGlass, fades: Fades, scope: CoroutineScope,
-    private val state: StateFlow<MuseRoomsUiState>, ring: View, private val host: StandbyHost,
+    private val state: StateFlow<MuseRoomsUiState>, private val host: StandbyHost,
 ) {
     private val look = HomeLook()
     private val drag = HomeDrag()
@@ -164,7 +164,6 @@ internal class StandbyScreen(
         geo.widgetBox(full = false).let { place(card.view, it.x, it.y, it.w, it.h) }
         val window = geo.glass
         place(talkCard.view, window.x, window.y, window.w, window.h)
-        place(ring, window.x, window.y, window.w, window.h)
         geo.widgetBox(full = false).let { place(card.dots, it.right + 4, it.y, 12, it.h) }
         clock.addMicTo(this)
     }

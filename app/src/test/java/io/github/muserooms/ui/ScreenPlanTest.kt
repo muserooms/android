@@ -90,7 +90,18 @@ class ScreenPlanTest {
         val asks = ScreenPlan(listening.copy(talkHasVideo = true), callOpen = false, callAsked = true)
         assertTrue(asks.videoInView)
         assertFalse(asks.home || asks.conversation)
+        assertTrue("the card has its place without the home screen", asks.callCard)
         assertTrue("without video the home screen is there", ScreenPlan(listening, callOpen = false, callAsked = true).home)
+    }
+
+    /** Whatever else shows: where it is missing nobody can say yes, or hang up. */
+    @Test
+    fun `the call card keeps its place but at rest and in the setup`() {
+        for (video in listOf(false, true)) for (open in listOf(false, true)) for (asked in listOf(false, true))
+            assertTrue(ScreenPlan(listening.copy(talkHasVideo = video), callOpen = open, callAsked = asked).callCard)
+        assertTrue(plan(homeState).callCard)
+        assertFalse(plan(homeState.copy(resting = true)).callCard)
+        assertFalse(plan(homeState.copy(isPaired = false)).callCard)
     }
 
     @Test

@@ -62,7 +62,9 @@ internal class VideoStage(context: Context, private val geo: ScreenGeometry, pri
     }
 
     private var surface: Surface? = null
-    private var open = false
+    /** The white is there, or opens. */
+    var open = false
+        private set
     private var opening: Animator? = null
 
     private var still: Bitmap? = null

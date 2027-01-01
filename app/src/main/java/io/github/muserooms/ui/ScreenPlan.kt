@@ -9,7 +9,7 @@ import io.github.muserooms.state.ScreenStage
 import java.io.File
 
 /**
- * Which layers the screen shows for the state [st], from the room at the bottom to the settings on top.
+ * Which of the [ScreenLayer]s the screen shows for the state [st].
  *
  * [callOpen]: the conversation has come into view. [stageChanged]: the last plan had another stage.
  * [settingsOpen], [pageOpen]: the owner has the settings, or a page in the browser, open. [callAsked]: a card
@@ -33,9 +33,11 @@ internal class ScreenPlan(
     val resting = stage == ScreenStage.STANDBY && st.resting
     /** The panel's brightness goes down. */
     val low = stage == ScreenStage.STANDBY && st.resting
-    /** The clock and the cards: on the home screen, and while a call has not come into view yet. */
+    /** The clock and the cards: on the home screen, and while a call has not come into view yet. Not on the white of Muse's video. */
     val home = (stage == ScreenStage.STANDBY || (stage == ScreenStage.CALL && !callOpen && !(st.talkHasVideo && callAsked))) && !resting
     val setup = stage == ScreenStage.SETUP
+    /** The call card has its place, over the home screen and over a conversation alike; whether there is a call is the card's own matter. */
+    val callCard = !setup && !resting
     val sleepClip: File? = if (resting) sleepLoop() else null
     /** Live H.264 and avatar clips share the hardware decoder, so the room steps aside for live video. */
     val liveVideo = stage == ScreenStage.CALL && st.talkHasVideo

@@ -54,7 +54,7 @@ class RingCardTest {
     }
     private val picture = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
     private val card = RingCard(screen.activity, Box(0, 0, 448, 436), scope, picture, host, controls.state, controls, controls) { null }
-        .also { screen.show(it.view, 448, 436); it.view.visibility = View.GONE }
+        .also { screen.show(it.layer); it.view.visibility = View.GONE }
     /** The question whether to call, which only Muse's own request can put up. */
     @Suppress("UNCHECKED_CAST")
     private val asked = CallOut::class.java.getDeclaredField("_card").apply { isAccessible = true }.get(CallOut) as MutableStateFlow<CallOut.Card?>
@@ -177,7 +177,7 @@ class RingCardTest {
             override fun talkToMuse() { talks++ }
         }
         val card = RingCard(screen.activity, Box(0, 0, 448, 436), scope, picture, host, controls.state, controls, phone) { null }
-        screen.root.removeAllViews(); screen.show(card.view, 448, 436)
+        screen.root.removeAllViews(); screen.show(card.layer)
         val talk = homeState.copy(callFace = CallFace.Talking(hanako, SystemClock.elapsedRealtime(), false))
         controls.state.value = talk; card.render(talk); screen.pass(1_000)
         card.view.looksLike("call-talking")
