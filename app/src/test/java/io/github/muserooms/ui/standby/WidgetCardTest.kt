@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.glass.CardGlass
@@ -36,7 +37,7 @@ class WidgetCardTest {
         override fun frost(card: FrameLayout, radius: Float, tint: Int) = card
         override fun forget(card: FrameLayout) = Unit
     }
-    private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), PhoneMusic, scope, { 0L }) {}
+    private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), PlayerMusic(FakePlayer(phone = false)), scope, { 0L }) {}
     private val card = WidgetCard(screen.activity, noGlass, WidgetPages(screen.activity, scope, 448, {}, {}), player, { taps += it }, { flips += it }, { moves++ })
         .also { c ->
             screen.root.addView(c.view, FrameLayout.LayoutParams(448, 280).apply { leftMargin = 22; topMargin = 178 })

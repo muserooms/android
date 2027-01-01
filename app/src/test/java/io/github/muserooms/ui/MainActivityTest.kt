@@ -15,7 +15,6 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.browser.SpaceControls
-import io.github.muserooms.music.Music
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
@@ -226,9 +225,9 @@ class MainActivityTest {
         show("unpin")
         assertEquals("", state.pinnedNotice)
         show("now_playing")
-        assertEquals(samples.artist, Music.state.value.artist)
+        assertEquals(samples.artist, MuseRoomsRuntime.music.state.value.artist)
         show("clock")
-        assertNull(Music.state.value.artist)
+        assertNull(MuseRoomsRuntime.music.state.value.artist)
         show("streaming")
         screen.until { "おはようございます" in state.transcriptText }
         show("countdown")

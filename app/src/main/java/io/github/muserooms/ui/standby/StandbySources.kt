@@ -1,7 +1,7 @@
 package io.github.muserooms.ui.standby
 
 import android.graphics.Bitmap
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.widget.Widget
@@ -26,17 +26,18 @@ internal interface MusicSource {
     fun playItem(index: Int)
 }
 
-internal object PhoneMusic : MusicSource {
-    override val state get() = Music.state.value
-    override val art get() = Music.art.value
-    override val voicePaused get() = Music.voicePaused.value
-    override val stopping get() = Music.stopping.value
-    override val askedMs get() = Music.askedMs
-    override fun previous() = Music.previous()
-    override fun togglePlay() = Music.togglePlay()
-    override fun next() = Music.next()
+/** The music of [player]. */
+internal class PlayerMusic(private val player: MusicPlayer) : MusicSource {
+    override val state get() = player.state.value
+    override val art get() = player.art.value
+    override val voicePaused get() = player.voicePaused.value
+    override val stopping get() = player.stopping.value
+    override val askedMs get() = player.askedMs
+    override fun previous() = player.previous()
+    override fun togglePlay() = player.togglePlay()
+    override fun next() = player.next()
     override fun playItem(index: Int) {
-        Music.execute("media.play_item", org.json.JSONObject().put("index", index))
+        player.execute("media.play_item", org.json.JSONObject().put("index", index))
     }
 }
 

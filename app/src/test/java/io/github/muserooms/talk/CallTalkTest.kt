@@ -17,6 +17,7 @@ import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatTargets
@@ -80,7 +81,7 @@ class CallTalkTest {
         CallRequest(gen, pairing, store, null, chats, byWake, greeting, answering = false, startedAt = 0L, video = !greeting),
         scope, state, calls, links, { control },
         ends,
-        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), { 0L }),
+        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, { 0L }),
         device, PreRollFrameBuffer(), Channel(),
         object : CallTalk.Words {
             override fun endPhoneCall(said: String, callGen: Long) = false

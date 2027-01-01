@@ -9,7 +9,7 @@ import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.music.MediaControls
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.music.PlayerFade
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
@@ -25,6 +25,7 @@ internal class DeviceCommandHandler(
     private val appContext: () -> Context?,
     private val closeSoundPlayer: () -> Unit,
     private val musicOnce: MusicOnce,
+    private val player: MusicPlayer,
     private val volume: CallVolume,
     private val savePinned: (ownerKey: String, text: String) -> Unit = { _, _ -> },
 ) {
@@ -56,7 +57,7 @@ internal class DeviceCommandHandler(
         // The device already ran this for the user's own words ("Hey Muse, next song").
         if (!quick && !musicOnce.museMayRun(name)) return JSONObject().put("result", "already done on the device")
         // The phone's music over Bluetooth first; it needs no notification access.
-        Music.execute(name, params)?.let { return it }
+        player.execute(name, params)?.let { return it }
         val ctx = ready()
         if (!MediaControls.hasAccess(ctx)) {
             if (name in MediaControls.queueCommands || name == "media.show_queue") {

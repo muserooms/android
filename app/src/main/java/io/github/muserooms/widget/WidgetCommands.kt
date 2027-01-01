@@ -9,7 +9,7 @@ import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.widget.WidgetControls.CALL_SECONDS
 import io.github.muserooms.widget.WidgetControls.MAX_SECONDS
@@ -23,7 +23,7 @@ import org.json.JSONObject
  * [guard] throws once the pairing a command came with is gone.
  */
 internal class WidgetCommands(
-    private val widgets: WidgetControls, vm: VmFiles.Vm, private val geo: ScreenGeometry, media: Media,
+    private val widgets: WidgetControls, vm: VmFiles.Vm, private val music: MusicPlayer, private val geo: ScreenGeometry, media: Media,
     private val ran: (String) -> Unit, private val guard: () -> Unit,
 ) {
     private val intake = WidgetIntake(widgets, vm, geo, media, guard)
@@ -85,7 +85,7 @@ internal class WidgetCommands(
                 else -> params.optInt("minutes", 10).coerceIn(1, MAX_MINUTES) * 60
             }
             if (!player) widgets.showFor(name, seconds)
-            else if (!Music.showPlayer(seconds * 1000L)) throw CommandFailure("not_connected", "No phone is connected for music, so there is no player to show.")
+            else if (!music.showPlayer(seconds * 1000L)) throw CommandFailure("not_connected", "No phone is connected for music, so there is no player to show.")
             val word = if (player) emptyList() else WidgetForm.words(JSONArray(listOf(params.optString("word"))))
             // It is on the screen already: a word that cannot be kept changes nothing about that.
             if (word.isNotEmpty()) try {
@@ -106,7 +106,7 @@ internal class WidgetCommands(
             guard()
             val was = widgets.shown.value != null
             widgets.hideShown()
-            Music.hidePlayer()
+            music.hidePlayer()
             ran("widget.hide")
             JSONObject().put("hidden", was)
         },
@@ -120,7 +120,7 @@ internal class WidgetCommands(
                 JSONObject().put("name", it.name).put("kind", if (it.bundle) "zip" else if (it.html) "html" else "image").put("side", if (it.right) "right" else "left").put("size", if (it.full) "full" else "card")
                     .put("from", it.from?.toString() ?: JSONObject.NULL).put("to", it.to?.toString() ?: JSONObject.NULL)
                     .put("hosts", it.hosts.report()).put("words", JSONArray(it.words))
-            })).put("built_in", JSONArray(if (Music.state.value.active) listOf(PLAYER) else emptyList<String>())).put("showing", widgets.current(System.currentTimeMillis(), now)?.name ?: JSONObject.NULL)
+            })).put("built_in", JSONArray(if (music.state.value.active) listOf(PLAYER) else emptyList<String>())).put("showing", widgets.current(System.currentTimeMillis(), now)?.name ?: JSONObject.NULL)
         },
         Command(
             name = "widget.words",

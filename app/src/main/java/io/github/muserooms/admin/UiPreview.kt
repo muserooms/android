@@ -4,7 +4,6 @@ import android.content.Context
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.PreviewSamples
-import io.github.muserooms.music.bluetooth.BluetoothMusic
 import io.github.muserooms.phone.CallSamples
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.CallFace
@@ -36,6 +35,8 @@ internal class UiPreview(
     interface Room {
         val phoneConnected: Boolean
         fun hangUp(reason: String)
+        /** Shows a track of the [samples], or with null the real music again. */
+        fun showMusic(samples: PreviewSamples?)
         /** Shows the saved pairing again. */
         fun showSaved()
     }
@@ -50,7 +51,7 @@ internal class UiPreview(
 
     fun show(mode: String) {
         previewStream?.cancel()
-        BluetoothMusic.previewForUi(previewSamples().takeIf { mode == "now_playing" })
+        room.showMusic(previewSamples().takeIf { mode == "now_playing" })
         when (mode) {
             "streaming" -> {
                 // Words arrive a few characters at a time, as in a real reply, to check the captions move.

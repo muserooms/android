@@ -3,11 +3,14 @@ package io.github.muserooms.service
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Looper
 import android.provider.Settings
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.HttpsFiles
+import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.notice.iphone.PhoneNotice
@@ -29,6 +32,7 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -96,6 +100,28 @@ class RunningAppTest {
         notices.remove(iPhoneNoticeId(2))
         // Both were kept for Muse, too.
         runBlocking { notices.forgetOwner() }
+    }
+
+    /** On an Echo Show, where Muse's voice has a volume of its own. */
+    @Test
+    fun `the phone's music goes down while a conversation is on`() {
+        adb("WAKE_WORD")
+        fun canCall(yes: Boolean) { shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_TELEPHONY, yes); VoiceOutput.choose(app) }
+        val could = app.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+        canCall(false)
+        // No phone call has the speaker, as one tried before may have left it.
+        MuseRoomsRuntime.volume.mutedForPhone = false
+        MuseRoomsRuntime.volume.setMusicIndex(10)
+        MuseRoomsRuntime.applyUiPreview("conversation")
+        // Who follows the conversation has seen that it is on: then the screen does not rest.
+        MuseRoomsRuntime.setResting(true)
+        adb.until { !state.resting }
+        assertFalse(MuseRoomsRuntime.volume.ducked)
+        MuseRoomsRuntime.music.previewForUi(PreviewSamples.of(Locale.JAPANESE))
+        adb.until { MuseRoomsRuntime.volume.ducked }
+        MuseRoomsRuntime.applyUiPreview("reset")
+        adb.until { !MuseRoomsRuntime.volume.ducked }
+        canCall(could)
     }
 
     /** Off deletes it, too. */

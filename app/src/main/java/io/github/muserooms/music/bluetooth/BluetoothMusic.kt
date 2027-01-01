@@ -1,6 +1,5 @@
 package io.github.muserooms.music.bluetooth
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
@@ -22,19 +21,15 @@ import org.json.JSONObject
  * and AVRCP controller; the Bluetooth app publishes the phone's player as a media browser service.
  * MuseRooms binds to that service, so it needs no notification access to read or control the music.
  *
- * This object only connects the classes that do it to Android and to the rest of the app; [PhoneMusic] puts them
+ * This class only connects the classes that do it to Android and to the rest of the app; [PhoneMusic] puts them
  * together. All Android objects are used on the main thread, except transport calls, which are binder calls.
  */
-// It holds only the application context, which lives as long as the process.
-@SuppressLint("StaticFieldLeak")
-internal object BluetoothMusic : MusicPlayer {
+internal class BluetoothMusic(private val context: () -> Context?, private val volume: CallVolume) : MusicPlayer {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private val later = HandlerSteps { main }
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var context: Context? = null
     @Volatile private var sound: MusicSound? = null
     private var link: MusicLink? = null
-    @Volatile private var volume: CallVolume? = null
 
     private val phone: MusicPhone = MusicPhone(later, object : MusicPhone.Room {
         override fun ready() { link?.recover() }
@@ -44,19 +39,17 @@ internal object BluetoothMusic : MusicPlayer {
     })
 
     private val music: PhoneMusic = PhoneMusic(later, object : PhoneMusic.Device {
-        override fun open(events: MusicEvents) = context?.let { BluetoothMusicService(it, main, events) }
+        override fun open(events: MusicEvents) = context()?.let { BluetoothMusicService(it, main, events) }
         override fun phone(playback: String) = phone.connected(playback)
         override val streaming get() = sound?.streaming
-        override val onPhone get() = volume?.mutedForPhone == true
-        override val link get() = BluetoothMusic.link
+        override val onPhone get() = volume.mutedForPhone
+        override val link get() = this@BluetoothMusic.link
         override val fade = object : MusicFade {
-            override fun out(playing: () -> Boolean, stop: () -> Unit) {
-                volume?.fadeOut(playing, stop) ?: stop()
-            }
-            override fun cancel() { volume?.cancelFade() }
+            override fun out(playing: () -> Boolean, stop: () -> Unit) = volume.fadeOut(playing, stop)
+            override fun cancel() = volume.cancelFade()
         }
         override fun loadArt(uri: String, done: (Bitmap?) -> Unit) {
-            val ctx = context ?: return
+            val ctx = context() ?: return
             io.launch {
                 val decoded = MusicArt.decode(ctx, uri)
                 main.post { done(decoded) }
@@ -74,12 +67,11 @@ internal object BluetoothMusic : MusicPlayer {
     override val queueAsked = music.asked.queueAsked
     override val orders get() = music.orders.count
 
-    fun start(ctx: Context, volume: CallVolume) {
-        val app = ctx.applicationContext
+    /** Connects to the phone's music, once the app has a context; once only. */
+    fun start() {
         main.post {
-            if (context != null) return@post
-            context = app
-            this.volume = volume
+            val app = context() ?: return@post
+            if (link != null) return@post
             phone.registerReceiver(app)
             sound = MusicSound(app, main, music::publish)
             link = MusicLink(app.getSharedPreferences("bluetooth_music", Context.MODE_PRIVATE), later, SystemClock::elapsedRealtime) { phone.sink?.let(::BluetoothSink) }

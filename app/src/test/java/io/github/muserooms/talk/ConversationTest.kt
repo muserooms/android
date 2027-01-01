@@ -12,6 +12,7 @@ import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.VoicePcmSink
 import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.state.CallFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
@@ -77,7 +78,7 @@ class ConversationTest {
     private var talk: suspend (CallRequest) -> Unit = {}
     private val conversation = Conversation(
         scope, state, calls, { store }, room, FakeCallDevice(steps), PreRollFrameBuffer(), wakeCalls,
-        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), { now }),
+        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, { now }),
         EndCallSender(scope, state, { store }, { null }, wakeCalls, texts, {}),
         texts, resetVideo = {}, newTalk = { FakeTalk(it) }, elapsedMs = { now },
     )

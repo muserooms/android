@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.base.PreviewSamples
-import io.github.muserooms.music.bluetooth.BluetoothMusic
 import io.github.muserooms.notice.iphone.Ancs
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
@@ -35,7 +34,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
         "answer" -> { phone.line.answer(); true }
         "decline" -> { phone.line.decline(); true }
         "hang_up" -> { phone.line.hangUp(); true }
-        "renew_music" -> { BluetoothMusic.renewLinkNow(); true }
+        "renew_music" -> { MuseRoomsRuntime.music.renewLinkNow(); true }
         // The question with a made-up person; calls nobody.
         "call_sample" -> {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { CallOut.sample(PreviewSamples.of(context.resources.configuration.locales[0])) }
