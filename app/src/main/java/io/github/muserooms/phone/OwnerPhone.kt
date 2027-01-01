@@ -82,7 +82,7 @@ internal class OwnerPhone(
     val started: Boolean get() = watcher != null
 
     fun start(ctx: Context) {
-        watcher = PhoneWatcher(ctx, chosen::onConnection).also { it.start() }
+        watcher = PhoneWatcher(ctx, onEvent = chosen::onConnection).also { it.start() }
         PhoneNotices.initialize(ctx, room::museLines)
         val main = Handler(Looper.getMainLooper())
         val later: (Long, () -> Unit) -> Unit = { ms, step -> main.postDelayed(step, ms) }
