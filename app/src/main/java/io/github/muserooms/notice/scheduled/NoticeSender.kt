@@ -9,7 +9,7 @@ import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.chat.ChatFailure
+import io.github.muserooms.link.ChatFailure
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId

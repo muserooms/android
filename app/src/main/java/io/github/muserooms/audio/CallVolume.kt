@@ -178,7 +178,7 @@ internal class CallVolume(
     /** The volume of a player on the voice stream for Muse's recorded voice; it cannot go over 1. */
     fun clipVolume(): Float = (if (VoiceOutput.apart) playerVolume(voiceLiftDb + voiceTrimDb) else 1f) * VoicePercent.now / 100f
 
-    /** The caller's level in a phone call, on the music's scale ([io.github.muserooms.phone.sound.CallLoudness]); null outside one. */
+    /** The caller's level in a phone call, on the music's scale (`phone/sound/CallLoudness`); null outside one. */
     var callLevel: Int? by voice::callLevel
 
     /** The caller is not at [callLevel]: the phone set Android's call volume, or a raise is still to come. */
