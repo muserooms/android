@@ -6,6 +6,7 @@ internal object Chinese : SpokenLanguage {
         goodbyes = listOf("再见", "再見", "拜拜", "掰掰", "结束对话", "結束對話"),
         endings = listOf("结束", "結束"),
         firstOnly = listOf("取消", "没事", "沒事", "没事了", "沒事了", "算了"),
+        askable = listOf("结束对话", "結束對話"),
         leads = listOf("好的", "好", "那", "谢谢", "謝謝", "晚安"),
     )
 
@@ -35,7 +36,8 @@ internal object Chinese : SpokenLanguage {
         talk = listOf("什么", "什麼", "怎么", "怎麼", "吗", "嗎", "告诉", "告訴", "谁", "誰", "为什么", "為什麼", "哪"),
     )
 
-    private const val CUT = "挂断|掛斷|挂了|掛了|挂掉|掛掉"
+    /** 挂了吗 asks whether it is over already. */
+    private const val CUT = "挂断|掛斷|挂了(?![吗嗎])|掛了(?![吗嗎])|挂掉|掛掉"
     private const val CALL = "电话|電話|通话|通話"
     override val phoneCallWords = PhoneCallWords(
         named = "(可以|能)?(请|請)?(帮我|幫我)?((把)?($CALL)($CUT)|($CUT)($CALL)|(挂|掛)(电话|電話)|(结束|結束)(通话|通話))(吧|吗|嗎|好吗|好嗎)?",

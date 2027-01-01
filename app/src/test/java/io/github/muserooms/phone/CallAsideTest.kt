@@ -76,4 +76,9 @@ class PhoneWordsTest {
         }
         for (t in listOf("バイバイ", "キャンセル", "大丈夫です", "bye")) assertTrue(t, EndWords.matches(t, phoneHeld = true))
     }
+
+    @Test fun askingWhetherTheCallIsOverDoesNotEndIt() {
+        for (said in listOf("电话挂了吗", "電話掛了嗎")) assertFalse(said, PhoneWords.endCall(said))
+        for (said in listOf("电话挂了", "电话挂了吧", "可以挂电话吗", "電話掛了")) assertTrue(said, PhoneWords.endCall(said))
+    }
 }

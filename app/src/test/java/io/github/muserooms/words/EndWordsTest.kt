@@ -28,6 +28,12 @@ class EndWordsTest {
         assertFalse(EndWords.matches("ポチ、バイバイ", first = false))
     }
 
+    /** Asking whether it is over does not end it; a goodbye is one however it is written down. */
+    @Test fun aQuestionEndsNothing() {
+        for (t in listOf("終わり？", "終了？", "大丈夫？", "That's all?", "Stop?", "结束？", "结束对话？", "終わり?。")) assertFalse(t, EndWords.matches(t))
+        for (t in listOf("バイバイ？", "Bye?", "はい、バイバイ？", "That's all.", "OK, that's all", "结束对话")) assertTrue(t, EndWords.matches(t, first = false))
+    }
+
     @Test fun sentencesWithEndWordsAreNot() {
         for (t in listOf("終わりの時間を教えて", "今日の予定は？", "ストップウォッチ", "")) {
             assertFalse(t, EndWords.matches(t))

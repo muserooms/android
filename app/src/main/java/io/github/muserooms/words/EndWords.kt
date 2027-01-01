@@ -12,6 +12,7 @@ internal object EndWords {
     /** A goodbye with all that may be around it is no longer than this. */
     private const val LONGEST = 40
     private val goodbyes = words { it.goodbyes }
+    private val goodbyesAsked = goodbyes - words { it.askable }
     private val endings = words { it.endings }
     private val firstOnly = words { it.firstOnly }
     private val leads = words { it.leads }
@@ -24,13 +25,15 @@ internal object EndWords {
     /**
      * True when [text] is only an end word; [first] when nothing else was said yet in this call. With [phoneHeld], a phone
      * call waits meanwhile: a word that may mean either is not taken for the talk ([mayMeanCall]). A goodbye may have a
-     * word or the avatar's [name] around it: はい、バイバイ.
+     * word or the avatar's [name] around it: はい、バイバイ. Any other word asked as a question (終わり？, That's all?) ends nothing.
      */
     fun matches(text: String, first: Boolean = true, phoneHeld: Boolean = false, name: String = ""): Boolean =
-        isGoodbye(normalise(text), normalise(name)) || isOneOf(text, goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet()))
+        isGoodbye(normalise(text), normalise(name), if (asks(text)) goodbyesAsked else goodbyes) || !asks(text) && isOneOf(text, goodbyes + (if (phoneHeld) emptySet() else endings) + (if (first) firstOnly else emptySet()))
 
     /** True when [text] is only a word that may end the talk with Muse as well as a phone call held for it: 終了, 終わり. */
     fun mayMeanCall(text: String): Boolean = isOneOf(text, endings)
+
+    private fun asks(text: String) = text.trimEnd { !it.isLetterOrDigit() && it !in "?？" }.lastOrNull().let { it == '?' || it == '？' }
 
     private fun isOneOf(text: String, words: Set<String>): Boolean {
         val t = unrepeat(normalise(text))
@@ -41,7 +44,7 @@ internal object EndWords {
     }
 
     /** A goodbye, with nothing else but [leads], [name] and more goodbyes before it, and [name] or a soft ending after it. */
-    private fun isGoodbye(t: String, name: String): Boolean {
+    private fun isGoodbye(t: String, name: String, goodbyes: Set<String>): Boolean {
         val around = (leads + name).filter { it.isNotEmpty() }
         /** Whether what is left from [at] on is only that; [said]: a goodbye came already. */
         fun rest(at: Int, said: Boolean): Boolean = when {
