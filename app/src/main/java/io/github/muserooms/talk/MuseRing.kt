@@ -65,51 +65,14 @@ internal class MuseRing(
         opened = conversation
         museUnclearGen = 0L
         _state.update { it.copy(museCalling = true, museUnclear = false, museCallTopic = topic) }
-        var answeringGen = 0L
-        var askedAgain = 0
-        /** Until when the microphone may still open again after an unclear answer; 0 for the first time. */
-        var reopenUntil = 0L
+        val microphone = AnswerMicrophone()
         try {
             speak { _state.value.museCalling && museAnswer.get() == null && !room.ownerOnPhone() }
-            var wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
-            while (museAnswer.get() == null && _state.value.museCalling) {
-                if (room.ownerOnPhone()) { settle("phone"); break }
-                if (room.voicePlaying() || _state.value.museSpeaking) { delay(150L); continue }
-                if (answeringGen == 0L) {
-                    // The message is over: the microphone opens for the answer, the ring card still up.
-                    // "Hey Muse" during the message opened it already.
-                    if (!calls.active && !room.startTalk(answering = true)) {
-                        // The call with the unclear answer may still be closing.
-                        if (elapsedMs() < reopenUntil) { delay(150L); continue }
-                        settle("no_answer")
-                        break
-                    }
-                    answeringGen = calls.gen
-                }
-                if (museUnclearGen == answeringGen) {
-                    if (askedAgain == MUSE_ASK_AGAIN) { settle("unclear"); break }
-                    askedAgain++
-                    answeringGen = 0L
-                    wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
-                    reopenUntil = elapsedMs() + ActiveCall.CLOSED_BY_MS
-                    continue
-                }
-                if (!calls.isOn(answeringGen)) { settle("no_answer"); break }
-                // The answer time below rules while it waits, not the call's silence timer.
-                calls.silenceTimer?.speech()
-                // The time to answer runs from when the microphone listens, not while it connects.
-                val heard = _state.value
-                if (wait.over(elapsedMs(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) {
-                    // Unless the owner answered in this very moment.
-                    if (settle("no_answer")) room.hangUp("no_answer", expectedCall = answeringGen)
-                    break
-                }
-                delay(150L)
-            }
+            while (museAnswer.get() == null && _state.value.museCalling && microphone.goesOn()) delay(150L)
         } finally {
             if (settle("cancelled")) {
                 // Cancelled or failed: nothing may keep ringing or listening.
-                if (answeringGen != 0L && calls.isOn(answeringGen)) room.hangUp("muse_call_cancelled", expectedCall = answeringGen)
+                microphone.close()
                 room.stopVoice()
             }
             _state.update { it.copy(museCalling = false, museUnclear = false) }
@@ -117,6 +80,65 @@ internal class MuseRing(
         // The next ring may begin while this one's conversation opens: it keeps its own answer.
         val answer = museAnswer.get()
         return result(if (answer == "accepted" && !conversation.await()) "not_opened" else answer)
+    }
+
+    /** The microphone under the ring card: it opens once the message is over, and again after an unclear answer. */
+    private inner class AnswerMicrophone {
+        /** The call that listens for the answer; 0 while none does. */
+        private var gen = 0L
+        private var askedAgain = 0
+        /** Until when it may still open again after an unclear answer; 0 for the first time. */
+        private var reopenUntil = 0L
+        private var wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
+
+        /** One look at how it stands: false when the ring is over, with its answer settled. */
+        fun goesOn(): Boolean {
+            if (room.ownerOnPhone()) return over("phone")
+            if (room.voicePlaying() || _state.value.museSpeaking) return true
+            do {
+                // The call with the unclear answer may still be closing.
+                if (gen == 0L && !open()) return elapsedMs() < reopenUntil || over("no_answer")
+                val unclear = museUnclearGen == gen
+                if (unclear && askedAgain == MUSE_ASK_AGAIN) return over("unclear")
+                if (unclear) askAgain()
+            } while (unclear)
+            if (!calls.isOn(gen)) return over("no_answer")
+            return stillWaits()
+        }
+
+        fun close() {
+            if (gen != 0L && calls.isOn(gen)) room.hangUp("muse_call_cancelled", expectedCall = gen)
+        }
+
+        private fun over(answer: String): Boolean {
+            settle(answer)
+            return false
+        }
+
+        /** The ring card stays up. "Hey Muse" during the message opened the microphone already. */
+        private fun open(): Boolean {
+            if (!calls.active && !room.startTalk(answering = true)) return false
+            gen = calls.gen
+            return true
+        }
+
+        private fun askAgain() {
+            askedAgain++
+            gen = 0L
+            wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
+            reopenUntil = elapsedMs() + ActiveCall.CLOSED_BY_MS
+        }
+
+        private fun stillWaits(): Boolean {
+            // The answer time below rules while it waits, not the call's silence timer.
+            calls.silenceTimer?.speech()
+            // The time to answer runs from when the microphone listens, not while it connects.
+            val heard = _state.value
+            if (!wait.over(elapsedMs(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) return true
+            // Unless the owner answered in this very moment.
+            if (settle("no_answer")) room.hangUp("no_answer", expectedCall = gen)
+            return false
+        }
     }
 
     private fun refuseWhenBusy() {
