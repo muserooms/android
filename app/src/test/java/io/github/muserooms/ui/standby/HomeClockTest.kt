@@ -9,6 +9,7 @@ import io.github.muserooms.room.Widget
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
 import java.io.File
+import java.time.Duration
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowChoreographer
 
 /** Where the time and the date stand, and what they make room for. */
 @RunWith(RobolectricTestRunner::class)
@@ -118,16 +120,20 @@ class HomeClockTest {
 
     @Test
     fun `during a drag the date changes its place only once it has faded out`() {
+        // Else each frame drawn takes some of the time, and the 100 ms here could pass the 200 ms the date waits.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(15))
+        fun pass(ms: Long) = repeat((ms / 15).toInt()) { screen.pass(15) }
         val under = date.top
         host.dragging = true; clock.stepAside()
         host.widgetUp = true; clock.placeDate()
-        screen.pass(100)
+        pass(105)
         assertEquals(under, date.top)
-        screen.pass(300)
+        pass(300)
         assertTrue(date.top < under)
         assertEquals("it stays away", 0f, date.alpha)
         host.dragging = false; clock.comeBack()
-        screen.pass(1_000)
+        pass(1_000)
         assertEquals(1f, date.alpha)
     }
 
