@@ -20,9 +20,11 @@ internal class CallThread(
     /** Shows the message; false when it was spoken already. */
     private val show: (ThreadMessages.Message) -> Boolean,
     /** What the owner said, and whether nothing before it can have been missed. Null: not asked for. */
-    private val heard: ((String, Boolean) -> Unit)?,
+    private val heard: ((ThreadMessages.Heard, Boolean) -> Unit)?,
     /** Learns from the same events whether Muse is at work. */
     private val work: MuseAtWork? = null,
+    /** See [ThreadMessages]. */
+    private val device: String = "",
     private val pause: suspend (Long) -> Unit = ::delay,
     /** Gives each event of a chat until the connection ends. */
     private val subscribe: suspend (LinkSession, thread: String?, suspend (JSONObject) -> Unit) -> Unit =
@@ -30,7 +32,7 @@ internal class CallThread(
 ) {
     /** Runs until cancelled. [thread]: null for the main chat. */
     suspend fun follow(thread: String?) = coroutineScope {
-        val messages = ThreadMessages(thread, System.currentTimeMillis(), ChatFile::sentHere)
+        val messages = ThreadMessages(thread, System.currentTimeMillis(), device, ChatFile::sentHere)
         repeat(TRIES) { tried ->
             val link = session()
             if (link != null) try {

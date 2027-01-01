@@ -114,6 +114,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Asking "That's all?" no longer ends the conversation.
 - A conversation no longer ends while Muse is still working on something, such as making a picture.
 - A widget you tapped away in a conversation comes back when you ask for it again.
+- In a conversation with video, you can answer a question on the screen by voice too, such as "yes" when Muse asks whether to make a phone call.
 
 ## 0.5.0 - 2026-12-30
 

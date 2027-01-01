@@ -186,6 +186,7 @@ internal class CallTalk(
             // By voice they come with the call.
             heard = if (media.video) media.events::onHeard else null,
             work = work,
+            device = request.pairing.nodeId,
         )
         val following = appScope.launch {
             launch { work.hold(media.silenceTimer) }

@@ -38,7 +38,7 @@ class ThreadMessagesTest {
     fun `the owner's new words in this chat are heard once`() {
         fun heard(id: String, text: String, at: Long = 2_000, name: String = "message.user", thread: Boolean = false) =
             messages.heard(JSONObject().put("type", "event").put("event", name).put("ts_ms", at).put("seq", ++seq)
-                .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", thread)))
+                .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", thread))).map { it.text }
         assertEquals(listOf("バイバイ"), heard("u1", " バイバイ "))
         assertEquals(emptyList<String>(), heard("u1", "バイバイ"))
         assertEquals(emptyList<String>(), heard("n1", NoticeControls.message(NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "card", "news", null))))
@@ -49,13 +49,27 @@ class ThreadMessagesTest {
 
     @Test
     fun `neither what the app wrote nor an endless text is heard, and what follows is`() {
-        val messages = ThreadMessages(null, 1_000, ChatFile::sentHere)
+        val messages = ThreadMessages(null, 1_000, ours = ChatFile::sentHere)
         fun heard(id: String, text: String) = messages.heard(JSONObject().put("type", "event").put("event", "message.user").put("ts_ms", 2_000).put("seq", ++seq)
-            .put("payload", JSONObject().put("message_id", id).put("content", text)))
+            .put("payload", JSONObject().put("message_id", id).put("content", text))).map { it.text }
         ChatFile.remember("This is the recording of a call.\n\nWrite a summary.")
         assertEquals(emptyList<String>(), heard("u1", "This is the recording of a call.\nWrite a summary. "))
         assertEquals(emptyList<String>(), heard("u2", "x".repeat(70_000)))
         assertEquals(listOf("This is it"), heard("u3", "This is it"))
+    }
+
+    /** As Muse's server tells it: the words of a voice call name the device and the call. */
+    @Test
+    fun `what was said to this device is told from what came from elsewhere`() {
+        val messages = ThreadMessages(null, 1_000, device = "gadget-123abc")
+        fun here(id: String, context: String?) = messages.heard(JSONObject().put("type", "event").put("event", "message.user").put("ts_ms", 2_000).put("seq", ++seq)
+            .put("payload", JSONObject().put("message_id", id).put("content", "発信").apply { context?.let { put("chat_context", JSONObject(it)) } })).single().here
+        assertTrue(here("a", """{"device_id":"gadget-123abc","voice_call_id":"call-1"}"""))
+        assertFalse("typed here", here("b", """{"device_id":"gadget-123abc","voice_call_id":null}"""))
+        assertFalse("said to another", here("c", """{"device_id":"gadget-456def","voice_call_id":"call-2"}"""))
+        assertFalse(here("d", null))
+        assertFalse("a device without a name", ThreadMessages(null, 1_000).heard(JSONObject().put("type", "event").put("event", "message.user").put("ts_ms", 2_000).put("seq", ++seq)
+            .put("payload", JSONObject().put("message_id", "e").put("content", "発信").put("chat_context", JSONObject("""{"device_id":"","voice_call_id":"call"}""")))).single().here)
     }
 
     @Test
