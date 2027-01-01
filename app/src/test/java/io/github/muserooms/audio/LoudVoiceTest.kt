@@ -25,14 +25,15 @@ class LoudVoiceTest {
     }
 
     /** One for the whole app, so for all tests: the trim for the volume now, and what the last conversation found. */
-    private val shared = mapOf(CallVolume::class.java.getDeclaredField("voiceTrimDb") to 0f, LoudVoice::class.java.getDeclaredField("learned") to VoiceLift.START_DB)
-    private val before = shared.keys.associateWith { it.isAccessible = true; it.getFloat(null) }
+    private val voice = CallVolume::class.java.getDeclaredField("voice").apply { isAccessible = true }.get(null)
+    private val shared = mapOf(VoiceVolume::class.java.getDeclaredField("trimDb") to 0f, LoudVoice::class.java.getDeclaredField("learned") to VoiceLift.START_DB)
+    private val before = shared.keys.associateWith { it.isAccessible = true; it.getFloat(voice) }
 
     @Before
-    fun start() = shared.forEach { (field, usual) -> field.setFloat(null, usual) }
+    fun start() = shared.forEach { (field, usual) -> field.setFloat(voice, usual) }
 
     @After
-    fun done() = before.forEach { (field, was) -> field.setFloat(null, was) }
+    fun done() = before.forEach { (field, was) -> field.setFloat(voice, was) }
 
     private fun frame(n: Int, top: Int) = ByteBuffer.allocate(960).order(ByteOrder.LITTLE_ENDIAN).also { b ->
         for (i in 0 until 480) b.putShort((top * sin((n * 480 + i) * 0.05)).toInt().toShort())

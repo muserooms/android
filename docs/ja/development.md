@@ -59,7 +59,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/screen/` | 端末の画面サイズから計算するサイズと位置。Museに作らせるもののサイズにも使います |
 | `app/src/main/java/io/github/muserooms/device/` | 機種ごとの調整値。画面の文字やボタンの大きさ、休止中の明るさ、マイクの開き方、Museの声の出し方です（`DeviceProfile.kt`）。[機種ごとの調整](#機種ごとの調整)を参照してください |
 | `app/src/main/java/io/github/muserooms/kiosk/` | キオスクと、アプリの新しいバージョンのインストール。`Kiosk.kt`は、キオスクがオンの間、画面を固定します。端末を管理するのは`DeviceManager.kt`で、今はデバイスオーナーであるこのアプリ自身です |
-| `app/src/main/java/io/github/muserooms/audio/` | 音の大きさと、接続時や切断時などの効果音。`CallVolume.kt`は、Museが話す間に音楽を小さくし、後で戻します。Museの声は`VoiceOutput.kt`から出し、大きさは音楽に合わせます（`VoiceSteps.kt`、`LoudVoice.kt`）。`PhoneQuiet.kt`は、スマホの音楽を鳴らさないようにします。`MicLoan.kt`は、ウェイクワード用のマイクを電話に貸します。ここからは、アプリのほかの機能を使いません |
+| `app/src/main/java/io/github/muserooms/audio/` | 音の大きさと、接続時や切断時などの効果音。`CallVolume.kt`は、Museが話す間に音楽を小さくし、後で戻します。Museの声は`VoiceOutput.kt`から出し、大きさは音楽に合わせます（`VoiceVolume.kt`、`VoiceSteps.kt`、`LoudVoice.kt`）。`PhoneQuiet.kt`は、スマホの音楽を鳴らさないようにします。`MicLoan.kt`は、ウェイクワード用のマイクを電話に貸します。ここからは、アプリのほかの機能を使いません |
 | `app/src/main/java/io/github/muserooms/words/` | 話した言葉の照合。会話を終える言葉かどうかは`EndWords.kt`が判定します。言葉そのものは、クイックアクションやチャットの切り替えの言葉と合わせて`language/`に、言語ごとに1ファイルで置いています。言語を足すときは、ファイルを1つ足して`SpokenLanguage.kt`の一覧に加えます。`SpokenWords.kt`は話した言葉からウェイクワードを取り除き、`SameWords.kt`は少し書き方の違う同じ文を見つけます |
 | `app/src/main/java/io/github/muserooms/voice/` | 「Hey Muse」（`HeyMuse.kt`。端末の言語に合わせてモデルを選びます）、持ち主専用のウェイクワードの録音と検出、ウェイクワードに続く言葉の処理 |
 | `gradle/libs.versions.toml` | 依存関係のバージョン。SDKは`museGadget` |
