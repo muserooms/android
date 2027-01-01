@@ -188,15 +188,15 @@ class CallCoordinatorTest {
         val call = CallCoordinator(state, { active }, CallSilenceTimer {}, onEndWord = { ended++ }, onQuickAction = { ran++; true },
             onChatWords = { ran++; true }, onMuseAnswer = { ran++ }) {}
         call.onVideo(VideoCallEvent.Connected("udp"))
-        call.onHeard("次の曲", fromStart = true)
-        call.onHeard("大丈夫", fromStart = true) // Not the first thing said.
+        call.onHeard(ThreadMessages.Heard("次の曲", here = false), fromStart = true)
+        call.onHeard(ThreadMessages.Heard("大丈夫", here = false), fromStart = true) // Not the first thing said.
         assertEquals(0, ended)
-        call.onHeard("バイバイ", fromStart = true)
+        call.onHeard(ThreadMessages.Heard("バイバイ", here = false), fromStart = true)
         assertEquals(1, ended)
         state.update { it.copy(museCalling = true) }
-        call.onHeard("バイバイ", fromStart = true)
+        call.onHeard(ThreadMessages.Heard("バイバイ", here = false), fromStart = true)
         active = false
-        call.onHeard("バイバイ", fromStart = true)
+        call.onHeard(ThreadMessages.Heard("バイバイ", here = false), fromStart = true)
         assertEquals(1, ended)
         assertEquals(0, ran)
         assertEquals("${USER_LINE}次の曲\n\n${USER_LINE}大丈夫", state.value.transcriptText)
@@ -206,11 +206,11 @@ class CallCoordinatorTest {
         val state = MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING))
         var ended = 0
         fun talk() = CallCoordinator(state, { true }, CallSilenceTimer {}, onEndWord = { ended++ }, onQuickAction = { false }, onChatWords = { false }, onMuseAnswer = {}) {}
-        talk().onHeard("大丈夫", fromStart = false)
+        talk().onHeard(ThreadMessages.Heard("大丈夫", here = false), fromStart = false)
         assertEquals(0, ended)
-        talk().onHeard("大丈夫", fromStart = true)
+        talk().onHeard(ThreadMessages.Heard("大丈夫", here = false), fromStart = true)
         assertEquals(1, ended)
-        talk().onHeard("バイバイ", fromStart = false)
+        talk().onHeard(ThreadMessages.Heard("バイバイ", here = false), fromStart = false)
         assertEquals(2, ended)
     }
 

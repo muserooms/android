@@ -218,7 +218,7 @@ class CallTalkTest {
     }
 
     @Test fun anEndWordHangsUp() = runBlocking {
-        whileTalking = { setups.single().events.onHeard("バイバイ", fromStart = true) }
+        whileTalking = { setups.single().events.onHeard(ThreadMessages.Heard("バイバイ", here = false), fromStart = true) }
         talk().run(this)
         assertEquals("hang up end_word", steps.last())
     }

@@ -2,6 +2,12 @@ package io.github.muserooms.ask
 
 import android.os.Looper
 import io.github.muserooms.ask.OwnerAsk.Answer
+import io.github.muserooms.muse.protocol.CallSilenceTimer
+import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.CallCoordinator
+import io.github.muserooms.talk.ThreadMessages.Heard
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,6 +64,21 @@ class AnswerByVoiceTest {
         assertTrue(say("はい"))
         assertTrue(say("いいえ"))
         assertEquals(listOf<Any>(true, false), answers)
+    }
+
+    /** "発信" to the card that asks whether to call: said to this device it counts, typed anywhere it does not. */
+    @Test
+    fun `in a conversation with video only what was said here answers`() {
+        var ended = 0
+        val talk = CallCoordinator(MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING)), { true }, CallSilenceTimer {}, onEndWord = { ended++ }) {}
+        fun heard(words: String, here: Boolean) { talk.onHeard(Heard(words, here), fromStart = true); shadowOf(Looper.getMainLooper()).idle() }
+        mayCall(); timeToRead()
+        heard("発信。", here = false)
+        assertTrue(answers.isEmpty())
+        heard("発信。", here = true)
+        heard("キャンセル", here = true)
+        assertEquals(listOf<Any>(true, false), answers)
+        assertEquals("an answer is no goodbye", 0, ended)
     }
 
     @Test

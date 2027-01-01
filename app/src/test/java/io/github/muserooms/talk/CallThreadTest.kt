@@ -27,7 +27,7 @@ class CallThreadTest {
     private fun follow(listens: Boolean = true, subscribe: suspend (tried: Int, suspend (JSONObject) -> Unit) -> Unit) {
         var tried = 0
         runBlocking {
-            CallThread({ session }, { speaksFor-- > 0 }, { shown += it.text; true }, if (listens) { said, first -> heard += said to first } else null,
+            CallThread({ session }, { speaksFor-- > 0 }, { shown += it.text; true }, if (listens) { said, first -> heard += said.text to first } else null,
                 pause = { waits += it }) { _, _, each -> subscribe(tried++, each) }.follow(null)
         }
     }

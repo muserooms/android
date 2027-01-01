@@ -8,7 +8,16 @@ import org.json.JSONObject
  * Picks Muse's finished messages, and what the owner said ([heard]), out of the events of one chat, each once. [thread] is null for the main chat.
  * What is older than [since] (epoch ms) is no news. [ours]: the app wrote it there itself. Pure; feed one subscription in order.
  */
-internal class ThreadMessages(thread: String?, private val since: Long, private val ours: (String) -> Boolean = { false }) {
+internal class ThreadMessages(
+    thread: String?,
+    private val since: Long,
+    /** This device, as Muse's server names it in the words said to it. */
+    private val device: String = "",
+    private val ours: (String) -> Boolean = { false },
+) {
+    /** What the owner said. [here]: aloud, in a conversation with this device; else it may be typed on any other. */
+    data class Heard(val text: String, val here: Boolean)
+
     class Message(val id: String, val text: String)
 
     private val main = thread == null
@@ -27,8 +36,8 @@ internal class ThreadMessages(thread: String?, private val since: Long, private 
     }
 
     /** The owner's words in this event; most often none. The app's own requests in the chat are not theirs. */
-    fun heard(event: JSONObject): List<String> {
-        if (news(event) == null) return emptyList()
+    fun heard(event: JSONObject): List<Heard> {
+        val p = news(event) ?: return emptyList()
         val said = try {
             users.feed(event)
         } catch (_: IllegalArgumentException) {
@@ -36,6 +45,12 @@ internal class ThreadMessages(thread: String?, private val since: Long, private 
             return emptyList()
         }
         return said.filterNot(ours).map { sanitizeDisplayText(it).trim() }.filter { it.isNotEmpty() && !OWN.containsMatchIn(it) }
+            .map { Heard(it, spokenHere(p)) }
+    }
+
+    private fun spokenHere(p: JSONObject): Boolean {
+        val said = p.optJSONObject("chat_context") ?: return false
+        return device.isNotEmpty() && said.opt("device_id") == device && (said.opt("voice_call_id") as? String).orEmpty().isNotEmpty()
     }
 
     /** What [event] carries, when it is new and of this chat. */

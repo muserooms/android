@@ -152,14 +152,17 @@ internal class CallCoordinator(
 
     /**
      * The owner's words in a conversation with video, which has no words of its own: they come by the chat, later and
-     * perhaps typed on another device. So they show as captions and can end the talk, but answer no question and run nothing.
+     * perhaps typed on another device. So they show as captions and can end the talk, but run nothing, and only those said [ThreadMessages.Heard.here] answer a question.
      * [fromStart]: nothing said before can have been missed.
      */
-    fun onHeard(text: String, fromStart: Boolean) {
+    fun onHeard(said: ThreadMessages.Heard, fromStart: Boolean) {
+        val text = said.text
         if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
-        val endWord = EndWords.matches(text, first = fromStart && !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
+        // "発信" to the call card. "やめて" answers it too, and is then no goodbye.
+        val answer = said.here && OwnerAsk.answerByVoice(text)
+        val endWord = !answer && EndWords.matches(text, first = fromStart && !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
         heard = true
-        Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, end word: $endWord")
+        Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, here: ${said.here}, answer: $answer, end word: $endWord")
         if (endWord) {
             CallDiagnostics.record("call", "end_word")
             onEndWord()
