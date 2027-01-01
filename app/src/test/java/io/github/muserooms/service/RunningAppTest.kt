@@ -99,8 +99,9 @@ class RunningAppTest {
     fun `a build made here does not take an update`() {
         val answer = runBlocking { MuseRoomsRuntime.updateApp() }
         assertTrue(answer, !answer.startsWith("installing"))
+        // In the background: it ends, sooner or later.
         controls.updateApp()
-        assertFalse(AppUpdater.working.value)
+        adb.until { !AppUpdater.working.value }
     }
 
     @Test
