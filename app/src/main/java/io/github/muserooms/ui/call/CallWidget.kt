@@ -29,6 +29,9 @@ private const val CALL_MUSIC_CARD_MS = 8_000L
 /** After a touch on it: time to read the playlist or press again. */
 private const val CALL_MUSIC_TOUCHED_MS = 20_000L
 
+/** Under [WIDGET_GLASS_TINT] it gives the colour the conversation's window has on white: a widget's light words stay readable. */
+private const val ON_WHITE = 0xFF9799A4.toInt()
+
 /** The widget due beside a conversation: the [music] card if asked for, else the one [shown] by name, unless it was [dismissed]. */
 internal fun widgetInCall(inCall: Boolean, music: Widget?, shown: String?, all: List<Widget>, dismissed: String?): Widget? =
     (music ?: if (!inCall || shown == null) null else all.firstOrNull { it.name == shown })
@@ -36,7 +39,7 @@ internal fun widgetInCall(inCall: Boolean, music: Widget?, shown: String?, all: 
 
 /**
  * In a call, a widget Muse shows takes the left pane, the twin of the conversation card; so does the
- * player for a moment. [conversing]: the conversation is in view, without video. [onRoomDimmed]: the
+ * player for a moment. [conversing]: the conversation is in view. [onRoomDimmed]: the
  * room behind has just stepped back.
  */
 internal class CallWidget(
@@ -51,7 +54,7 @@ internal class CallWidget(
     private val conversing: () -> Boolean,
     private val onRoomDimmed: () -> Unit,
 ) : WidgetInCall {
-    /** With a widget beside the captions, the room behind steps back (under the cards, in the root). */
+    /** With a widget beside the captions, what is behind steps back: the room, or the white of a conversation with video. */
     val scrim = View(context).apply {
         visibility = View.GONE
         setBackgroundColor(0x80000000.toInt())
@@ -87,11 +90,15 @@ internal class CallWidget(
         visibility = View.GONE
         glass.frost(this, CARD_RADIUS, WIDGET_GLASS_TINT)
     }
+    private val ground = GlassOnWhite(view, ON_WHITE)
     private val image = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
 
     init {
         view.addView(image, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
+
+    /** The white of a conversation with video is behind, not the room. */
+    fun standOnWhite(on: Boolean) { ground.on = on }
 
     fun refresh() = update(conversing())
 

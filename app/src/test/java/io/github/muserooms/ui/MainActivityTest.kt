@@ -7,18 +7,23 @@ import android.media.AudioManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.music.Music
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
 import io.github.muserooms.ui.standby.StandbyScreen
+import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +33,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
@@ -41,6 +48,7 @@ import org.robolectric.shadows.ShadowDialog
  */
 @RunWith(WholeApp::class)
 class MainActivityTest {
+    @get:Rule val disk = TemporaryFolder()
     init { placeForTheApp() }
 
     private val running = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -323,6 +331,46 @@ class MainActivityTest {
         screen.pass(1_500)
         assertShows("10:08")
     }
+
+    /** The clock stays off Muse's white, but the question may not go with it. */
+    @Test
+    fun `the question whether to call shows in a conversation with video, too`() {
+        home()
+        show("video_call")
+        val asked = CoroutineScope(Dispatchers.Main).launch { CallOut.sample(samples) }
+        screen.pass(1_500)
+        assertShows(samples.people.first())
+        assertFalse(has("10:08"))
+        screen.tap(activity.getString(R.string.dialog_call_out_call))
+        screen.until { asked.isCompleted }
+        screen.pass(1_500)
+        assertFalse(has(samples.people.first()))
+    }
+
+    @Test
+    fun `a widget Muse shows stands beside the conversation, with video and without`() {
+        File(disk.root, "memo").apply { mkdirs() }.let { File(it, "index.html").writeText("memo") }
+        WidgetControls.attachDirForTest(disk.root)
+        try {
+            for (mode in listOf("conversation", "video_call")) {
+                home()
+                show(mode)
+                assertFalse(mode, widgetShows())
+                WidgetControls.showFor("memo", 60); screen.pass(1_500)
+                assertTrue(mode, widgetShows())
+                WidgetControls.hideShown(); screen.pass(1_500)
+                assertFalse(mode, widgetShows())
+                show("reset")
+            }
+        } finally { WidgetControls.hideShown(); WidgetControls.attachDirForTest(null) }
+    }
+
+    /** A widget's page can be seen: every view it is in shows. */
+    private fun widgetShows(): Boolean {
+        fun pages(v: View): List<WebView> = if (v is WebView) listOf(v) else (v as? ViewGroup)?.children?.flatMap(::pages)?.toList().orEmpty()
+        return pages(screen.root).any { it.isShown }
+    }
+    private val ViewGroup.children get() = (0 until childCount).asSequence().map(::getChildAt)
 
     @Test
     fun `the edge lights while Muse listens and speaks`() {

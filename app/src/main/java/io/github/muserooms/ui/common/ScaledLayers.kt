@@ -16,9 +16,9 @@ internal fun ScreenGeometry.canvasParams(layer: View): FrameLayout.LayoutParams 
 }
 
 /** Places [view] on the screen-sized root at a design-unit box, drawn at the screen's scale. */
-internal fun FrameLayout.placeScaled(geo: ScreenGeometry, view: View, x: Int, y: Int, w: Int, h: Int) {
-    view.scaleTo(geo.scale)
-    addView(view, FrameLayout.LayoutParams(w, h).apply { leftMargin = geo.px(x); topMargin = geo.px(y) })
+internal fun ScreenGeometry.scaledParams(view: View, x: Int, y: Int, w: Int, h: Int): FrameLayout.LayoutParams {
+    view.scaleTo(scale)
+    return FrameLayout.LayoutParams(w, h).apply { leftMargin = px(x); topMargin = px(y) }
 }
 
 private fun View.scaleTo(scale: Float) {

@@ -47,7 +47,7 @@ import io.github.muserooms.ui.common.MUSE_BLUE
 import io.github.muserooms.ui.common.PerimeterFrameView
 import io.github.muserooms.ui.common.canvasParams
 import io.github.muserooms.ui.common.place
-import io.github.muserooms.ui.common.placeScaled
+import io.github.muserooms.ui.common.scaledParams
 import io.github.muserooms.ui.common.talkFlipDue
 import io.github.muserooms.ui.glass.LiveGlass
 import io.github.muserooms.ui.input.BackStep
@@ -328,6 +328,9 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF11172E.toInt())
         }
         fullScreen.follow(rootFrame, geo)
+        val layers = ScreenLayers(rootFrame)
+        val whole = { FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT) }
+        fun canvas(layer: ScreenLayer, view: View) = layers.add(layer, view, geo.canvasParams(view))
         owners = OwnerScreens(this, rootFrame, geo, uiScope, app, { markArt.plain(MUSE_BLUE, false) }, ownerHost)
         // Tapping anywhere on the scene (outside the buttons) starts a call.
         room = RoomView(this, geo).apply {
@@ -351,14 +354,14 @@ class MainActivity : Activity() {
             standby.snapped(to)
         }
         room.onDrag = { on -> if (!on || app.state.value.effectiveStage == ScreenStage.STANDBY) standby.drag(on) }
-        rootFrame.addView(room, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        layers.add(ScreenLayer.ROOM, room, whole())
 
         glass = LiveGlass(room, room.scene)
         // A call, in the same window as the talk card; over it.
         ringCard = RingCard(this, geo.glass, uiScope, markArt.plain(Color.WHITE, false), ringHost, app.state, app.talk, app.phone) { still.bitmap }
-        standby = StandbyScreen(this, geo, glass, fades, uiScope, app.state, ringCard.view, standbyHost)
+        standby = StandbyScreen(this, geo, glass, fades, uiScope, app.state, standbyHost)
         callWidget = CallWidget(this, geo, glass, fades, standby.pages, standby.card, standby.nowPlaying, standby.music,
-            conversing = { opening.open && app.state.value.let { it.effectiveStage == ScreenStage.CALL && !it.talkHasVideo } },
+            conversing = { opening.open && app.state.value.effectiveStage == ScreenStage.CALL },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
         callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
         setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)
@@ -370,51 +373,52 @@ class MainActivity : Activity() {
             }
         }
         dim = RestDim(this, window, fades)
-        rootFrame.addView(dim.shade, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        rootFrame.addView(callWidget.scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        layers.add(ScreenLayer.REST_SHADE, dim.shade, whole())
+        layers.add(ScreenLayer.WIDGET_SCRIM, callWidget.scrim, whole())
         videoStage = VideoStage(this, geo, app.talk)
-        rootFrame.addView(videoStage.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        layers.add(ScreenLayer.VIDEO, videoStage.view, whole())
         // One window for the talk card and the call's card, under both layers' contents: it follows
         // whichever is up, so a call started from the talk card keeps the same window.
         val cardLayer = FrameLayout(this)
         cardWindow = CardWindow(this, glass)
         geo.glass.let { cardLayer.place(cardWindow.view, it.x, it.y, it.w, it.h) }
-        rootFrame.addView(cardLayer, geo.canvasParams(cardLayer))
-        rootFrame.addView(standby.view, geo.canvasParams(standby.view))
-        rootFrame.addView(callScreen.view, geo.canvasParams(callScreen.view))
+        canvas(ScreenLayer.WINDOW, cardLayer)
+        canvas(ScreenLayer.HOME, standby.view)
+        canvas(ScreenLayer.CONVERSATION, callScreen.view)
+        canvas(ScreenLayer.CALL_CARD, ringCard.layer)
         val windowContents = listOf(
             CardWindow.Content(callScreen.view, callScreen.window.card) { callScreen.onWhite },
-            CardWindow.Content(standby.view, ringCard.view),
+            CardWindow.Content(ringCard.layer, ringCard.view) { videoStage.open },
             CardWindow.Content(standby.view, standby.talkCard.view),
         )
         rootFrame.viewTreeObserver.addOnPreDrawListener { cardWindow.follow(windowContents); true }
         // Over the call layer, not in it: the way out shows from the moment a call starts,
         // before the conversation card. At the screen's lower right, the card's corner.
-        callScreen.window.corner.let { rootFrame.placeScaled(geo, callScreen.hangUp, it.x, it.y, it.w, it.h) }
-        rootFrame.addView(setup.view, geo.canvasParams(setup.view))
+        callScreen.window.corner.let { layers.add(ScreenLayer.HANG_UP, callScreen.hangUp, geo.scaledParams(callScreen.hangUp, it.x, it.y, it.w, it.h)) }
+        canvas(ScreenLayer.SETUP, setup.view)
         browser = Browser(this, geo, rest::used)
-        rootFrame.addView(browser.panel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        layers.add(ScreenLayer.PAGE, browser.panel, whole())
         // Muse's mark, top left on every screen; its colour tells online or offline.
         mark = MuseMark(this, markArt) { app.state.value }
-        geo.mark.let { rootFrame.placeScaled(geo, mark.view, it.x, it.y, it.w, it.h) }
+        geo.mark.let { layers.add(ScreenLayer.MARK, mark.view, geo.scaledParams(mark.view, it.x, it.y, it.w, it.h)) }
         micHint = MicHint(this, fades) { app.state.value }
         // Centred under the button: the pill is up to MIC_HINT_W wide.
-        rootFrame.placeScaled(geo, micHint.view, MIC_BUTTON_X - MIC_HINT_W / 2, 2, MIC_HINT_W, 46)
+        layers.add(ScreenLayer.MARK, micHint.view, geo.scaledParams(micHint.view, MIC_BUTTON_X - MIC_HINT_W / 2, 2, MIC_HINT_W, 46))
         val volumeHud = VolumeHud(this)
         volume = VolumeKeys(this, volumeHud, app.phone)
-        rootFrame.placeScaled(geo, volumeHud.view, (geo.designW - VOLUME_HUD_W) / 2, 20, VOLUME_HUD_W, 48)
+        layers.add(ScreenLayer.MARK, volumeHud.view, geo.scaledParams(volumeHud.view, (geo.designW - VOLUME_HUD_W) / 2, 20, VOLUME_HUD_W, 48))
         mark.view.setOnClickListener {
             if (app.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener
             rest.used()
             owners.openSettings()
         }
         // iPhone notices sit over the clock and over the mark, under the settings.
-        rootFrame.addView(standby.noticeLayer, geo.canvasParams(standby.noticeLayer))
-        rootFrame.addView(owners.overlay, geo.canvasParams(owners.overlay))
-        rootFrame.addView(perimeterView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        rootFrame.addView(dim.scrim, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        canvas(ScreenLayer.NOTICES, standby.noticeLayer)
+        canvas(ScreenLayer.SETTINGS, owners.overlay)
+        layers.add(ScreenLayer.EDGE, perimeterView, whole())
+        layers.add(ScreenLayer.REST_SCRIM, dim.scrim, whole())
         banner = ResultBanner(this, geo)
-        rootFrame.addView(banner.layer, geo.canvasParams(banner.layer))
+        canvas(ScreenLayer.RESULT, banner.layer)
 
         setContentView(rootFrame)
         standby.updateClockText()
@@ -568,6 +572,7 @@ class MainActivity : Activity() {
         }
         renderEdgeAndRest(st, plan)
         standby.view.fadeTo(plan.home, rise = 12f)
+        ringCard.layer.fadeTo(plan.callCard, rise = 12f)
         renderCall(plan)
         setup.view.fadeTo(plan.setup)
         still.follow(st.avatarAssets)
@@ -616,7 +621,7 @@ class MainActivity : Activity() {
         if (!plan.conversation && !fromTalkCard) talkCard.calledAt = 0L
         callScreen.show(plan.conversation, plan.canHangUp)
         videoStage.show(plan.videoInView)
-        callWidget.update(plan.captions)
+        callWidget.update(plan.conversation)
     }
 
     private fun renderRoom(st: MuseRoomsUiState, plan: ScreenPlan) {

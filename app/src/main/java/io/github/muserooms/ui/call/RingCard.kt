@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneControls
@@ -18,6 +19,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.talk.TalkControls
+import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.common.roundButton
 import io.github.muserooms.ui.standby.SIDE_CARD_IN_DELAY_MS
 import io.github.muserooms.ui.standby.SIDE_CARD_IN_MS
@@ -82,6 +84,9 @@ internal class RingCard(
         }
         CallCard(context, box.w, box.h, museMark, close, ::act).apply { visibility = View.GONE }
     }
+
+    /** Its own layer of the screen: ScreenLayer.CALL_CARD. */
+    val layer = FrameLayout(context).apply { place(view, box.x, box.y, box.w, box.h) }
 
     /**
      * The call card has the side of the room: a touch there must not open the talk card behind it, to

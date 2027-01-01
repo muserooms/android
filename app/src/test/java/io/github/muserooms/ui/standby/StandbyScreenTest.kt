@@ -69,8 +69,7 @@ class StandbyScreenTest {
         override fun noticeTapped(tap: StandbyNotice.Tap) { told += tap.name }
         override fun render(st: MuseRoomsUiState) { told += "render" }
     }
-    private val standby = StandbyScreen(screen.activity, screen.geo, noGlass, Fades(), scope, state,
-        View(screen.activity), host).also { screen.show(it.view); it.followPreview(state.value); it.render(state.value, CALM); screen.settle() }
+    private val standby = StandbyScreen(screen.activity, screen.geo, noGlass, Fades(), scope, state, host).also { screen.show(it.view); it.followPreview(state.value); it.render(state.value, CALM); screen.settle() }
 
     /** All widgets' pages live in one renderer, and Android can take it away. */
     @Test

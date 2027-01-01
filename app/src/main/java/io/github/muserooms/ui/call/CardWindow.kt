@@ -3,7 +3,6 @@ package io.github.muserooms.ui.call
 import android.content.Context
 import android.graphics.Color
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import io.github.muserooms.ui.standby.CARD_RADIUS
 import io.github.muserooms.ui.standby.CardGlass
@@ -19,14 +18,7 @@ internal class CardWindow(context: Context, glass: CardGlass) {
     val view: FrameLayout = glass.frost(FrameLayout(context), CARD_RADIUS, 0x8C10162A.toInt()).apply {
         visibility = View.GONE
     }
-    /** What the room shows through the glass, under its tint. */
-    private val room = view.getChildAt(0)
-    private val white = View(context).apply {
-        setBackgroundColor(Color.WHITE)
-        visibility = View.GONE
-    }
-
-    init { view.addView(white, 1, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
+    private val ground = GlassOnWhite(view, Color.WHITE)
 
     /** Moves the window with the first of [contents] on screen; called for each frame. */
     fun follow(contents: List<Content>) {
@@ -36,13 +28,7 @@ internal class CardWindow(context: Context, glass: CardGlass) {
         val ty = up?.run { layer.translationY + card.translationY } ?: 0f
         val vis = if (up != null) View.VISIBLE else View.GONE
         if (view.visibility != vis) view.visibility = vis
-        if (up != null) {
-            val behind = if (up.onWhite()) View.VISIBLE else View.GONE
-            if (white.visibility != behind) {
-                white.visibility = behind
-                room.alpha = if (behind == View.VISIBLE) 0f else 1f
-            }
-        }
+        if (up != null) ground.on = up.onWhite()
         if (view.alpha != alpha) view.alpha = alpha
         if (view.translationX != tx) view.translationX = tx
         if (view.translationY != ty) view.translationY = ty

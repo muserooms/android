@@ -30,7 +30,7 @@ class ScaledLayersTest {
         assertEquals(800f, params.height * view.scaleY, 2f)
         assertEquals(0f to 0f, view.pivotX to view.pivotY)
         val card = View(screen.activity)
-        FrameLayout(screen.activity).placeScaled(large, card, 100, 50, 300, 200)
+        FrameLayout(screen.activity).addView(card, large.scaledParams(card, 100, 50, 300, 200))
         (card.layoutParams as FrameLayout.LayoutParams).let { assertEquals(listOf(large.px(100), large.px(50), 300, 200), listOf(it.leftMargin, it.topMargin, it.width, it.height)) }
         assertEquals(large.scale, card.scaleX)
     }
