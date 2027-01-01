@@ -18,8 +18,11 @@ import io.github.muserooms.muse.protocol.VoicePcmSource
 import io.github.muserooms.muse.rtc.VideoCall
 import io.github.muserooms.muse.rtc.VideoH264Sink
 import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
+import io.github.muserooms.room.VmFiles
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.pictures.ChatPictures
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -43,6 +46,7 @@ internal class CallTalk(
     /** Pinged by the mic loop after each frame. */
     private val frameReady: ReceiveChannel<Unit>,
     private val words: Words,
+    private val pictures: ChatPictures,
     private val newSessions: (CallRequest) -> FreshSessions,
     private val newCall: (CallSetup) -> RealtimeCall,
     private val resetVideo: () -> Unit,
@@ -130,6 +134,7 @@ internal class CallTalk(
         calls.silenceTimer = silenceTimer
         val events = events(silenceTimer)
 
+        pictures.begin()
         resetVideo()
         return Media(pcmSource, louder, silenceTimer, events, request.video)
     }
@@ -150,6 +155,7 @@ internal class CallTalk(
         _state, { calls.isOn(callGen) }, silenceTimer,
         onEndWord = { appScope.launch { words.hangUp("end_word") } },
         onQuickAction = { said -> words.endPhoneCall(said, callGen) || request.byWake && quick.take(said, request.startedAt, callGen, ownerKey) },
+        onPictureWords = pictures.full::take,
         onChatWords = words::changeChat,
         onTalk = { quick.showTalk(callGen) },
         onMoreSaid = { quick.moreSaid(callGen) },
@@ -177,11 +183,19 @@ internal class CallTalk(
         ))
         if (!calls.connect(callGen, call)) return
         val work = MuseAtWork(request.destination, elapsedMs)
+        val link = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session }
         val thread = CallThread(
-            session = { controlLink()?.takeIf { it.ownerKey == ownerKey && it.session.vmId == session.vmId }?.session },
+            session = link,
             speaking = { _state.value.callPhase == CallPhase.SPEAKING },
             show = { m ->
-                (calls.isOn(callGen) && !_state.value.museCalling && media.events.onMessage(m)).also { if (it) words.messageShown() }
+                val talking = calls.isOn(callGen) && !_state.value.museCalling
+                if (talking && m.media.isNotEmpty()) {
+                    pictures.expect(m.media)
+                    appScope.launch {
+                        pictures.fetch(m.media) { path, max, dir, out -> VmFiles.on(link() ?: throw IOException("no link")).read(path, max, dir, out) }
+                    }
+                }
+                (talking && media.events.onMessage(m)).also { if (it) words.messageShown() }
             },
             // By voice they come with the call.
             heard = if (media.video) media.events::onHeard else null,

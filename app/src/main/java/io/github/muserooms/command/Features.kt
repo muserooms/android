@@ -27,6 +27,8 @@ import io.github.muserooms.room.SpaceControls
 import io.github.muserooms.room.VmFiles
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.room.WidgetGuide
+import io.github.muserooms.talk.pictures.ChatPictures
+import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
@@ -71,7 +73,7 @@ internal class FeatureScope(
 internal object Features {
     /** In the order Muse gets the commands. */
     val all: List<Feature> = listOf(
-        AllowedFeature, SceneFeature, WidgetFeature, NoticeFeature, BrowserFeature, QuickActionFeature, PhoneFeature, LightFeature, WakeWordFeature,
+        AllowedFeature, PictureFeature, SceneFeature, WidgetFeature, NoticeFeature, BrowserFeature, QuickActionFeature, PhoneFeature, LightFeature, WakeWordFeature,
     )
 
     val topics: List<String> get() = all.mapNotNull { it.topic }
@@ -103,6 +105,14 @@ private object AllowedFeature : Feature {
     override fun load(context: Context) = MuseReadGate.load(context.getSharedPreferences(MuseReadGate.PREFS, Context.MODE_PRIVATE))
     override fun commands(scope: FeatureScope) = emptyList<Command>()
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = MuseReadGate.forgetOwner()
+}
+
+/** The pictures of the last conversation. It has no command: they come by the chat. */
+private object PictureFeature : Feature {
+    override fun load(context: Context) = conversationPictures.load(File(context.filesDir, ChatPictures.FOLDER))
+    override fun commands(scope: FeatureScope) = emptyList<Command>()
+    override fun ownerFiles(filesDir: File) = listOf(File(filesDir, ChatPictures.FOLDER))
+    override suspend fun forgetOwner(context: Context, home: FeatureHome) = load(context)
 }
 
 private object SceneFeature : Feature {

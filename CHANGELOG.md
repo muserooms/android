@@ -255,6 +255,7 @@ All notable changes to this fork are recorded here. The format follows
 - Muse's name stays as it was when a new connection does not tell it; it fell back to "Muse".
 - The widget of a scheduled notice with `days` shows by itself on those days only. Asked for, it shows on any day.
 - Browser: a password, PIN or one-time code field that the page shows as plain text is known by its name and its words (`pass`, `pw`, `pin`, `otp`, パスワード, 密码 …). Unpairing waits until the open page is gone and deletes the cache too.
+- Pictures and videos of the chat (`delta.presentation`) show among the captions of a conversation and, by a tap or by voice, on the whole screen (`ChatPictures`, `FullPage`). Their files come from Muse's VM and stay until the next conversation.
 
 ## [0.5.0] - 2026-12-30
 

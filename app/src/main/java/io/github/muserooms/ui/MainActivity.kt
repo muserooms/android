@@ -35,10 +35,13 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.browser.Browser
 import io.github.muserooms.ui.full.FullPage
+import io.github.muserooms.ui.full.PicturesPage
+import io.github.muserooms.ui.full.chatPicture
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
 import io.github.muserooms.ui.call.CallWidget
+import io.github.muserooms.ui.call.CaptionPictures
 import io.github.muserooms.ui.call.CardWindow
 import io.github.muserooms.ui.call.RingCard
 import io.github.muserooms.ui.call.RingHost
@@ -129,6 +132,7 @@ class MainActivity : Activity() {
     private lateinit var owners: OwnerScreens
     private lateinit var browser: Browser
     private lateinit var full: FullPage
+    private lateinit var captionPictures: CaptionPictures
     /** A web page or a picture covers the room. */
     private val covered get() = browser.isOpen || full.isOpen
     private lateinit var perimeterView: PerimeterFrameView
@@ -200,6 +204,8 @@ class MainActivity : Activity() {
         followRoom()
         uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.uid }) } }
         standby.follow(uiScope)
+        captionPictures.follow(uiScope, callScreen::picturesChanged)
+        PicturesPage(full, app.pictures.full) { media, place -> chatPicture(this, app.pictures.file(media), media, place) }.follow(uiScope)
         uiScope.launch { WidgetControls.widgets.collect { owners.questions.askWidgetHosts() } }
         owners.follow()
         uiScope.launch { CallFailureCard(this@MainActivity, owners.cards, app.state, app.talk, rest::wakeForQuestion).follow() }
@@ -370,7 +376,8 @@ class MainActivity : Activity() {
         callWidget = CallWidget(this, geo, glass, fades, standby.pages, standby.card, standby.nowPlaying, standby.music,
             conversing = { opening.open && app.state.value.effectiveStage == ScreenStage.CALL },
             onRoomDimmed = { mark.view.visibility = View.GONE })  // the next render brings it back after
-        callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, onTap = ::interruptIfSpeaking)
+        captionPictures = CaptionPictures(app.pictures, geo)
+        callScreen = CallScreen(this, geo, uiScope, fades, callWidget, app.state, app.talk, captionPictures::of, app.pictures.full::open, ::interruptIfSpeaking)
         setup = SetupScreen(this, geo, markArt.plain(MUSE_BLUE, false), still, setupHost, app.state, app.pairing)
 
         perimeterView = PerimeterFrameView(this).apply {

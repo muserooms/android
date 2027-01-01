@@ -26,6 +26,8 @@ internal class CallCoordinator(
     private val onEndWord: () -> Unit = {},
     /** The user's first words were only a quick action ("next song"); true when the device took it. */
     private val onQuickAction: (String) -> Boolean = { false },
+    /** The user wants a picture of this conversation on the whole screen, the next one, or none ("次"), at any point; true when it was done. */
+    private val onPictureWords: (String) -> Boolean = { false },
     /** The user asked for another chat ("back to main"), at any point; true when the device took it. */
     private val onChatWords: (String) -> Boolean = { false },
     /** Muse started speaking, or the user said more: the conversation shows. */
@@ -40,7 +42,7 @@ internal class CallCoordinator(
 
     /** A message Muse wrote in this chat; false when it was spoken. */
     fun onMessage(m: ThreadMessages.Message): Boolean {
-        val text = transcript.addMessage(m.id, m.text) ?: return false
+        val text = transcript.addMessage(m.id, m.text, m.media) ?: return false
         // Time to read it.
         waitAfter(m.text)
         updateCall { it.copy(transcriptText = text) }
@@ -107,6 +109,7 @@ internal class CallCoordinator(
                 val museAnswer = cleaned.isNotBlank() && _state.value.museCalling
                 // "Hey Muse, next song": the device runs it and the call closes without the card.
                 // In a phone call, "電話切って" ends that call also later in the talk.
+                if (!museAnswer && onPictureWords(cleaned)) return
                 val phoneHeld = _state.value.phoneHeld
                 val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(cleaned, first = false)
                 if (!museAnswer && early && cleaned.isNotBlank() && onQuickAction(cleaned)) {
@@ -154,7 +157,8 @@ internal class CallCoordinator(
 
     /**
      * The owner's words in a conversation with video, which has no words of its own: they come by the chat, later and
-     * perhaps typed on another device. So they show as captions and can end the talk, but run nothing, and only those said [ThreadMessages.Heard.here] answer a question.
+     * perhaps typed on another device. So they show as captions and can end the talk, but run nothing. Only those said
+     * [ThreadMessages.Heard.here] answer a question, and the pictures of the conversation go by all.
      * [fromStart]: nothing said before can have been missed.
      */
     fun onHeard(said: ThreadMessages.Heard, fromStart: Boolean) {
@@ -162,6 +166,11 @@ internal class CallCoordinator(
         if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
         // "発信" to the call card. "やめて" answers it too, and is then no goodbye.
         val answer = said.here && OwnerAsk.answerByVoice(text)
+        if (!answer && onPictureWords(text)) {
+            Log.i("MuseRoomsCall", "The owner's words were for the pictures")
+            heard = true
+            return
+        }
         val endWord = !answer && EndWords.matches(text, first = fromStart && !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
         heard = true
         Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, here: ${said.here}, answer: $answer, end word: $endWord")

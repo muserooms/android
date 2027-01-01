@@ -9,6 +9,7 @@ import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.TalkControls
+import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.wake.WakeControls
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneControls, PairingControls, WakeControls {
     val state = MutableStateFlow(start)
     val asked = mutableListOf<String>()
-    val all = ScreenControls(state, this, this, this, this) { asked += "update" }
+    val all = ScreenControls(state, this, this, this, this, ChatPictures()) { asked += "update" }
 
     override fun start(): Boolean { asked += "talk"; return true }
     override fun hangUp() { asked += "hang up" }

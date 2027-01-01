@@ -22,7 +22,7 @@ A tour of MuseRooms with its screens. The [user guide](user-guide.md) has the de
 
 ![A conversation with captions](images/call.jpg)
 
-Say "Hey Muse" or tap Muse on the screen to start. What is said shows as captions, and you can scroll up to read the conversation back. Say "bye" or press the red button to end it.
+Say "Hey Muse" or tap Muse on the screen to start. What is said shows as captions, and you can scroll up to read the conversation back. Say "bye" or press the red button to end it. Pictures Muse sends show among the captions, and a tap or "full screen" makes them as large as the screen.
 
 More: [Talking to Muse](user-guide.md#talking-to-muse)
 

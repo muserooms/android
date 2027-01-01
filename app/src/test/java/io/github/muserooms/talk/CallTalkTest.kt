@@ -20,6 +20,7 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.pictures.ChatPictures
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
@@ -49,6 +50,7 @@ class CallTalkTest {
     private val stopSignal = CompletableDeferred<Unit>()
     private val setups = mutableListOf<CallSetup>()
     private val call = FakeCall()
+    private val pictures = ChatPictures()
     private var whileTalking = {}
     private var openSession: suspend () -> Pair<LinkSession, CompletableDeferred<Unit>>? = { session() to stopSignal }
     private var control: OwnedControlSession? = null
@@ -82,6 +84,7 @@ class CallTalkTest {
             override fun hangUp(reason: String) { steps += "hang up $reason" }
             override fun messageShown() = Unit
         },
+        pictures,
         newSessions = { FreshSessions { _, _ -> steps += "connect"; openSession() } },
         newCall = { setups += it; call }, resetVideo = {}, elapsedMs = { 0L },
     )

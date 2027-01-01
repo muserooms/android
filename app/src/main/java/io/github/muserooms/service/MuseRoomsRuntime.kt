@@ -93,6 +93,7 @@ import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
 import io.github.muserooms.talk.chat.ChatMoveRoom
+import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.UpdateMoment
 import io.github.muserooms.update.UpdateNews
@@ -247,7 +248,7 @@ object MuseRoomsRuntime {
     }
 
     private fun callTalk(request: CallRequest): Conversation.Talk = CallTalk(
-        request, scope, _state, calls, links, { link.control }, endCalls, quick, callDevice, preRollBuffer, frameReady, callWords(),
+        request, scope, _state, calls, links, { link.control }, endCalls, quick, callDevice, preRollBuffer, frameReady, callWords(), conversationPictures,
         newSessions = ::vmSessions, newCall = { it.open(video.decoder) }, resetVideo = { video.decoder.resetSession() },
     )
 

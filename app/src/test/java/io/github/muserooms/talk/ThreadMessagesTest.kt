@@ -20,6 +20,20 @@ class ThreadMessagesTest {
             .put("payload", JSONObject().put("message_id", id).put("content", text).put("is_thread", false).apply(change)))?.text
 
     @Test
+    fun `pictures come once as a message of their own, and not as the marks of a text`() {
+        val payload = JSONObject("{\"id\":\"p\",\"is_thread\":false,\"data\":{\"images\":[{\"path\":\"vm://workspace/cat.webp\",\"mime\":\"image/webp\"}]}}")
+        fun send() = messages.feed(JSONObject().put("type", "event").put("event", "delta.presentation").put("ts_ms", 2_000).put("seq", ++seq).put("payload", payload))
+        assertEquals(listOf("workspace/cat.webp"), send()?.media?.map { it.source })
+        assertNull(send())
+        payload.put("id", "q").put("is_thread", true)
+        assertNull("another thread", send())
+        payload.put("is_thread", false).put("data", JSONObject().put("type", "voice_call"))
+        assertNull("no picture", send())
+        assertEquals("Here it is.", event("t", "Here it is. ![cat](vm://workspace/cat.webp)"))
+        assertNull("nothing but the picture", event("u", "![cat](vm://workspace/cat.webp)"))
+    }
+
+    @Test
     fun `a finished message comes once`() {
         assertNull(event("a", "Hel", "delta.text_append") { put("text", "Hel") })
         assertEquals("Hello", event("a", "Hello"))
