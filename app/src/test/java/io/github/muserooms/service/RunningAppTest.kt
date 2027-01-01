@@ -209,7 +209,7 @@ class RunningAppTest {
         settle()
         val notice = PhoneNotices.shown.value.single()
         assertEquals("Hanako", notice.title)
-        PhoneNotices.remove(notice.uid)
+        PhoneNotices.remove(notice.id)
     }
 
     @Test

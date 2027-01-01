@@ -6,7 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import io.github.muserooms.notice.Notice
 import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
@@ -25,10 +27,10 @@ class PhoneNoticeCardsTest {
         override fun frost(card: FrameLayout, radius: Float, tint: Int) = card
         override fun forget(card: FrameLayout) = Unit
     }
-    private val cards: PhoneNoticeCards = PhoneNoticeCards(screen.activity, screen.geo, noGlass, {}, { gone += it }, {}, { changes++ }).also { screen.show(it.layer) }
+    private val cards: PhoneNoticeCards = PhoneNoticeCards(screen.activity, screen.geo, noGlass, {}, { gone += it.key.toInt() }, {}, { changes++ }).also { screen.show(it.layer) }
 
-    private fun notice(uid: Int, title: String) = PhoneNotice(uid = uid, app = "com.example.mail", appName = "メール", title = title, message = "3時に集合")
-    private fun show(vararg list: PhoneNotice) { cards.show(list.toList(), emptyMap(), right = false, columnFree = true); screen.settle() }
+    private fun notice(uid: Int, title: String) = PhoneNotice(uid = uid, app = "com.example.mail", appName = "メール", title = title, message = "3時に集合").toNotice()
+    private fun show(vararg list: Notice) { cards.show(list.toList(), emptyMap(), right = false, columnFree = true); screen.settle() }
 
     private fun card(title: String): View {
         fun find(v: View): View? = if ((v as? TextView)?.text?.toString() == title) v

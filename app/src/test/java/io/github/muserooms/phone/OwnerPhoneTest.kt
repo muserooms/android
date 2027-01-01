@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.Looper
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
@@ -48,7 +50,7 @@ class OwnerPhoneTest {
     private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), room)
 
     @After
-    fun done() { scope.cancel(); PhoneNotices.clear() }
+    fun done() { scope.cancel(); PhoneNotices.gone(NoticeSource.IPHONE) }
 
     private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS)
     private fun start() { phone.start(bluetooth.app); settle() }
@@ -91,7 +93,7 @@ class OwnerPhoneTest {
         start()
         choose()
         link(phoneDevice, on = true)
-        PhoneNotices.sample(PhoneNotice(1, "com.example.mail", "Mail", "Sample", "Hello"))
+        PhoneNotices.sample(PhoneNotice(1, "com.example.mail", "Mail", "Sample", "Hello").toNotice())
         assertEquals(1, PhoneNotices.shown.value.size)
         link(phoneDevice, on = false)
         assertTrue(PhoneNotices.shown.value.isEmpty())

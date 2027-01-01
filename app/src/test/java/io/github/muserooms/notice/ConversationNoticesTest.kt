@@ -19,7 +19,7 @@ class ConversationNoticesTest {
     private val before = museLines.get(PhoneNotices)
     private val main = shadowOf(Looper.getMainLooper())
     private var talk: List<String>? = emptyList()
-    private val shown get() = PhoneNotices.shown.value.map { it.uid }
+    private val shown get() = PhoneNotices.shown.value.map { it.id.key.toInt() }
 
     @Before
     fun inAConversation() = museLines.set(PhoneNotices, { talk } as () -> List<String>?)
@@ -28,12 +28,12 @@ class ConversationNoticesTest {
     fun forget() {
         museLines.set(PhoneNotices, before)
         PhoneNotices.setRinging(false)
-        PhoneNotices.clear()
+        PhoneNotices.gone(NoticeSource.IPHONE)
         main.idle()
         runBlocking { PhoneNotices.forgetOwner() }
     }
 
-    private fun fromMuse(uid: Int, text: String) = PhoneNotices.add(PhoneNotice(uid, "com.facebook.hatch", "Muse", "Muse", text, text))
+    private fun fromMuse(uid: Int, text: String) = PhoneNotices.add(PhoneNotice(uid, "com.facebook.hatch", "Muse", "Muse", text, text).toNotice())
     private fun pass(ms: Long) = main.idleFor(Duration.ofMillis(ms))
 
     @Test
@@ -52,7 +52,7 @@ class ConversationNoticesTest {
         assertTrue(shown.isEmpty())
         pass(200)
         assertEquals(listOf(1), shown)
-        pass(PhoneNotices.SHOW_MS)
+        pass(ShownNotices.SHOW_MS)
         assertTrue(shown.isEmpty())
     }
 
@@ -71,7 +71,7 @@ class ConversationNoticesTest {
     @Test
     fun `one the phone takes back while it waits does not come up`() {
         fromMuse(1, "The train leaves at ten past eight")
-        PhoneNotices.remove(1)
+        PhoneNotices.remove(iPhoneNoticeId(1))
         pass(20_000)
         assertTrue(shown.isEmpty())
     }

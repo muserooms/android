@@ -10,6 +10,7 @@ import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
@@ -227,7 +228,7 @@ class StandbyScreenTest {
 
     @Test
     fun `the phone's notices show only where they are allowed`() {
-        val notice = PhoneNotice(1, "com.example.app", "Example", "Alex", "See you at ten")
+        val notice = PhoneNotice(1, "com.example.app", "Example", "Alex", "See you at ten").toNotice()
         try {
             standby.follow(scope)
             PhoneNotices.sample(notice); screen.settle()
@@ -236,7 +237,7 @@ class StandbyScreenTest {
             standby.renderNotices(); screen.pass(1_000)
             assertEquals(null, standby.noticeSide)
         } finally {
-            PhoneNotices.remove(notice.uid)
+            PhoneNotices.remove(notice.id)
         }
     }
 

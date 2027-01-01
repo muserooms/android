@@ -40,12 +40,12 @@ class NoticeLogTest {
         val log = NoticeLog()
         val now = 1_767_000_000_000L
         log.add(e(now - 2000, "Alice", call = true).copy(number = "03-0000-0000"), now)
-        log.add(e(now - 1500, "Carol").copy(category = Ancs.CATEGORY_ACTIVE_CALL), now)  // a call in another app
-        log.add(e(now - 1400, "Dave").copy(category = Ancs.CATEGORY_MISSED_CALL), now)
+        log.add(e(now - 1500, "Carol").copy(kind = NoticeKind.ACTIVE_CALL), now)  // a call in another app
+        log.add(e(now - 1400, "Dave").copy(kind = NoticeKind.MISSED_CALL), now)
         log.add(e(now - 1000, "Bob"), now)
         val items = log.listJson(10, ZoneOffset.UTC, now).getJSONArray("items")
         assertEquals(listOf("Bob"), (0 until items.length()).map { items.getJSONObject(it).getString("title") })
-        log.add(e(now - 500, "Alice").copy(category = Ancs.CATEGORY_ACTIVE_CALL), now)  // the same call, as a notification
+        log.add(e(now - 500, "Alice").copy(kind = NoticeKind.ACTIVE_CALL), now)  // the same call, as a notification
         assertEquals(listOf("Alice", "Carol", "Dave"), log.calls().map { it.title })
     }
 
@@ -60,13 +60,35 @@ class NoticeLogTest {
     @Test fun survivesARestart() {
         val log = NoticeLog()
         val now = 5 * day
-        log.add(e(now - 1000, "Alice").copy(subtitle = "携帯", phoneTime = "20261228T081500", category = 1,
+        log.add(e(now - 1000, "Alice").copy(subtitle = "携帯", phoneTime = "20261228T081500", kind = NoticeKind.INCOMING_CALL,
             number = "03-0000-0000", outcome = "answered", here = true, talkSeconds = 42), now)
         val again = NoticeLog()
         again.load(log.toJson(), now)
         assertEquals(log.entries, again.entries)
         again.load("not json", now)
         assertEquals(0, again.entries.size)
+    }
+
+    /** Kept by a version that knew the iPhone only, with Apple's numbers. */
+    @Test fun whatAnOlderVersionKeptReadsAsTheIphones() {
+        val log = NoticeLog()
+        log.load("""[{"at":1000,"app":"a.b","title":"Mail","category":6},{"at":2000,"app":"a.b","title":"Alice","category":2},{"at":3000,"call":true,"title":"Bob"}]""", 4_000)
+        assertEquals(listOf(NoticeKind.EMAIL, NoticeKind.MISSED_CALL, NoticeKind.OTHER), log.entries.map { it.kind })
+        assertEquals(setOf(NoticeSource.IPHONE), log.entries.map { it.source }.toSet())
+        assertEquals(listOf("Alice", "Bob"), log.calls().map { it.title })
+        assertEquals("email", log.listJson(10, ZoneOffset.UTC, 4_000).getJSONArray("items").getJSONObject(0).getString("category"))
+    }
+
+    /** The owner allows Muse to read the iPhone's: what else is kept is not in the answer. */
+    @Test fun anotherSourcesAreKeptButNotForMuse() {
+        val log = NoticeLog()
+        log.add(e(1_000, "Update").copy(source = NoticeSource("other")), 3_000)
+        log.add(e(1_500, "Call").copy(kind = NoticeKind.MISSED_CALL, source = NoticeSource("other")), 3_000)
+        log.add(e(2_000, "Alice"), 3_000)
+        val again = NoticeLog().apply { load(log.toJson(), 3_000) }
+        assertEquals(listOf("other", "other", "iphone"), again.entries.map { it.source.name })
+        assertEquals(1, again.listJson(10, ZoneOffset.UTC, 3_000).getInt("count"))
+        assertEquals(emptyList<String>(), again.calls().map { it.title })
     }
 
     @Test fun whatIsReadLateComesFirst() {

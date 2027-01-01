@@ -12,12 +12,13 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import io.github.muserooms.R
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.Notice
+import io.github.muserooms.notice.NoticeId
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.place
 
-/** iPhone notices: up to two cards where the clock stands, over the widget's column, newest below. */
+/** The notices that come: up to two cards where the clock stands, over the widget's column, newest below. */
 internal class PhoneNoticeCards(
     private val context: Context,
     private val geo: ScreenGeometry,
@@ -25,7 +26,7 @@ internal class PhoneNoticeCards(
     /** A touch on a card. */
     private val onTouched: () -> Unit,
     /** The owner swiped this notice away. */
-    private val onDismiss: (Int) -> Unit,
+    private val onDismiss: (NoticeId) -> Unit,
     /** A card was let go: [show] them again. */
     private val onReleased: () -> Unit,
     /** The first notice came, or the last one went. */
@@ -34,7 +35,7 @@ internal class PhoneNoticeCards(
     val layer = FrameLayout(context)
     // A window over the clock that clips: a card rises into it at its lower edge and leaves at the top.
     private val stack = FrameLayout(context)
-    private val cards = LinkedHashMap<Int, FrameLayout>()
+    private val cards = LinkedHashMap<NoticeId, FrameLayout>()
     /** At least one notice shows. */
     var up = false
         private set
@@ -44,7 +45,7 @@ internal class PhoneNoticeCards(
     }
 
     /** Shows [list], newest first, over the [right] or left column; [columnFree] when no widget stands there. */
-    fun show(list: List<PhoneNotice>, icons: Map<String, Bitmap>, right: Boolean, columnFree: Boolean) {
+    fun show(list: List<Notice>, icons: Map<String, Bitmap>, right: Boolean, columnFree: Boolean) {
         val x = if (right) geo.designW - geo.leftPaneX - geo.paneW else geo.leftPaneX
         (stack.layoutParams as FrameLayout.LayoutParams).let { lp ->
             if (lp.leftMargin != x) { lp.leftMargin = x; stack.layoutParams = lp }
@@ -55,15 +56,15 @@ internal class PhoneNoticeCards(
         val delay = if (panFirst) PAN_WAIT_MS else 0L
         // Every card moves as one list scrolling up a row: the same time and the same curve, all at once.
         // Gone from the list: up a row and out. A swiped card has already left.
-        cards.keys.filter { uid -> list.none { it.uid == uid } }.forEach { uid ->
-            val card = cards.remove(uid)!!
+        cards.keys.filter { id -> list.none { it.id == id } }.forEach { id ->
+            val card = cards.remove(id)!!
             card.setOnTouchListener(null)
             card.animate().cancel()
             card.animate().translationY(card.translationY - step).alpha(0f).noticeMotion()
                 .withEndAction { drop(card) }.start()
         }
         // Oldest on top, the newest under it, nearest the widget; a third pushes the top one out.
-        list.reversed().forEachIndexed { i, n -> showOne(n, icons[n.app], i * step, step, delay) }
+        list.reversed().forEachIndexed { i, n -> showOne(n, icons[n.app.key], i * step, step, delay) }
         val nowUp = list.isNotEmpty()
         if (up != nowUp) {
             up = nowUp
@@ -71,8 +72,8 @@ internal class PhoneNoticeCards(
         }
     }
 
-    private fun showOne(n: PhoneNotice, icon: Bitmap?, y: Float, step: Float, delay: Long) {
-        val card = cards[n.uid]
+    private fun showOne(n: Notice, icon: Bitmap?, y: Float, step: Float, delay: Long) {
+        val card = cards[n.id]
         if (card == null) {
             // In from a row below, rising out of the window's lower edge.
             val fresh = build(n, icon)
@@ -80,7 +81,7 @@ internal class PhoneNoticeCards(
             fresh.translationY = y + step
             fresh.alpha = 0f
             fresh.animate().translationY(y).alpha(1f).noticeMotion().setStartDelay(delay).start()
-            cards[n.uid] = fresh
+            cards[n.id] = fresh
         } else {
             if (card.translationY != y && card.tag != DRAGGING) {
                 card.animate().translationY(y).alpha(1f).noticeMotion().start()
@@ -99,14 +100,14 @@ internal class PhoneNoticeCards(
     }
 
     /** One notice: the app's icon (or its initial), the title, the first line of the message, and "now". */
-    private fun build(n: PhoneNotice, icon: Bitmap?): FrameLayout {
+    private fun build(n: Notice, icon: Bitmap?): FrameLayout {
         val card = glass.frost(FrameLayout(context), CARD_RADIUS, GLASS_TINT)
         val row = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding((CARD_H - 44) / 2, 0, 20, 0)
         }
-        val name = n.appName.ifEmpty { n.app.substringAfterLast('.') }
-        row.addView(context.appBadge(n.app, name, icon, 22, 10f), LinearLayout.LayoutParams(44, 44))
+        val name = n.appName.ifEmpty { n.app.id.substringAfterLast('.') }
+        row.addView(context.appBadge(n.app.key, name, icon, 22, 10f), LinearLayout.LayoutParams(44, 44))
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         // On one baseline, so the small "now" sits level with the title's letters.
         val top = LinearLayout(context)
@@ -131,12 +132,12 @@ internal class PhoneNoticeCards(
         // The icon has the same space on all four sides: above and below it, before it, and up to the text.
         row.addView(text, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = (CARD_H - 44) / 2 })
         card.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        card.setOnTouchListener(swipe(n.uid))
+        card.setOnTouchListener(swipe(n.id))
         return card
     }
 
     /** A swipe up puts a notice away, as on a phone; a short or downward drag springs back. A tap does nothing. */
-    private fun swipe(uid: Int): View.OnTouchListener {
+    private fun swipe(id: NoticeId): View.OnTouchListener {
         var startY = 0f
         var baseY = 0f
         var tracker: android.view.VelocityTracker? = null
@@ -165,14 +166,14 @@ internal class PhoneNoticeCards(
                     v.tag = null
                     val dy = (ev.rawY - startY) / geo.scale
                     if (ev.actionMasked == MotionEvent.ACTION_UP && swipedAway(dy, vy)) {
-                        cards.remove(uid)
+                        cards.remove(id)
                         v.setOnTouchListener(null)
                         // On up and out from where the finger let go; a quick flick leaves sooner.
                         v.animate().translationY(-(TOP + CARD_H).toFloat()).alpha(0f)
                             .setDuration(if (vy < -1500f) 180L else 260L).setStartDelay(0L)
                             .setInterpolator(android.view.animation.DecelerateInterpolator(1.2f))
                             .withEndAction { drop(v as FrameLayout) }.start()
-                        onDismiss(uid)
+                        onDismiss(id)
                     } else {
                         v.animate().translationY(baseY).alpha(1f).noticeMotion().start()
                         // A notice that came while it was held moved the others: this one goes to its place now.

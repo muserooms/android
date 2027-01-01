@@ -25,46 +25,53 @@ class AppIconsTest {
 
     @Test fun anIconIsAskedForOnce() {
         val first = icons()
-        first.load("com.example.mail")
-        first.load("com.example.mail")
+        first.load(NoticeApp.of("com.example.mail"))
+        first.load(NoticeApp.of("com.example.mail"))
         assertEquals(setOf("com.example.mail"), first.loaded.value.keys)
         assertEquals(listOf("com.example.mail.png"), kept())
         val afterARestart = icons()
-        afterARestart.load("com.example.mail")
+        afterARestart.load(NoticeApp.of("com.example.mail"))
         assertEquals(1, afterARestart.loaded.value.size)
         assertEquals(1, asked)
     }
 
     @Test fun withTheOwnerTheirIconsGo() {
         val icons = icons()
-        icons.load("com.example.mail")
+        icons.load(NoticeApp.of("com.example.mail"))
         store = { null }
-        icons.load("com.example.unknown")
+        icons.load(NoticeApp.of("com.example.unknown"))
         assertEquals(2, kept().size)
         icons.forget()
         assertFalse(folder.exists())
         assertTrue(icons.loaded.value.isEmpty())
         // The next owner's come as usual.
         store = { byteArrayOf(2) }
-        icons.load("com.example.chat")
+        icons.load(NoticeApp.of("com.example.chat"))
         assertEquals(listOf("com.example.chat.png"), kept())
     }
 
     @Test fun anAnswerThatComesAfterTheOwnerLeftIsNotKept() {
         val icons = icons()
         store = { icons.forget(); byteArrayOf(1) }
-        icons.load("com.example.mail")
+        icons.load(NoticeApp.of("com.example.mail"))
         assertFalse(folder.exists())
         assertTrue(icons.loaded.value.isEmpty())
     }
 
     @Test fun noAnswerIsNotTakenAsNoIcon() {
         store = { throw IOException("offline") }
-        icons().load("com.example.mail")
+        icons().load(NoticeApp.of("com.example.mail"))
         assertTrue(kept().isEmpty())
         store = { byteArrayOf(1) }
         val later = icons()
-        later.load("com.example.mail")
+        later.load(NoticeApp.of("com.example.mail"))
         assertEquals(1, later.loaded.value.size)
+    }
+
+    @Test fun onlyAnIphonesAppIsAskedAbout() {
+        val icons = icons()
+        icons.load(NoticeApp(NoticeSource("other"), "com.example.mail"))
+        assertEquals(0, asked)
+        assertTrue(icons.loaded.value.isEmpty())
     }
 }

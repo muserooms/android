@@ -202,7 +202,7 @@ class MainActivity : Activity() {
 
         followState()
         followRoom()
-        uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.uid }) } }
+        uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.id }) } }
         standby.follow(uiScope)
         captionPictures.follow(uiScope, callScreen::picturesChanged)
         PicturesPage(full, app.pictures.full) { media, place -> chatPicture(this, app.pictures.file(media), media, place) }.follow(uiScope)

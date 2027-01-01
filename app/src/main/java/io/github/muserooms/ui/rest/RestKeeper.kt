@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.rest
 
 import android.util.Log
+import io.github.muserooms.notice.NoticeId
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
@@ -36,7 +37,7 @@ internal class RestKeeper(private val host: RestHost, private val clock: () -> L
     /** It rests by itself, after a while untouched; not from the top button. */
     private var idleRest = false
     /** The notices on screen, so only a new one wakes the screen. */
-    private var noticesSeen = emptySet<Int>()
+    private var noticesSeen = emptySet<NoticeId>()
     /** A notice, a ringing iPhone or a question woke the screen from rest: whether that rest listened for "Hey Muse", and when. */
     private var wokenRest: Boolean? = null
     private var wokenAt = 0L
@@ -93,7 +94,7 @@ internal class RestKeeper(private val host: RestHost, private val clock: () -> L
     }
 
     /** The phone's notices are now those with these [ids]: a new one wakes the screen from rest, once. */
-    fun notices(ids: Set<Int>) {
+    fun notices(ids: Set<NoticeId>) {
         val fresh = !noticesSeen.containsAll(ids)
         noticesSeen = ids
         if (fresh) wakeForPhone() else if (ids.isEmpty()) restAgain()
