@@ -154,7 +154,7 @@ class OwnerQuestionsTest {
             RuntimeEnvironment.setQualifiers("+$language")
             val there = OnScreen()
             File(disk.root, "news.html").writeText("<p>News</p>")
-            File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "host$it.example" }).toJson()).toString())
+            File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "api$it.weather.example" }).toJson()).toString())
             WidgetControls.attachDirForTest(disk.root)
             val pad = PinPad(there.activity, there.root, there.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
             val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, { false }, {})
@@ -165,7 +165,7 @@ class OwnerQuestionsTest {
                 assertEquals("$language $count", emptyList<String>(), there.cutOff())
                 card.measure(View.MeasureSpec.makeMeasureSpec(card.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
                 assertTrue("$language, $count hosts: ${card.measuredHeight} of ${there.geo.designH}", card.measuredHeight <= there.geo.designH * there.geo.scale)
-                if (language == "ja-rJP" && count == WidgetHosts.MAX_HOSTS) card.looksLike("ask-hosts-many")
+                if (language == "ja-rJP" && count in listOf(3, WidgetHosts.MAX_HOSTS)) card.looksLike("ask-hosts-$count")
                 asking.dismissHosts()
             } finally { WidgetControls.attachDirForTest(null) }
         }

@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
@@ -16,6 +15,8 @@ import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.ui.common.FlowRow
+import io.github.muserooms.ui.common.ShortScroll
 import io.github.muserooms.ui.common.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,10 +117,9 @@ internal class OwnerQuestions(
             extra = { card ->
                 LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-                    hosts.forEach { h -> list.addView(card.chip(h), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = card.s(10) }) }
-                    // Many of them scroll, or the buttons would be off the screen. One that is cut tells that there are more.
-                    addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, if (hosts.size > HOSTS_SHOWN) card.s(96) else WRAP_CONTENT))
+                    val chips = FlowRow(activity, card.s(10)).apply { hosts.forEach { h -> addView(card.chip(h)) } }
+                    // More than fits scrolls, or the buttons would be off the screen.
+                    addView(ShortScroll(activity, most = card.s(TWO_ROWS), whenMore = card.s(ROW_AND_A_HALF)).apply { addView(chips) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(10) })
                     addView(activity.label(activity.getText(R.string.dialog_widget_hosts_note), card.s(17)).apply {
                         gravity = Gravity.START; setTextColor(0x99FFFFFF.toInt())
                     }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(18) })
@@ -138,5 +138,8 @@ internal class OwnerQuestions(
         hostsDialog?.dismiss()
     }
 
-    private companion object { const val HOSTS_SHOWN = 2 }
+    private companion object {
+        const val TWO_ROWS = 106
+        const val ROW_AND_A_HALF = 78
+    }
 }
