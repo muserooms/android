@@ -120,4 +120,44 @@ class AvatarRoundsTest {
             assertEquals(i + 1, link.asked)
         }
     }
+
+    /** A Muse with a still picture of her, and what it is asked for. */
+    private fun fetchFrom(answer: (FakeMuse.Asked) -> FakeMuse.Reply) = FakeMuse(answer = answer).use { muse ->
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        link.open = OwnedControlSession("owner", muse.session, 1)
+        AvatarRounds(scope, state, Any(), { store }, { temp.root }, { true }, link).fetch()
+        runBlocking { scope.coroutineContext.job.children.toList().joinAll() }
+        muse.asked.map { it.path }
+    }
+    private fun muse(asked: FakeMuse.Asked) = if (asked.path == "/api/gadget/identity")
+        FakeMuse.Reply(200, """{"ok":true,"result":{"updated_ms":5,"avatar":{"image":{"light":"/api/gadget/identity/avatar?light","dark":"/api/gadget/identity/avatar?dark"}}}}""")
+    else FakeMuse.Reply(200, "a picture")
+
+    @Test fun thePictureOfMuseComesOverTheLinkAndIsShown() {
+        assertEquals(listOf("/api/gadget/identity", "/api/gadget/identity/avatar?light"), fetchFrom(::muse))
+        assertEquals("a picture", state.value.avatarAssets.stillFile?.readText())
+        assertFalse(state.value.avatarLoading)
+        // Nothing new: only the question whether there is.
+        assertEquals(listOf("/api/gadget/identity"), fetchFrom(::muse))
+    }
+
+    @Test fun aFetchThatFailsLaterKeepsThePicture() {
+        fetchFrom(::muse)
+        val shown = state.value.avatarAssets
+        fetchFrom { FakeMuse.Reply(500, "") }
+        assertEquals(shown, state.value.avatarAssets)
+        assertEquals("a picture", shown.stillFile?.readText())
+    }
+
+    /** The next owner must not see the last one's Muse. */
+    @Test fun aPictureThatComesAfterANewPairingIsNotShown() {
+        fetchFrom { asked ->
+            if (asked.path != "/api/gadget/identity") {
+                store.unpair(); store.saveNewPairing(testPairing("next-owner"))
+                state.value = MuseRoomsUiState(isPaired = true, pairedOwnerKey = "next-owner")
+            }
+            muse(asked)
+        }
+        assertFalse(state.value.avatarAssets.hasAnyMedia)
+    }
 }

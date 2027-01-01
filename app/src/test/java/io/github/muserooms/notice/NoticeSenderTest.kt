@@ -2,6 +2,7 @@ package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.link.FakeControlLink
+import io.github.muserooms.link.FakeMuse
 import io.github.muserooms.link.OpenSession
 import io.github.muserooms.link.OwnedControlSession
 import io.github.muserooms.link.closedSession
@@ -20,6 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Before
@@ -155,5 +157,37 @@ class NoticeSenderTest {
         whileWaiting = { if (now == 6_000L) link.open = OwnedControlSession("owner", OpenSession().session, 1) }
         sender.send(asked.copy(lastRun = today.minusDays(1)))
         assertEquals(6_000L, now)
+    }
+
+    /** What is left after one showing was sent to a Muse that answers with [status]: its day, the chat it went to, and the chat for the next one. */
+    private class Told(val day: LocalDate?, val chat: String, val next: String)
+    private fun told(day: Int, status: Int, answer: (String) -> String = { "{}" }): Told {
+        store.saveNewPairing(testPairing("owner"))
+        keepAsSent()
+        return FakeMuse { FakeMuse.Reply(status, answer(JSONObject(it.text).getString("session_id"))) }.use { muse ->
+            link.open = OwnedControlSession("owner", muse.session, 1)
+            runBlocking { sender.send(asked.copy(lastRun = today.minusDays(day.toLong()))) }
+            Told(kept.lastRun, JSONObject(muse.asked.single().text).getString("session_id"), NoticeControls.chat())
+        }
+    }
+
+    @Test fun oneMuseTookIsNotSentAgainAndTheChatStays() {
+        val sent = told(day = 20, status = 200) { """{"session_id":"$it","is_thread":true,"message_id":"m"}""" }
+        assertEquals(today, sent.day)
+        assertEquals(sent.chat, sent.next)
+    }
+
+    /** The app reads this from the SDK's words: they must stay the same. */
+    @Test fun oneMuseRefusedIsDueAgainInANewChat() {
+        for ((i, status) in listOf(404, 403).withIndex()) told(day = 30 + i, status = status).let {
+            assertEquals("$status", today.minusDays(30L + i), it.day)
+            assertNotEquals("$status", it.chat, it.next)
+        }
+    }
+
+    /** Sent twice, the owner would get it twice. */
+    @Test fun oneThatMayHaveArrivedIsNotSentAgain() {
+        assertEquals(today, told(day = 40, status = 503).day)
+        assertEquals("an answer nobody can read", today, told(day = 41, status = 200) { "not JSON" }.day)
     }
 }
