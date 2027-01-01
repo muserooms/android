@@ -59,7 +59,7 @@ class SettingsScreenTest {
     private val settings: SettingsScreen = with(screen) {
         val cards = MuseCards(activity, geo.scale) {}
         val pad = PinPad(activity, root, geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
-        SettingsScreen(activity, geo, scope, host, controls, cards, SettingsPickers(activity, scope, controls), TokenDialog(activity, app),
+        SettingsScreen(activity, geo, scope, host, controls, cards, SettingsPickers(activity, scope, controls, cards), TokenDialog(activity, app, cards),
             OwnerGate(activity, pin, pad, { app.state.value }) {}, pin, rest, badges)
     }
     private val view = settings.build().also { it.visibility = View.VISIBLE; screen.show(it); render() }

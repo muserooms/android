@@ -76,11 +76,12 @@ internal class CardList(private val activity: Activity, private val card: MuseCa
     }
 }
 
-/** Ends [card] with [list], [height] high, that scrolls ([scrollWithHints]), and the close button; then shows it. */
-internal fun showList(activity: Activity, card: MuseCard, list: View, height: Int) {
+/** Ends [card] with [list], [height] high, that scrolls ([scrollWithHints]), and its [buttons], or the one to close it; then shows it. */
+internal fun showList(activity: Activity, card: MuseCard, list: View, height: Int, vararg buttons: TextView) {
     val chevron = ImageView(activity).apply { setImageResource(R.drawable.ic_chevron_down) }
     card.body.addView(scrollWithHints(list, card, chevron), LinearLayout.LayoutParams(MATCH_PARENT, card.s(height)).apply { topMargin = card.s(4) })
-    card.buttons(card.button(activity.getString(R.string.cd_close), true) { card.dialog.dismiss() }, centre = chevron, top = 10)
+    val last = if (buttons.isEmpty()) arrayOf(card.button(activity.getString(R.string.cd_close), true) { card.dialog.dismiss() }) else buttons
+    card.buttons(*last, centre = chevron, top = 10)
     card.show(cancelable = true)
 }
 

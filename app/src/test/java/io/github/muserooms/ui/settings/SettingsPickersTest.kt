@@ -3,7 +3,8 @@ package io.github.muserooms.ui.settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ListView
+import android.widget.RadioButton
+import android.widget.ScrollView
 import io.github.muserooms.FakeControls
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.nearby.BondedPhone
@@ -42,21 +43,24 @@ class SettingsPickersTest {
         override fun bonded() = paired
         override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
     }
-    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app) {})
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app) {}, MuseCards(screen.activity, screen.geo.scale) {})
 
     @After
     fun done() = scope.cancel()
 
     private fun all(v: View = screen.dialog!!): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } }).orEmpty()
     private inline fun <reified T : View> find(): T = all().filterIsInstance<T>().first()
-    private fun list() = find<ListView>().let { l -> List(l.adapter.count) { l.adapter.getItem(it).toString() } }
-    private fun pick(index: Int) { find<ListView>().let { it.performItemClick(it, index, it.adapter.getItemId(index)) }; screen.settle() }
+    private fun rows() = all().filterIsInstance<RadioButton>()
+    private fun list() = rows().map { it.text.toString() }
+    /** The one in use, by its place. */
+    private fun marked() = rows().indices.single { rows()[it].isChecked }
+    private fun pick(index: Int) { rows()[index].performClick(); screen.settle() }
 
     @Test
     fun `the chats are listed with the one in use marked, and another is chosen`() {
         pickers.showChat(); screen.settle()
         assertEquals(listOf("メイン", "台所", "書斎"), list())
-        assertEquals(1, find<ListView>().checkedItemPosition)
+        assertEquals(1, marked())
         screen.dialog!!.looksLike("pick-chat")
         pick(2)
         assertEquals(listOf("${ChatAction.SELECT} 書斎"), app.asked)
@@ -69,7 +73,7 @@ class SettingsPickersTest {
         pickers.showChat(); screen.settle()
         assertTrue(pickers.isShowing)
         assertEquals(listOf("メイン", "書斎"), list())
-        assertEquals("the main one is in use", 0, find<ListView>().checkedItemPosition)
+        assertEquals("the main one is in use", 0, marked())
     }
 
     @Test
@@ -87,7 +91,7 @@ class SettingsPickersTest {
     fun `without a learned word there is only the usual one`() {
         pickers.showWakeWord(); screen.settle()
         assertEquals(listOf("「Hey Muse」"), list())
-        assertEquals(0, find<ListView>().checkedItemPosition)
+        assertEquals(0, marked())
         pick(0)
         assertEquals(listOf("own word false"), app.asked)
     }
@@ -115,7 +119,11 @@ class SettingsPickersTest {
         val before = AppUpdater.autoHour.value to AppUpdater.autoOn.value
         var told = 0
         try {
+            AppUpdater.setAutoHour(14)
             pickers.showAutoUpdate { told++ }; screen.settle()
+            assertEquals(24, rows().size)
+            assertTrue("the hour in use is in view", find<ScrollView>().scrollY > 0)
+            screen.dialog!!.looksLike("pick-hour")
             pick(5)
             assertEquals(5, AppUpdater.autoHour.value)
             pickers.showAutoRepeat { told++ }; screen.settle()

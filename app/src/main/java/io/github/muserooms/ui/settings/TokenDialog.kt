@@ -1,23 +1,21 @@
 package io.github.muserooms.ui.settings
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.inputmethod.EditorInfo
-import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.protocol.GadgetStateStore
 
 /** Asks for the SDK token and saves it; one that is refused can be entered again. */
-internal class TokenDialog(private val activity: Activity, private val pairing: PairingControls) {
-    private var open: AlertDialog? = null
+internal class TokenDialog(private val activity: Activity, private val pairing: PairingControls, private val cards: MuseCards) {
+    private var open: Dialog? = null
 
     /** The screen goes: a dialog cannot stay without it. */
     fun dismiss() {
@@ -26,40 +24,31 @@ internal class TokenDialog(private val activity: Activity, private val pairing: 
     }
 
     fun show() {
-        val container = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(10), dp(18), dp(6))
+        val card = cards.card(720)
+        card.text(activity.getString(R.string.dialog_token_title), 24, bold = true)
+        val counter = card.text(activity.getString(R.string.dialog_token_counter_initial), 17, 0xFF94A3B8.toInt(), top = 12)
+        val input = tokenInput(card, counter)
+        fun save() {
+            card.dialog.dismiss()
+            val res = pairing.setToken(input.text.toString())
+            if (res.isFailure) showError(res.exceptionOrNull())
         }
-        val counterText = TextView(activity).apply {
-            text = activity.getString(R.string.dialog_token_counter_initial)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setTextColor(0xFF94A3B8.toInt())
-        }
-        val input = tokenInput(counterText)
-        container.addView(counterText)
-        container.addView(input)
-
-        open = AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(activity.getString(R.string.dialog_token_title))
-            .setView(container)
-            .setPositiveButton(activity.getString(R.string.dialog_save)) { _, _ ->
-                val res = pairing.setToken(input.text.toString())
-                if (res.isFailure) showError(res.exceptionOrNull())
-            }
-            .setNegativeButton(activity.getString(R.string.dialog_cancel), null)
-            .show()
+        input.setOnEditorActionListener { _, _, _ -> save(); true }
+        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
+            card.button(activity.getString(R.string.dialog_save), true) { save() })
+        open = card.show(cancelable = true)
     }
 
-    private fun tokenInput(counterText: TextView) = EditText(activity).apply {
+    private fun tokenInput(card: MuseCard, counterText: TextView) = card.field(top = 10).apply {
         hint = "mgst_..."
         setText("mgst_")
-        setSelection(text.length)
-        typeface = Typeface.MONOSPACE
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         // Hidden like a password, and kept out of the keyboard's learning.
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-        setSingleLine(true)
+        imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        typeface = Typeface.MONOSPACE
+        // All of a token in one line.
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, card.s(19).toFloat())
+        setSelection(text.length)
         addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -80,14 +69,11 @@ internal class TokenDialog(private val activity: Activity, private val pairing: 
             is IllegalArgumentException, null -> activity.getString(R.string.dialog_token_error_fallback)
             else -> ex.message ?: activity.getString(R.string.dialog_token_error_fallback)
         }
-        open = AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(activity.getString(R.string.dialog_token_error_title))
-            .setMessage(errMsg)
-            .setPositiveButton(activity.getString(R.string.dialog_retry_input)) { _, _ -> show() }
-            .setNegativeButton(activity.getString(R.string.dialog_cancel), null)
-            .show()
+        val card = cards.card(620)
+        card.text(activity.getString(R.string.dialog_token_error_title), 24, bold = true)
+        card.text(errMsg, 19, 0xD9FFFFFF.toInt(), top = 14)
+        card.buttons(card.button(activity.getString(R.string.dialog_cancel), false) { card.dialog.dismiss() },
+            card.button(activity.getString(R.string.dialog_retry_input), true) { card.dialog.dismiss(); show() })
+        open = card.show(cancelable = true)
     }
-
-    private fun dp(v: Int): Int =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), activity.resources.displayMetrics).toInt()
 }
