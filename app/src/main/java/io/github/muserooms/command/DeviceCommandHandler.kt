@@ -1,12 +1,9 @@
 package io.github.muserooms.command
 
 import android.content.Context
-import android.media.AudioManager
 import android.os.SystemClock
-import android.provider.Settings
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.ask.CommandPermissions
-import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
@@ -15,11 +12,11 @@ import io.github.muserooms.music.Music
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.QuickMusic
 import io.github.muserooms.talk.sanitizeDisplayText
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
 
+/** Runs the commands of the device itself, for Muse, for the settings and for a quick action: music, volume, brightness, its state and the pinned note. */
 internal class DeviceCommandHandler(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val store: () -> GadgetStateStore?,
@@ -33,100 +30,72 @@ internal class DeviceCommandHandler(
         ownerKey: String? = null,
         /** A quick action the device runs itself: not Muse's copy of it, so never skipped as one. */
         quick: Boolean = false,
-    ): JSONObject {
-        return when (name) {
-            in MediaControls.descriptions -> {
-                if (ownerKey == null || store()?.matchesPairing(ownerKey) != true) {
-                    throw CommandFailure("unpaired", "This Muse is not paired with the device")
-                }
-                // The device already ran this for the user's own words ("Hey Muse, next song").
-                if (!quick && !QuickMusic.museMayRun(name)) {
-                    return JSONObject().put("result", "already done on the device")
-                }
-                // The phone's music over Bluetooth first; it needs no notification access.
-                Music.execute(name, params)?.let { return it }
-                val ctx = appContext() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-                if (!MediaControls.hasAccess(ctx)) {
-                    if (name in MediaControls.queueCommands || name == "media.show_queue") {
-                        throw CommandFailure("no_active_media_session", "No phone is connected over Bluetooth and no player is active")
-                    }
-                    throw CommandPermissions.missingAccess()
-                }
-                MediaControls.execute(ctx, name, params)
+    ): JSONObject = when (name) {
+        in MediaControls.descriptions -> music(name, params, ownerKey, quick)
+        "audio.set_volume" -> level(params, ownerKey) { ctx, percent -> DeviceLevels.setVolume(ctx, percent, closeSoundPlayer) }
+        "display.set_brightness" -> level(params, ownerKey, DeviceLevels::setBrightness)
+        "muserooms.health" -> health()
+        "display.card" -> pin(sanitizeDisplayText(params.optString("text", "")).trim().take(200), ownerKey)
+        else -> throw CommandFailure("unsupported", "unknown command: $name")
+    }
+
+    private fun paired(ownerKey: String?) {
+        if (ownerKey == null || store()?.matchesPairing(ownerKey) != true) throw unpaired()
+    }
+
+    private fun unpaired() = CommandFailure("unpaired", "This Muse is not paired with the device")
+
+    private fun ready(): Context = appContext() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+
+    private fun music(name: String, params: JSONObject, ownerKey: String?, quick: Boolean): JSONObject {
+        paired(ownerKey)
+        // The device already ran this for the user's own words ("Hey Muse, next song").
+        if (!quick && !QuickMusic.museMayRun(name)) return JSONObject().put("result", "already done on the device")
+        // The phone's music over Bluetooth first; it needs no notification access.
+        Music.execute(name, params)?.let { return it }
+        val ctx = ready()
+        if (!MediaControls.hasAccess(ctx)) {
+            if (name in MediaControls.queueCommands || name == "media.show_queue") {
+                throw CommandFailure("no_active_media_session", "No phone is connected over Bluetooth and no player is active")
             }
-            "audio.set_volume", "display.set_brightness" -> {
-                val value = (params.opt("percent") as? Number)?.toDouble()
-                if (value == null || value !in 0.0..100.0 || value % 1.0 != 0.0) {
-                    throw CommandFailure("invalid_params", "percent must be an integer from 0 to 100")
-                }
-                if (ownerKey == null || store()?.matchesPairing(ownerKey) != true) {
-                    throw CommandFailure("unpaired", "This Muse is not paired with the device")
-                }
-                val ctx = appContext() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-                val payload = JSONObject()
-                if (name == "audio.set_volume") {
-                    val audio = ctx.getSystemService(AudioManager::class.java)
-                        ?: throw CommandFailure("unavailable", "The device's audio service is not ready. Try again shortly.")
-                    if (audio.isVolumeFixed) throw CommandFailure("unsupported", "volume is fixed")
-                    val max = CallVolume.top(audio)
-                    // During a call that has the music down, this is the level it comes back to.
-                    CallVolume.setMusicIndex(ctx, levelForPercent(value.toInt(), max))
-                    val actual = CallVolume.musicIndex(audio)
-                    if (actual == 0) closeSoundPlayer()
-                    payload.put("percent", (actual * 100.0 / max).roundToInt())
-                        .put("level", actual).put("max_level", max)
-                } else {
-                    if (!Settings.System.canWrite(ctx)) {
-                        throw CommandPermissions.missingAccess()
-                    }
-                    val resolver = ctx.contentResolver
-                    val level = levelForPercent(value.toInt(), 255).coerceAtLeast(1)
-                    if (!Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, level) ||
-                        !Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-                    ) throw CommandFailure("failed", "could not set manual brightness")
-                    payload.put("percent", value.toInt()).put("level", level)
-                }
-                payload
-            }
-            "muserooms.health" -> {
-                val rt = Runtime.getRuntime()
-                val s = _state.value
-                JSONObject()
-                    .put("sdk_version", BuildConfig.MUSE_GADGET_SDK_VERSION)
-                    .put("uptime_seconds", SystemClock.elapsedRealtime() / 1000L)
-                    .put("jvm_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024))
-                    .put("wake_listening_active", s.wakeListeningActive)
-                    .put("hardware_mic_muted", s.hardwareMicMuted)
-            }
-            "display.card" -> {
-                val st = store()
-                if (ownerKey != null && st != null && !st.matchesPairing(ownerKey)) {
-                    throw CommandFailure("unpaired", "This Muse is not paired with the device")
-                }
-                val text = sanitizeDisplayText(params.optString("text", "")).trim().take(200)
-                var accepted = true
-                _state.update { prev ->
-                    val ownerValid = ownerKey == null ||
-                        ((st == null || st.matchesPairing(ownerKey)) &&
-                            (prev.pairedOwnerKey == ownerKey || (st == null && prev.pairedOwnerKey.isEmpty())))
-                    if (!ownerValid) {
-                        accepted = false
-                        prev
-                    } else {
-                        prev.copy(pinnedNotice = text)
-                    }
-                }
-                if (accepted) savePinned(_state.value.pairedOwnerKey, text)
-                if (!accepted) {
-                    throw CommandFailure("unpaired", "This Muse is not paired with the device")
-                } else {
-                    JSONObject().put("pinned", text)
-                }
-            }
-            else -> throw CommandFailure("unsupported", "unknown command: $name")
+            throw CommandPermissions.missingAccess()
         }
+        return MediaControls.execute(ctx, name, params)
+    }
+
+    private fun level(params: JSONObject, ownerKey: String?, set: (Context, Int) -> JSONObject): JSONObject {
+        val percent = (params.opt("percent") as? Number)?.toDouble()
+        if (percent == null || percent !in 0.0..100.0 || percent % 1.0 != 0.0) {
+            throw CommandFailure("invalid_params", "percent must be an integer from 0 to 100")
+        }
+        paired(ownerKey)
+        return set(ready(), percent.toInt())
+    }
+
+    private fun health(): JSONObject {
+        val rt = Runtime.getRuntime()
+        val s = _state.value
+        return JSONObject()
+            .put("sdk_version", BuildConfig.MUSE_GADGET_SDK_VERSION)
+            .put("uptime_seconds", SystemClock.elapsedRealtime() / 1000L)
+            .put("jvm_used_mb", (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024))
+            .put("wake_listening_active", s.wakeListeningActive)
+            .put("hardware_mic_muted", s.hardwareMicMuted)
+    }
+
+    /** Pins [text] on the home screen; an empty one takes the note away. */
+    private fun pin(text: String, ownerKey: String?): JSONObject {
+        val st = store()
+        if (ownerKey != null && st != null && !st.matchesPairing(ownerKey)) throw unpaired()
+        var accepted = true
+        _state.update { prev ->
+            accepted = ownerKey == null ||
+                ((st == null || st.matchesPairing(ownerKey)) &&
+                    (prev.pairedOwnerKey == ownerKey || (st == null && prev.pairedOwnerKey.isEmpty())))
+            if (accepted) prev.copy(pinnedNotice = text) else prev
+        }
+        if (!accepted) throw unpaired()
+        savePinned(_state.value.pairedOwnerKey, text)
+        return JSONObject().put("pinned", text)
     }
 }
-
-/** The device's own step nearest to [percent], with [max] for 100. */
-internal fun levelForPercent(percent: Int, max: Int): Int = (percent * max / 100.0).roundToInt()

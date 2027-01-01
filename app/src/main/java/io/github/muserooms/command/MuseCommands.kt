@@ -2,7 +2,6 @@ package io.github.muserooms.command
 
 import android.content.Context
 import android.os.SystemClock
-import io.github.muserooms.BuildConfig
 import io.github.muserooms.ask.CommandPermissions
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.audio.SoundPlayer
@@ -17,8 +16,7 @@ import io.github.muserooms.music.MediaControls
 import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
-import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.update.WhatsNew
+import io.github.muserooms.update.UpdateCommands
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -90,39 +88,8 @@ internal class MuseCommands(
             Command(
                 name = "muserooms.health",
                 description = "Report muse-gadget-android sdk_version, uptime, JVM memory usage, and Hey Muse wake-word status on Echo Show 5.",
-            ) { params -> invokeGuarded("muserooms.health", params) },
-            Command(
-                name = "muserooms.update",
-                description = "The MuseRooms app version, whether a newer one is out on GitHub, and the automatic update time. With install=true, updates now: it installs after this call ends, then the app restarts. Install only when the owner asks. What each version changed is in muserooms.history. GitHub is asked at most once a minute; asked again sooner, this gives the last answer.",
-                optional = mapOf("install" to Parameter(JsonType.BOOLEAN, "true to update now (the owner asked).")),
-                timeoutMs = 60_000L,
-            ) { params ->
-                stillPaired()
-                val found = AppUpdater.check()
-                val result = JSONObject()
-                    .put("current", BuildConfig.VERSION_NAME).put("current_date", BuildConfig.BUILD_DATE)
-                    .put("available", found?.version ?: JSONObject.NULL).put("available_date", found?.date ?: JSONObject.NULL)
-                    .put("automatic", if (AppUpdater.autoOn.value) "daily at %d:00".format(AppUpdater.autoHour.value) else "off")
-                if (params.optBoolean("install", false)) {
-                    if (found == null) return@Command result.put("installing", false).put("note", "already the latest version")
-                    if (!AppUpdater.canUpdate()) throw CommandFailure("unavailable", "This build cannot update itself (only the release APK installed as the device owner can)")
-                    room.updateApp()
-                    result.put("installing", true).put("note", "installs when this call ends; the app then restarts")
-                }
-                result
-            },
-            Command(
-                name = "muserooms.history",
-                description = "What each version of MuseRooms changed, newest first: version, date and changes, each with what it is for the owner and the commands you do it with. current is the version on this Echo Show. next_version (次のバージョン) is what this Echo Show has beyond current, not released yet; its in_development works here too, but is still being made and tested. Include both when the owner asks what is new or what is being made. Use it for 何が新しくなった？, 開発中の機能は？, いつからできるの？ or 前のバージョンと何が違う？, and to know which features are there. Tell the owner only the few that matter, in your own words, without command names.",
-                optional = mapOf(
-                    "version" to Parameter(JsonType.STRING, "Only this version, e.g. 0.3.0, or next for next_version."),
-                    "since" to Parameter(JsonType.STRING, "Only the versions after this one, e.g. the one you knew before."),
-                ),
-            ) { params ->
-                stillPaired()
-                val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-                WhatsNew.json(WhatsNew.read(ctx), BuildConfig.VERSION_NAME, params.optString("version").trim(), params.optString("since").trim(), takesCalls = home.phone.echo != null)
-            },
+            ) { params -> invokeGuarded("muserooms.health", params) }
+        ) + UpdateCommands.commands(stillPaired, context, takesCalls = { home.phone.echo != null }, updateApp = room::updateApp) + listOf(
             Command(
                 name = "display.card",
                 description = "Pin or clear a short text note on the Echo Show 5 home screen. It shows as a memo card at the front of the left widget stack until cleared. For richer or daily content (news, weather), make a widget and a notice instead (muserooms.guide topics widgets, notices).",
