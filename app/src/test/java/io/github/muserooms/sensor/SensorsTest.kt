@@ -3,6 +3,9 @@ package io.github.muserooms.sensor
 import android.app.Application
 import android.content.Context
 import android.provider.Settings
+import io.github.muserooms.ask.MuseReadGate
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.refuses
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,9 +47,16 @@ class SensorsTest {
         context = app
         sensors.start()
         val kept = listOf(Sensors.LOG_FILE, Sensors.PLAIN_LOG_FILE).map { File(app.filesDir, it).apply { writeText("of theirs") } }
-        runBlocking { LightFeature { sensors }.forgetOwner(app) }
+        runBlocking { LightFeature({ sensors }) { MuseReadGate() }.forgetOwner(app) }
         assertEquals(emptyList<File>(), kept.filter { it.exists() })
         assertTrue(sensors.logging.value)
+    }
+
+    @Test fun withoutTheOwnersYesMuseGetsNeitherTheLightNorItsLog() {
+        context = app
+        val gate = MuseReadGate()
+        gate.refuses(MuseReads.LIGHT) { LightCommands(sensors, gate).now() }
+        gate.refuses(MuseReads.LIGHT) { LightCommands(sensors, gate).log() }
     }
 
     @Test fun theOwnersChoiceIsThereAfterARestart() {

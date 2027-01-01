@@ -3,6 +3,7 @@ package io.github.muserooms.phone.recording
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.base.OnceReady
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.link.ChatFile
@@ -63,13 +64,13 @@ internal class PhoneRecordings(
     }
 
     /** Sends the recording of a call to the chat that is chosen now. */
-    suspend fun send(session: LinkSession, number: Int): JSONObject {
+    suspend fun send(gate: MuseReadGate, session: LinkSession, number: Int): JSONObject {
         val ctx = context()
         val kept = kept
         if (ctx == null || kept == null) throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         if (!takesCalls()) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
         val chats = _state.value.chats ?: throw CommandFailure("unavailable", "The Echo Show cannot read which chat the owner chose. Ask them to choose one in the settings (会話先).")
-        return CallSummary.send(ctx, kept, number) { text, name, ogg -> ChatFile.send(session, chats.threadId, text, "audio/ogg", name, ogg) }
+        return CallSummary.send(gate, ctx, kept, number) { text, name, ogg -> ChatFile.send(session, chats.threadId, text, "audio/ogg", name, ogg) }
     }
 
     private companion object {

@@ -6,6 +6,7 @@ import android.widget.EditText
 import android.widget.RadioButton
 import android.widget.ScrollView
 import io.github.muserooms.FakeControls
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.command.noSensors
@@ -55,7 +56,7 @@ class SettingsPickersTest {
         override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
     }
     private val updater = noUpdates()
-    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), updater, SpaceControls(), RoomControls()) {}, MuseCards(screen.activity, screen.geo.scale) {})
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), updater, SpaceControls(), RoomControls(), MuseReadGate()) {}, MuseCards(screen.activity, screen.geo.scale) {})
 
     @After
     fun done() = scope.cancel()

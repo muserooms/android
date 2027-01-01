@@ -40,7 +40,7 @@ internal class SettingsScreen(
         talk,
         QuickActionSettings(activity, app.quickActions, QuickActionsCard(activity, cards, app.quickActions, app.widgets)),
         PhoneSettings(activity, app, pickers, host, PhoneNoticesCard(activity, cards, scope, badges, app.notices),
-            MuseAccessCard(activity, cards, app.phone, app.notices)),
+            MuseAccessCard(activity, cards, app.phone, app.notices, app.readGate)),
         ScreenSettings(activity, WidgetHostsCard(activity, cards, scope, app.widgets), restTime, host),
         MuseSettings(activity, app, tokenDialog, host),
         device,

@@ -90,9 +90,9 @@ internal class Sensors(
     suspend fun light(): Light? = context()?.let { Light(LightSensor.read(it), screen(it)) }
 
     /** [part] of the log for Muse, once the owner allows [what]. */
-    suspend fun tell(what: MuseReads, part: SensorLog.Part): JSONObject {
+    suspend fun tell(gate: MuseReadGate, what: MuseReads, part: SensorLog.Part): JSONObject {
         if (!_logging.value) return JSONObject().put("logging", false)
-        MuseReadGate.pass(what, LOG)
+        gate.pass(what, LOG)
         val lines = diary?.lines(part).orEmpty()
         return JSONObject().put("logging", true).put("count", lines.size).put("csv", (listOf(part.columns) + lines).joinToString("\n"))
     }

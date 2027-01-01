@@ -7,7 +7,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject
 
 /** The light around the Echo Show and its screen's brightness, for Muse: now, or the last day. Both only with the owner's yes. */
-internal class LightCommands(private val sensors: Sensors) {
+internal class LightCommands(private val sensors: Sensors, private val gate: MuseReadGate) {
     private companion object {
         const val WORDS = "light_lux is the light around the Echo Show (a dark room is below about 10, a lit one about 50 to 500), " +
             "screen_percent how bright its screen is. "
@@ -36,10 +36,10 @@ internal class LightCommands(private val sensors: Sensors) {
     )
 
     suspend fun now(): JSONObject {
-        MuseReadGate.pass(MuseReads.LIGHT)
+        gate.pass(MuseReads.LIGHT)
         val light = sensors.light() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         return JSONObject().put("light_lux", light.lux ?: JSONObject.NULL).put("screen_percent", light.screen ?: JSONObject.NULL)
     }
 
-    suspend fun log(): JSONObject = sensors.tell(MuseReads.LIGHT, SensorLog.LIGHT)
+    suspend fun log(): JSONObject = sensors.tell(gate, MuseReads.LIGHT, SensorLog.LIGHT)
 }

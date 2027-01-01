@@ -1,5 +1,6 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.nearby.Nearness
 import kotlinx.coroutines.runBlocking
@@ -56,7 +57,7 @@ class PhoneNearbyTest {
 
     @Test fun withNoPhoneSetTheOwnerIsNotEvenAsked() {
         phone.address = null
-        val e = assertThrows(CommandFailure::class.java) { runBlocking { nearby.tell() } }
+        val e = assertThrows(CommandFailure::class.java) { runBlocking { nearby.tell(MuseReadGate()) } }
         assertTrue("No phone is set" in e.message.orEmpty())
     }
 }

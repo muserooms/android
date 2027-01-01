@@ -1,5 +1,6 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.muse.protocol.LinkSession
@@ -24,6 +25,8 @@ internal interface FeatureHome {
     val phone: AskedPhone
     /** What Muse wants to be reminded of at a time of day. */
     val scheduled: NoticeControls
+    /** Asks the owner before Muse reads something of theirs. */
+    val readGate: MuseReadGate
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
     /** The room Muse made, behind everything else. */

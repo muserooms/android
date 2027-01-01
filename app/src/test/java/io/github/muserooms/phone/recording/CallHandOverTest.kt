@@ -1,15 +1,14 @@
 package io.github.muserooms.phone.recording
 
 import android.app.Application
-import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
 import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.refuses
 import io.github.muserooms.assertRefused
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,13 +31,12 @@ class CallHandOverTest {
     private class Sent(val text: String, val name: String, val ogg: ByteArray)
     private val sent = mutableListOf<Sent>()
 
+    private val gate = MuseReadGate()
+
     @Before
-    fun allowed() { MuseReadGate.load(FakePrefs()); MuseReadGate.setAlways(MuseReads.RECORDINGS, true) }
+    fun allowed() = gate.setAlways(MuseReads.RECORDINGS, true)
 
-    @After
-    fun done() = MuseReadGate.load(FakePrefs())
-
-    private fun send(number: Int): JSONObject = runBlocking { CallSummary.send(app, kept, number) { text, name, ogg -> sent += Sent(text, name, ogg) } }
+    private fun send(number: Int): JSONObject = runBlocking { CallSummary.send(gate, app, kept, number) { text, name, ogg -> sent += Sent(text, name, ogg) } }
     private fun delete(number: Int, all: Boolean = false): JSONObject = runBlocking { CallSummary.delete(kept, number, all) }
 
     @Test
@@ -57,6 +55,14 @@ class CallHandOverTest {
         kept.save(start, 0, 30, byteArrayOf(1))
         send(1)
         assertTrue(app.getString(R.string.call_recording_not_orders) in sent.single().text)
+    }
+
+    @Test
+    fun `without the owner's yes no recording leaves the device`() {
+        kept.save(start, 0, 30, byteArrayOf(1))
+        val asks = MuseReadGate()
+        asks.refuses(MuseReads.RECORDINGS) { CallSummary.send(asks, app, kept, 1) { text, name, ogg -> sent += Sent(text, name, ogg) } }
+        assertTrue(sent.isEmpty())
     }
 
     @Test

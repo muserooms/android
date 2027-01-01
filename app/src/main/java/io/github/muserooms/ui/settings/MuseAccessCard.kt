@@ -14,7 +14,7 @@ import io.github.muserooms.ui.common.MuseCards
 
 /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
 internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards, private val phone: PhoneControls,
-    private val notices: PhoneNotices) {
+    private val notices: PhoneNotices, private val gate: MuseReadGate) {
     fun show() {
         val card = cards.card(680)
         card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
@@ -22,12 +22,12 @@ internal class MuseAccessCard(private val activity: Activity, private val cards:
         val cl = CardList(activity, card)
         cl.note(activity.getString(R.string.dialog_muse_access_lead))
         fun access(what: MuseReads, title: Int) {
-            val always = what in MuseReadGate.always.value
+            val always = what in gate.always.value
             val undo = if (always) cl.pill(activity.getString(R.string.dialog_muse_access_undo)) else View(activity)
             val state = cl.entry(activity.getString(title), activity.getString(if (always) R.string.dialog_muse_access_always else R.string.dialog_muse_access_ask),
                 undo, if (always) card.s(110) else 0)
             undo.setOnClickListener {
-                MuseReadGate.setAlways(what, false)
+                gate.setAlways(what, false)
                 state?.text = activity.getString(R.string.dialog_muse_access_ask)
                 undo.visibility = View.INVISIBLE
             }

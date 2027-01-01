@@ -13,7 +13,7 @@ import org.json.JSONObject
 
 /** What Muse can ask of the owner's iPhone: its notifications, calls and contacts. The owner is asked first ([MuseReadGate]). */
 internal object PhoneCommands {
-    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, notices: PhoneNotices, nearby: PhoneNearby,
+    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, notices: PhoneNotices, nearby: PhoneNearby, gate: MuseReadGate,
         nearbyLog: suspend () -> JSONObject, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
         Command(
             name = "phone.notifications",
@@ -29,7 +29,7 @@ internal object PhoneCommands {
         ) { params ->
             guard()
             val limit = (params.opt("limit") as? Number)?.toInt()?.coerceIn(1, 200) ?: 20
-            notices.listForMuse(limit)
+            notices.listForMuse(gate, limit)
         },
         Command(
             name = "phone.calls",
@@ -49,7 +49,7 @@ internal object PhoneCommands {
         ) { params ->
             guard()
             val kind = params.optString("kind").trim().uppercase()
-            PhoneLists.calls(context(), notices, if (kind.isEmpty()) null else ASKED_KINDS.firstOrNull { it.name == kind }
+            PhoneLists.calls(gate, context(), notices, if (kind.isEmpty()) null else ASKED_KINDS.firstOrNull { it.name == kind }
                 ?: throw CommandFailure("invalid_params", "kind is answered, missed or outgoing"),
                 params.optString("query").trim().take(40), (params.opt("limit") as? Number)?.toInt()?.coerceIn(1, 100) ?: 20)
         },
@@ -67,7 +67,7 @@ internal object PhoneCommands {
             timeoutMs = 50_000L,
         ) { params ->
             guard()
-            PhoneLists.contacts(context(), params.optString("query"))
+            PhoneLists.contacts(gate, context(), params.optString("query"))
         },
         Command(
             name = "phone.nearby",
@@ -80,7 +80,7 @@ internal object PhoneCommands {
             timeoutMs = 60_000L,
         ) {
             guard()
-            nearby.tell()
+            nearby.tell(gate)
         },
         Command(
             name = "phone.nearby_log",
@@ -106,7 +106,7 @@ internal object PhoneCommands {
             timeoutMs = 50_000L,
         ) { params ->
             guard()
-            phone.callOut.call(context(), params.optString("to"), phone)
+            phone.callOut.call(gate, context(), params.optString("to"), phone)
         },
         Command(
             name = "phone.hang_up",

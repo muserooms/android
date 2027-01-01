@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.view.View
 import io.github.muserooms.FakeControls
 import io.github.muserooms.R
-import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
@@ -144,7 +143,7 @@ class OwnerScreensTest {
     @Test
     fun `what Muse wants to read is asked, and goes with its question`() {
         owners.follow()
-        val asking = scope.launch { runCatching { MuseReadGate.pass(MuseReads.NOTICES) } }
+        val asking = scope.launch { runCatching { controls.all.readGate.pass(MuseReads.NOTICES) } }
         screen.settle()
         assertTrue(owners.cover)
         assertTrue("wake" in told)

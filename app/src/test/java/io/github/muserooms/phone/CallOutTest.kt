@@ -4,9 +4,9 @@ import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import io.github.muserooms.FakeContext
-import io.github.muserooms.FakePrefs
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.refuses
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.contacts.Callee
@@ -32,6 +32,7 @@ import org.junit.Test
 class CallOutTest {
     private val scope = CoroutineScope(Dispatchers.Default)
     private val out = CallOut(scope)
+    private val gate = MuseReadGate()
 
     @Test
     fun severalPeopleGoBackToMuse() {
@@ -44,7 +45,7 @@ class CallOutTest {
     @Test
     fun aPhoneThatCannotCallAsksNobody() {
         val phone = FakeAskedPhone().apply { problem = "The owner is on the phone already." }
-        val e = assertThrows(CommandFailure::class.java) { runBlocking { out.call(FakeContext(java.io.File("unused")), "Hanako", phone) } }
+        val e = assertThrows(CommandFailure::class.java) { runBlocking { out.call(gate, FakeContext(java.io.File("unused")), "Hanako", phone) } }
         assertEquals(phone.problem, e.message)
         assertEquals(null, out.card.value)
         assertTrue(phone.placed.isEmpty())
@@ -59,7 +60,7 @@ class CallOutTest {
     @After
     fun done() = scope.cancel()
 
-    private fun CoroutineScope.call(to: String): Deferred<Result<JSONObject>> = async { runCatching { out.call(app, to, phone) } }
+    private fun CoroutineScope.call(to: String): Deferred<Result<JSONObject>> = async { runCatching { out.call(gate, app, to, phone) } }
     private suspend fun card() = out.card.first { it != null }!!
     private fun Result<JSONObject>.refusal() = (exceptionOrNull() as? CommandFailure)?.code
 
@@ -128,12 +129,12 @@ class CallOutTest {
 
     @Test
     fun `whom it must not or cannot call is not even asked about`() {
-        fun refused(code: String, to: String) = assertRefused(code) { runBlocking { out.call(app, to, phone) } }
+        fun refused(code: String, to: String) = assertRefused(code) { runBlocking { out.call(gate, app, to, phone) } }
         for (emergency in listOf("119", "1 1 0", "911")) assertTrue(refused("unsupported", emergency).contains("iPhone"))
         for (code in listOf("*21*090#", "12", "")) refused("invalid_params", code)
         // A name needs the contacts.
         refused("unavailable", "Hanako")
-        assertRefused("unavailable") { runBlocking { out.call(null, "090-0000-0001", phone) } }
+        assertRefused("unavailable") { runBlocking { out.call(gate, null, "090-0000-0001", phone) } }
         assertNull(out.card.value)
         assertTrue(phone.placed.isEmpty())
     }
@@ -147,7 +148,7 @@ class CallOutTest {
         override val allowed = true
         override fun rows() = this@CallOutTest.rows
     })
-    private fun CoroutineScope.callByName(to: String): Deferred<Result<JSONObject>> = async { runCatching { out.call(app, to, phone) { contacts } } }
+    private fun CoroutineScope.callByName(to: String): Deferred<Result<JSONObject>> = async { runCatching { out.call(gate, app, to, phone) { contacts } } }
 
     @Test
     fun `one person of that name is asked about by name`() = runBlocking {
@@ -172,16 +173,21 @@ class CallOutTest {
     /** Muse then has to tell them apart; who they are needs the owner's yes, as with all contacts. */
     @Test
     fun `when several match nobody is called`() = runBlocking {
-        MuseReadGate.load(FakePrefs())
-        try {
-            MuseReadGate.setAlways(MuseReads.CONTACTS, true)
-            val json = callByName("Sample").await().getOrThrow()
-            assertEquals("choose", json["result"])
-            assertEquals(3, json.getJSONArray("people").length())
-            assertEquals("the same for one person with two numbers", "choose", callByName("Hanako").await().getOrThrow()["result"])
-            assertTrue(phone.placed.isEmpty())
-            assertNull(out.card.value)
-        } finally { MuseReadGate.forgetOwner() }
+        gate.setAlways(MuseReads.CONTACTS, true)
+        val json = callByName("Sample").await().getOrThrow()
+        assertEquals("choose", json["result"])
+        assertEquals(3, json.getJSONArray("people").length())
+        assertEquals("the same for one person with two numbers", "choose", callByName("Hanako").await().getOrThrow()["result"])
+        assertTrue(phone.placed.isEmpty())
+        assertNull(out.card.value)
+    }
+
+    /** To tell them apart Muse would get their names and numbers. */
+    @Test
+    fun `without the owner's yes Muse does not learn who they are`() {
+        val asks = MuseReadGate()
+        asks.refuses(MuseReads.CONTACTS) { out.call(asks, app, "Sample", phone) { contacts } }
+        assertTrue(phone.placed.isEmpty())
     }
 
     @Test
