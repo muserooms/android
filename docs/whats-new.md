@@ -126,6 +126,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The volume buttons and the top button work while a question of Muse or another card shows. Resting the screen with the top button closes the card.
 - While you pair with the Muse app, the screen tells what happens in the language you chose, no longer in Japanese only.
 - A page or a picture left open no longer wakes the resting screen when it closes by itself after 15 minutes.
+- Fixed a recording of your voice sometimes staying on the Echo Show when it was unpaired while you recorded your wake word.
 
 ## 0.5.0 - 2026-12-30
 

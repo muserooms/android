@@ -262,6 +262,7 @@ All notable changes to this fork are recorded here. The format follows
 - The volume buttons and the top button work while a question of Muse or another card shows. Resting the screen with the top button closes the card.
 - While you pair with the Muse app, the screen tells what happens in the language you chose, no longer in Japanese only.
 - A page or a picture left open closes after 15 minutes without waking the screen from rest (`RestKeeper.gone`). Its closing counted as use, so the screen came on with nobody there.
+- Unpairing deletes the recordings of the owner's voice that were still being written at that moment (`VoiceRecorder.forgetOwner`), and the plain copies made with `ACTION_VOICE` `--es op export`. Both stayed.
 
 ## [0.5.0] - 2026-12-30
 

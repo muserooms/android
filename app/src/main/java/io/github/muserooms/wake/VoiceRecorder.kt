@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The [VoiceEnrollment] of the app, with its recordings on the disk. */
 internal class VoiceRecorder(
@@ -44,11 +45,23 @@ internal class VoiceRecorder(
 
     fun delete(people: List<String>) { samples?.let { k -> people.forEach(k::delete) } }
 
+    /**
+     * The owner is gone: nothing is recorded any more, and what was said until now goes too, also what was still being
+     * written. Throws when some of it stays.
+     */
+    suspend fun forgetOwner() {
+        enrollment.end()
+        settled()
+        withContext(Dispatchers.IO) { samples?.deleteAll() }
+    }
+
     /** Waits until everything said so far is written. */
     suspend fun settled() = writing.launch { }.join()
 
     companion object {
         /** Under the app's files; goes with the pairing. */
         const val FOLDER = "voice-samples"
+        /** Where adb gets them as plain sound, while the training is worked on. Goes with the pairing, too. */
+        const val EXPORT = "voice-export"
     }
 }
