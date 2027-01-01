@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -101,6 +102,8 @@ internal class MuseCard(private val activity: Activity, private val cards: MuseC
         requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         setContentView(body)
         setCancelable(cancelable)
+        // The card takes all keys, but those of the device itself stay the screen's.
+        setOnKeyListener { _, code, event -> code in DEVICE_KEYS && activity.dispatchKeyEvent(event) }
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(w, WRAP_CONTENT)
@@ -110,5 +113,9 @@ internal class MuseCard(private val activity: Activity, private val cards: MuseC
         show()
     }
 
-    companion object { const val DIM = 0.55f }
+    companion object {
+        const val DIM = 0.55f
+        /** The top button and the volume. */
+        private val DEVICE_KEYS = setOf(KeyEvent.KEYCODE_F12, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)
+    }
 }

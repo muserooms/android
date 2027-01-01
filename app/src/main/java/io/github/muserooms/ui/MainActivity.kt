@@ -166,7 +166,10 @@ class MainActivity : Activity() {
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = app.wake.enrollment.active
         override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
-        override fun setResting(on: Boolean, listens: Boolean) = MuseRoomsRuntime.setResting(on, listens)
+        override fun setResting(on: Boolean, listens: Boolean) {
+            MuseRoomsRuntime.setResting(on, listens)
+            if (on && !listens) owners.restBegins()
+        }
         override fun closePage() { full.close(); app.pages.close() }
         override fun closeCovers() = owners.closeAll()
     }
