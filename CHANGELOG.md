@@ -258,6 +258,7 @@ All notable changes to this fork are recorded here. The format follows
 - Pictures and videos of the chat (`delta.presentation`) show among the captions of a conversation and, by a tap or by voice, on the whole screen (`ChatPictures`, `FullPage`). Their files come from Muse's VM and stay until another conversation has new ones. Muse opens, changes and closes them with `picture.full`. Going on and back, they slide (`PageTurn`). Of several that came one after the other, the first opens.
 - `scene.brief` asks for the pairing first, as every other command does. Its answer is a fixed text.
 - Asked to enlarge a picture (画像を拡大して), Muse could replace the background of its room with it. The guide, `display.set_scene` and `picture.full` now tell the two apart. Muse says little when it enlarges one.
+- Over ADB, the export of the wake word's recordings (`ACTION_VOICE`) checks the name before it deletes the last export: `..` could delete other files of the app. `ACTION_WAKE_TEST` (debug builds) only opens files that are in the cache.
 
 ## [0.5.0] - 2026-12-30
 

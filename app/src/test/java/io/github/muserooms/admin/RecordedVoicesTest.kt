@@ -8,6 +8,8 @@ import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +56,14 @@ class RecordedVoicesTest {
         adb("clear_export")
         assertFalse(folder.exists())
         assertEquals("the sealed ones stay", 2, samples.count("owner"))
+    }
+
+    @Test
+    fun `a name that leads to another folder is refused, and nothing is deleted`() {
+        // There from an earlier time, so that ".." leads somewhere.
+        adb("export")
+        for (who in listOf("..", "../..", "owner/../..", "")) assertThrows(IllegalArgumentException::class.java) { adb("export", who) }
+        assertTrue(File(app.filesDir, "voice-export/owner/01.wav").exists())
     }
 
     @Test

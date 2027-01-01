@@ -22,11 +22,12 @@ internal val WAKE_WORD_ADMIN: Map<String, AdminCommand> = mapOf(
 
 private fun BroadcastReceiver.wakeTest(context: Context, intent: Intent) {
     // Debug builds only: feeds cache/<file> (24 kHz mono 16-bit WAV) to a fresh detector.
-    val name = java.io.File(intent.getStringExtra("file") ?: "mic.wav").name // Only in the cache, whatever path is named.
-    val f = java.io.File(context.cacheDir, name)
+    val name = intent.getStringExtra("file") ?: "mic.wav"
     val sens = runCatching { io.github.muserooms.muse.wakeword.WakeSensitivity.valueOf(intent.getStringExtra("sensitivity") ?: "DEFAULT") }
         .getOrDefault(io.github.muserooms.muse.wakeword.WakeSensitivity.DEFAULT)
     resultData = runCatching {
+        // One of the files there: a name cannot lead out of the cache.
+        val f = context.cacheDir.listFiles().orEmpty().find { it.isFile && it.name == name } ?: error("no such file in the cache")
         val b = f.readBytes()
         val pcm = java.nio.ByteBuffer.wrap(b, 44, b.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
         val all = ShortArray(pcm.remaining()).also { pcm.get(it) }

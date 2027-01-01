@@ -24,8 +24,9 @@ internal class RecordedVoices(
             "delete" -> { samples.delete(who); "OK" }
             "clear_export" -> { export.deleteRecursively(); "OK" }
             "export" -> {
-                val folder = File(export, who).apply { deleteRecursively(); mkdirs() }
+                // First, as it refuses a name that leads to another folder.
                 val wavs = samples.read(who)
+                val folder = File(export, who).apply { deleteRecursively(); mkdirs() }
                 wavs.forEachIndexed { i, wav -> File(folder, "%02d.wav".format(Locale.ROOT, i + 1)).writeBytes(wav) }
                 "OK: ${wavs.size} in ${folder.path}"
             }
