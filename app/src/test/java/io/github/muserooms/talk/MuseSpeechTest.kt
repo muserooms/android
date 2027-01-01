@@ -98,6 +98,21 @@ class MuseSpeechTest {
         assertFalse("Muse's own call goes on without the message", speak { true }.getBoolean("queued"))
     }
 
+    /** Muse sends two at once: the second would cut the first short. */
+    @Test fun aSecondMessageDuringTheDownloadIsRefusedAndTheFirstPlays() {
+        whileDownloading = { whileDownloading = {}; assertRefused("busy") { speak("second.mp3") } }
+        assertTrue(speak().getBoolean("queued"))
+        assertEquals(1, steps.count { it.startsWith("play") })
+        voice.ends()
+        assertTrue("and then the next one may come", speak("second.mp3").getBoolean("queued"))
+    }
+
+    @Test fun aVoiceThatStartedDuringTheDownloadIsNotCut() {
+        whileDownloading = { voice.playing = true }
+        assertRefused("busy") { speak() }
+        assertFalse(steps.any { it.startsWith("play") || it == "music down" })
+    }
+
     @Test fun aConversationThatOpenedMeanwhileComesFirst() {
         whileDownloading = { inCall = true }
         assertRefused("interrupted") { speak() }
