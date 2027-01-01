@@ -39,7 +39,8 @@ internal class SettingsScreen(
     private val groups = listOf(
         talk,
         QuickActionSettings(activity, QuickActionsCard(activity, cards)),
-        PhoneSettings(activity, app, pickers, host, PhoneNoticesCard(activity, cards, scope, badges), MuseAccessCard(activity, cards, app.phone)),
+        PhoneSettings(activity, app, pickers, host, PhoneNoticesCard(activity, cards, scope, badges, app.notices),
+            MuseAccessCard(activity, cards, app.phone, app.notices)),
         ScreenSettings(activity, WidgetHostsCard(activity, cards, scope), restTime, host),
         MuseSettings(activity, app, tokenDialog, host),
         device,

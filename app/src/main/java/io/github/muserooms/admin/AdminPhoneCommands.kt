@@ -6,7 +6,6 @@ import android.content.Intent
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.music.bluetooth.BluetoothMusic
-import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.Ancs
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
@@ -95,7 +94,7 @@ private fun BroadcastReceiver.testNotice(intent: Intent) {
         intent.getStringExtra("title").orEmpty(),
         Ancs.firstLine(intent.getStringExtra("message").orEmpty()),
     )
-    android.os.Handler(android.os.Looper.getMainLooper()).post { PhoneNotices.sample(n.toNotice()) }
+    android.os.Handler(android.os.Looper.getMainLooper()).post { MuseRoomsRuntime.phoneNotices.sample(n.toNotice()) }
     resultCode = 0
     resultData = "OK: notice"
 }
@@ -121,9 +120,9 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
                     sensors == "light_log" -> LightCommands.log()
                     sensors == "nearby" -> PhoneNearby.tell(MuseRoomsRuntime.askedPhone)
                     sensors == "nearby_log" -> PhoneNearby.log()
-                    intent.getBooleanExtra("calls", false) -> PhoneLists.calls(context, null, query.orEmpty(), 100)
+                    intent.getBooleanExtra("calls", false) -> PhoneLists.calls(context, MuseRoomsRuntime.phoneNotices, null, query.orEmpty(), 100)
                     query != null -> PhoneLists.contacts(context, query)
-                    else -> PhoneNotices.listForMuse(1)
+                    else -> MuseRoomsRuntime.phoneNotices.listForMuse(1)
                 }
             }
             android.util.Log.i("MuseRooms", "Test Muse reads: " + (r.exceptionOrNull()?.message ?: "allowed, ${r.getOrNull()?.let { it.optInt("count", it.optInt("total")) }} found"))

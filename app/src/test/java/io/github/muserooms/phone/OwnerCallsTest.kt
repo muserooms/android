@@ -37,6 +37,7 @@ class OwnerCallsTest {
         override fun startTalk(): Boolean { steps += "talk"; inTalk = canTalk; return canTalk }
         override fun hangUp(reason: String, expectedCall: Long?) { steps += "end talk: $reason" + (expectedCall?.let { " $it" } ?: ""); inTalk = false }
         override fun stopVoice() { steps += "voice off" }
+        override fun ringing(on: Boolean) = Unit
         override fun quiet(busy: Boolean) { steps += if (busy) "music off" else "music back" }
     }
 

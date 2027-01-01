@@ -7,7 +7,6 @@ import io.github.muserooms.notice.iphone.toNotice
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,30 +24,23 @@ class PhoneNoticesOnScreenTest {
         const val CHAT = "com.example.chat"
         const val NEWS = "com.example.news"
         const val MUSE = "com.facebook.hatch"
-        /** What Muse says in the conversation; null with none open. The app takes the first function only. */
-        var talk: List<String>? = null
     }
 
-    private val shown get() = PhoneNotices.shown.value.map { it.title }
+    /** What Muse says in the conversation; null with none open. */
+    private var talk: List<String>? = null
+    private val app = RuntimeEnvironment.getApplication()
+    private val notices = PhoneNotices({ app }) { talk }
+    private val shown get() = notices.shown.value.map { it.title }
 
     @Before fun start() {
-        val app = RuntimeEnvironment.getApplication()
         // With an icon there, none is asked for over the network.
         for (id in listOf(CHAT, NEWS, MUSE)) File(app.filesDir, "app_icons/$id.png").apply { parentFile!!.mkdirs(); writeText("") }
-        PhoneNotices.initialize(app) { talk }
-    }
-
-    @After fun end() {
-        talk = null
-        PhoneNotices.setRinging(false)
-        PhoneNotices.gone(NoticeSource.IPHONE)
-        pass(20_000)
-        runBlocking { PhoneNotices.forgetOwner() }
+        notices.start()
     }
 
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
     private fun comes(uid: Int, title: String, app: String = CHAT, body: String = "Hello") =
-        PhoneNotices.add(PhoneNotice(uid, app, app.substringAfterLast('.'), title, body, body).toNotice())
+        notices.add(PhoneNotice(uid, app, app.substringAfterLast('.'), title, body, body).toNotice())
 
     @Test fun eachGoesEightSecondsAfterItCame() {
         comes(1, "Alice")
@@ -77,13 +69,13 @@ class PhoneNoticesOnScreenTest {
         comes(1, "Alice")
         pass(4_000)
         comes(2, "Call from Bob")
-        PhoneNotices.setRinging(true)
+        notices.setRinging(true)
         pass(100)
         assertEquals(listOf("Alice"), shown)
         comes(3, "Carol")
         assertEquals(listOf("Alice"), shown)
-        assertEquals("kept all the same", 3, PhoneNotices.logSize())
-        PhoneNotices.setRinging(false)
+        assertEquals("kept all the same", 3, notices.logSize())
+        notices.setRinging(false)
         pass(100)
         comes(4, "Dave")
         assertEquals("Dave", shown.first())
@@ -99,14 +91,14 @@ class PhoneNoticesOnScreenTest {
         pass(5_999)
         assertEquals(emptyList<String>(), shown)
         pass(1)
-        assertEquals(listOf("The dentist moved your appointment"), PhoneNotices.shown.value.map { it.body })
+        assertEquals(listOf("The dentist moved your appointment"), notices.shown.value.map { it.body })
     }
 
     @Test fun aCardGoesOnceTheConversationShowsTheSame() {
         comes(1, "Muse", MUSE, "Your parcel arrives tomorrow morning")
         comes(2, "Alice", CHAT, "Your parcel arrives tomorrow morning")
         talk = listOf("Your parcel arrives tomorrow morning.")
-        PhoneNotices.dropShownInConversation()
+        notices.dropShownInConversation()
         pass(0)
         assertEquals("only Muse's own", listOf("Alice"), shown)
     }
@@ -115,7 +107,7 @@ class PhoneNoticesOnScreenTest {
     @Test fun aWaitingMessageThePhoneClearsIsNotShown() {
         talk = emptyList()
         comes(1, "Muse", MUSE, "The dentist moved your appointment")
-        PhoneNotices.remove(iPhoneNoticeId(1))
+        notices.remove(iPhoneNoticeId(1))
         pass(10_000)
         assertEquals(emptyList<String>(), shown)
     }
@@ -124,7 +116,7 @@ class PhoneNoticesOnScreenTest {
         talk = emptyList()
         comes(1, "Alice")
         comes(2, "Muse", MUSE, "The dentist moved your appointment")
-        PhoneNotices.gone(NoticeSource.IPHONE)
+        notices.gone(NoticeSource.IPHONE)
         pass(0)
         assertEquals(emptyList<String>(), shown)
         pass(10_000)
@@ -134,33 +126,33 @@ class PhoneNoticesOnScreenTest {
     @Test fun turningAnAppOffTakesItsCardsAway() {
         comes(1, "Alice")
         comes(2, "Rain", NEWS)
-        PhoneNotices.setAppOn(CHAT, false)
+        notices.setAppOn(CHAT, false)
         pass(0)
         assertEquals(listOf("Rain"), shown)
     }
 
     /** The settings say how to share until the iPhone did; the next owner's iPhone has not. */
     @Test fun thatTheIphoneSharesIsTheOwnersToo() {
-        assertFalse(PhoneNotices.everShared())
-        repeat(2) { PhoneNotices.markShared() }
-        assertTrue(PhoneNotices.everShared())
-        runBlocking { PhoneNotices.forgetOwner() }
-        assertFalse(PhoneNotices.everShared())
+        assertFalse(notices.everShared())
+        repeat(2) { notices.markShared() }
+        assertTrue(notices.everShared())
+        runBlocking { notices.forgetOwner() }
+        assertFalse(notices.everShared())
     }
 
     private val other = NoticeSource("other")
     private fun comesFromElsewhere(key: String, title: String, app: String = CHAT) =
-        PhoneNotices.add(Notice(NoticeId(other, key), NoticeApp(other, app), "Chat", title, "Hello"))
+        notices.add(Notice(NoticeId(other, key), NoticeApp(other, app), "Chat", title, "Hello"))
 
     /** Two sources may number theirs alike, and the same app may be on both. */
     @Test fun anotherSourcesNoticesStandBesideTheIphones() {
         comes(1, "Alice")
         comesFromElsewhere("1", "Bob")
         assertEquals(listOf("Bob", "Alice"), shown)
-        PhoneNotices.remove(iPhoneNoticeId(1))
+        notices.remove(iPhoneNoticeId(1))
         assertEquals(listOf("Bob"), shown)
         comes(1, "Alice")
-        PhoneNotices.gone(NoticeSource.IPHONE)
+        notices.gone(NoticeSource.IPHONE)
         pass(0)
         assertEquals("only the iPhone went away", listOf("Bob"), shown)
     }
@@ -168,13 +160,13 @@ class PhoneNoticesOnScreenTest {
     @Test fun anAppIsTurnedOffForItsSourceOnly() {
         comes(1, "Alice")
         comesFromElsewhere("1", "Bob")
-        PhoneNotices.setAppOn(NoticeApp(other, CHAT).key, false)
+        notices.setAppOn(NoticeApp(other, CHAT).key, false)
         pass(0)
         assertEquals(listOf("Alice"), shown)
         comesFromElsewhere("2", "Carol")
         comes(2, "Dave")
         assertEquals(listOf("Dave", "Alice"), shown)
-        assertEquals(mapOf(CHAT to true, "other/$CHAT" to false), PhoneNotices.apps.value.associate { it.id to it.on })
+        assertEquals(mapOf(CHAT to true, "other/$CHAT" to false), notices.apps.value.associate { it.id to it.on })
     }
 
     @Test fun anAppsKeyLeadsBackToIt() {

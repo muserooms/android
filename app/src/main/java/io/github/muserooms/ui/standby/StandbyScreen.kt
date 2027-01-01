@@ -34,6 +34,7 @@ internal interface StandbyHost {
     val pageOpen: Boolean
     /** The owner's own wake word is in use, but cannot run. */
     val wakeUnreadable: Boolean
+    val notices: PhoneNotices
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -147,7 +148,7 @@ internal class StandbyScreen(
 
     private val notices: PhoneNoticeCards = PhoneNoticeCards(activity, geo, glass,
         onTouched = host::used,
-        onDismiss = PhoneNotices::remove,
+        onDismiss = host.notices::remove,
         onReleased = ::renderNotices,
         onUpChanged = {
             clock.applyVisibility()
@@ -182,8 +183,8 @@ internal class StandbyScreen(
     fun follow(scope: CoroutineScope) {
         scope.launch { WidgetControls.widgets.collect { updateWidget() } }
         scope.launch { WidgetControls.shown.collect { onWidgetShown(asked = it != null) } }
-        scope.launch { PhoneNotices.shown.collect { renderNotices() } }
-        scope.launch { PhoneNotices.icons.collect { renderNotices() } }
+        scope.launch { host.notices.shown.collect { renderNotices() } }
+        scope.launch { host.notices.icons.collect { renderNotices() } }
         scope.launch { Music.putAway.collect { music.onPutAway(it) } }
         scope.launch { Music.stopping.collect { host.render(state.value) } }
         scope.launch { Music.state.collect { music.onState(it) } }
@@ -293,7 +294,7 @@ internal class StandbyScreen(
     }
 
     /** Shows [PhoneNotices.shown] where it is allowed. */
-    fun renderNotices() = notices.show(if (host.noticesAllowed) PhoneNotices.shown.value else emptyList(), PhoneNotices.icons.value,
+    fun renderNotices() = notices.show(if (host.noticesAllowed) host.notices.shown.value else emptyList(), host.notices.icons.value,
         right = clock.right, columnFree = card.shown == null)
 
     /** The time chosen for a picture shows at once. */

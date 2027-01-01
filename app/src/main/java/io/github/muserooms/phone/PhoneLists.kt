@@ -25,14 +25,14 @@ internal object PhoneLists {
         "when it connects, in a minute or two. If it stays like this, the iPhone is not connected, or Sync Contacts is off for the Echo Show."
 
     /** The answer to phone.calls. */
-    suspend fun calls(context: Context?, kind: PastCall.Kind?, query: String, limit: Int): JSONObject {
+    suspend fun calls(context: Context?, notices: PhoneNotices, kind: PastCall.Kind?, query: String, limit: Int): JSONObject {
         val ctx = context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         MuseReadGate.pass(MuseReads.CALLS)
         return withContext(Dispatchers.IO) {
             val names = ContactList(ctx).names()
             val list = CallList(ctx)
             val copied = list.read()
-            val all = CallHistory.merge(copied, PhoneNotices.calls().map { it.toPastCall() })
+            val all = CallHistory.merge(copied, notices.calls().map { it.toPastCall() })
                 .map { c -> names[ContactSearch.digits(c.number)]?.takeIf { c.number.isNotEmpty() }?.let { c.copy(name = it) } ?: c }
             callsJson(CallHistory.pick(all, kind, query), limit, ZoneId.systemDefault(), System.currentTimeMillis()).apply {
                 if (list.allowed && copied.isEmpty()) put("note", LIST_NOT_HERE)

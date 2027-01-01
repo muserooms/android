@@ -20,7 +20,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class MuseAccessCardTest {
     private val screen = OnScreen()
-    private val card = MuseAccessCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, FakeControls(homeState))
+    private val notices = PhoneNotices({ screen.activity }) { null }
+    private val card = MuseAccessCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, FakeControls(homeState), notices)
 
     @After
     fun done() = MuseReadGate.forgetOwner()
@@ -40,16 +41,15 @@ class MuseAccessCardTest {
     /** What is gone cannot come back: the button asks once more. */
     @Test
     fun `the notices kept for Muse are deleted at the second press`() {
-        PhoneNotices.forgetLog()
-        PhoneNotices.keep(NoticeLog.Entry(System.currentTimeMillis(), false, "org.example.chat", "Chat", "Hanako", "Hello"))
-        val kept = PhoneNotices.logSize()
+        notices.keep(NoticeLog.Entry(System.currentTimeMillis(), false, "org.example.chat", "Chat", "Hanako", "Hello"))
+        val kept = notices.logSize()
         card.show(); screen.settle()
         val delete = screen.activity.getString(R.string.dialog_muse_access_forget)
         assertEquals(1, kept)
         screen.tap(delete)
-        assertEquals("not yet", 1, PhoneNotices.logSize())
+        assertEquals("not yet", 1, notices.logSize())
         screen.tap(screen.activity.getString(R.string.dialog_muse_access_forget_confirm))
-        assertEquals(0, PhoneNotices.logSize())
+        assertEquals(0, notices.logSize())
     }
 
     /** They are only there on an Echo Show set up to take the phone's calls. */
