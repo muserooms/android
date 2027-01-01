@@ -11,6 +11,7 @@ import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
@@ -32,8 +33,17 @@ internal class MuseSpeech(
         fun raise(ctx: Context)
     }
 
-    /** Plays the MP3 [path] on Muse's VM, with Muse talking in the room meanwhile. */
+    private val one = Mutex()
+
+    /** Plays the MP3 [path] on Muse's VM, with Muse talking in the room meanwhile. One at a time, from its download on: a second would cut the first short. */
     suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)? = null): JSONObject {
+        if (!one.tryLock()) otherSoundFirst()
+        try { return speakAlone(session, path, onlyIf) } finally { one.unlock() }
+    }
+
+    private fun otherSoundFirst(): Nothing = throw CommandFailure("busy", "Wait until the current sound or conversation ends")
+
+    private suspend fun speakAlone(session: LinkSession, path: String, onlyIf: (() -> Boolean)?): JSONObject {
         val file = path.trim().trimStart('/')
         if (file.isEmpty() || file.toByteArray().size > 255 || ".." in file.split('/') || file.any { it.code < 32 || it == '\\' }) {
             throw CommandFailure("bad_params", "Give the MP3's path on this VM, e.g. workspace/hello.mp3")
@@ -42,9 +52,8 @@ internal class MuseSpeech(
         fun phoneFirst() { if (ownerOnPhone()) throw CommandFailure("busy", "The owner's phone is ringing or in a call, so no voice can play. Write in the chat, or wait until the call ends") }
         phoneFirst()
         sound.notWhileRecording()
-        if (voice.playing || sound.player.state == SoundPlayer.State.BUSY) {
-            throw CommandFailure("busy", "Wait until the current sound or conversation ends")
-        }
+        fun soundFirst() { if (voice.playing || sound.player.state == SoundPlayer.State.BUSY) otherSoundFirst() }
+        soundFirst()
         if (sound.muted()) throw CommandFailure("muted", "Sound is muted on the Echo Show")
         val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         val bytes = withTimeoutOrNull(45_000L) { fetch(session, file, ctx.filesDir) }
@@ -54,6 +63,7 @@ internal class MuseSpeech(
         if (inCall()) throw CommandFailure("interrupted", "A conversation started")
         phoneFirst()
         sound.notWhileRecording()
+        soundFirst()
         // The phone's music goes down under Muse's voice, as in a conversation.
         music.lower(ctx)
         _state.update { it.copy(museSpeaking = true) }

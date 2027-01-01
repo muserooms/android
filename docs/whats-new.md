@@ -118,6 +118,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - A long conversation with video keeps its captions and still ends when you say goodbye, even when the connection was lost several times.
 - When Muse sends several widgets or rooms at once, all of them are saved.
 - A notice late in the evening still comes when the connection returns only after midnight, and after a power cut notices wait until the clock is right.
+- When Muse sends two voice messages at once, one no longer cuts off the other.
 
 ## 0.5.0 - 2026-12-30
 
