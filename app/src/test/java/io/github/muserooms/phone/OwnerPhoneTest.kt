@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.os.Looper
 import io.github.muserooms.FakePrefs
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.music.FakePlayer
@@ -143,7 +144,7 @@ class OwnerPhoneTest {
 
     /** Muse asked to call somebody and the owner said yes: the card waits for the phone to begin. */
     private fun sayYes() {
-        scope.launch { phone.callOut.call(bluetooth.app, "090-0000-0001", FakeAskedPhone()) }
+        scope.launch { phone.callOut.call(MuseReadGate(), bluetooth.app, "090-0000-0001", FakeAskedPhone()) }
         // Whom it is is looked up off the main thread.
         val end = System.nanoTime() + 5_000_000_000L
         while (phone.callOut.card.value == null && System.nanoTime() < end) { settle(); Thread.sleep(2) }

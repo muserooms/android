@@ -10,7 +10,6 @@ import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -21,19 +20,17 @@ import org.robolectric.RobolectricTestRunner
 class MuseAccessCardTest {
     private val screen = OnScreen()
     private val notices = PhoneNotices({ screen.activity }) { null }
-    private val card = MuseAccessCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, FakeControls(homeState), notices)
-
-    @After
-    fun done() = MuseReadGate.forgetOwner()
+    private val gate = MuseReadGate()
+    private val card = MuseAccessCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, FakeControls(homeState), notices, gate)
 
     @Test
     fun `what was allowed from now on can be taken back, each by itself`() {
-        MuseReadGate.setAlways(MuseReads.LIGHT, true)
+        gate.setAlways(MuseReads.LIGHT, true)
         card.show(); screen.settle()
         assertEquals(1, screen.texts().count { it == "今後も許可" })
         screen.dialog!!.looksLike("muse-access")
         screen.tap("取り消す")
-        assertFalse(MuseReads.LIGHT in MuseReadGate.always.value)
+        assertFalse(MuseReads.LIGHT in gate.always.value)
         assertEquals(0, screen.texts().count { it == "今後も許可" })
         assertFalse("nothing left to take back", "取り消す" in screen.texts())
     }

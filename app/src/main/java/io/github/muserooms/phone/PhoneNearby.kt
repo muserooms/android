@@ -17,10 +17,10 @@ internal class PhoneNearby(private val phone: () -> AskedPhone) {
     private val measuring = Mutex()
 
     /** The answer to phone.nearby. */
-    suspend fun tell(): JSONObject {
+    suspend fun tell(gate: MuseReadGate): JSONObject {
         if (phone().address == null)
             throw CommandFailure("unavailable", "No phone is set on this Echo Show. The owner sets it in 設定, スマホ連携.")
-        MuseReadGate.pass(MuseReads.NEARBY)
+        gate.pass(MuseReads.NEARBY)
         return look().let { answer(it.found, it.connected) }
     }
 

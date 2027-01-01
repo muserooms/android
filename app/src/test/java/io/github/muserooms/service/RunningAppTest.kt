@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Looper
 import android.provider.Settings
-import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.base.HttpsFiles
@@ -149,6 +148,7 @@ class RunningAppTest {
         assertSame(controls.sensors, home.sensors)
         assertSame(controls.pages, home.pages)
         assertSame(controls.scene, home.scene)
+        assertSame(controls.readGate, home.readGate)
         assertSame(controls.phone.callOut, home.phone.callOut)
     }
 
@@ -156,20 +156,20 @@ class RunningAppTest {
     @Test
     fun `the log of the light is kept only while the owner wants it`() {
         adb("WAKE_WORD")
-        MuseReadGate.setAlways(MuseReads.LIGHT, true)
+        controls.readGate.setAlways(MuseReads.LIGHT, true)
         try {
             controls.sensors.setLogging(false)
-            assertFalse(runBlocking { LightCommands(controls.sensors).log() }.getBoolean("logging"))
+            assertFalse(runBlocking { LightCommands(controls.sensors, controls.readGate).log() }.getBoolean("logging"))
             adb.until { !File(app.filesDir, Sensors.LOG_FILE).exists() }
             controls.sensors.setLogging(true)
-            assertTrue(runBlocking { LightCommands(controls.sensors).log() }.getBoolean("logging"))
+            assertTrue(runBlocking { LightCommands(controls.sensors, controls.readGate).log() }.getBoolean("logging"))
             Settings.System.putInt(app.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 51)
-            assertEquals(20, runBlocking { LightCommands(controls.sensors).now() }.getInt("screen_percent"))
+            assertEquals(20, runBlocking { LightCommands(controls.sensors, controls.readGate).now() }.getInt("screen_percent"))
             assertEquals(20, runBlocking { controls.sensors.now() }!!.screen)
             MuseRoomsRuntime.setResting(true)
             assertEquals(DeviceProfile.current.screen.restPercent, runBlocking { controls.sensors.now() }!!.screen)
             assertNull("no phone is set, so the owner is not looked for", runBlocking { controls.sensors.now() }!!.owner.ifEmpty { null })
-        } finally { MuseRoomsRuntime.setResting(false); MuseReadGate.setAlways(MuseReads.LIGHT, false) }
+        } finally { MuseRoomsRuntime.setResting(false); controls.readGate.setAlways(MuseReads.LIGHT, false) }
     }
 
     @Test

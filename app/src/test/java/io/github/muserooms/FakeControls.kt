@@ -1,6 +1,7 @@
 package io.github.muserooms
 
 import android.view.Surface
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.browser.SpaceControls
@@ -33,7 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneControls, PairingControls, WakeControls {
     val state = MutableStateFlow(start)
     val asked = mutableListOf<String>()
-    val all = ScreenControls(state, this, this, this, this, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls(), RoomControls()) { asked += "update" }
+    val all = ScreenControls(state, this, this, this, this, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls(), RoomControls(), MuseReadGate()) { asked += "update" }
 
     override fun start(): Boolean { asked += "talk"; return true }
     override fun hangUp() { asked += "hang up" }

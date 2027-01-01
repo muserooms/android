@@ -25,9 +25,9 @@ internal object PhoneLists {
         "when it connects, in a minute or two. If it stays like this, the iPhone is not connected, or Sync Contacts is off for the Echo Show."
 
     /** The answer to phone.calls. */
-    suspend fun calls(context: Context?, notices: PhoneNotices, kind: PastCall.Kind?, query: String, limit: Int): JSONObject {
+    suspend fun calls(gate: MuseReadGate, context: Context?, notices: PhoneNotices, kind: PastCall.Kind?, query: String, limit: Int): JSONObject {
         val ctx = context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
-        MuseReadGate.pass(MuseReads.CALLS)
+        gate.pass(MuseReads.CALLS)
         return withContext(Dispatchers.IO) {
             val names = ContactList(ctx).names()
             val list = CallList(ctx)
@@ -56,12 +56,12 @@ internal object PhoneLists {
     }
 
     /** The answer to phone.contacts. */
-    suspend fun contacts(context: Context?, query: String): JSONObject {
+    suspend fun contacts(gate: MuseReadGate, context: Context?, query: String): JSONObject {
         val wanted = query.trim().take(40)
         if (wanted.none(Char::isLetterOrDigit)) throw CommandFailure("invalid_params", "query is a part of a name or a number")
         val list = ContactList(context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly."))
         if (!list.allowed) throw CommandFailure("unavailable", "This device does not have the iPhone's contacts.")
-        MuseReadGate.pass(MuseReads.CONTACTS, wanted)
+        gate.pass(MuseReads.CONTACTS, wanted)
         return withContext(Dispatchers.IO) { list.findJson(wanted, 10) }
     }
 }

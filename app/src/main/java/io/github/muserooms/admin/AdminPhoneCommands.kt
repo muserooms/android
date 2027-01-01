@@ -54,7 +54,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
         // --es to NAME or number: as phone.call does, with the question to the owner.
         "call" -> {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                val r = runCatching { MuseRoomsRuntime.askedPhone.callOut.call(context, intent.getStringExtra("to").orEmpty(), MuseRoomsRuntime.askedPhone) }
+                val r = runCatching { MuseRoomsRuntime.askedPhone.callOut.call(MuseRoomsRuntime.readGate, context, intent.getStringExtra("to").orEmpty(), MuseRoomsRuntime.askedPhone) }
                 android.util.Log.i("MuseRooms", "Test call out: " + (r.exceptionOrNull()?.message ?: "calling"))
             }
             true
@@ -115,13 +115,13 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
             val sensors = intent.getStringExtra("sensors")
             val r = runCatching {
                 when {
-                    sensors == "light" -> LightCommands(MuseRoomsRuntime.sensors).now()
-                    sensors == "light_log" -> LightCommands(MuseRoomsRuntime.sensors).log()
-                    sensors == "nearby" -> MuseRoomsRuntime.nearby.tell()
-                    sensors == "nearby_log" -> MuseRoomsRuntime.sensors.tell(MuseReads.NEARBY, SensorLog.NEARBY)
-                    intent.getBooleanExtra("calls", false) -> PhoneLists.calls(context, MuseRoomsRuntime.phoneNotices, null, query.orEmpty(), 100)
-                    query != null -> PhoneLists.contacts(context, query)
-                    else -> MuseRoomsRuntime.phoneNotices.listForMuse(1)
+                    sensors == "light" -> LightCommands(MuseRoomsRuntime.sensors, MuseRoomsRuntime.readGate).now()
+                    sensors == "light_log" -> LightCommands(MuseRoomsRuntime.sensors, MuseRoomsRuntime.readGate).log()
+                    sensors == "nearby" -> MuseRoomsRuntime.nearby.tell(MuseRoomsRuntime.readGate)
+                    sensors == "nearby_log" -> MuseRoomsRuntime.sensors.tell(MuseRoomsRuntime.readGate, MuseReads.NEARBY, SensorLog.NEARBY)
+                    intent.getBooleanExtra("calls", false) -> PhoneLists.calls(MuseRoomsRuntime.readGate, context, MuseRoomsRuntime.phoneNotices, null, query.orEmpty(), 100)
+                    query != null -> PhoneLists.contacts(MuseRoomsRuntime.readGate, context, query)
+                    else -> MuseRoomsRuntime.phoneNotices.listForMuse(MuseRoomsRuntime.readGate, 1)
                 }
             }
             android.util.Log.i("MuseRooms", "Test Muse reads: " + (r.exceptionOrNull()?.message ?: "allowed, ${r.getOrNull()?.let { it.optInt("count", it.optInt("total")) }} found"))

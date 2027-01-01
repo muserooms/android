@@ -46,13 +46,13 @@ internal class CallOut(private val scope: CoroutineScope) {
     fun begun() { _card.value?.let { if (it.placing) _card.compareAndSet(it, null) } }
 
     /** Asks the owner about calling [to], a name or a number, and calls. Several people go back to Muse instead. */
-    suspend fun call(context: Context?, to: String, phone: AskedPhone, contactsOf: (Context) -> ContactList = ::ContactList): JSONObject {
+    suspend fun call(gate: MuseReadGate, context: Context?, to: String, phone: AskedPhone, contactsOf: (Context) -> ContactList = ::ContactList): JSONObject {
         val ctx = context ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         refuseWhenItCannot(phone)
         val wanted = to.trim().take(40)
         val found = withContext(Dispatchers.IO) { choices(contactsOf(ctx), wanted) }
         val callee = found.singleOrNull() ?: run {
-            MuseReadGate.pass(MuseReads.CONTACTS, wanted)
+            gate.pass(MuseReads.CONTACTS, wanted)
             return choiceJson(found)
         }
         val digits = Dialing.digits(callee.number) ?: throw CommandFailure("invalid_params", "This number cannot be called.")

@@ -2,9 +2,7 @@ package io.github.muserooms.command
 
 import android.content.Context
 import io.github.muserooms.FakeContext
-import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
-import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.Feature
 import io.github.muserooms.base.FeatureScope
@@ -28,12 +26,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -45,14 +41,6 @@ class OwnerDataTest {
     private val state = MutableStateFlow(MuseRoomsUiState(pinnedNotice = "Dentist at 10"))
     private val notes = PinnedNotes { app.prefs("pinned_notice") }
     private val recordings by lazy { CallRecordings(File(temp.root, "call-recordings"), FakeSealer()) }
-
-    @Before fun start() {
-        MuseReadGate.load(FakePrefs())
-    }
-
-    @After fun stop() {
-        MuseReadGate.load(FakePrefs())
-    }
 
     @Test fun theirFilesGoWithThePairingAndTheDevicesStay() {
         val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = testFeatures().ownerFiles(temp.root))
@@ -70,18 +58,19 @@ class OwnerDataTest {
 
     @Test fun whatTheyAllowedAndRecordedGoesToo() {
         notes.save("owner", "Dentist at 10")
-        MuseReads.entries.forEach { MuseReadGate.setAlways(it, true) }
         recordings.save(System.currentTimeMillis(), 0, 60, byteArrayOf(1))
         assertEquals(1, recordings.list().size)
         File(temp.root, WakeWords.FILE).writeBytes(FakeSealer().seal(wakeFile()))
         val words = WakeWords({ app }, { FakeSealer() }).also { it.start() }
         assertTrue(words.use(true))
 
-        val features = Features.of(FakeHome(words).apply { phone.recorded = recordings })
+        val home = FakeHome(words).apply { phone.recorded = recordings }
+        MuseReads.entries.forEach { home.readGate.setAlways(it, true) }
+        val features = Features.of(home)
         OwnerData(state, notes, features.all, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
         assertEquals("", notes.saved("owner"))
         assertEquals("", state.value.pinnedNotice)
-        assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
+        assertEquals(emptySet<MuseReads>(), home.readGate.always.value)
         assertEquals(0, recordings.list().size)
         assertEquals(WakeWords.HEY_MUSE, words.state.value.phrase)
         assertFalse(File(temp.root, WakeWords.FILE).exists())
@@ -138,12 +127,9 @@ class OwnerDataTest {
     }
 
     @Test fun whatTheOwnerAllowedIsKnownAfterARestart() {
-        testFeatures().load(app)
-        MuseReadGate.setAlways(MuseReads.LIGHT, true)
-        MuseReadGate.load(FakePrefs())
-        assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
-        testFeatures().load(app)
-        assertEquals(setOf(MuseReads.LIGHT), MuseReadGate.always.value)
+        fun started() = FakeHome().also { Features.of(it).load(app) }.readGate
+        started().setAlways(MuseReads.LIGHT, true)
+        assertEquals(setOf(MuseReads.LIGHT), started().always.value)
         // By name, as it is on devices that are in use.
         assertTrue(app.prefs("phone_notices").getBoolean("muse_reads_light", false))
     }

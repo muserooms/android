@@ -19,13 +19,13 @@ import org.json.JSONObject
  */
 internal object CallSummary {
     /** [number]: 1 for the latest call of those [kept], 2 for the one before. [give] puts one part into the chat, with its words and its file's name. */
-    suspend fun send(context: Context, kept: CallRecordings, number: Int, give: suspend (text: String, name: String, ogg: ByteArray) -> Unit): JSONObject {
+    suspend fun send(gate: MuseReadGate, context: Context, kept: CallRecordings, number: Int, give: suspend (text: String, name: String, ogg: ByteArray) -> Unit): JSONObject {
         val all = withContext(Dispatchers.IO) { kept.list() }
         val call = all.getOrNull(number - 1) ?: throw CommandFailure("not_found",
             if (all.isEmpty()) "No call is recorded. Calls are recorded only while the owner has 通話の自動録音 on in the settings (スマホ連携) or presses 録音 on the call card, and kept for a day."
             else "Only the last ${all.size} are recorded.")
         val time = time(call.startedAt)
-        MuseReadGate.pass(MuseReads.RECORDINGS, time)
+        gate.pass(MuseReads.RECORDINGS, time)
         withContext(Dispatchers.IO) {
             call.parts.forEachIndexed { i, file ->
                 val text = words(context, time, call.seconds, i + 1, call.parts.size)

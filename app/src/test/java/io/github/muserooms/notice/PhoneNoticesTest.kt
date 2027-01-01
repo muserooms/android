@@ -9,7 +9,6 @@ import io.github.muserooms.notice.iphone.toNotice
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,11 +36,11 @@ class PhoneNoticesTest {
 
     @Before fun aNewOwner() { notices.start(); runBlocking { notices.forgetOwner() }; notices.setEnabled(true) }
 
-    @After fun forget() = MuseReadGate.forgetOwner()
+    private val gate = MuseReadGate()
 
     private fun notice(uid: Int, app: String, title: String) = PhoneNotice(uid, app, app.substringAfterLast('.'), title, "Hello", "Hello\nthere").toNotice()
 
-    private fun forMuse() = runBlocking { notices.listForMuse(10) }.getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("title") } }
+    private fun forMuse() = runBlocking { notices.listForMuse(gate, 10) }.getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("title") } }
 
     @Test fun anAppTurnedOffIsNeitherShownNorKept() {
         notices.add(notice(1, CHAT, "Alice"))
@@ -67,7 +66,7 @@ class PhoneNoticesTest {
     }
 
     @Test fun museReadsWhatWasKeptButNoMadeUpOne() {
-        MuseReadGate.setAlways(MuseReads.NOTICES, true)
+        gate.setAlways(MuseReads.NOTICES, true)
         notices.add(notice(1, CHAT, "Alice"))
         notices.sample(notice(2, NEWS, "Sample"))
         assertEquals(listOf("Sample", "Alice"), shown)

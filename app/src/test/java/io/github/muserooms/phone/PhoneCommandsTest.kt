@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -39,11 +38,10 @@ class PhoneCommandsTest {
     private val sent = mutableListOf<Int>()
     private val notices = PhoneNotices({ null }) { null }
     private val phone = FakeAskedPhone()
+    private val gate = MuseReadGate()
     private val session = LinkSession(noiseHost = "localhost", vmId = "vm", vmAuthToken = "token", device = MuseRoomsRuntime.buildDeviceDescription("test"))
-    private val commands = PhoneFeature({ phone }, { notices }, { PhoneNearby { phone } }, { noSensors() }) { _, number -> sent += number; JSONObject() }
+    private val commands = PhoneFeature({ phone }, { notices }, { PhoneNearby { phone } }, { noSensors() }, { gate }) { _, number -> sent += number; JSONObject() }
         .commands(FeatureScope(session, { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }))
-
-    @After fun forget() = MuseReadGate.forgetOwner()
 
     @Test fun whatMakesNoSenseIsRefusedWithoutAskingTheOwner() {
         assertRefused("invalid_params") { commands.run("phone.calls", "kind" to "rejected") }
@@ -52,12 +50,12 @@ class PhoneCommandsTest {
         assertRefused("unavailable") { commands.run("phone.hang_up") }
         app = null
         for (command in listOf("phone.calls", "phone.contacts")) assertRefused("unavailable") { commands.run(command, "query" to "Hanako") }
-        assertNull(MuseReadGate.question.value)
+        assertNull(gate.question.value)
     }
 
     @Test fun theCallHistoryNeedsTheOwnersYes() = runBlocking {
-        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneLists.calls(app, notices, null, "", 20) } }
-        val question = MuseReadGate.question.value!!
+        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneLists.calls(gate, app, notices, null, "", 20) } }
+        val question = gate.question.value!!
         assertEquals(MuseReads.CALLS, question.what)
         question.answer(OwnerAsk.Answer.DENY)
         assertEquals("declined", (asked.await().exceptionOrNull() as CommandFailure).code)
@@ -66,15 +64,15 @@ class PhoneCommandsTest {
     /** Each about the thing it reads: a yes to one is no yes to another. */
     @Test fun whatIsReadOfThePhoneNeedsTheOwnersYesToThatVeryThing() {
         for ((command, what) in listOf("phone.notifications" to MuseReads.NOTICES, "phone.nearby" to MuseReads.NEARBY, "phone.nearby_log" to MuseReads.NEARBY)) {
-            MuseReads.entries.filter { it != what }.forEach { MuseReadGate.setAlways(it, true) }
+            MuseReads.entries.filter { it != what }.forEach { gate.setAlways(it, true) }
             val told = CompletableFuture.supplyAsync { runCatching { commands.run(command) }.exceptionOrNull() }
             val end = System.nanoTime() + 5_000_000_000L
-            while (MuseReadGate.question.value == null && !told.isDone && System.nanoTime() < end) Thread.sleep(2)
-            val question = MuseReadGate.question.value
+            while (gate.question.value == null && !told.isDone && System.nanoTime() < end) Thread.sleep(2)
+            val question = gate.question.value
             assertEquals(command, what, question?.what)
             question!!.answer(OwnerAsk.Answer.DENY)
             assertEquals(command, "declined", (told.get(5, TimeUnit.SECONDS) as CommandFailure).code)
-            MuseReadGate.forgetOwner()
+            gate.forgetOwner()
         }
     }
 

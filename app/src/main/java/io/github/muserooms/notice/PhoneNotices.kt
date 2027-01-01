@@ -104,8 +104,8 @@ internal class PhoneNotices(
     fun calls(): List<NoticeLog.Entry> = kept.calls()
 
     /** The answer to Muse's phone.notifications. */
-    suspend fun listForMuse(limit: Int): JSONObject {
-        MuseReadGate.pass(MuseReads.NOTICES)
+    suspend fun listForMuse(gate: MuseReadGate, limit: Int): JSONObject {
+        gate.pass(MuseReads.NOTICES)
         return kept.list(limit)
     }
 

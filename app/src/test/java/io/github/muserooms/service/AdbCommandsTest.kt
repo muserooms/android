@@ -1,7 +1,6 @@
 package io.github.muserooms.service
 
 import android.app.Application
-import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
@@ -88,9 +87,9 @@ class AdbCommandsTest {
         fun asks(answer: String, extra: android.content.Intent.() -> Unit) {
             ShadowLog.clear()
             assertEquals(0 to "OK: muse reads", adb("TEST_MUSE_READS", extras = extra))
-            adb.until { MuseReadGate.question.value != null || logged("MuseRooms", "Test Muse reads: ") }
+            adb.until { MuseRoomsRuntime.readGate.question.value != null || logged("MuseRooms", "Test Muse reads: ") }
             // As the card on the screen does.
-            OwnerAsk.voiceTarget = { MuseReadGate.question.value?.answer(it) }
+            OwnerAsk.voiceTarget = { MuseRoomsRuntime.readGate.question.value?.answer(it) }
             adb("TEST_MUSE_READS") { putExtra("answer", answer) }
             adb.until { logged("MuseRooms", "Test Muse reads: ") }
             OwnerAsk.voiceTarget = null

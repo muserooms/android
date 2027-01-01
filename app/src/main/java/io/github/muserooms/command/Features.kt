@@ -48,15 +48,15 @@ internal class Features(val all: List<Feature>, private val deviceSteps: List<Qu
         fun of(home: FeatureHome): Features {
             lateinit var features: Features
             features = Features(listOf(
-                AllowedFeature,
+                AllowedFeature { home.readGate },
                 PictureFeature,
                 SceneFeature { home.scene },
                 WidgetFeature({ home.widgets }, home::ran),
                 NoticeFeature { home.scheduled },
                 BrowserFeature { home.pages },
                 QuickActionFeature({ home.quickActions }) { features.quickSteps },
-                PhoneFeature({ home.phone }, { home.notices }, { home.nearby }, { home.sensors }, home::sendRecording),
-                LightFeature { home.sensors },
+                PhoneFeature({ home.phone }, { home.notices }, { home.nearby }, { home.sensors }, { home.readGate }, home::sendRecording),
+                LightFeature({ home.sensors }) { home.readGate },
                 WakeWordFeature({ home.wakeWord }, home::deleteOwnWakeWord),
             ), DeviceSteps(home.volume).all)
             return features

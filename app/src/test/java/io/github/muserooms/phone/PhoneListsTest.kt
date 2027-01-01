@@ -13,11 +13,11 @@ import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.refuses
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.calls.PastCall
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -47,20 +47,19 @@ class PhoneListsTest {
         override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
     }
 
+    private val gate = MuseReadGate()
+
     @Before
     fun copied() {
         ShadowContentResolver.registerProviderInternal(CallLog.AUTHORITY, Table(calls))
         ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, Table(contacts))
         contacts += arrayOf(1L, "Hanako Yamada", null, "090-0000-0001", Phone.TYPE_MOBILE)
         shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG)
-        for (what in listOf(MuseReads.CALLS, MuseReads.CONTACTS)) MuseReadGate.setAlways(what, true)
+        for (what in listOf(MuseReads.CALLS, MuseReads.CONTACTS)) gate.setAlways(what, true)
     }
 
-    @After
-    fun forget() = MuseReadGate.forgetOwner()
-
     private fun call(minutesAgo: Long, type: Int, number: String?) { calls += arrayOf(System.currentTimeMillis() - minutesAgo * 60_000, type, number) }
-    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneLists.calls(app, notices, kind, query, 20) }
+    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneLists.calls(gate, app, notices, kind, query, 20) }
     private fun JSONObject.each(key: String) = getJSONArray("calls").let { a -> List(a.length()) { a.getJSONObject(it).optString(key) } }
 
     @Test
@@ -88,9 +87,17 @@ class PhoneListsTest {
     fun `a contact is found with all it needs to tell the numbers apart`() {
         contacts += arrayOf(1L, "Hanako Yamada", null, "03-0000-0001", Phone.TYPE_WORK)
         contacts += arrayOf(2L, "Taro Sample", null, "090-0000-0003", Phone.TYPE_MOBILE)
-        val found = runBlocking { PhoneLists.contacts(app, "Hanako") }
+        val found = runBlocking { PhoneLists.contacts(gate, app, "Hanako") }
         assertEquals(1, found.getInt("count"))
         val numbers = found.getJSONArray("contacts").getJSONObject(0).getJSONArray("numbers")
         assertEquals(listOf("mobile", "work"), List(numbers.length()) { numbers.getJSONObject(it).getString("kind") })
+    }
+
+    @Test
+    fun `without the owner's yes Muse gets neither calls nor contacts`() {
+        call(5, CallLog.Calls.MISSED_TYPE, "090-0000-0001")
+        val asks = MuseReadGate()
+        asks.refuses(MuseReads.CALLS) { PhoneLists.calls(asks, app, notices, null, "", 20) }
+        asks.refuses(MuseReads.CONTACTS) { PhoneLists.contacts(asks, app, "Hanako") }
     }
 }

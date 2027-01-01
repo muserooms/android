@@ -1,5 +1,6 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.assertRefused
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -32,7 +33,7 @@ class OwnersOnlyTest {
 
     @Test
     fun `each of them asks first whose Muse it is`() {
-        val all = recordings + wakeWord + LightCommands(noSensors()).commands(guard)
+        val all = recordings + wakeWord + LightCommands(noSensors(), MuseReadGate()).commands(guard)
         for (command in all) assertRefused("unpaired") { all.run(command.name, *params) }
         assertEquals(all.size, asked)
     }

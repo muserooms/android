@@ -3,6 +3,7 @@ package io.github.muserooms.phone.recording
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.assertRefused
 import io.github.muserooms.link.closedSession
 import io.github.muserooms.state.MuseRoomsUiState
@@ -64,13 +65,13 @@ class PhoneRecordingsTest {
 
     @Test fun anEchoShowWithoutPhoneCallsHasNoRecordingToSend() {
         takesCalls = false
-        assertRefused("unavailable") { runBlocking { appStarts().send(closedSession(), 1) } }
+        assertRefused("unavailable") { runBlocking { appStarts().send(MuseReadGate(), closedSession(), 1) } }
     }
 
     /** The file with the owner's chats is damaged: the main chat is not what they chose. */
     @Test fun whileTheChosenChatIsUnknownNothingIsSent() {
         val recordings = appStarts()
         state.value = MuseRoomsUiState(chats = null)
-        assertRefused("unavailable") { runBlocking { recordings.send(closedSession(), 1) } }
+        assertRefused("unavailable") { runBlocking { recordings.send(MuseReadGate(), closedSession(), 1) } }
     }
 }

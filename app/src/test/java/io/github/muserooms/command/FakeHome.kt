@@ -1,5 +1,6 @@
 package io.github.muserooms.command
 
+import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.browser.SpaceControls
@@ -38,6 +39,7 @@ internal class FakeHome(private val wakeWords: WakeWords = WakeWords({ null }), 
     override val quickActions = QuickActions()
     override val pages = SpaceControls()
     override val scene = RoomControls()
+    override val readGate = MuseReadGate()
     override val nearby = PhoneNearby { phone }
     override val sensors = noSensors()
     override val notices = PhoneNotices({ null }) { null }

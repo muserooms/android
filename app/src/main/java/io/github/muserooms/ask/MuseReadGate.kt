@@ -26,13 +26,15 @@ enum class MuseReads(internal val key: String, internal val refusal: String) {
  * Asks the owner before Muse reads something of the phone: no, yes this time, or yes from now on, which is
  * remembered for each [MuseReads] and can be taken back. One question at a time.
  */
-object MuseReadGate {
+internal class MuseReadGate {
     /** A question that waits for the owner. [detail]: what Muse looks for, to show with it; may be empty. */
     class Question internal constructor(val what: MuseReads, val detail: String) : OwnerQuestion<OwnerAsk.Answer>()
 
-    /** Shared with the phone's notifications, which were the first to be asked for. */
-    const val PREFS = "phone_notices"
-    private const val WAIT_MS = 40_000L
+    companion object {
+        /** Shared with the phone's notifications, which were the first to be asked for. */
+        const val PREFS = "phone_notices"
+        private const val WAIT_MS = 40_000L
+    }
 
     @Volatile private var prefs: SharedPreferences? = null
     private val _always = MutableStateFlow(emptySet<MuseReads>())
