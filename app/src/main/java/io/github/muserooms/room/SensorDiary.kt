@@ -1,6 +1,7 @@
 package io.github.muserooms.room
 
 import android.util.Log
+import io.github.muserooms.base.RightClock
 import io.github.muserooms.base.SealedFile
 import io.github.muserooms.base.oneRound
 import java.io.IOException
@@ -74,11 +75,8 @@ internal class SensorDiary(
         log.lines(part, zone)
     }
 
-    /**
-     * The time, or null while the clock is not right: an Echo Show has no battery, so after a power cut it starts at a
-     * date long past, until the network tells the time. This app was not there yet at that date.
-     */
-    private fun rightNow(): Long? = source.clock().takeIf { it >= source.installedAt() }
+    private val right = RightClock(source::installedAt, source::clock)
+    private fun rightNow(): Long? = right.now()
 
     private fun keep(reading: SensorReading) {
         // A reading of a wrong time tells nothing, and would push the right ones out.

@@ -1,6 +1,7 @@
 package io.github.muserooms.notice
 
 import io.github.muserooms.FakeContext
+import io.github.muserooms.base.RightClock
 import io.github.muserooms.link.FakeControlLink
 import io.github.muserooms.link.FakeMuse
 import io.github.muserooms.link.OpenSession
@@ -38,8 +39,10 @@ class NoticeSenderTest {
     private val link = FakeControlLink()
     private var now = 0L
     private var whileWaiting = {}
+    private var installed = 0L
+    private val clock = RightClock({ installed })
     private val sender by lazy {
-        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it; whileWaiting() })
+        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, clock, { now }, { now += it; whileWaiting() })
     }
     private val today = LocalDate.of(2030, 1, 7)
     private val asked = NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
@@ -81,7 +84,7 @@ class NoticeSenderTest {
         store.saveNewPairing(testPairing("owner"))
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        val sender = NoticeSender(scope, state, { store }, link, { now }, { now += it })
+        val sender = NoticeSender(scope, state, { store }, link, clock, { now }, { now += it })
         repeat(2) { sender.ensureLoop() }
         scope.cancel()
         assertEquals("looked for the link its four minutes, once", 240_000L, now)
@@ -91,7 +94,19 @@ class NoticeSenderTest {
         state.value = MuseRoomsUiState(isPaired = false)
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        NoticeSender(scope, state, { store }, link, { now }, { now += it }).ensureLoop()
+        NoticeSender(scope, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
+        scope.cancel()
+        assertEquals(0, link.asked)
+        assertNull("still to come", kept.lastRun)
+    }
+
+    /** After a power cut, until the network tells the time. */
+    @Test fun whileTheClockIsNotRightNothingIsDue() {
+        store.saveNewPairing(testPairing("owner"))
+        dueNow()
+        installed = System.currentTimeMillis() + 3_600_000L
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        NoticeSender(scope, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
         scope.cancel()
         assertEquals(0, link.asked)
         assertNull("still to come", kept.lastRun)

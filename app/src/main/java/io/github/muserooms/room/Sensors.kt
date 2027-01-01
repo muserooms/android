@@ -6,6 +6,7 @@ import android.util.Log
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.SealedFile
+import io.github.muserooms.base.installedAt
 import io.github.muserooms.device.DeviceProfile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import java.io.File
@@ -58,7 +59,7 @@ object Sensors {
     private val source = object : SensorDiary.Source {
         override val logging get() = _logging.value
         override fun clock() = System.currentTimeMillis()
-        override fun installedAt() = context?.let { runCatching { it.packageManager.getPackageInfo(it.packageName, 0).lastUpdateTime }.getOrNull() } ?: 0L
+        override fun installedAt() = context?.installedAt() ?: 0L
         override suspend fun measure() = now()
     }
 

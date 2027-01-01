@@ -45,6 +45,15 @@ class NoticeScheduleTest {
         assertFalse(NoticeControls.isDue(n.copy(lastRun = LocalDate.of(2026, 12, 28)), at("23:56", 27)))
     }
 
+    /** A late evening's notice whose link came back only after midnight. */
+    @Test fun anEveningsNoticeMayBeLateAfterMidnight() {
+        val n = notice("23:55", setOf(DayOfWeek.SUNDAY))
+        assertTrue(NoticeControls.isDue(n, at("00:40", 28)))
+        assertFalse("an hour late", NoticeControls.isDue(n, at("00:46", 28)))
+        assertFalse("asked for before midnight", NoticeControls.isDue(n.copy(lastRun = LocalDate.of(2026, 12, 27)), at("00:40", 28)))
+        assertFalse("Saturday's is not one of them", NoticeControls.isDue(n, at("00:40", 27)))
+    }
+
     @Test fun sentAgainOnlyWhenItSurelyNeverArrived() {
         for (said in listOf("WebSocket not connected", "WebSocket send failed", "Chat request rejected", "Chat request refused: HTTP 404"))
             assertTrue(said, NoticeControls.neverArrived(java.io.IOException(said)))
