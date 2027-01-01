@@ -9,6 +9,8 @@ internal interface FullContent {
     val title: String
     /** Its place among others one can go to from here; null when it stands alone. */
     val place: Place? get() = null
+    /** Another takes its place: it can still be seen for a moment, but need not move any more. */
+    fun leaving() {}
     /** It has left the screen: what it holds can go. */
     fun gone() {}
 
