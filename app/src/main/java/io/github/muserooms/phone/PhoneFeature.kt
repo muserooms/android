@@ -1,6 +1,7 @@
 package io.github.muserooms.phone
 
 import android.content.Context
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.Feature
 import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.QuickStep
@@ -8,18 +9,22 @@ import io.github.muserooms.base.forgetEach
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.AppIcons
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.sensor.SensorLog
+import io.github.muserooms.sensor.Sensors
 import java.io.File
 import org.json.JSONObject
 
 /** What Muse may ask of the owner's phone; the phone itself is [OwnerPhone]. [sendRecording] sends the recording of a call by its number (1: the latest) to Muse. */
 internal class PhoneFeature(
     private val phone: () -> AskedPhone, private val notices: () -> PhoneNotices,
+    private val nearby: () -> PhoneNearby, private val sensors: () -> Sensors,
     private val sendRecording: suspend (LinkSession, Int) -> JSONObject,
 ) : Feature {
     override val topic = "phone"
     override fun guide() = PhoneGuide.GUIDE
     override fun commands(scope: FeatureScope) =
-        PhoneCommands.commands(scope.checkPaired, scope.context, phone(), notices()) { sendRecording(scope.session, it) } +
+        PhoneCommands.commands(scope.checkPaired, scope.context, phone(), notices(), nearby(),
+            nearbyLog = { sensors().tell(MuseReads.NEARBY, SensorLog.NEARBY) }) { sendRecording(scope.session, it) } +
             RecordingCommands.commands(scope.checkPaired, phone())
     override val quickSteps get() = listOf(QuickStep("phone.hang_up", inPhrases = false))
     override fun ownerFiles(filesDir: File) =

@@ -6,8 +6,8 @@ import io.github.muserooms.base.FeatureScope
 import java.io.File
 
 /** Its log also holds whether the owner was near. */
-internal object LightFeature : Feature {
-    override fun commands(scope: FeatureScope) = LightCommands.commands(scope.checkPaired)
+internal class LightFeature(private val sensors: () -> Sensors) : Feature {
+    override fun commands(scope: FeatureScope) = LightCommands(sensors()).commands(scope.checkPaired)
     override fun ownerFiles(filesDir: File) = listOf(Sensors.LOG_FILE, Sensors.PLAIN_LOG_FILE).map { File(filesDir, it) }
-    override suspend fun forgetOwner(context: Context) = Sensors.forget()
+    override suspend fun forgetOwner(context: Context) = sensors().forget()
 }

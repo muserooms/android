@@ -147,6 +147,8 @@ object MuseRoomsRuntime {
     internal val volume = CallVolume({ appContext })
     internal val music = BluetoothMusic({ appContext }, volume)
     internal val scheduled = NoticeControls()
+    internal val nearby = PhoneNearby { askedPhone }
+    internal val sensors = Sensors({ appContext }, scope, nearby::seen) { _state.value.resting }
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
     internal val phoneNotices = PhoneNotices({ appContext }, ::museLines)
     private val earcons = EarconPlayer(volume::chimeVolume)
@@ -172,6 +174,8 @@ object MuseRoomsRuntime {
         override val notices get() = phoneNotices
         override val widgets get() = this@MuseRoomsRuntime.widgets
         override val scheduled get() = this@MuseRoomsRuntime.scheduled
+        override val nearby get() = this@MuseRoomsRuntime.nearby
+        override val sensors get() = this@MuseRoomsRuntime.sensors
         override val phone get() = askedPhone
         override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
@@ -346,7 +350,7 @@ object MuseRoomsRuntime {
         restoreSettings(ctx)
         startPhone(ctx)
         music.start()
-        Sensors.start(ctx, scope, { PhoneNearby.seen(phone) }) { _state.value.resting }
+        sensors.start()
         // Killed in the middle of it: the last owner's data goes now, once the features know where theirs is.
         if (ownerLeft) scope.launch { ownerData.forget(ctx) }
         ensureBackgroundLoops()

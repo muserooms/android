@@ -3,6 +3,7 @@ package io.github.muserooms.admin
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.notice.iphone.Ancs
@@ -10,8 +11,8 @@ import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneLists
-import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.sensor.LightCommands
+import io.github.muserooms.sensor.SensorLog
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
@@ -115,10 +116,10 @@ private fun BroadcastReceiver.testMuseReads(context: Context, intent: Intent) {
             val sensors = intent.getStringExtra("sensors")
             val r = runCatching {
                 when {
-                    sensors == "light" -> LightCommands.now()
-                    sensors == "light_log" -> LightCommands.log()
-                    sensors == "nearby" -> PhoneNearby.tell(MuseRoomsRuntime.askedPhone)
-                    sensors == "nearby_log" -> PhoneNearby.log()
+                    sensors == "light" -> LightCommands(MuseRoomsRuntime.sensors).now()
+                    sensors == "light_log" -> LightCommands(MuseRoomsRuntime.sensors).log()
+                    sensors == "nearby" -> MuseRoomsRuntime.nearby.tell()
+                    sensors == "nearby_log" -> MuseRoomsRuntime.sensors.tell(MuseReads.NEARBY, SensorLog.NEARBY)
                     intent.getBooleanExtra("calls", false) -> PhoneLists.calls(context, MuseRoomsRuntime.phoneNotices, null, query.orEmpty(), 100)
                     query != null -> PhoneLists.contacts(context, query)
                     else -> MuseRoomsRuntime.phoneNotices.listForMuse(1)

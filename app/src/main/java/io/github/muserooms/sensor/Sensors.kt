@@ -23,34 +23,35 @@ import org.json.JSONObject
  * The light, the screen's brightness and whether the owner is near: now, and over the last day ([SensorDiary]).
  * The log stays on this device, encrypted. Muse gets the light and the nearness each with a yes of its own ([LightCommands] and the commands of the phone).
  */
-object Sensors {
-    /** With the question on the screen: Muse wants the log, not the values of the moment. */
-    const val LOG = "log"
-    const val LOG_FILE = "sensors.sealed"
-    /** From before it was encrypted. */
-    const val PLAIN_LOG_FILE = "sensors.txt"
-    private const val TAG = "MuseRoomsSensors"
-    private const val PREFS = "sensors"
-
-    @Volatile private var context: Context? = null
-    @Volatile private var diary: SensorDiary? = null
-    private lateinit var scope: CoroutineScope
-    private lateinit var owner: suspend () -> OwnerSeen?
+internal class Sensors(
+    private val context: () -> Context?,
+    private val scope: CoroutineScope,
+    /** Whether the owner is near; null when no phone tells it. */
+    private val owner: suspend () -> OwnerSeen?,
     /** The screen rests now. */
-    private lateinit var resting: () -> Boolean
+    private val resting: () -> Boolean,
+) {
+    companion object {
+        /** With the question on the screen: Muse wants the log, not the values of the moment. */
+        const val LOG = "log"
+        const val LOG_FILE = "sensors.sealed"
+        /** From before it was encrypted. */
+        const val PLAIN_LOG_FILE = "sensors.txt"
+        private const val TAG = "MuseRoomsSensors"
+        private const val PREFS = "sensors"
+    }
+
+    @Volatile private var diary: SensorDiary? = null
 
     private val _logging = MutableStateFlow(true)
     /** The owner's switch for the log. */
     val logging: StateFlow<Boolean> = _logging
 
+    /** Keeps the log, once the app has a context; once only. */
     @Synchronized
-    internal fun start(ctx: Context, scope: CoroutineScope, owner: suspend () -> OwnerSeen?, resting: () -> Boolean) {
-        if (context != null) return
-        this.scope = scope
-        this.owner = owner
-        this.resting = resting
-        // Last: with it, the others may be used.
-        context = ctx.applicationContext
+    fun start() {
+        val ctx = context() ?: return
+        if (diary != null) return
         _logging.value = prefs()?.getBoolean("log", true) ?: true
         val file = SealedFile(File(ctx.filesDir, LOG_FILE), File(ctx.filesDir, PLAIN_LOG_FILE), AndroidKeystoreSealer("muserooms-sensors"))
         diary = SensorDiary(file, scope + Dispatchers.IO, source).also { it.start() }
@@ -59,11 +60,11 @@ object Sensors {
     private val source = object : SensorDiary.Source {
         override val logging get() = _logging.value
         override fun clock() = System.currentTimeMillis()
-        override fun installedAt() = context?.installedAt() ?: 0L
+        override fun installedAt() = context()?.installedAt() ?: 0L
         override suspend fun measure() = now()
     }
 
-    private fun prefs() = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs() = context()?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Off also deletes what was kept. */
     fun setLogging(on: Boolean) {
@@ -77,19 +78,19 @@ object Sensors {
     suspend fun forget() { withContext(Dispatchers.IO) { diary?.forget() } }
 
     /** Measures now; null before the app is ready. */
-    internal suspend fun now(): SensorReading? {
-        val ctx = context ?: return null
+    suspend fun now(): SensorReading? {
+        val ctx = context() ?: return null
         val seen = owner()
         return SensorReading(System.currentTimeMillis(), LightSensor.read(ctx), screen(ctx), seen?.place.orEmpty(), seen?.dbm)
     }
 
-    internal data class Light(val lux: Int?, val screen: Int?)
+    data class Light(val lux: Int?, val screen: Int?)
 
     /** The light alone; null before the app is ready. */
-    internal suspend fun light(): Light? = context?.let { Light(LightSensor.read(it), screen(it)) }
+    suspend fun light(): Light? = context()?.let { Light(LightSensor.read(it), screen(it)) }
 
     /** [part] of the log for Muse, once the owner allows [what]. */
-    internal suspend fun tell(what: MuseReads, part: SensorLog.Part): JSONObject {
+    suspend fun tell(what: MuseReads, part: SensorLog.Part): JSONObject {
         if (!_logging.value) return JSONObject().put("logging", false)
         MuseReadGate.pass(what, LOG)
         val lines = diary?.lines(part).orEmpty()

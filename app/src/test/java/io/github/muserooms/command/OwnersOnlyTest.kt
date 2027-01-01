@@ -32,7 +32,7 @@ class OwnersOnlyTest {
 
     @Test
     fun `each of them asks first whose Muse it is`() {
-        val all = recordings + wakeWord + LightCommands.commands(guard)
+        val all = recordings + wakeWord + LightCommands(noSensors()).commands(guard)
         for (command in all) assertRefused("unpaired") { all.run(command.name, *params) }
         assertEquals(all.size, asked)
     }

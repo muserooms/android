@@ -7,11 +7,13 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import org.json.JSONObject
 
 /** The light around the Echo Show and its screen's brightness, for Muse: now, or the last day. Both only with the owner's yes. */
-internal object LightCommands {
-    private const val WORDS = "light_lux is the light around the Echo Show (a dark room is below about 10, a lit one about 50 to 500), " +
-        "screen_percent how bright its screen is. "
-    private const val ASKS = "Unless the owner allowed it for good, the Echo Show first asks them on screen, and they answer there or " +
-        "by voice (許可, 今後も許可 or 拒否); the call waits up to 40 s for it. Do not call it again while it waits."
+internal class LightCommands(private val sensors: Sensors) {
+    private companion object {
+        const val WORDS = "light_lux is the light around the Echo Show (a dark room is below about 10, a lit one about 50 to 500), " +
+            "screen_percent how bright its screen is. "
+        const val ASKS = "Unless the owner allowed it for good, the Echo Show first asks them on screen, and they answer there or " +
+            "by voice (許可, 今後も許可 or 拒否); the call waits up to 40 s for it. Do not call it again while it waits."
+    }
 
     fun commands(guard: () -> Unit): List<Command> = listOf(
         Command(
@@ -35,9 +37,9 @@ internal object LightCommands {
 
     suspend fun now(): JSONObject {
         MuseReadGate.pass(MuseReads.LIGHT)
-        val light = Sensors.light() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+        val light = sensors.light() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         return JSONObject().put("light_lux", light.lux ?: JSONObject.NULL).put("screen_percent", light.screen ?: JSONObject.NULL)
     }
 
-    suspend fun log(): JSONObject = Sensors.tell(MuseReads.LIGHT, SensorLog.LIGHT)
+    suspend fun log(): JSONObject = sensors.tell(MuseReads.LIGHT, SensorLog.LIGHT)
 }

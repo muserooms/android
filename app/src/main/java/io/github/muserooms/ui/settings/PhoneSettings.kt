@@ -4,7 +4,6 @@ import android.app.Activity
 import android.widget.Switch
 import android.widget.TextView
 import io.github.muserooms.R
-import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.MuseRoomsUiState
 
@@ -61,7 +60,7 @@ internal class PhoneSettings(
         // Which of the iPhone's apps may show their notifications here.
         pane.row(activity.getString(R.string.settings_row_phone_notices)).option(activity.getString(R.string.settings_action_change)) { phoneNotices.show() }
         // Kept on this device; Muse gets it only with the owner's yes.
-        sensorLogSwitch = activity.museSwitch(activity.getString(R.string.settings_row_sensor_log)) { Sensors.setLogging(it) }
+        sensorLogSwitch = activity.museSwitch(activity.getString(R.string.settings_row_sensor_log)) { app.sensors.setLogging(it) }
         pane.row(activity.getString(R.string.settings_row_sensor_log)).addView(sensorLogSwitch, 90, 60)
         // What of the iPhone Muse may see: its notifications, calls and contacts.
         pane.row(activity.getString(R.string.settings_row_muse_access)).option(activity.getString(R.string.settings_action_change)) { museAccess.show() }
@@ -77,6 +76,6 @@ internal class PhoneSettings(
         phoneAutoSwitch.isChecked = st.phoneAutoConnect
         phoneAutoSwitch.alpha = if (st.phoneCanReach) 1f else 0.45f
         recordCallsSwitch.isChecked = st.recordCalls
-        sensorLogSwitch.isChecked = Sensors.logging.value
+        sensorLogSwitch.isChecked = app.sensors.logging.value
     }
 }
