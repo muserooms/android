@@ -201,7 +201,7 @@ All notable changes to this fork are recorded here. The format follows
   (`AudioCaptureLoop`). The next one to listen stopped the one before it, but never began when it was replaced at once.
 - A tap on Muse starts a conversation also while her avatar is not there, as when it could not be fetched (`RoundFrame.span`). Her place was taken
   for the left edge of the screen, so a tap anywhere opened the talk card.
-- The browser has a switch for desktop sites, one for all sites and kept (`DesktopMode`). Pages get the user agent and the client hints of Chrome on
+- Muse switches the browser to desktop sites when asked (`browser.desktop`), for all sites and kept (`DesktopMode`). Pages get the user agent and the client hints of Chrome on
   Linux, without the device's name, and are shown whole (`SiteIdentity`).
 - Sites in the browser may play protected videos (`RESOURCE_PROTECTED_MEDIA_ID`). Every such request was refused before. The camera and the
   microphone still are.

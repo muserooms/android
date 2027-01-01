@@ -16,5 +16,12 @@ internal class PageBridge(private val panel: MuseWebPanel, private val onUsed: (
         panel.isOpen && panel.back(fromMuse = true)
     }
 
+    override suspend fun desktop(): Boolean = withContext(Dispatchers.Main) { panel.desktop }
+
+    override suspend fun setDesktop(on: Boolean) = withContext(Dispatchers.Main) {
+        onUsed()
+        panel.desktop = on
+    }
+
     override suspend fun settle(maxMs: Long) = withContext(Dispatchers.Main) { panel.settle(maxMs) }
 }

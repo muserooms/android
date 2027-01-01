@@ -75,6 +75,8 @@ class BrowserControlsTest {
             override suspend fun eval(script: String): String { during(); return "\"{\\\"text\\\":\\\"secret\\\"}\"" }
             override suspend fun back() = false
             override suspend fun settle(maxMs: Long) = Unit
+            override suspend fun desktop() = false
+            override suspend fun setDesktop(on: Boolean) = Unit
         }
         try { kotlinx.coroutines.runBlocking { BrowserControls.perform("read", org.json.JSONObject()) } } finally { BrowserControls.bridge = null }
     }
@@ -89,7 +91,7 @@ class BrowserControlsTest {
 
     @Test fun badArgumentsAreTheCallersMistake() {
         BrowserControls.reset()
-        for ((name, params) in listOf("click" to "{}", "click" to """{"id":"x"}""", "type" to """{"id":1}""", "scroll" to "{}")) {
+        for ((name, params) in listOf("click" to "{}", "click" to """{"id":"x"}""", "type" to """{"id":1}""", "scroll" to "{}", "desktop" to "{}")) {
             try {
                 kotlinx.coroutines.runBlocking { BrowserControls.perform(name, org.json.JSONObject(params)) }
                 org.junit.Assert.fail("accepted $name $params")
@@ -107,6 +109,9 @@ class BrowserControlsTest {
         override suspend fun eval(script: String): String { steps += "script"; return org.json.JSONObject.quote(left.removeFirst()) }
         override suspend fun back(): Boolean { steps += "back"; return canGoBack }
         override suspend fun settle(maxMs: Long) { steps += "settle" }
+        private var computers = false
+        override suspend fun desktop() = computers
+        override suspend fun setDesktop(on: Boolean) { steps += "desktop $on"; computers = on }
     }
 
     private fun on(page: Page?, name: String, params: String = "{}"): org.json.JSONObject {
@@ -141,7 +146,26 @@ class BrowserControlsTest {
         assertEquals("Before", on(Page("""{"title":"Before"}"""), "back").getJSONObject("page").getString("title"))
     }
 
+    @Test fun pagesForComputersAreAskedForByVoiceOnly() {
+        val page = Page("""{"title":"Wide"}""", """{"title":"Wide"}""")
+        val answer = on(page, "desktop", """{"on":true}""")
+        assertTrue(answer.getBoolean("desktop"))
+        assertEquals("Wide", answer.getJSONObject("page").getString("title"))
+        assertEquals("the page is read once it has loaded anew", listOf("desktop true", "settle", "script"), page.steps)
+        assertTrue("Muse can tell which pages show", on(page, "read").getBoolean("desktop"))
+    }
+
+    @Test fun whileMuseIsSwitchedOffThePagesStayAsTheyAre() {
+        val page = Page()
+        BrowserControls.bridge = page
+        BrowserControls.takeOver()
+        try {
+            io.github.muserooms.assertRefused("person_in_control") { kotlinx.coroutines.runBlocking { BrowserControls.perform("desktop", org.json.JSONObject("""{"on":true}""")) } }
+            assertEquals(emptyList<String>(), page.steps)
+        } finally { BrowserControls.bridge = null; BrowserControls.reset() }
+    }
+
     @Test fun withoutABrowserThereIsNothingToUse() {
-        for (name in listOf("read", "back", "scroll")) io.github.muserooms.assertRefused("not_open") { on(null, name, """{"direction":"down"}""") }
+        for (name in listOf("read", "back", "scroll", "desktop")) io.github.muserooms.assertRefused("not_open") { on(null, name, """{"direction":"down","on":true}""") }
     }
 }

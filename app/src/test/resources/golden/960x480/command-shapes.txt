@@ -36,6 +36,7 @@ browser.click 30000 id:INTEGER
 browser.type 30000 id:INTEGER text:STRING [submit:BOOLEAN]
 browser.scroll 30000 direction:STRING
 browser.back 30000
+browser.desktop 30000 on:BOOLEAN
 quick.add 30000 phrase:STRING steps:ARRAY
 quick.list 30000
 quick.remove 30000 phrase:STRING

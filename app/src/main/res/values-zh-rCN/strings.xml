@@ -79,7 +79,6 @@
     <string name="browser_address_hint">搜索或输入网址</string>
     <string name="cd_back">返回</string>
     <string name="browser_hand_to_muse">交给 Muse</string>
-    <string name="browser_desktop">桌面版网站</string>
     <string name="browser_page_says">来自 <xliff:g id="site" example="example.com">%1$s</xliff:g> 的消息</string>
     <string name="browser_leave_title">要离开此网页吗？</string>
     <string name="browser_leave_lead">你输入的内容可能不会保存。</string>
