@@ -81,7 +81,7 @@ class AutoUpdateTest {
 
     @Test
     fun `switched off it only checks`() {
-        room.hour = AppUpdater.OFF
+        room.hour = UpdateTimes.OFF
         start()
         pass(24 * 60)
         assertTrue(updates.isEmpty())

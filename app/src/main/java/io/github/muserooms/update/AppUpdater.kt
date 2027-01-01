@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
-import android.content.SharedPreferences
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.SystemClock
@@ -34,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
  *
  * Now and then it reads the latest release; a newer one shows on the standby screen ([available]).
  * It installs when the owner taps Update in the settings, or by itself at the hour the owner set
- * ([autoOn], [autoHour]). [Releases] finds and downloads it. The APK is installed only when the checksum
+ * ([UpdateTimes]). [Releases] finds and downloads it. The APK is installed only when the checksum
  * matches, the package is this app, the version code is higher and the signing certificate is the
  * one this app is signed with. It installs only when nothing would be cut off ([UpdateMoment]); as the device owner the app
  * installs without asking. After the install, `BootReceiver` starts the new version
@@ -43,26 +42,17 @@ import kotlinx.coroutines.sync.withLock
 internal object AppUpdater {
     private const val TAG = "AppUpdater"
     private const val INSTALLING = "installing"
-    const val ASK_AGAIN_MS = 60_000L
-    /** The hour automatic updates install at, until the owner picks another (or off). */
-    const val DEFAULT_HOUR = 3
-    const val OFF = -1
     private const val IDLE_POLL_MS = 30_000L
-    private const val PREFS = "app_update"
-    private const val KEY_HOUR = "auto_hour"
-    private const val KEY_ON = "auto_on"
-    private const val KEY_DAY = "auto_day"
     private const val STATUS_ACTION = "io.github.muserooms.UPDATE_STATUS"
 
     /** A newer version and the day it was released ("2026-12-28", or empty). */
     data class Found(val version: String, val date: String)
 
-    private val _autoOn = MutableStateFlow(true)
+    private val times = UpdateTimes()
     /** Whether a newer release installs by itself every day at [autoHour]. */
-    val autoOn: StateFlow<Boolean> = _autoOn
-    private val _autoHour = MutableStateFlow(DEFAULT_HOUR)
+    val autoOn: StateFlow<Boolean> get() = times.on
     /** The hour (0-23) a newer release installs by itself while [autoOn]. */
-    val autoHour: StateFlow<Int> = _autoHour
+    val autoHour: StateFlow<Int> get() = times.hour
     private val _available = MutableStateFlow<Found?>(null)
     /** The newer version found by the last check, shown on the standby screen. */
     val available: StateFlow<Found?> = _available
@@ -74,7 +64,6 @@ internal object AppUpdater {
     val notInstalled: SharedFlow<Unit> = _notInstalled
     /** The owner asked for the update that runs, so its end is told. */
     @Volatile private var asked = false
-    private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
     /** Who puts the new version on the device. */
     var installer: (Context) -> AppInstaller = ::OwnerInstaller
@@ -83,23 +72,13 @@ internal object AppUpdater {
 
     fun load(ctx: Context) {
         appContext = ctx.applicationContext
-        prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).also {
-            _autoOn.value = it.getBoolean(KEY_ON, true)
-            _autoHour.value = it.getInt(KEY_HOUR, DEFAULT_HOUR).takeIf { h -> h in 0..23 } ?: DEFAULT_HOUR
-        }
+        times.load(ctx)
         File(ctx.cacheDir, "update").deleteRecursively()
     }
 
-    fun setAutoOn(on: Boolean) {
-        _autoOn.value = on
-        prefs?.edit()?.putBoolean(KEY_ON, on)?.apply()
-    }
+    fun setAutoOn(on: Boolean) = times.setOn(on)
 
-    fun setAutoHour(hour: Int) {
-        if (hour !in 0..23) return
-        _autoHour.value = hour
-        prefs?.edit()?.putInt(KEY_HOUR, hour)?.apply()
-    }
+    fun setAutoHour(hour: Int) = times.setHour(hour)
 
     /** Whether this app can update itself: a release build that is the device owner. */
     fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { installer(it).allowed } == true
@@ -113,10 +92,8 @@ internal object AppUpdater {
     }
 
     private fun auto(busy: () -> Boolean) = object : AutoUpdate.Room {
-        override val hour get() = if (_autoOn.value) _autoHour.value else OFF
-        override var doneDay: String?
-            get() = prefs?.getString(KEY_DAY, null)
-            set(day) { prefs?.edit()?.putString(KEY_DAY, day)?.apply() }
+        override val hour get() = times.installsAt
+        override var doneDay by times::doneDay
         override fun now(): LocalDateTime = LocalDateTime.now()
         override fun clock() = System.currentTimeMillis()
         override fun elapsed() = SystemClock.elapsedRealtime()
@@ -125,32 +102,26 @@ internal object AppUpdater {
         override fun note(text: String) { AppUpdater.note(text) }
     }
 
-    /**
-     * The latest release when it is newer, or null; sets [available]. GitHub is asked at most once in [ASK_AGAIN_MS],
-     * whoever wants to know (the settings, Muse, an update): until then the last answer stands, a failure too.
-     */
-    suspend fun check(): Releases.Release? = checking.withLock {
-        lastAnswer?.takeIf { waitMs(it.at, SystemClock.elapsedRealtime()) > 0 }?.let { return@withLock it.release.getOrThrow() }
-        _working.value = true
-        try {
-            val answer = try { Result.success(Releases.latest()) } catch (e: IOException) { Result.failure(e) }
-            lastAnswer = Answer(SystemClock.elapsedRealtime(), answer)
-            answer.onSuccess { newer ->
-                _available.value = newer?.let { Found(it.version, it.date) }
-                if (newer != null) note("found ${newer.version}")
-            }.onFailure { note("check failed: ${it.message}") }
-            answer.getOrThrow()
-        } finally { _working.value = running.isLocked }
-    }
+    private val releases = UpdateCheck(::askGitHub)
 
-    private class Answer(val at: Long, val release: Result<Releases.Release?>)
-    private val checking = Mutex()
-    @Volatile private var lastAnswer: Answer? = null
+    /** The latest release when it is newer, or null, see [UpdateCheck]; sets [available]. */
+    suspend fun check(): Releases.Release? = releases.latest()
 
     /** How long until GitHub may be asked again; 0 when it may now. */
-    fun checkAgainInMs(): Long = lastAnswer?.let { waitMs(it.at, SystemClock.elapsedRealtime()) } ?: 0L
+    fun checkAgainInMs(): Long = releases.againInMs()
 
-    fun waitMs(askedAt: Long, now: Long): Long = (askedAt + ASK_AGAIN_MS - now).coerceIn(0L, ASK_AGAIN_MS)
+    private fun askGitHub(): Releases.Release? {
+        _working.value = true
+        return try {
+            val newer = Releases.latest()
+            _available.value = newer?.let { Found(it.version, it.date) }
+            if (newer != null) note("found ${newer.version}")
+            newer
+        } catch (e: IOException) {
+            note("check failed: ${e.message}")
+            throw e
+        } finally { _working.value = running.isLocked }
+    }
 
     /** [update] because the owner asked: when it ends without an install, [notInstalled] tells. */
     suspend fun updateAsked(busy: () -> Boolean) {
