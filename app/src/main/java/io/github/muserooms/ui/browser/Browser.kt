@@ -21,13 +21,13 @@ internal class Browser(activity: Activity, geo: ScreenGeometry, private val page
         pages.browser.bridge = PageBridge(panel, onUsed)
     }
 
-    /** Opens and closes the page as asked; [onAsked] comes before each, [onChanged] after. */
-    fun follow(scope: CoroutineScope, onAsked: () -> Unit, onChanged: () -> Unit) {
+    /** Opens and closes the page as asked: [onOpen] or [onClose] comes before, [onChanged] after. */
+    fun follow(scope: CoroutineScope, onOpen: () -> Unit, onClose: () -> Unit, onChanged: () -> Unit) {
         scope.launch { pages.browser.allowed.collect { panel.showControl(it) } }
         scope.launch { pages.browser.control.collect { panel.setMuseWorking(it == BrowserControls.Control.MUSE) } }
         scope.launch {
             pages.open.collect { req ->
-                onAsked()
+                if (req != null) onOpen() else onClose()
                 // The page stays while the panel fades out, then goes.
                 if (req != null) panel.open(req.url) else panel.release(fadeMs = 420L)
                 onChanged()

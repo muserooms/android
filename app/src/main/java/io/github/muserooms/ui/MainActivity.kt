@@ -204,7 +204,7 @@ class MainActivity : Activity() {
         uiScope.launch { app.widgets.widgets.collect { owners.questions.askWidgetHosts() } }
         owners.follow()
         uiScope.launch { CallFailureCard(this@MainActivity, owners.cards, app.state, app.talk, rest::wakeForQuestion).follow() }
-        browser.follow(uiScope, onAsked = rest::usedAwake, onChanged = ::renderNow)
+        browser.follow(uiScope, onOpen = rest::usedAwake, onClose = rest::gone, onChanged = ::renderNow)
         clockJob = uiScope.launch { while (isActive) { everySecond(); delay(1000L - System.currentTimeMillis() % 1000L) } }
     }
 
@@ -407,7 +407,7 @@ class MainActivity : Activity() {
         canvas(ScreenLayer.SETUP, setup.view)
         browser = Browser(this, geo, app.pages, rest::used)
         layers.add(ScreenLayer.PAGE, browser.panel, whole())
-        full = FullPage(this, geo) { rest.usedAwake(); renderNow() }
+        full = FullPage(this, geo) { if (full.isOpen) rest.usedAwake() else rest.gone(); renderNow() }
         layers.add(ScreenLayer.FULL, full.view, whole())
         // Muse's mark, top left on every screen; its colour tells online or offline.
         mark = MuseMark(this, markArt) { app.state.value }

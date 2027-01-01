@@ -169,6 +169,18 @@ class RestKeeperTest {
     }
 
     @Test
+    fun `what goes from the screen ends no rest, and counts as use without one`() {
+        wait(9)
+        rest.gone()
+        wait(9)
+        assertFalse(resting)
+        wait(1)
+        assertTrue(resting)
+        rest.gone()
+        assertTrue(resting)
+    }
+
+    @Test
     fun `a new notice wakes the screen, and it goes back to the same rest`() {
         for (listens in listOf(false, true)) {
             host.setResting(true, listens)

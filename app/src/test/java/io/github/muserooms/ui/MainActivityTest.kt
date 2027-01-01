@@ -24,6 +24,7 @@ import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
+import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.ui.room.RoomView
 import io.github.muserooms.ui.standby.StandbyHost
 import io.github.muserooms.ui.standby.StandbyScreen
@@ -300,8 +301,27 @@ class MainActivityTest {
         MuseRoomsRuntime.pages.show(); screen.pass(1_000)
         screen.pass(11 * 60_000L)
         assertTrue(state.resting && state.restListens)
-        screen.pass(5 * 60_000L)
+        // Its going has nothing to show: the screen stays at rest.
+        repeat(6) { screen.pass(60_000L); assertTrue("minute ${12 + it}", state.resting && state.restListens) }
         assertNull(MuseRoomsRuntime.pages.open.value)
+        // A page that comes has.
+        MuseRoomsRuntime.pages.show(); screen.pass(1_000)
+        assertFalse(state.resting)
+    }
+
+    @Test
+    fun `a picture left on the whole screen goes without waking the Echo Show`() {
+        home()
+        show("picture_full")
+        val pictures = conversationPictures.full
+        screen.until { has("2 / 3") }
+        // It stays when the conversation ends.
+        show("standby")
+        pictures.open(pictures.look.value.all[1].id); screen.until { has("2 / 3") }
+        screen.pass(11 * 60_000L)
+        assertTrue(state.resting && state.restListens)
+        repeat(6) { screen.pass(60_000L); assertTrue("minute ${12 + it}", state.resting && state.restListens) }
+        assertNull(pictures.look.value.shown)
     }
 
     @Test

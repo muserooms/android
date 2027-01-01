@@ -125,6 +125,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Pictures and videos that Muse sends in a conversation show among the captions. Tap one or say "full screen" to see it on the whole screen, and say "next" for the next one.
 - The volume buttons and the top button work while a question of Muse or another card shows. Resting the screen with the top button closes the card.
 - While you pair with the Muse app, the screen tells what happens in the language you chose, no longer in Japanese only.
+- A page or a picture left open no longer wakes the resting screen when it closes by itself after 15 minutes.
 
 ## 0.5.0 - 2026-12-30
 
