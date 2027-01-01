@@ -15,6 +15,8 @@ import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.ui.common.FlowRow
+import io.github.muserooms.ui.common.ShortScroll
 import io.github.muserooms.ui.common.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -105,7 +107,7 @@ internal class OwnerQuestions(
     fun askWidgetHosts() {
         val st = state.value
         // It has time: not into a rest that the owner chose, but once they are back.
-        if (st.callFace != null || st.resting && !st.restListens) return
+        if (st.callFace != null || st.museCalling || st.museConnecting || st.resting && !st.restListens) return
         if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return
         val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
@@ -115,7 +117,9 @@ internal class OwnerQuestions(
             extra = { card ->
                 LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    hosts.forEach { h -> addView(card.chip(h), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = card.s(10) }) }
+                    val chips = FlowRow(activity, card.s(10)).apply { hosts.forEach { h -> addView(card.chip(h)) } }
+                    // More than fits scrolls, or the buttons would be off the screen.
+                    addView(ShortScroll(activity, most = card.s(TWO_ROWS), whenMore = card.s(ROW_AND_A_HALF)).apply { addView(chips) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(10) })
                     addView(activity.label(activity.getText(R.string.dialog_widget_hosts_note), card.s(17)).apply {
                         gravity = Gravity.START; setTextColor(0x99FFFFFF.toInt())
                     }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(18) })
@@ -132,5 +136,10 @@ internal class OwnerQuestions(
 
     fun dismissHosts() {
         hostsDialog?.dismiss()
+    }
+
+    private companion object {
+        const val TWO_ROWS = 106
+        const val ROW_AND_A_HALF = 78
     }
 }

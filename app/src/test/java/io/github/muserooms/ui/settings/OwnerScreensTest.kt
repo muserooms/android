@@ -110,6 +110,24 @@ class OwnerScreensTest {
         assertNull(OwnerAsk.callTarget)
     }
 
+    /** Nobody could press the card under them, and the question would run out. */
+    @Test
+    fun `the question whether to call somebody is not covered by what the owner had open`() {
+        owners.follow()
+        owners.openSettings()
+        pin.set("1234")
+        owners.gate.unlocked = false
+        owners.gate.withOwner {}
+        screen.settle()
+        assertTrue(owners.settingsOpen && owners.pinOpen)
+        scope.launch { CallOut.sample(PreviewSamples.of(Locale.JAPAN)) }
+        screen.settle()
+        assertFalse(owners.cover)
+        assertNotNull("still asked", CallOut.card.value)
+        OwnerAsk.callTarget!!(false)
+        screen.settle()
+    }
+
     @Test
     fun `with a PIN a yes said aloud makes no call, a no counts`() {
         pin.set("1234")

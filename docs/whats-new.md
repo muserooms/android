@@ -108,6 +108,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - With "Call mode" set to video, a widget or the player Muse shows now comes up beside the conversation, as it does without video.
 - "Let Muse do it", once you turn it off in the browser, now stays off when Muse closes the browser and opens it again.
 - Opening the Wi-Fi settings from the home screen, and changing the passcode in the setup, now ask for your passcode first.
+- Muse's calls, and the question whether to call someone, are no longer hidden behind a web page, the settings or another question.
 
 ## 0.5.0 - 2026-12-30
 

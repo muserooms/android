@@ -73,6 +73,10 @@ internal class RingCard(
     private val tick = Runnable { render(state.value) }
     /** A call wakes the screen once, when it comes; resting again during it is the owner's choice. */
     private val arrival = CallArrival()
+    /** Muse calls: to the rest of the screen that is a call like the phone's. */
+    private var museRang = false
+    /** The question on the card as it is drawn. */
+    private var asked: CallOut.Card? = null
     private val photo by lazy { CallerPhoto(scope, ContactPhotos(context)::of) { render(state.value) } }
     /** With its bold words. Read once: each reading makes a new text, which would look like a change. */
     private val unclearText by lazy { context.getText(R.string.ring_muse_unclear) }
@@ -108,10 +112,16 @@ internal class RingCard(
             CallArrival.Step.NONE -> Unit
         }
         if (st.callFace == null) host.noCall()
+        val museRings = st.callFace == null && st.museCalling
+        if (museRings != museRang) {
+            museRang = museRings
+            if (museRings) host.callComes() else host.callEnds()
+        }
+        asked = CallOut.card.value
         val look = look(st)
-        // Muse calling wakes the screen from rest, as a ringing phone would.
+        // The question whether to call, and Muse's own call after the owner had it rest again.
         if (look != null && st.callFace == null && st.resting) host.wake()
-        photo.follow(st.callFace?.caller ?: CallOut.card.value?.callee?.let { PhoneCaller(it.name, number = it.number) })
+        photo.follow(st.callFace?.caller ?: asked?.callee?.let { PhoneCaller(it.name, number = it.number) })
         look?.let { view.show(it, if (it.icon == CallLook.Icon.MUSE) still() else photo.bitmap) }
         view.removeCallbacks(tick)
         (st.callFace as? CallFace.Talking)?.let {
@@ -149,7 +159,7 @@ internal class RingCard(
             if (st.effectiveStage != ScreenStage.STANDBY && !st.phoneHeld || face is CallFace.Ringing && dismissed) return null
             return CallLook.of(face, SystemClock.elapsedRealtime(), st.hardwareMicMuted, st.phoneHeld, st.callRecording) { id, args -> context.getString(id, *args) }
         }
-        CallOut.card.value?.let { return CallLook.callOut(it.callee.name, numberAndKind(it.callee), it.placing) { id -> context.getString(id) } }
+        asked?.let { return CallLook.callOut(it.callee.name, numberAndKind(it.callee), it.placing) { id -> context.getString(id) } }
         val connecting = !st.museCalling && st.museConnecting
         if (!st.museCalling && !connecting) return null
         val topic = st.museCallTopic
@@ -176,7 +186,8 @@ internal class RingCard(
         val st = state.value
         host.touched()
         if (st.callFace == null) {
-            CallOut.card.value?.let { card ->
+            // The one that was drawn: another may have taken its place the moment before the press.
+            asked?.let { card ->
                 if (action == CallAction.CALL) host.withOwner(card) { card.answer(true) }
                 if (action == CallAction.CANCEL) card.answer(false)
             }

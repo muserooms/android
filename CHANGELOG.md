@@ -235,6 +235,9 @@ All notable changes to this fork are recorded here. The format follows
   again, so Muse could get past it (`SpaceControls.putAway`).
 - Android's Wi-Fi settings, opened by holding the notice line while there is no network, ask for the passcode, as the settings do.
 - The setup's passcode step asks for the passcode in use before a new one is set (`OwnerGate.setNewPin`).
+- When Muse calls, an open web page, the settings and questions make room for its card, as they do for a call of the phone. The question whether to call
+  someone is no longer hidden under the settings, the passcode pad or a widget's question. A press on it answers for the person it showed.
+- The question about a widget's hosts keeps its buttons on the screen however many hosts there are, and the notice line no longer shows through a call card.
 
 ## [0.5.0] - 2026-12-30
 

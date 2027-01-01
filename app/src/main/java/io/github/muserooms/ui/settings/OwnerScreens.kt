@@ -153,11 +153,20 @@ internal class OwnerScreens(
         if (card != null && !card.placing) {
             host.wake()
             host.closePage()
+            uncoverCard()
             // A yes said aloud needs an owner no PIN is needed for.
             OwnerAsk.callTarget = { yes -> if (!yes || gate.trusted()) card.answer(yes) }
         }
         host.changed()
         if (card == null) questions.askWidgetHosts()
+    }
+
+    /** What the owner had open would lie over the call card. A widget's question comes again once the card has gone. */
+    private fun uncoverCard() {
+        pinPad.close()
+        if (settingsOpen) showSettings(false)
+        pickers.dismiss()
+        questions.dismissHosts()
     }
 
     fun release() {

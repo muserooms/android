@@ -36,6 +36,10 @@ class StandbyNoticeTest {
         assertEquals(Triple("0.9.0 is here", Icon.UPDATE, Tap.UPDATE), Triple(update.text, update.icon, update.tap))
     }
 
+    /** The card lies over the line and lets it show through. */
+    @Test
+    fun `beside the card of a call the line says nothing`() = assertEquals("", notice(facts = playing.copy(update = "0.9.0 is here", callCard = true)).text)
+
     @Test
     fun `a short outage is not put in words, a long one says what is missing`() {
         assertEquals("", notice(warning).text)
