@@ -85,7 +85,7 @@ internal class AudioCaptureLoop(
 
             // Deaf only until the owner's word can be read: then this opens anew.
             room.micCameBack() // It is being opened now anyway.
-            while (isActive && _state.value.hasMicPermission && !loan.wanted && !(deaf && !WakeWords.state.value.unreadable)) {
+            while (isActive && _state.value.hasMicPermission && !loan.wanted && !(deaf && !room.word.unreadable)) {
                 val generation = wakeCalls.generation
                 val pcmBytes = record.nextFrame()
                 if (!hearing.hear(pcmBytes, generation)) break

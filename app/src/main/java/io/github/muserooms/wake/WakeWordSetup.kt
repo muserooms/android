@@ -27,7 +27,7 @@ import org.json.JSONObject
  * trains it on its VM from the recordings ([send]) and brings it back ([add]). Muse leads, and the owner decides on the
  * screen what matters: that their voice leaves the device, and that the word is used.
  */
-internal class WakeWordSetup(private val recorder: VoiceRecorder, private val room: Room) {
+internal class WakeWordSetup(private val recorder: VoiceRecorder, private val wakeWords: WakeWords, private val room: Room) {
     /** What the setup needs of the app. */
     interface Room {
         /** False while a conversation or anything else has the microphone. */
@@ -60,7 +60,7 @@ internal class WakeWordSetup(private val recorder: VoiceRecorder, private val ro
         CallDiagnostics.note("wake word setup ${step.name.lowercase()}")
     }
 
-    fun status(ctx: Context): JSONObject = WakeWords.state.value.let { words ->
+    fun status(ctx: Context): JSONObject = wakeWords.state.value.let { words ->
         JSONObject().put("wake_word", words.phrase).put("owners_voice_only", words.useOwn).put("learned", words.own ?: JSONObject.NULL).put("works", !words.unreadable)
             .put("setup", step(ctx).name.lowercase()).put("setup_phrase", wish(ctx)?.phrase ?: JSONObject.NULL)
             .put("recordings", recorder.count(WakeCourse.KINDS))
@@ -144,7 +144,7 @@ internal class WakeWordSetup(private val recorder: VoiceRecorder, private val ro
         val wish = wish(ctx) ?: throw CommandFailure("not_found", "No wake word was recorded on this Echo Show. Start with wakeword.record.")
         val bytes = fetch()
         val phrase = try {
-            withContext(Dispatchers.IO) { WakeWords.check(bytes) }
+            withContext(Dispatchers.IO) { wakeWords.check(bytes) }
         } catch (e: IllegalArgumentException) {
             throw CommandFailure("invalid_file", "This is not a wake word the Echo Show can use: ${e.message}. Send the .mrwake file that the training saved.")
         } catch (e: IOException) {

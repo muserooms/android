@@ -43,6 +43,7 @@ class HearingTest {
         override fun muted(now: Long) = muted
     }
     private val room = object : Hearing.Room {
+        override val word = WakeWords.State()
         override var callActive = false
         override var block: String? = null
         var taken = false

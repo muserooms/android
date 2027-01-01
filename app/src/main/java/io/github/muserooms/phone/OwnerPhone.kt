@@ -31,7 +31,7 @@ import io.github.muserooms.phone.sound.OwnerWakeEar
 import io.github.muserooms.phone.sound.PhoneQuietSpeaker
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
-import io.github.muserooms.wake.WakeWords
+import io.github.muserooms.voice.WakeEar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -55,6 +55,8 @@ internal class OwnerPhone(
         fun museLines(): List<String>?
         /** Starts one inside a phone call. */
         fun startTalk(): Boolean
+        /** Opens what hears the wake word in a phone call; throws when it cannot run. */
+        fun openWakeWord(): WakeEar
         /** The owner does not say their wake word for the training any more. */
         fun stopRecordingVoice()
         fun hangUp(reason: String, expectedCall: Long? = null)
@@ -119,7 +121,7 @@ internal class OwnerPhone(
     }
 
     private fun openEar(): CallEar =
-        OwnerWakeEar({ WakeWords.open(_state.value.wakeSensitivity) }, onWake = {
+        OwnerWakeEar({ room.openWakeWord() }, onWake = {
             CallDiagnostics.note("wake heard in a phone call")
             calls.talkInCall()
         }) { Log.i("MuseRoomsCall", it) }

@@ -20,7 +20,6 @@ import io.github.muserooms.ui.standby.appBadge
 import io.github.muserooms.ui.standby.showNoticeIcon
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.wake.WakeAsk
-import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -86,7 +85,7 @@ internal class OwnerScreens(
     fun follow() {
         scope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
         scope.launch { CallOut.card.collect { askCallOut(it) } }
-        scope.launch { WakeWords.state.collect { settings.renderWakeWord(it); host.changed() } }
+        scope.launch { app.wake.word.collect { settings.renderWakeWord(it); host.changed() } }
         scope.launch { app.wake.enrollment.session.collect { voiceCard.follow(it) } }
         scope.launch { WakeAsk.question.collect { q -> pinPad.drop(q); consents.askWakeWord(q) } }
         scope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }

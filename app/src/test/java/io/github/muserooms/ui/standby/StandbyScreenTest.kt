@@ -59,6 +59,7 @@ class StandbyScreenTest {
         override val conversing = false
         override var ringShown = false
         override val pageOpen = false
+        override val wakeUnreadable = false
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"

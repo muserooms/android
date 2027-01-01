@@ -57,7 +57,7 @@ internal class SettingsPickers(private val activity: Activity, private val scope
 
     /** What wakes Muse: "Hey Muse", or the word learned from the owner's voice. */
     fun showWakeWord() {
-        val words = WakeWords.state.value
+        val words = app.wake.word.value
         val labels = listOfNotNull(WakeWords.HEY_MUSE, words.own).map { activity.getString(R.string.settings_wake_quoted, it) }
         choice.show(activity.getString(R.string.settings_row_wake_word), labels, if (words.useOwn) 1 else 0) { app.wake.useOwn(it == 1) }.keep()
     }

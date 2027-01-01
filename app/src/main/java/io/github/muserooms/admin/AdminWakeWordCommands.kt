@@ -7,7 +7,6 @@ import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.WakeWish
 import io.github.muserooms.wake.MicTap
 import io.github.muserooms.wake.WakeAsk
-import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +30,7 @@ private fun BroadcastReceiver.wakeTest(context: Context, intent: Intent) {
         val b = f.readBytes()
         val pcm = java.nio.ByteBuffer.wrap(b, 44, b.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
         val all = ShortArray(pcm.remaining()).also { pcm.get(it) }
-        val det = WakeWords.openHeyMuse(sens)
+        val det = MuseRoomsRuntime.wakeWords.openHeyMuse(sens)
         var hits = 0; var peak = 0f
         try {
             var i = 0
@@ -62,10 +61,10 @@ private fun BroadcastReceiver.wakeWord(context: Context, intent: Intent) {
     CoroutineScope(Dispatchers.IO).launch {
         val answer = runCatching {
             when (intent.getStringExtra("op") ?: "status") {
-                "status" -> "OK: ${WakeWords.state.value}"
+                "status" -> "OK: ${MuseRoomsRuntime.wakeWords.state.value}"
                 "install" -> {
                     val file = File(context.filesDir, "wake.mrwake")
-                    try { "OK: ${WakeWords.install(file.readBytes())}" } finally { file.delete() }
+                    try { "OK: ${MuseRoomsRuntime.wakeWords.install(file.readBytes())}" } finally { file.delete() }
                 }
                 "own" -> if (MuseRoomsRuntime.useOwnWakeWord(true)) "OK" else "ERROR: no learned word"
                 "hey_muse" -> { MuseRoomsRuntime.useOwnWakeWord(false); "OK" }

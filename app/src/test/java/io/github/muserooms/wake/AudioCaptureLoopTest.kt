@@ -63,6 +63,7 @@ class AudioCaptureLoopTest {
     }
 
     private val room = object : Hearing.Room {
+        override val word = WakeWords.State()
         override val callActive = false
         override val block: String? = null
         override fun micTaken() = false

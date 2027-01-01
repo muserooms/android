@@ -107,6 +107,7 @@ import io.github.muserooms.wake.WakeSettings
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
 import io.github.muserooms.widget.WidgetControls
+import io.github.muserooms.words.SpokenWords
 import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -142,6 +143,7 @@ object MuseRoomsRuntime {
     private var storeDir: File? = null
 
     internal val voiceRecorder = VoiceRecorder({ appContext })
+    internal val wakeWords = WakeWords({ appContext })
     private val sound = MuseSound({ isCallActive }, MuseVoice, { voiceRecorder.enrollment.active }) { appContext }
     internal var soundPlayerFactory: () -> SoundPlayer by sound::newPlayer
     internal val runtimeSoundPlayer: SoundPlayer get() = sound.player
@@ -270,13 +272,15 @@ object MuseRoomsRuntime {
             ?.transcriptText?.split("\n\n")?.filter { !it.startsWith(USER_LINE) }?.map { partPictures(it).first }?.filter { it.isNotBlank() }
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
         override fun stopRecordingVoice() = voiceRecorder.enrollment.end()
+        override fun openWakeWord() = wakeWords.open(_state.value.wakeSensitivity)
         override fun hangUp(reason: String, expectedCall: Long?) = hangupCall(reason, expectedCall)
         override fun stopVoice() = speech.stop()
     }
 
     @Volatile private var micSharing: MicSharing? = null
     private val capture = AudioCaptureLoop(micLoan, scope, _state, preRollBuffer, wakeCalls,
-        MicOpener(DeviceProfile.current.mic)::open, WakeWords::openOrDeaf, object : Hearing.Room {
+        MicOpener(DeviceProfile.current.mic)::open, wakeWords::openOrDeaf, object : Hearing.Room {
+        override val word get() = wakeWords.state.value
         private var repair: Job? = null
         override val callActive get() = isCallActive
         override val block get() = when {
@@ -303,7 +307,7 @@ object MuseRoomsRuntime {
             failures.neverOpened()
         }
         override fun heard(pcm: ByteArray?) { if (pcm == null) voiceRecorder.enrollment.endedIdle() else voiceRecorder.enrollment.hear(pcm) }
-        override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { WakeWords.repair() } }
+        override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { wakeWords.repair() } }
     })
 
     private fun updateBusy(): Boolean = UpdateMoment.mustWait(
@@ -340,6 +344,7 @@ object MuseRoomsRuntime {
         // Before anything tells Muse about the screen: the briefs and guides use its size.
         readScreenGeometry(ctx)
         EarconPlayer.loadClips(ctx)
+        SpokenWords.ownWakeWord = { wakeWords.state.value.own }
         WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
         features.load(ctx)
         AppUpdater.load(ctx)
@@ -393,7 +398,7 @@ object MuseRoomsRuntime {
 
     private fun restoreSettings(ctx: Context) {
         callPrefs()?.let { p -> _state.update { it.copy(silenceLength = p.getInt("silence_length", 1), videoCallEnabled = p.getBoolean("video", false)) } }
-        WakeWords.initialize(ctx)
+        wakeWords.start()
         wake.restore()
     }
 
@@ -405,7 +410,7 @@ object MuseRoomsRuntime {
 
     internal fun onConfigurationChanged() {
         refreshStateFromDisk()
-        if (WakeWords.outdated && !isCallActive) capture.restartAudioLoop()
+        if (wakeWords.outdated && !isCallActive) capture.restartAudioLoop()
     }
 
     fun refreshPermissions() {
@@ -489,7 +494,7 @@ object MuseRoomsRuntime {
     /** False while anything else has the microphone. */
     internal fun recordVoice(person: String, phrases: List<String>, count: Int): Boolean = voiceTaking.begin(person, phrases, count)
     /** For the setup of the owner's own wake word. */
-    internal val wakeWordSetup = WakeWordSetup(voiceRecorder, object : WakeWordSetup.Room {
+    internal val wakeWordSetup = WakeWordSetup(voiceRecorder, wakeWords, object : WakeWordSetup.Room {
         override val readyToRecord get() = voiceTaking.possible
         override fun record(lines: List<VoiceEnrollment.Line>) = voiceTaking.begin(lines)
         override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
@@ -517,7 +522,7 @@ object MuseRoomsRuntime {
     fun canReachPhone(): Boolean = phone.canReach()
     fun setPhone(phone: BondedPhone?) = this.phone.chosen.choose(phone)
 
-    private val wake = WakeSettings(_state, ::callPrefs) { capture.restartAudioLoop() }
+    private val wake = WakeSettings(_state, ::callPrefs, wakeWords) { capture.restartAudioLoop() }
     internal fun savedSensitivity(name: String?): WakeSensitivity = WakeSettings.savedSensitivity(name)
     fun setWakeSensitivity(next: WakeSensitivity) = wake.setSensitivity(next)
     internal fun useOwnWakeWord(own: Boolean): Boolean = wake.useOwn(own)

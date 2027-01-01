@@ -480,6 +480,7 @@ class MainActivity : Activity() {
         override val conversing get() = opening.open
         override val ringShown get() = ringCard.shown
         override val pageOpen get() = covered
+        override val wakeUnreadable get() = app.wake.word.value.unreadable
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs
