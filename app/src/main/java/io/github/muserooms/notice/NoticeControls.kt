@@ -44,7 +44,8 @@ object NoticeControls {
     )
 
     private var file: File? = null
-    private var notices: List<Notice> = emptyList()
+    /** The screen reads it too, without waiting for a save. */
+    @Volatile private var notices: List<Notice> = emptyList()
     /** Being sent now, by name, with the day of the last one that surely went: a restart meanwhile sends it again. */
     private var sending = emptyMap<String, LocalDate?>()
     /** The chat the device writes in; created by the first message and kept. */
@@ -143,6 +144,13 @@ object NoticeControls {
     }
 
     internal fun isDue(n: Notice, now: LocalDateTime): Boolean = dueDay(n, now) != null
+
+    /** Whether the notice [name] is for other days than the one on which its showing, daily from [from], began. */
+    fun restsNow(name: String, from: LocalTime, now: LocalDateTime): Boolean {
+        val days = notices.find { it.name == name }?.days.orEmpty()
+        val began = if (now.toLocalTime() >= from) now.toLocalDate() else now.toLocalDate().minusDays(1)
+        return days.isNotEmpty() && began.dayOfWeek !in days
+    }
 
     /** The message the device sends Muse when a notice is due. */
     fun message(n: Notice): String =

@@ -253,6 +253,7 @@ All notable changes to this fork are recorded here. The format follows
 - A scheduled notice may be an hour late across midnight too, and none is taken as due while the clock is wrong after a power cut (`RightClock`).
 - A second recorded message of Muse is refused as `busy` while the first one is still being downloaded; it used to cut the first short.
 - Muse's name stays as it was when a new connection does not tell it; it fell back to "Muse".
+- The widget of a scheduled notice with `days` shows by itself on those days only. Asked for, it shows on any day.
 
 ## [0.5.0] - 2026-12-30
 

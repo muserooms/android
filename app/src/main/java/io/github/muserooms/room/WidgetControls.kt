@@ -93,15 +93,15 @@ object WidgetControls {
         refresh()
     }
 
-    /** The widget to show at [nowMs]: one Muse just asked for, else the first whose window is open. */
-    fun current(nowMs: Long, now: LocalTime): Widget? {
+    /** The widget to show at [nowMs]: one Muse just asked for, else the first whose window is open and that does not [rest] today. */
+    fun current(nowMs: Long, now: LocalTime, rest: (Widget) -> Boolean = { false }): Widget? {
         val list = _widgets.value
         _shown.value?.let { s ->
             if (nowMs < s.until) list.firstOrNull { it.name == s.name }?.let { return it }
             // Only the one whose time is over: Muse may be showing another in this very moment.
             else _shown.compareAndSet(s, null)
         }
-        return list.firstOrNull { it.scheduledAt(now) }
+        return list.firstOrNull { it.scheduledAt(now) && !rest(it) }
     }
 
     /** The widgets on one side, a stack the owner flips through with a vertical swipe. */
@@ -111,10 +111,10 @@ object WidgetControls {
      * The widget for one side, when the owner taps that side of the screen: the one asked
      * for or scheduled there now, else the one on that side saved last.
      */
-    fun forSide(right: Boolean, nowMs: Long, now: LocalTime): Widget? {
-        current(nowMs, now)?.takeIf { it.right == right }?.let { return it }
+    fun forSide(right: Boolean, nowMs: Long, now: LocalTime, rest: (Widget) -> Boolean = { false }): Widget? {
+        current(nowMs, now, rest)?.takeIf { it.right == right }?.let { return it }
         val side = _widgets.value.filter { it.right == right }
-        return side.firstOrNull { it.scheduledAt(now) } ?: side.maxByOrNull { it.stamp }
+        return side.firstOrNull { it.scheduledAt(now) && !rest(it) } ?: side.maxByOrNull { it.stamp }
     }
 
     /** Shows a saved widget from an adb broadcast, for checking the screen without Muse. */
