@@ -79,4 +79,4 @@ MuseRooms 把带屏幕的智能音箱变成 Muse 专用的智能显示屏。说�
 
 ## 许可证
 
-[MIT](../../LICENSE)。本仓库还包含 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的代码（MIT）和 Gradle Wrapper（Apache-2.0）。Muse 及其名称、图标、声音、虚拟形象和音效归 Meta 所有；本 App 并非由 Meta 制作或认可。本仓库中的 Muse 标志以及连接、断开音效是 Meta Platforms, Inc. 的版权作品，不适用 MIT 许可证。详情请参阅 [third-party-notices.md](../third-party-notices.md)（英文）。
+[MIT](../../LICENSE)。本仓库还包含 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的代码（MIT）、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android) 的唤醒词模型（MIT）和 Gradle Wrapper（Apache-2.0）。Muse 及其名称、图标、声音、虚拟形象和音效归 Meta 所有；本 App 并非由 Meta 制作或认可。本仓库中的 Muse 标志以及连接、断开音效是 Meta Platforms, Inc. 的版权作品，不适用 MIT 许可证。详情请参阅 [third-party-notices.md](../third-party-notices.md)（英文）。

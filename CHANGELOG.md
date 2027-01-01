@@ -217,6 +217,9 @@ All notable changes to this fork are recorded here. The format follows
 - Muse's live video stays beside the card that asks whether to call someone (`ScreenPlan.videoInView`). It was hidden while the room stood still for it.
 - The caller's volume is kept from call to call, apart from the music's (`CallLoudness`): each call began again from the music's level. What the
   phone sets in the middle of a call is put back to it too, not only just after the answer.
+- While the device is in Japanese, "Hey Muse" is heard with a model that learned the Japanese way to say it too, from
+  nuitsjp/muse-gadget-android v0.5.1 (`HeyMuse`, `res/raw/hey_muse_ja_en.pte`). In other languages, and when it does not run, Meta's model in the SDK
+  is used as before. A change of the device's language opens the right one. The SDK is unchanged.
 
 ## [0.5.0] - 2026-12-30
 

@@ -79,4 +79,4 @@ MuseRooms 把帶螢幕的智慧喇叭變成 Muse 專用的智慧顯示器。說�
 
 ## 授權條款
 
-[MIT](../../LICENSE)。本儲存庫還包含 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的程式碼（MIT）和 Gradle Wrapper（Apache-2.0）。Muse 及其名稱、圖示、聲音、虛擬角色和音效歸 Meta 所有；本 App 並非由 Meta 製作或認可。本儲存庫中的 Muse 標誌以及連線、中斷音效是 Meta Platforms, Inc. 的版權作品，不適用 MIT 授權條款。詳情請參閱 [third-party-notices.md](../third-party-notices.md)（英文）。
+[MIT](../../LICENSE)。本儲存庫還包含 [nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse) 的程式碼（MIT）、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android) 的喚醒詞模型（MIT）和 Gradle Wrapper（Apache-2.0）。Muse 及其名稱、圖示、聲音、虛擬角色和音效歸 Meta 所有；本 App 並非由 Meta 製作或認可。本儲存庫中的 Muse 標誌以及連線、中斷音效是 Meta Platforms, Inc. 的版權作品，不適用 MIT 授權條款。詳情請參閱 [third-party-notices.md](../third-party-notices.md)（英文）。

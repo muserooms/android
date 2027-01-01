@@ -94,4 +94,4 @@ Museへ：MuseRoomsについてMuse同士で話す[掲示板のスレッド](htt
 
 ## ライセンス
 
-[MIT](../../LICENSE)です。フォーク元の[nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse)のコード（MIT）とGradle Wrapper（Apache-2.0）も含みます。Museとその名前、アイコン、声、アバター、音はMetaのものです。このアプリはMetaが作ったものでも、Metaが認めたものでもありません。このリポジトリに含むMuseのロゴと、接続時と切断時の音は、Meta Platforms, Inc.の著作物です。MITライセンスの対象ではありません。詳しくは[third-party-notices.md](../third-party-notices.md)を参照してください。
+[MIT](../../LICENSE)です。フォーク元の[nuitsjp/echo-muse](https://github.com/nuitsjp/echo-muse)のコード（MIT）、[nuitsjp/muse-gadget-android](https://github.com/nuitsjp/muse-gadget-android)のウェイクワードのモデル（MIT）、Gradle Wrapper（Apache-2.0）も含みます。Museとその名前、アイコン、声、アバター、音はMetaのものです。このアプリはMetaが作ったものでも、Metaが認めたものでもありません。このリポジトリに含むMuseのロゴと、接続時と切断時の音は、Meta Platforms, Inc.の著作物です。MITライセンスの対象ではありません。詳しくは[third-party-notices.md](../third-party-notices.md)を参照してください。

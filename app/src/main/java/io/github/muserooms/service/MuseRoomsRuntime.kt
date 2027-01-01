@@ -400,7 +400,10 @@ object MuseRoomsRuntime {
         phone.start(ctx)
     }
 
-    internal fun onConfigurationChanged() = refreshStateFromDisk()
+    internal fun onConfigurationChanged() {
+        refreshStateFromDisk()
+        if (WakeWords.outdated && !isCallActive) capture.restartAudioLoop()
+    }
 
     fun refreshPermissions() {
         val ctx = appContext ?: return
