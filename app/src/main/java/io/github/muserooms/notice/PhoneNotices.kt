@@ -254,7 +254,7 @@ internal object PhoneNotices {
     suspend fun forgetOwner() = forgetEach({ synchronized(log) { log.clear() } }, { dropApps() }, { deleteLog() }, { appIcons.forget() })
 
     private fun dropApps() {
-        prefs()?.edit()?.remove("names")?.remove("off")?.apply()
+        prefs()?.edit()?.remove("names")?.remove("off")?.remove("shared")?.apply()
         _apps.value = readApps()
     }
 
