@@ -37,7 +37,6 @@ class AppUpdateTest {
     private var reachable = true
     private val network = HttpsFiles.connect
     private val installer = AppUpdater.installer
-    private val lastAnswer = AppUpdater::class.java.getDeclaredField("lastAnswer").apply { isAccessible = true }
 
     private inner class Installer : AppInstaller {
         override val allowed get() = this@AppUpdateTest.allowed
@@ -71,13 +70,13 @@ class AppUpdateTest {
         AppUpdater.load(app)
         AppUpdater.installer = { _: Context -> Installer() }
         HttpsFiles.connect = ::answer
-        lastAnswer.set(null, null)
+        forgetLastCheck()
     }
 
     @After fun stop() {
         AppUpdater.installer = installer
         HttpsFiles.connect = network
-        lastAnswer.set(null, null)
+        forgetLastCheck()
         AppUpdater.load(FakeContext(temp.newFolder()))
     }
 
@@ -115,7 +114,7 @@ class AppUpdateTest {
         reachable = false
         val told = async { withTimeout(5_000) { AppUpdater.notInstalled.first() } }
         while (told.isActive && !told.isCompleted) {
-            lastAnswer.set(null, null)
+            forgetLastCheck()
             AppUpdater.updateAsked { false }
             kotlinx.coroutines.delay(5)
         }

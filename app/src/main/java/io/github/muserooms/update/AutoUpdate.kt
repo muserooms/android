@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 /** Checks for a newer release a few minutes after the start and then every six hours, and installs one at the hour the owner set, once a day. */
 internal class AutoUpdate(private val room: Room, private val pause: suspend (Long) -> Unit = ::delay) {
     interface Room {
-        /** The hour to install at, or [AppUpdater.OFF]. */
+        /** The hour to install at, or [UpdateTimes.OFF]. */
         val hour: Int
         /** The day of the last install by itself, as [LocalDateTime.toLocalDate] writes it. */
         var doneDay: String?

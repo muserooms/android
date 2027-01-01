@@ -7,6 +7,7 @@ import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.forgetLastCheck
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,7 +48,7 @@ class UpdateRowsTest {
 
     private fun field(name: String) = AppUpdater::class.java.getDeclaredField(name).apply { isAccessible = true }
     private fun forget() {
-        field("lastAnswer").set(null, null)
+        forgetLastCheck()
         @Suppress("UNCHECKED_CAST")
         (field("_available").get(null) as MutableStateFlow<AppUpdater.Found?>).value = null
     }

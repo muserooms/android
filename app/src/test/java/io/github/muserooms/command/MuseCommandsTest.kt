@@ -21,7 +21,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
-import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.forgetLastCheck
 import java.net.HttpURLConnection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -111,8 +111,7 @@ class MuseCommandsTest {
     /** Asks [latest] of GitHub, as if it had not been asked for a minute. */
     private fun <T> withLatest(latest: String, use: () -> T): T {
         val network = HttpsFiles.connect
-        val lastAnswer = AppUpdater::class.java.getDeclaredField("lastAnswer").apply { isAccessible = true }
-        lastAnswer.set(null, null)
+        forgetLastCheck()
         HttpsFiles.connect = { url ->
             val home = url.toString().substringBefore("/releases") + "/releases"
             object : HttpURLConnection(url) {
@@ -125,7 +124,7 @@ class MuseCommandsTest {
                 override fun getInputStream() = ("0".repeat(64) + "  app.apk\n").byteInputStream()
             }
         }
-        return try { use() } finally { HttpsFiles.connect = network; lastAnswer.set(null, null) }
+        return try { use() } finally { HttpsFiles.connect = network; forgetLastCheck() }
     }
 
     @Test fun museLearnsWhetherThereIsANewerVersion() {

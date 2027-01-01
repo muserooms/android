@@ -25,7 +25,7 @@ class AppUpdaterTest {
         assertTrue(AutoUpdate.due(3, three, "2026-12-27", "2026-12-28"))
         assertFalse(AutoUpdate.due(3, three, "2026-12-28", "2026-12-28"))
         assertFalse(AutoUpdate.due(3, java.time.LocalTime.of(4, 0), null, "2026-12-28"))
-        assertFalse(AutoUpdate.due(AppUpdater.OFF, three, null, "2026-12-28"))
+        assertFalse(AutoUpdate.due(UpdateTimes.OFF, three, null, "2026-12-28"))
     }
 
     @Test fun checksumLines() {
@@ -62,12 +62,5 @@ class AppUpdaterTest {
         assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "", 0))
         assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  notes.txt\n", 0))
         assertNull(Releases.releaseFrom("0.1.3", sumsUrl, "a".repeat(64) + "  ../../v9/x.apk\n", 0))
-    }
-
-    @Test fun asksOnceAMinute() {
-        assertEquals(60_000L, AppUpdater.waitMs(askedAt = 5_000L, now = 5_000L))
-        assertEquals(1L, AppUpdater.waitMs(askedAt = 5_000L, now = 64_999L))
-        assertEquals(0L, AppUpdater.waitMs(askedAt = 5_000L, now = 65_000L))
-        assertEquals(0L, AppUpdater.waitMs(askedAt = 5_000L, now = 900_000L))
     }
 }

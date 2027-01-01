@@ -5,6 +5,7 @@ import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +21,7 @@ class UpdateSettingsTest {
     @Test fun theOwnersChoiceOutlivesARestart() {
         AppUpdater.load(app)
         assertTrue(AppUpdater.autoOn.value)
-        assertEquals(AppUpdater.DEFAULT_HOUR, AppUpdater.autoHour.value)
+        assertEquals(UpdateTimes.DEFAULT_HOUR, AppUpdater.autoHour.value)
         AppUpdater.setAutoOn(false)
         AppUpdater.setAutoHour(23)
         AppUpdater.load(app)
@@ -31,12 +32,25 @@ class UpdateSettingsTest {
     @Test fun anHourThatDoesNotExistIsNeverSet() {
         AppUpdater.load(app)
         AppUpdater.setAutoHour(5)
-        for (hour in listOf(24, AppUpdater.OFF)) AppUpdater.setAutoHour(hour)
+        for (hour in listOf(24, UpdateTimes.OFF)) AppUpdater.setAutoHour(hour)
         assertEquals(5, AppUpdater.autoHour.value)
         // Kept by an older version.
         app.prefs("app_update").putInt("auto_hour", 24)
         AppUpdater.load(app)
-        assertEquals(AppUpdater.DEFAULT_HOUR, AppUpdater.autoHour.value)
+        assertEquals(UpdateTimes.DEFAULT_HOUR, AppUpdater.autoHour.value)
+    }
+
+    /** Else an update in the set hour, which restarts the app, would be tried again until the hour is over. */
+    @Test fun theDayItLastInstalledOutlivesARestart() {
+        UpdateTimes().run { load(app); assertNull(doneDay); doneDay = "2026-12-28" }
+        assertEquals("2026-12-28", UpdateTimes().run { load(app); doneDay })
+    }
+
+    @Test fun turnedOffItHasNoHourButKeepsTheOneThatWasSet() {
+        val times = UpdateTimes().apply { load(app); setHour(5); setOn(false) }
+        assertEquals(UpdateTimes.OFF, times.installsAt)
+        times.setOn(true)
+        assertEquals(5, times.installsAt)
     }
 
     @Test fun aDownloadCutOffByARestartDoesNotStayOnTheDisk() {
