@@ -79,7 +79,6 @@
     <string name="browser_address_hint">検索またはアドレスを入力</string>
     <string name="cd_back">戻る</string>
     <string name="browser_hand_to_muse">Museに任せる</string>
-    <string name="browser_desktop">PC版サイト</string>
     <string name="browser_page_says"><xliff:g id="site" example="example.com">%1$s</xliff:g>からのメッセージ</string>
     <string name="browser_leave_title">このページから移動しますか？</string>
     <string name="browser_leave_lead">入力した内容は保存されない場合があります。</string>

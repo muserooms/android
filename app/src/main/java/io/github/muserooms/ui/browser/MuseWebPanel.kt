@@ -32,11 +32,6 @@ internal class MuseWebPanel(
         override fun back() { this@MuseWebPanel.back() }
         override fun go(url: String) = pages.go(url)
         override fun switchControl() { if (BrowserControls.allowed.value) BrowserControls.takeOver() else BrowserControls.handToMuse() }
-        override fun switchDesktop() {
-            desktop.on = !desktop.on
-            bar.showDesktop(desktop.on)
-            pages.setDesktop(desktop.on)
-        }
         override fun close() = onClose()
     }
     private val pagesHost = object : WebPages.Host {
@@ -51,9 +46,9 @@ internal class MuseWebPanel(
         // A page may ask again and again: not while the browser fades out.
         override fun ask(question: PageQuestion) = if (shown) askForPage(question) else null
     }
-    private val desktop = DesktopMode(context)
+    private val desktopMode = DesktopMode(context)
     private val pagePlace = FrameLayout(context)
-    private val pages: WebPages = WebPages(context, pagePlace, pagesHost, desktop.on)
+    private val pages: WebPages = WebPages(context, pagePlace, pagesHost, desktopMode.on)
     private val bar: BrowserBar = BrowserBar(context, geo, barHost)
     /** Over the page while Muse works it: a blue frame that takes the touches. */
     private val museFrame = View(context)
@@ -89,9 +84,17 @@ internal class MuseWebPanel(
         }
         addView(museFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { topMargin = bar.tall })
         showControl(BrowserControls.allowed.value)
-        bar.showDesktop(desktop.on)
         CookieManager.getInstance().setAcceptCookie(true)
     }
+
+    /** Whether sites are asked for their pages for computers; the page shown loads anew when it changes. */
+    var desktop: Boolean
+        get() = desktopMode.on
+        set(on) {
+            if (on == desktopMode.on) return
+            desktopMode.on = on
+            pages.setDesktop(on)
+        }
 
     /** The switch as it stands. */
     fun showControl(on: Boolean) = bar.showControl(on)

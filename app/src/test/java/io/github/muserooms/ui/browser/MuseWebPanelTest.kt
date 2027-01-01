@@ -83,18 +83,16 @@ class MuseWebPanelTest {
     }
 
     @Test
-    fun `the desktop switch reloads the page and stays as it was left`() {
+    fun `pages for computers stay as they were left`() {
         open()
         panel.looksLike("browser-bar")
-        val name = screen.activity.getString(R.string.browser_desktop)
-        screen.tap(name)
+        panel.desktop = true
         assertTrue("X11" in pages.single().settings.userAgentString)
-        panel.looksLike("browser-desktop")
         val next = MuseWebPanel(screen.activity, screen.geo) {}.also { screen.root.addView(it); it.open("https://example.org/") }
-        assertTrue("X11" in all(next).filterIsInstance<WebView>().single().settings.userAgentString)
+        assertTrue(next.desktop && "X11" in all(next).filterIsInstance<WebView>().single().settings.userAgentString)
         next.release()
         screen.root.removeView(next)
-        screen.tap(name)
+        panel.desktop = false
         assertFalse("X11" in pages.single().settings.userAgentString)
     }
 
