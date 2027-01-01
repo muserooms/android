@@ -64,6 +64,7 @@ import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.room.PinnedNotes
+import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.ScreenRest
 import io.github.muserooms.screen.readScreenGeometry
 import io.github.muserooms.sensor.Sensors
@@ -151,6 +152,7 @@ object MuseRoomsRuntime {
     internal val scheduled = NoticeControls()
     internal val quickActions = QuickActions()
     internal val pages = SpaceControls()
+    internal val scene = RoomControls()
     internal val nearby = PhoneNearby { askedPhone }
     internal val sensors = Sensors({ appContext }, scope, nearby::seen) { _state.value.resting }
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
@@ -180,6 +182,7 @@ object MuseRoomsRuntime {
         override val scheduled get() = this@MuseRoomsRuntime.scheduled
         override val quickActions get() = this@MuseRoomsRuntime.quickActions
         override val pages get() = this@MuseRoomsRuntime.pages
+        override val scene get() = this@MuseRoomsRuntime.scene
         override val nearby get() = this@MuseRoomsRuntime.nearby
         override val sensors get() = this@MuseRoomsRuntime.sensors
         override val phone get() = askedPhone

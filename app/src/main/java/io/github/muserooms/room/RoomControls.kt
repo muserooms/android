@@ -29,8 +29,8 @@ data class RoomBackground(val file: File? = null, val kind: SceneKind = SceneKin
  * The standby scene, made entirely by Muse: a looping video (or a picture) saved on the Muse VM,
  * plus short action clips Muse made for it. No HTML or three.js scenes: the room is video.
  */
-object RoomControls {
-    const val FOLDER = "room"
+internal class RoomControls {
+    companion object { const val FOLDER = "room" }
 
     private val _background = MutableStateFlow(RoomBackground())
     val background: StateFlow<RoomBackground> = _background
@@ -43,10 +43,10 @@ object RoomControls {
         changeScene {}
     }
 
-    internal fun store(): SceneStore = store ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+    fun store(): SceneStore = store ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
 
     /** Has [change] save or remove a scene, and shows what is there after it. */
-    internal fun changeScene(change: (SceneStore) -> Unit) {
+    fun changeScene(change: (SceneStore) -> Unit) {
         val kept = store()
         change(kept)
         _background.value = kept.background()
@@ -62,7 +62,7 @@ object RoomControls {
     fun actionFile(name: String): File? = store?.clip(name)
 
     /** The screen plays [file] once, when it can. */
-    internal fun play(name: String, file: File) { _cues.tryEmit(RoomCue.Act(name, file)) }
+    fun play(name: String, file: File) { _cues.tryEmit(RoomCue.Act(name, file)) }
 
     /** Plays a saved action from an adb broadcast, for checking the screen without Muse. */
     fun playLocally(name: String): String {
@@ -71,6 +71,6 @@ object RoomControls {
         return "OK: playing $name"
     }
 
-    internal fun commands(vm: VmFiles.Vm, geo: ScreenGeometry = ScreenGeometry.current, media: Media = DeviceMedia, guard: () -> Unit): List<Command> =
+    fun commands(vm: VmFiles.Vm, geo: ScreenGeometry = ScreenGeometry.current, media: Media = DeviceMedia, guard: () -> Unit): List<Command> =
         RoomCommands(this, vm, geo, media, guard).all()
 }

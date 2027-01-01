@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import io.github.muserooms.browser.BrowserActions
 import io.github.muserooms.browser.WebAddress
-import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -20,7 +19,7 @@ internal val MUSE_ADMIN: Map<String, AdminCommand> = mapOf(
 
 private fun BroadcastReceiver.sceneAction(intent: Intent) {
     val name = intent.getStringExtra("name") ?: ""
-    resultData = RoomControls.playLocally(name)
+    resultData = MuseRoomsRuntime.scene.playLocally(name)
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 

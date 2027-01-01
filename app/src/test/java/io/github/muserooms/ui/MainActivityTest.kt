@@ -1,8 +1,10 @@
 package io.github.muserooms.ui
 
+import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.media.AudioManager
 import android.os.SystemClock
 import android.provider.Settings
@@ -11,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.widget.ImageView
 import io.github.muserooms.R
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
@@ -19,6 +22,7 @@ import io.github.muserooms.service.MuseRoomsService
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
+import io.github.muserooms.ui.room.RoomView
 import io.github.muserooms.ui.standby.StandbyHost
 import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.update.AppUpdater
@@ -108,6 +112,26 @@ class MainActivityTest {
         assertNull(host.newerVersion)
         MuseRoomsRuntime.updater.findsNow(AppUpdater.Found("99.0.0", ""))
         try { assertEquals("99.0.0", host.newerVersion) } finally { MuseRoomsRuntime.updater.findsNow(null) }
+    }
+
+    @Test
+    fun `a new room Muse made comes onto the screen`() {
+        home()
+        val room = MainActivity::class.java.getDeclaredField("room").apply { isAccessible = true }.get(activity) as RoomView
+        val picture = RoomView::class.java.getDeclaredField("picture").apply { isAccessible = true }.get(room) as ImageView
+        val files = object : ContextWrapper(activity) { override fun getFilesDir() = disk.root }
+        fun width() = (picture.drawable as? BitmapDrawable)?.bitmap?.width
+        assertNull(width())
+        val made = File(disk.root, "room/background.png").apply { parentFile!!.mkdirs() }
+        made.outputStream().use { Bitmap.createBitmap(1440, 480, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        try {
+            MuseRoomsRuntime.scene.load(files)
+            screen.until { width() != null }
+            assertEquals(1440, width())
+        } finally {
+            made.delete()
+            MuseRoomsRuntime.scene.load(files)
+        }
     }
 
     @Test

@@ -107,6 +107,19 @@ class OwnerDataTest {
         assertEquals(emptyList<String>(), home.scheduled.all().map { it.name })
     }
 
+    @Test fun theirRoomIsReadAtTheStartAndLeavesTheScreenWithTheOwner() {
+        File(temp.root, "room").mkdirs()
+        File(temp.root, "room/background.mp4").writeText("their room")
+        val home = FakeHome()
+        val features = Features.of(home)
+        features.load(app)
+        assertEquals("background.mp4", home.scene.background.value.file?.name)
+
+        features.ownerFiles(temp.root).forEach { it.deleteRecursively() }
+        runBlocking { features.all.single { it.topic == "scene" }.forgetOwner(app) }
+        assertNull(home.scene.background.value.file)
+    }
+
     @Test fun theirPhrasesAreReadAtTheStartAndForgottenWithTheOwner() {
         fun started() = FakeHome().also { Features.of(it).load(app) }
         started().quickActions.add(QuickAction("good night", listOf(QuickAction.Step("media.pause"))))

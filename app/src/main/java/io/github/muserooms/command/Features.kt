@@ -50,7 +50,7 @@ internal class Features(val all: List<Feature>, private val deviceSteps: List<Qu
             features = Features(listOf(
                 AllowedFeature,
                 PictureFeature,
-                SceneFeature,
+                SceneFeature { home.scene },
                 WidgetFeature({ home.widgets }, home::ran),
                 NoticeFeature { home.scheduled },
                 BrowserFeature { home.pages },

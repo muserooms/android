@@ -8,7 +8,6 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
 import java.io.File
 import java.io.IOException
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -25,12 +24,13 @@ class RoomCommandsTest {
     /** Until it has a file, every download fails. */
     private val vm = FakeVm()
     private val media = FakeMedia()
-    private val commands = RoomControls.commands(vm.reads, media = media) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    private val scene = RoomControls()
+    private val commands = scene.commands(vm.reads, media = media) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
     private val room get() = File(temp.root, "room")
     private val clips get() = File(room, "actions")
 
     private fun file(dir: File, name: String, stamp: Long = 1_000_000L) = File(dir, name).apply { parentFile!!.mkdirs(); writeText(name); setLastModified(stamp) }
-    private fun start() = RoomControls.load(FakeContext(temp.root))
+    private fun start() = scene.load(FakeContext(temp.root))
     private fun saved() = room.walkTopDown().filter { it.isFile }.map { it.name }.toSet()
 
     @Before fun aRoom() {
@@ -39,13 +39,11 @@ class RoomCommandsTest {
         start()
     }
 
-    @After fun forget() { room.deleteRecursively(); RoomControls.refreshTime() }
-
     @Test fun aNewRoomIsNotHiddenByTheNightOfTheOldOne() {
         file(room, "background.mp4", 3_000_000L)
-        RoomControls.refreshTime()
+        scene.refreshTime()
         // At any hour.
-        assertEquals("background.mp4", RoomControls.background.value.file?.name)
+        assertEquals("background.mp4", scene.background.value.file?.name)
     }
 
     @Test fun clearingTheNightKeepsTheDayAndTheClips() {
@@ -109,7 +107,7 @@ class RoomCommandsTest {
         assertEquals(setOf("background.png", "background-night.mp4", "listen.mp4", "wave.mp4"), saved())
         assertEquals("a new room", File(room, "background.png").readText())
         // The night of the old room does not come back at night.
-        assertEquals("background.png", RoomControls.background.value.file?.name)
+        assertEquals("background.png", scene.background.value.file?.name)
         assertEquals(true, told["shown_now"])
     }
 

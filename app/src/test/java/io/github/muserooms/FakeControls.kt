@@ -14,6 +14,7 @@ import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.nearby.BondedPhone
+import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.MuseRoomsUiState
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneControls, PairingControls, WakeControls {
     val state = MutableStateFlow(start)
     val asked = mutableListOf<String>()
-    val all = ScreenControls(state, this, this, this, this, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls()) { asked += "update" }
+    val all = ScreenControls(state, this, this, this, this, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls(), RoomControls()) { asked += "update" }
 
     override fun start(): Boolean { asked += "talk"; return true }
     override fun hangUp() { asked += "hang up" }

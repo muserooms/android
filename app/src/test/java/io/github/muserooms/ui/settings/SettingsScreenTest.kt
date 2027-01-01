@@ -19,6 +19,7 @@ import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.PhoneControls
+import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.talk.quick.QuickActions
@@ -53,7 +54,7 @@ class SettingsScreenTest {
         override val address get() = phoneSet
         override fun canReach() = reaches
     }
-    private val controls = ScreenControls(app.state, app, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls()) {}
+    private val controls = ScreenControls(app.state, app, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates(), SpaceControls(), RoomControls()) {}
     private val pin = OwnerPin.of(screen.activity)
     private var closed = 0
     private val rest = RestTime(FakePrefs())

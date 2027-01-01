@@ -148,6 +148,7 @@ class RunningAppTest {
         assertSame(controls.quickActions, home.quickActions)
         assertSame(controls.sensors, home.sensors)
         assertSame(controls.pages, home.pages)
+        assertSame(controls.scene, home.scene)
         assertSame(controls.phone.callOut, home.phone.callOut)
     }
 
