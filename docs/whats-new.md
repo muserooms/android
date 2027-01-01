@@ -109,6 +109,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - "Let Muse do it", once you turn it off in the browser, now stays off when Muse closes the browser and opens it again.
 - Opening the Wi-Fi settings from the home screen, and changing the passcode in the setup, now ask for your passcode first.
 - Muse's calls, and the question whether to call someone, are no longer hidden behind a web page, the settings or another question.
+- When you put a phone call on hold on the iPhone and go on with it, mute and recording stay as you set them.
 
 ## 0.5.0 - 2026-12-30
 

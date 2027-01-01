@@ -92,7 +92,8 @@ internal class OwnerPhone(
         echo = EchoPhone.install(ctx, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
             main.post { sources.line(now, muted) }
         }
-        if (echo != null) recordings.keepClearing(ctx)
+        // Also when calls are not taken here any more: what was recorded before must go in time.
+        recordings.keepClearing(ctx)
         quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },

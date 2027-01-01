@@ -20,7 +20,7 @@ internal data class HandsFreeState(
     /** The phone is connected for calls, so they can be answered here. */
     val connected: Boolean = false,
     val ringing: Boolean = false,
-    /** Answered, or made from the phone and picked up at the other end. */
+    /** Answered, or made from the phone and picked up at the other end. Also while the phone has it on hold, with no other call. */
     val active: Boolean = false,
     /** The owner made a call and the other end has not picked up yet. */
     val dialing: Boolean = false,
@@ -45,10 +45,11 @@ internal data class HandsFreeState(
 /** The calls of the phone by their state, where one can wait or be on hold beside another. Pure. */
 internal class CallsNow<T>(calls: List<T>, state: (T) -> Int) {
     private val by = calls.associateBy(state)
-    val active: T? = by[HandsFree.ACTIVE]
     /** Being made, or ringing at the other end. */
     val dialing: T? = by[HandsFree.DIALING] ?: by[HandsFree.ALERTING]
     val incoming: T? = by[HandsFree.INCOMING]
+    /** One on hold goes on too, as long as there is no other: it is not over, and what the owner chose for it stays. */
+    val active: T? = by[HandsFree.ACTIVE] ?: by[HandsFree.HELD].takeIf { dialing == null && incoming == null }
     /** The one the screen names. */
     val shown: T? = active ?: dialing ?: incoming
     /** Those that are not over. */
@@ -73,6 +74,8 @@ internal class HandsFree(
     @Volatile private var state = HandsFreeState()
     /** A call was dialled here and has not ended yet. */
     private var placed = false
+    /** Asks for the sound of a call dialled here, if the phone keeps it. */
+    private val fetchSound = Runnable { if ((state.dialing || state.active) && !state.soundHere) moveHere() }
 
     /** The phone can be called through. */
     val connected: Boolean get() = state.connected
@@ -109,7 +112,8 @@ internal class HandsFree(
     fun dial(digits: String) = ask("dial") { hf, phone ->
         // Only once it is made: [look] runs on this thread too, so it cannot see the call before this is set.
         placed = hf.javaClass.getMethod("dial", BluetoothDevice::class.java, String::class.java).invoke(hf, phone, digits) != null
-        worker.postDelayed({ if ((state.dialing || state.active) && !state.soundHere) moveHere() }, SOUND_WAIT_MS)
+        worker.removeCallbacks(fetchSound)
+        if (placed) worker.postDelayed(fetchSound, SOUND_WAIT_MS)
         placed
     }
 
@@ -124,7 +128,11 @@ internal class HandsFree(
     }
 
     /** Moves the call's sound to the phone, or back here. */
-    fun moveToPhone() = ask("move to the phone") { hf, phone -> hf.tell("disconnectAudio", phone) }
+    fun moveToPhone() = ask("move to the phone") { hf, phone ->
+        // Where the owner wants it now.
+        worker.removeCallbacks(fetchSound)
+        hf.tell("disconnectAudio", phone)
+    }
     fun moveHere() = ask("move here") { hf, phone -> hf.tell("connectAudio", phone) }
 
     private fun ask(what: String, step: (BluetoothProfile, BluetoothDevice) -> Any?) {
@@ -188,6 +196,7 @@ internal class HandsFree(
         private const val HEADSET_CLIENT = 16
         private const val AUDIO_CONNECTED = 2
         const val ACTIVE = 0
+        const val HELD = 1
         const val DIALING = 2
         /** It rings at the other end. */
         const val ALERTING = 3

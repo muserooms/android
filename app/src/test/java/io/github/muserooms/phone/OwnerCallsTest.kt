@@ -141,6 +141,14 @@ class OwnerCallsTest {
         assertEquals(listOf("end talk: phone_calling", "dial 0900000000"), steps)
     }
 
+    @Test fun nobodyIsCalledWhenThePhoneRangMeanwhile() {
+        calls.place("0900000000")
+        calls.follow(rings)
+        steps.clear()
+        pauses.pass()
+        assertEquals(emptyList<String>(), steps)
+    }
+
     @Test fun museIsToldWhyNoCallCanBeMade() {
         assertNull(calls.outProblem())
         calls.follow(rings)
