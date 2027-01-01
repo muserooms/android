@@ -268,6 +268,7 @@ All notable changes to this fork are recorded here. The format follows
 - When the owner opens a conversation of their own while Muse calls them, `muserooms.call` answers "accepted" with a note, no longer "no_answer" (`MuseRing.takenByOwner`). Muse's call is refused at once while the owner is dialling (`ownerOnPhone`).
 - "Hey Muse, never mind", said in one breath, closes the conversation (`EndWords.matches`). The words were compared together with the wake word, so only a goodbye worked there.
 - The captions keep who said a long message, or one with empty lines in it (`CallTranscript`). Such a message of the owner showed in part as Muse's, and the mark of its speaker could be cut off.
+- A call dialled from the Echo Show just as the iPhone went out of reach is forgotten (`HandsFree`). The next call made on the iPhone itself was taken for one made from the Echo Show.
 
 ## [0.5.0] - 2026-12-30
 

@@ -152,7 +152,7 @@ internal class HandsFree(
             val hf = client
             val phone = hf?.connectedDevices?.let { theirs(it, chosen(), BluetoothDevice::getAddress) }
             book.follow(phone)
-            if (hf == null || phone == null) HandsFreeState().also { count = 0 } else {
+            if (hf == null || phone == null) HandsFreeState().also { count = 0; placed = false } else {
                 val calls = CallsNow(calls(hf, phone), ::stateOf)
                 count = calls.count
                 if (count == 0 && (state.dialing || state.active)) placed = false

@@ -147,6 +147,21 @@ class HandsFreeClientTest {
         assertFalse(seen.last().placedHere)
     }
 
+    /** What was dialled went with the connection: what the phone does next is its own. */
+    @Test
+    fun `a call that was lost with the phone leaves no trace`() {
+        connect()
+        line.dial("0900000004")
+        until { "dial 0900000004" in client.asked }
+        client.up.clear()
+        calls()
+        until { !line.connected }
+        client.up += phone
+        calls(Call(HandsFree.DIALING, "0900000003", outgoing = true))
+        until { line.inCall }
+        assertFalse(seen.last().placedHere)
+    }
+
     @Test
     fun `when the call cannot be read the screen does not keep the last one`() {
         connect()
