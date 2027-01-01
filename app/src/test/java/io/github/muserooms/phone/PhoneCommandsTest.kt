@@ -49,7 +49,7 @@ class PhoneCommandsTest {
     }
 
     @Test fun theCallHistoryNeedsTheOwnersYes() = runBlocking {
-        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneCommands.calls(app, null, "", 20) } }
+        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneLists.calls(app, null, "", 20) } }
         val question = MuseReadGate.question.value!!
         assertEquals(MuseReads.CALLS, question.what)
         question.answer(OwnerAsk.Answer.DENY)
@@ -90,7 +90,7 @@ class PhoneCommandsTest {
             PastCall(0L, PastCall.Kind.ANSWERED, "090-0000-0001", name = "Hanako", talkSeconds = 65, here = true),
             PastCall(0L, PastCall.Kind.OUTGOING, "090-0000-0002", app = "Sample Calls", talkSeconds = 30),
         )
-        val told = PhoneCommands.callsJson(calls, 2, ZoneOffset.UTC, now)
+        val told = PhoneLists.callsJson(calls, 2, ZoneOffset.UTC, now)
         assertEquals(3, told.getInt("total"))
         val list = told.getJSONArray("calls")
         assertEquals(2, list.length())
@@ -102,7 +102,7 @@ class PhoneCommandsTest {
         assertEquals("1970-01-01 00:00", hanako.getString("time"))
         assertEquals(10, hanako.getInt("minutes_ago"))
         assertEquals("echo_show", hanako.getString("talked_on"))
-        val inAnApp = PhoneCommands.callsJson(calls, 20, ZoneOffset.UTC, now).getJSONArray("calls").getJSONObject(2)
+        val inAnApp = PhoneLists.callsJson(calls, 20, ZoneOffset.UTC, now).getJSONArray("calls").getJSONObject(2)
         assertEquals("Sample Calls", inAnApp.getString("app"))
         assertEquals("iphone", inAnApp.getString("talked_on"))
     }

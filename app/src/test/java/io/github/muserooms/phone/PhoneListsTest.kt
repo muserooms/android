@@ -58,7 +58,7 @@ class PhoneListsTest {
     fun forget() = MuseReadGate.forgetOwner()
 
     private fun call(minutesAgo: Long, type: Int, number: String?) { calls += arrayOf(System.currentTimeMillis() - minutesAgo * 60_000, type, number) }
-    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneCommands.calls(app, kind, query, 20) }
+    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneLists.calls(app, kind, query, 20) }
     private fun JSONObject.each(key: String) = getJSONArray("calls").let { a -> List(a.length()) { a.getJSONObject(it).optString(key) } }
 
     @Test
@@ -86,7 +86,7 @@ class PhoneListsTest {
     fun `a contact is found with all it needs to tell the numbers apart`() {
         contacts += arrayOf(1L, "Hanako Yamada", null, "03-0000-0001", Phone.TYPE_WORK)
         contacts += arrayOf(2L, "Taro Sample", null, "090-0000-0003", Phone.TYPE_MOBILE)
-        val found = runBlocking { PhoneCommands.contacts(app, "Hanako") }
+        val found = runBlocking { PhoneLists.contacts(app, "Hanako") }
         assertEquals(1, found.getInt("count"))
         val numbers = found.getJSONArray("contacts").getJSONObject(0).getJSONArray("numbers")
         assertEquals(listOf("mobile", "work"), List(numbers.length()) { numbers.getJSONObject(it).getString("kind") })
