@@ -215,6 +215,8 @@ All notable changes to this fork are recorded here. The format follows
   room's. When the phone call is over first, the conversation goes on as any other (`CallAside`): it kept the state of a held call, without a window,
   a button to end it, or the words that may mean either call.
 - Muse's live video stays beside the card that asks whether to call someone (`ScreenPlan.videoInView`). It was hidden while the room stood still for it.
+- The caller's volume is kept from call to call, apart from the music's (`CallLoudness`): each call began again from the music's level. What the
+  phone sets in the middle of a call is put back to it too, not only just after the answer.
 
 ## [0.5.0] - 2026-12-30
 

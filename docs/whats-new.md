@@ -100,6 +100,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The lists and text fields that open from the settings now look like the other cards.
 - Fixed a call made on the phone showing as one made from the Echo Show, after a call from the Echo Show had failed.
 - Fixed the conversation with Muse not closing, and the picture standing still, after you spoke to Muse in a phone call with "Call mode" set to video. Muse also keeps moving while the Echo Show asks whether to call someone.
+- Phone calls keep a volume of their own. Turning the music down no longer makes the next caller quiet, and the volume stays as you set it when the iPhone changes it during a call.
 
 ## 0.5.0 - 2026-12-30
 
