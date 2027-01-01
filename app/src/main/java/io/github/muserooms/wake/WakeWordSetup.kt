@@ -27,7 +27,7 @@ import org.json.JSONObject
  * trains it on its VM from the recordings ([send]) and brings it back ([add]). Muse leads, and the owner decides on the
  * screen what matters: that their voice leaves the device, and that the word is used.
  */
-internal object WakeWordSetup {
+internal class WakeWordSetup(private val recorder: VoiceRecorder, private val room: Room) {
     /** What the setup needs of the app. */
     interface Room {
         /** False while a conversation or anything else has the microphone. */
@@ -41,13 +41,6 @@ internal object WakeWordSetup {
     }
 
     enum class Step { NONE, WAITING, RECORDING, RECORDED, SENT, IN_USE, DECLINED }
-
-    private const val TAG = "MuseRoomsVoice"
-    /** How long the recording waits for the conversation it was asked in to end. */
-    private const val START_WITHIN_MS = 10 * 60_000L
-    private const val SETTLE_MS = 2_000L
-    private const val SEND_WAIT_MS = 120_000L
-    private const val USE_WAIT_MS = 60_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
@@ -67,25 +60,22 @@ internal object WakeWordSetup {
         CallDiagnostics.note("wake word setup ${step.name.lowercase()}")
     }
 
-    private const val AFTER_TRAINING = "When the training ends, call out to the owner by yourself with muserooms.call: that it is ready and whether to change now, or that it did not work and whether to record again. " +
-        "After their yes, use wakeword.add in that conversation. All steps are in muserooms.guide topic wakeword."
-
     fun status(ctx: Context): JSONObject = WakeWords.state.value.let { words ->
         JSONObject().put("wake_word", words.phrase).put("owners_voice_only", words.useOwn).put("learned", words.own ?: JSONObject.NULL).put("works", !words.unreadable)
             .put("setup", step(ctx).name.lowercase()).put("setup_phrase", wish(ctx)?.phrase ?: JSONObject.NULL)
-            .put("recordings", VoiceRecorder.count(WakeCourse.KINDS))
+            .put("recordings", recorder.count(WakeCourse.KINDS))
             .apply { if (step(ctx) == Step.SENT) put("next", AFTER_TRAINING) }
     }
 
     /** Opens the recording card as soon as no conversation runs, then asks whether the recordings may go to Muse. */
     @Synchronized
-    fun record(ctx: Context, wish: WakeWish, room: Room): JSONObject {
+    fun record(ctx: Context, wish: WakeWish): JSONObject {
         wish.problem()?.let { throw CommandFailure("invalid_params", it) }
-        if (job?.isActive == true || VoiceRecorder.enrollment.active) throw CommandFailure("busy", "A recording is already waiting or under way on the Echo Show.")
+        if (job?.isActive == true || recorder.enrollment.active) throw CommandFailure("busy", "A recording is already waiting or under way on the Echo Show.")
         prefs(ctx).edit().putString("phrase", wish.phrase).putString("reading", wish.reading).apply()
         go(ctx, Step.WAITING)
         job = scope.launch {
-            try { lead(ctx, wish, room) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            try { lead(ctx, wish) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 Log.w(TAG, "wake word setup stopped: ${e.message}")
             }
         }
@@ -97,7 +87,7 @@ internal object WakeWordSetup {
     private fun lines(ctx: Context, wish: WakeWish) = WakeCourse.lines(wish.phrase,
         ctx.resources.getStringArray(R.array.wake_sentences).map { it.format(wish.phrase) }, ctx.resources.getStringArray(R.array.wake_talk).toList())
 
-    private suspend fun lead(ctx: Context, wish: WakeWish, room: Room) {
+    private suspend fun lead(ctx: Context, wish: WakeWish) {
         val until = System.currentTimeMillis() + START_WITHIN_MS
         delay(SETTLE_MS)
         val lines = lines(ctx, wish)
@@ -107,29 +97,29 @@ internal object WakeWordSetup {
         }
         // The last ones go only now: until here the owner could still have changed their mind.
         delay(SETTLE_MS)
-        VoiceRecorder.delete(WakeCourse.KINDS)
+        recorder.delete(WakeCourse.KINDS)
         if (!room.record(lines)) return go(ctx, Step.NONE)
         go(ctx, Step.RECORDING)
-        val end = VoiceRecorder.enrollment.session.first { it == null || it.finished }
+        val end = recorder.enrollment.session.first { it == null || it.finished }
         if (end == null) {
-            VoiceRecorder.delete(WakeCourse.KINDS)
+            recorder.delete(WakeCourse.KINDS)
             return go(ctx, Step.NONE)
         }
         // The card shows that it is done for a moment, and closes.
-        VoiceRecorder.enrollment.session.first { it == null }
-        VoiceRecorder.settled()
+        recorder.enrollment.session.first { it == null }
+        recorder.settled()
         go(ctx, Step.RECORDED)
-        send(ctx, room)
+        send(ctx)
     }
 
     /** Asks the owner, then sends the recordings to Muse's chat. Throws [CommandFailure] when it does not. */
-    suspend fun send(ctx: Context, room: Room): JSONObject {
+    suspend fun send(ctx: Context): JSONObject {
         val wish = wish(ctx)
-        if (wish == null || VoiceRecorder.count(WakeCourse.KINDS) == 0) throw CommandFailure("not_found", "Nothing is recorded. Use wakeword.record first.")
+        if (wish == null || recorder.count(WakeCourse.KINDS) == 0) throw CommandFailure("not_found", "Nothing is recorded. Use wakeword.record first.")
         when (WakeAsk.ask(WakeAsk.What.SEND, wish.phrase, SEND_WAIT_MS)) {
             true -> Unit
             false -> {
-                VoiceRecorder.delete(WakeCourse.KINDS)
+                recorder.delete(WakeCourse.KINDS)
                 go(ctx, Step.DECLINED)
                 throw CommandFailure("declined", "The owner did not want to send the recordings. They are deleted. Do not ask again unless they ask you to.")
             }
@@ -137,7 +127,7 @@ internal object WakeWordSetup {
         }
         try {
             withContext(Dispatchers.IO) {
-                val zip = WakeCourse.zip(wish, WakeCourse.KINDS.associateWith(VoiceRecorder::read))
+                val zip = WakeCourse.zip(wish, WakeCourse.KINDS.associateWith(recorder::read))
                 room.sendToChat(ctx.getString(R.string.wake_recordings_message, wish.phrase, wish.reading), "application/zip", "wake-word-voice.zip", zip)
                 Log.i(TAG, "recordings sent: ${zip.size} bytes")
             }
@@ -150,7 +140,7 @@ internal object WakeWordSetup {
     }
 
     /** Takes the trained word, and uses it once the owner pressed for it. [fetch] gets the file from Muse's VM. */
-    suspend fun add(ctx: Context, room: Room, fetch: suspend () -> ByteArray): JSONObject {
+    suspend fun add(ctx: Context, fetch: suspend () -> ByteArray): JSONObject {
         val wish = wish(ctx) ?: throw CommandFailure("not_found", "No wake word was recorded on this Echo Show. Start with wakeword.record.")
         val bytes = fetch()
         val phrase = try {
@@ -168,12 +158,15 @@ internal object WakeWordSetup {
             null -> throw CommandFailure("no_answer", "Nobody pressed 変更 on the Echo Show. Keep the file, tell the owner it needs their press there, and call wakeword.add again when they are ready.")
         }
         withContext(Dispatchers.IO) { room.use(bytes) }
-        VoiceRecorder.delete(WakeCourse.KINDS)
+        recorder.delete(WakeCourse.KINDS)
         go(ctx, Step.IN_USE)
         return JSONObject().put("result", "in use").put("wake_word", phrase)
             .put("note", "Hey Muse no longer wakes it, in a phone call neither: the new word does. The owner can switch back in the settings (設定, ウェイクワード). " +
                 "The recordings on the Echo Show are deleted. Now tell the owner to try the new word once this conversation ends, and delete the ZIP, its copies and the .mrwake file on your side.")
     }
+
+    /** What the owner says now is not recorded any more. */
+    fun stopRecording() = recorder.enrollment.end()
 
     /** For a new owner, too. */
     fun forget(ctx: Context) {
@@ -183,12 +176,23 @@ internal object WakeWordSetup {
 
     @Synchronized
     fun deleteRecordings(ctx: Context): JSONObject {
-        if (VoiceRecorder.enrollment.active) throw CommandFailure("busy", "The owner is recording just now.")
+        if (recorder.enrollment.active) throw CommandFailure("busy", "The owner is recording just now.")
         // One that waits for the end of this conversation does not begin any more.
         job?.cancel()
-        val gone = VoiceRecorder.count(WakeCourse.KINDS)
-        VoiceRecorder.delete(WakeCourse.KINDS)
+        val gone = recorder.count(WakeCourse.KINDS)
+        recorder.delete(WakeCourse.KINDS)
         if (step(ctx) != Step.IN_USE) go(ctx, Step.NONE)
         return JSONObject().put("result", "deleted").put("deleted", gone).put("note", "Delete the ZIP and copies you have, too.")
+    }
+
+    private companion object {
+        const val TAG = "MuseRoomsVoice"
+        /** How long the recording waits for the conversation it was asked in to end. */
+        const val START_WITHIN_MS = 10 * 60_000L
+        const val SETTLE_MS = 2_000L
+        const val SEND_WAIT_MS = 120_000L
+        const val USE_WAIT_MS = 60_000L
+        const val AFTER_TRAINING = "When the training ends, call out to the owner by yourself with muserooms.call: that it is ready and whether to change now, or that it did not work and whether to record again. " +
+            "After their yes, use wakeword.add in that conversation. All steps are in muserooms.guide topic wakeword."
     }
 }

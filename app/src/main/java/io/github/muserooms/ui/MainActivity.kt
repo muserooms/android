@@ -92,7 +92,6 @@ import io.github.muserooms.ui.status.VOLUME_HUD_W
 import io.github.muserooms.ui.status.VolumeHud
 import io.github.muserooms.ui.status.VolumeKeys
 import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +171,7 @@ class MainActivity : Activity() {
         override val pagePlays get() = covered &&
             !Music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
-        override val recordingVoice get() = VoiceRecorder.enrollment.active
+        override val recordingVoice get() = app.wake.enrollment.active
         override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
         override fun setResting(on: Boolean, listens: Boolean) = MuseRoomsRuntime.setResting(on, listens)
         override fun closePage() { full.close(); SpaceControls.close() }

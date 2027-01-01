@@ -5,7 +5,6 @@ import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
-import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +41,8 @@ internal class OwnerCalls(
         val inTalk: Boolean
         /** Starts one inside the phone call; false when that is not possible now. */
         fun startTalk(): Boolean
+        /** The owner does not say their wake word for the training any more. */
+        fun stopRecordingVoice()
         fun hangUp(reason: String, expectedCall: Long? = null)
         /** Stops Muse's recorded voice. */
         fun stopVoice()
@@ -101,7 +102,7 @@ internal class OwnerCalls(
         if (calls == _state.value.phoneCalls) return
         _state.update { it.copy(phoneCalls = calls) }
         PhoneNotices.setRinging(calls.ringing != null)
-        if (calls.busy) VoiceRecorder.enrollment.end()
+        if (calls.busy) room.stopRecordingVoice()
         room.quiet(calls.busy)
         // The phone call is the owner's: Muse stops, and the room's microphone stops sending. Not when the
         // call is held for this conversation, unless another one rings.

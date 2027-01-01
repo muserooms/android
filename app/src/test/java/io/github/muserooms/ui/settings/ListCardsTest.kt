@@ -15,6 +15,7 @@ import io.github.muserooms.voice.VoiceEnrollment.Hint
 import io.github.muserooms.voice.VoiceEnrollment.Line
 import io.github.muserooms.voice.VoiceEnrollment.Place
 import io.github.muserooms.voice.VoiceEnrollment.Session
+import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.widget.WidgetControls
 import io.github.muserooms.widget.WidgetHosts
 import java.io.File
@@ -116,7 +117,7 @@ class ListCardsTest {
 
     @Test
     fun `the voice card says what to say, from where, and how it went`() {
-        val card = VoiceCard(screen.activity, cards, scope)
+        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }).enrollment)
         card.follow(Session(lines)); screen.settle()
         fun shows(vararg ids: String) = ids.forEach { assertTrue("$it in ${screen.texts()}", it in screen.texts()) }
         shows(text(R.string.voice_phrase, "ねえテスト"), text(R.string.voice_near), text(R.string.voice_count, 0, 2), text(R.string.voice_say_it))
@@ -135,7 +136,7 @@ class ListCardsTest {
 
     @Test
     fun `with other words next, it says so`() {
-        val card = VoiceCard(screen.activity, cards, scope)
+        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }).enrollment)
         card.follow(Session(lines + Line("others", "おはよう", Place.NEAR), 2, Hint.HEARD)); screen.settle()
         assertTrue(text(R.string.voice_heard_next) in screen.texts())
         assertTrue(text(R.string.voice_varied) in screen.texts())

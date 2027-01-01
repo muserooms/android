@@ -141,7 +141,8 @@ object MuseRoomsRuntime {
     private var store: GadgetStateStore? = null
     private var storeDir: File? = null
 
-    private val sound = MuseSound({ isCallActive }, MuseVoice) { appContext }
+    internal val voiceRecorder = VoiceRecorder({ appContext })
+    private val sound = MuseSound({ isCallActive }, MuseVoice, { voiceRecorder.enrollment.active }) { appContext }
     internal var soundPlayerFactory: () -> SoundPlayer by sound::newPlayer
     internal val runtimeSoundPlayer: SoundPlayer get() = sound.player
     internal fun closeSoundPlayer() = sound.close()
@@ -157,7 +158,7 @@ object MuseRoomsRuntime {
     /** What the features may use of all this. */
     private val featureHome = object : FeatureHome {
         override val phone get() = askedPhone
-        override val wakeWord get() = wakeWordRoom
+        override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
         override fun deleteOwnWakeWord() = wake.deleteOwn()
         override fun ran(name: String) = quick.museRan(name)
@@ -185,7 +186,7 @@ object MuseRoomsRuntime {
     private val notices = NoticeSender(scope, _state, { store }, link, RightClock({ appContext?.installedAt() ?: 0L }))
     private val updateNews = UpdateNews(scope) { appContext }
     private val rest = ScreenRest(_state, wakeCalls)
-    private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest)
+    private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment)
 
     private val musicOnce = MusicOnce()
     private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce)
@@ -234,6 +235,7 @@ object MuseRoomsRuntime {
     }
 
     private fun ringRoom(): MuseRing.Room = object : MuseRing.Room {
+        override fun recordingVoice() = voiceRecorder.enrollment.active
         override fun ownerOnPhone() = phone.calls.ownerOnPhone
         override fun phoneAway() = phone.chosen.blocksTalk
         override fun startTalk(greeting: Boolean, answering: Boolean) = startVoiceCall(greeting = greeting, answering = answering)
@@ -267,6 +269,7 @@ object MuseRoomsRuntime {
         override fun museLines(): List<String>? = _state.value.takeIf { it.callPhase != CallPhase.IDLE }
             ?.transcriptText?.split("\n\n")?.filter { !it.startsWith(USER_LINE) }?.map { partPictures(it).first }?.filter { it.isNotBlank() }
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
+        override fun stopRecordingVoice() = voiceRecorder.enrollment.end()
         override fun hangUp(reason: String, expectedCall: Long?) = hangupCall(reason, expectedCall)
         override fun stopVoice() = speech.stop()
     }
@@ -279,7 +282,7 @@ object MuseRoomsRuntime {
         override val block get() = when {
             calls.closingHolds() -> "call_closing"
             endCalls.paused -> "end_unconfirmed"
-            VoiceRecorder.enrollment.active -> "voice_recording"
+            voiceRecorder.enrollment.active -> "voice_recording"
             else -> null
         }
         override fun micTaken() = micSharing?.taken() == true
@@ -299,12 +302,12 @@ object MuseRoomsRuntime {
             hangupCall("input_overflow")
             failures.neverOpened()
         }
-        override fun heard(pcm: ByteArray?) { if (pcm == null) VoiceRecorder.enrollment.endedIdle() else VoiceRecorder.enrollment.hear(pcm) }
+        override fun heard(pcm: ByteArray?) { if (pcm == null) voiceRecorder.enrollment.endedIdle() else voiceRecorder.enrollment.hear(pcm) }
         override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { WakeWords.repair() } }
     })
 
     private fun updateBusy(): Boolean = UpdateMoment.mustWait(
-        _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = VoiceRecorder.enrollment.active)
+        _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = voiceRecorder.enrollment.active)
 
     /** Installs a newer release now (Update in the settings); it waits for its [UpdateMoment]. */
     suspend fun updateApp(): String = AppUpdater.update { updateBusy() }
@@ -390,7 +393,6 @@ object MuseRoomsRuntime {
 
     private fun restoreSettings(ctx: Context) {
         callPrefs()?.let { p -> _state.update { it.copy(silenceLength = p.getInt("silence_length", 1), videoCallEnabled = p.getBoolean("video", false)) } }
-        VoiceRecorder.initialize(ctx)
         WakeWords.initialize(ctx)
         wake.restore()
     }
@@ -487,7 +489,7 @@ object MuseRoomsRuntime {
     /** False while anything else has the microphone. */
     internal fun recordVoice(person: String, phrases: List<String>, count: Int): Boolean = voiceTaking.begin(person, phrases, count)
     /** For the setup of the owner's own wake word. */
-    internal val wakeWordRoom = object : WakeWordSetup.Room {
+    internal val wakeWordSetup = WakeWordSetup(voiceRecorder, object : WakeWordSetup.Room {
         override val readyToRecord get() = voiceTaking.possible
         override fun record(lines: List<VoiceEnrollment.Line>) = voiceTaking.begin(lines)
         override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) {
@@ -497,7 +499,7 @@ object MuseRoomsRuntime {
             ChatFile.send(session, chats.threadId, text, mime, name, bytes)
         }
         override fun use(word: ByteArray) = wake.replaceOwn(word)
-    }
+    })
 
     /** Phone calls on the Echo Show itself, or null where it cannot carry their sound. */
     internal val echoPhone: EchoPhone? get() = phone.echo

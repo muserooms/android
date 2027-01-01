@@ -39,7 +39,7 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
 `wakeword.status` tells where it stands. You cannot switch the wake word: the owner does that in the settings (設定, ウェイクワード)."""
 
     /** [fetch] gets a file from Muse's VM. */
-    fun commands(guard: () -> Unit, context: () -> Context?, room: WakeWordSetup.Room, fetch: suspend (String) -> ByteArray): List<Command> {
+    fun commands(guard: () -> Unit, context: () -> Context?, setup: WakeWordSetup, fetch: suspend (String) -> ByteArray): List<Command> {
         fun ready(): Context {
             guard()
             return context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
@@ -49,7 +49,7 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
                 name = "wakeword.status",
                 description = "What wakes this Echo Show: wake_word, whether it takes the owner's voice only, the word learned from it, and how far the setup of a new one is " +
                     "(none, waiting, recording, recorded, sent, in_use or declined). next is what you do now.",
-            ) { WakeWordSetup.status(ready()) },
+            ) { setup.status(ready()) },
             Command(
                 name = "wakeword.record",
                 description = "Start a wake word of the owner's own, for ウェイクワード変えたい. Read muserooms.guide topic wakeword first, ask the owner which word they want (never choose for them), and settle with them where you train it (your VM or their computer) and get their permission to run the program there. " +
@@ -58,12 +58,12 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
                     "phrase" to Parameter(JsonType.STRING, "The word as it is shown, e.g. ねえミューズ."),
                     "reading" to Parameter(JsonType.STRING, "How it is said, in kana, with a space between words, e.g. ねえ ミューズ."),
                 ),
-            ) { params -> WakeWordSetup.record(ready(), WakeWish.of(params.optString("phrase"), params.optString("reading")), room) },
+            ) { params -> setup.record(ready(), WakeWish.of(params.optString("phrase"), params.optString("reading"))) },
             Command(
                 name = "wakeword.send",
                 description = "Ask the owner once more, on the screen, to send you the recordings for their wake word, when nobody pressed anything the first time. It waits up to 2 minutes for them.",
                 timeoutMs = 180_000L,
-            ) { WakeWordSetup.send(ready(), room) },
+            ) { setup.send(ready()) },
             Command(
                 name = "wakeword.add",
                 description = "Give the Echo Show the wake word you trained, only when the training said GOOD. It asks the owner on the screen, and they must press 変更 there within a minute; a yes said to you is not enough. Call out to them first with muserooms.call, that it is ready and whether to change now, and use this in that conversation.",
@@ -71,12 +71,12 @@ sh train.sh PATH_OF_THE_ZIP wake.mrwake
                 timeoutMs = 120_000L,
             ) { params ->
                 val ctx = ready()
-                WakeWordSetup.add(ctx, room) { fetch(params.optString("path")) }
+                setup.add(ctx) { fetch(params.optString("path")) }
             },
             Command(
                 name = "wakeword.delete_recordings",
                 description = "Delete the recordings of the owner's voice from the Echo Show, when they ask or gave up on a new wake word. The wake word in use stays.",
-            ) { WakeWordSetup.deleteRecordings(ready()) },
+            ) { setup.deleteRecordings(ready()) },
         )
     }
 }

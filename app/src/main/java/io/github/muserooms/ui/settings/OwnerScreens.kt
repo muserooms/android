@@ -19,7 +19,6 @@ import io.github.muserooms.ui.standby.NOTICE_ICON
 import io.github.muserooms.ui.standby.appBadge
 import io.github.muserooms.ui.standby.showNoticeIcon
 import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeAsk
 import io.github.muserooms.wake.WakeWords
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +54,7 @@ internal class OwnerScreens(
     private val pickers = SettingsPickers(activity, scope, app, cards)
     val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, { pickers.isShowing }, host::wake)
     private val consents = ConsentCards(activity, cards, gate, app.phone, host::wake)
-    private val voiceCard = VoiceCard(activity, cards, scope)
+    private val voiceCard = VoiceCard(activity, cards, scope, app.wake.enrollment)
     private val tokenDialog = TokenDialog(activity, app.pairing, cards)
 
     private val settingsHost = object : SettingsHost {
@@ -88,7 +87,7 @@ internal class OwnerScreens(
         scope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
         scope.launch { CallOut.card.collect { askCallOut(it) } }
         scope.launch { WakeWords.state.collect { settings.renderWakeWord(it); host.changed() } }
-        scope.launch { VoiceRecorder.enrollment.session.collect { voiceCard.follow(it) } }
+        scope.launch { app.wake.enrollment.session.collect { voiceCard.follow(it) } }
         scope.launch { WakeAsk.question.collect { q -> pinPad.drop(q); consents.askWakeWord(q) } }
         scope.launch { RecordAsk.question.collect { q -> pinPad.drop(q); if (q != null) consents.askRecordCalls() else consents.dismissRecordCalls() } }
         // A newer version found: the standby pill says so, and the settings row follows.

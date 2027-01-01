@@ -3,6 +3,7 @@ package io.github.muserooms.phone.recording
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import io.github.muserooms.base.OnceReady
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.link.ChatFile
 import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
@@ -30,14 +31,14 @@ internal class PhoneRecordings(
     private val takesCalls: () -> Boolean,
     /** The call's tape failed: it is not recorded any more. */
     private val lost: () -> Unit,
-    private val open: (Context) -> CallRecordings = {
+    open: (Context) -> CallRecordings = {
         CallRecordings(File(it.filesDir, "call-recordings"), AndroidKeystoreSealer("muserooms-recordings"))
     },
 ) {
-    @Volatile private var opened: CallRecordings? = null
+    private val onDisk = OnceReady(context, open)
 
     /** The recordings on this device; null before the app is ready. */
-    val kept: CallRecordings? get() = opened ?: synchronized(this) { opened ?: context()?.let(open)?.also { opened = it } }
+    val kept: CallRecordings? get() = onDisk.value
 
     fun restore() {
         val on = prefs()?.getBoolean("record_calls", false) ?: false

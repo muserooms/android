@@ -30,8 +30,7 @@ class WakeRecordingsTest {
     private val folder = File(app.filesDir, "recordings-of-this-test")
     /** With a keystore of the test's own, as Android's is not here. */
     private val samples = VoiceSamples(folder, FakeSealer())
-    private val kept = VoiceRecorder::class.java.getDeclaredField("kept").apply { isAccessible = true }
-    private val before = kept.get(VoiceRecorder)
+    private val recorder = VoiceRecorder({ app }) { samples }
     private val sent = mutableListOf<Sent>()
     private val room = object : WakeWordSetup.Room {
         override val readyToRecord = false
@@ -43,23 +42,23 @@ class WakeRecordingsTest {
         override fun use(word: ByteArray) = error("must not be used")
     }
 
+    private val words = WakeWordSetup(recorder, room)
+
     @Before
     fun recorded() {
-        kept.set(VoiceRecorder, samples)
         app.getSharedPreferences("wake_word_setup", 0).edit().putString("phrase", "ねえミューズ").putString("reading", "ねえ ミューズ").commit()
         for (ms in listOf(100, 200)) samples.add(WakeCourse.WORD, ByteArray(ms * 48))
     }
 
     @After
     fun forget() {
-        kept.set(VoiceRecorder, before)
-        WakeWordSetup.forget(app)
+        words.forget(app)
         folder.deleteRecursively()
     }
 
     private fun sendWithAYes(): Throwable? = runBlocking {
         withTimeout(10_000) {
-            val run = async { runCatching { WakeWordSetup.send(app, room) } }
+            val run = async { runCatching { words.send(app) } }
             WakeAsk.question.first { it != null }!!.answer(true)
             run.await().exceptionOrNull()
         }
@@ -74,8 +73,8 @@ class WakeRecordingsTest {
         val wavs = one.files.filterKeys { it.endsWith(".wav") }.toSortedMap().values.toList()
         // What the training takes: 16 kHz, 16-bit, in the order they were spoken.
         assertEquals(listOf(100, 200), wavs.map { (it.size - VoiceSamples.HEADER) / 32 })
-        assertEquals("sent", WakeWordSetup.status(app).getString("setup"))
-        assertEquals("they stay until the new word is in use", 2, VoiceRecorder.count(WakeCourse.KINDS))
+        assertEquals("sent", words.status(app).getString("setup"))
+        assertEquals("they stay until the new word is in use", 2, recorder.count(WakeCourse.KINDS))
     }
 
     /** Muse must not train with a part of them. */
@@ -84,6 +83,6 @@ class WakeRecordingsTest {
         File(folder, "${WakeCourse.WORD}/03.sealed").mkdirs()
         assertEquals("failed", (sendWithAYes() as CommandFailure).code)
         assertTrue(sent.isEmpty())
-        assertEquals("none", WakeWordSetup.status(app).getString("setup"))
+        assertEquals("none", words.status(app).getString("setup"))
     }
 }

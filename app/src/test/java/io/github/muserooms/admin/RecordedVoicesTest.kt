@@ -1,10 +1,10 @@
-package io.github.muserooms.wake
+package io.github.muserooms.admin
 
 import android.app.Application
 import io.github.muserooms.FakeSealer
 import io.github.muserooms.voice.VoiceSamples
+import io.github.muserooms.wake.VoiceRecorder
 import java.io.File
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,38 +18,30 @@ import org.robolectric.RuntimeEnvironment
 
 /** The recordings of the wake word, as ADB lists, takes out and deletes them. */
 @RunWith(RobolectricTestRunner::class)
-class VoiceRecorderTest {
+class RecordedVoicesTest {
     @get:Rule val disk = TemporaryFolder()
     private val app: Application = RuntimeEnvironment.getApplication()
     private val asked = mutableListOf<Triple<String, List<String>, Int>>()
-    private lateinit var samples: VoiceSamples
-
-    /** The app's own recordings need Android's keystore, which is not on the computer. */
-    private val kept = VoiceRecorder::class.java.getDeclaredField("kept").apply { isAccessible = true }
-    private var before: Any? = null
+    /** With a keystore of the test's own, as Android's is not on the computer. */
+    private val samples by lazy { VoiceSamples(disk.root, FakeSealer()) }
+    private val recorder = VoiceRecorder({ app }) { samples }
 
     @Before
     fun madeUp() {
-        samples = VoiceSamples(disk.root, FakeSealer())
-        before = kept.get(VoiceRecorder)
-        kept.set(VoiceRecorder, samples)
         samples.add("owner", byteArrayOf(1, 0)); samples.add("owner", byteArrayOf(2, 0)); samples.add("other", byteArrayOf(3, 0))
     }
 
-    @After
-    fun done() = kept.set(VoiceRecorder, before)
-
     private fun adb(op: String, who: String = "owner", phrase: String = "", taken: Boolean = true) =
-        VoiceRecorder.command(app, op, who, phrase, 20) { person, phrases, count -> asked += Triple(person, phrases, count); taken }
+        RecordedVoices(recorder, app.filesDir) { person, phrases, count -> asked += Triple(person, phrases, count); taken }.run(op, who, phrase, 20)
 
     @Test
     fun `they are counted for each person, and one person's can go`() {
         assertEquals("OK: other 1, owner 2", adb("list"))
-        assertEquals(3, VoiceRecorder.count(listOf("owner", "other")))
+        assertEquals(3, recorder.count(listOf("owner", "other")))
         assertEquals("OK", adb("delete"))
         assertEquals("OK: other 1", adb("list"))
-        VoiceRecorder.delete(listOf("other"))
-        assertEquals(0, VoiceRecorder.count(listOf("owner", "other")))
+        recorder.delete(listOf("other"))
+        assertEquals(0, recorder.count(listOf("owner", "other")))
     }
 
     /** Plain files are only for the moment they are fetched. */

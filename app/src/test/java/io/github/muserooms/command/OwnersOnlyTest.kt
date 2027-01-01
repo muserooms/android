@@ -7,6 +7,7 @@ import io.github.muserooms.phone.RecordingCommands
 import io.github.muserooms.run
 import io.github.muserooms.sensor.LightCommands
 import io.github.muserooms.voice.VoiceEnrollment
+import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
 import io.github.muserooms.wake.WakeWordSetup
 import org.junit.Assert.assertEquals
@@ -24,7 +25,7 @@ class OwnersOnlyTest {
         override fun use(word: ByteArray) = error("must not change")
     }
     private val recordings = RecordingCommands.commands(guard, FakeAskedPhone())
-    private val wakeWord = WakeWordCommands.commands(guard, { null }, nothing) { error("must not be fetched") }
+    private val wakeWord = WakeWordCommands.commands(guard, { null }, WakeWordSetup(VoiceRecorder({ null }), nothing)) { error("must not be fetched") }
     private val params = arrayOf<Pair<String, Any?>>("on" to true, "all" to true, "phrase" to "ねえミューズ", "reading" to "ねえ ミューズ", "path" to "a.mrwake")
 
     @Test

@@ -12,13 +12,14 @@ import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.mint
 import io.github.muserooms.voice.VoiceEnrollment
-import io.github.muserooms.wake.VoiceRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Leads someone through saying the wake word a number of times. */
-internal class VoiceCard(private val activity: Activity, private val cards: MuseCards, private val scope: CoroutineScope) {
+internal class VoiceCard(
+    private val activity: Activity, private val cards: MuseCards, private val scope: CoroutineScope, private val enrollment: VoiceEnrollment,
+) {
     private var card: MuseCard? = null
     private lateinit var phrase: TextView
     private lateinit var lead: TextView
@@ -42,7 +43,7 @@ internal class VoiceCard(private val activity: Activity, private val cards: Muse
         })
         val good = session.finished || session.hint == VoiceEnrollment.Hint.HEARD
         hint.setTextColor(if (good) mint else 0xD9FFFFFF.toInt())
-        if (session.finished) scope.launch { delay(2_500); if (VoiceRecorder.enrollment.session.value == session) VoiceRecorder.enrollment.end() }
+        if (session.finished) scope.launch { delay(2_500); if (enrollment.session.value == session) enrollment.end() }
     }
 
     private fun open() {
@@ -59,7 +60,7 @@ internal class VoiceCard(private val activity: Activity, private val cards: Muse
         c.body.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.s(20) })
         c.buttons(c.button(activity.getString(R.string.dialog_cancel), false) { c.dialog.dismiss() })
         // However the card goes, the recording ends with it.
-        c.dialog.setOnDismissListener { card = null; VoiceRecorder.enrollment.end() }
+        c.dialog.setOnDismissListener { card = null; enrollment.end() }
         c.show(cancelable = false)
     }
 }

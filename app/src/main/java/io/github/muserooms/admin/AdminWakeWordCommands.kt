@@ -6,9 +6,7 @@ import android.content.Intent
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.voice.WakeWish
 import io.github.muserooms.wake.MicTap
-import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeAsk
-import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -71,8 +69,8 @@ private fun BroadcastReceiver.wakeWord(context: Context, intent: Intent) {
                 }
                 "own" -> if (MuseRoomsRuntime.useOwnWakeWord(true)) "OK" else "ERROR: no learned word"
                 "hey_muse" -> { MuseRoomsRuntime.useOwnWakeWord(false); "OK" }
-                "setup" -> "OK: " + WakeWordSetup.record(context.applicationContext,
-                    WakeWish.of(intent.getStringExtra("phrase") ?: "", intent.getStringExtra("reading") ?: ""), MuseRoomsRuntime.wakeWordRoom)
+                "setup" -> "OK: " + MuseRoomsRuntime.wakeWordSetup.record(context.applicationContext,
+                    WakeWish.of(intent.getStringExtra("phrase") ?: "", intent.getStringExtra("reading") ?: ""))
                 "ask" -> "OK: " + WakeAsk.ask(if (intent.getStringExtra("what") == "use") WakeAsk.What.USE else WakeAsk.What.SEND,
                     intent.getStringExtra("phrase") ?: "", 8_000L)
                 "delete" -> { MuseRoomsRuntime.deleteOwnWakeWord(); "OK" }
@@ -89,8 +87,8 @@ private fun BroadcastReceiver.voice(context: Context, intent: Intent) {
     val pending = goAsync()
     CoroutineScope(Dispatchers.IO).launch {
         val answer = runCatching {
-            VoiceRecorder.command(context, intent.getStringExtra("op") ?: "list", intent.getStringExtra("who") ?: "owner",
-                intent.getStringExtra("phrase") ?: "", intent.getIntExtra("count", 20), MuseRoomsRuntime::recordVoice)
+            RecordedVoices(MuseRoomsRuntime.voiceRecorder, context.filesDir, MuseRoomsRuntime::recordVoice).run(intent.getStringExtra("op") ?: "list",
+                intent.getStringExtra("who") ?: "owner", intent.getStringExtra("phrase") ?: "", intent.getIntExtra("count", 20))
         }.getOrElse { "ERROR: ${it.message}" }
         pending.resultCode = if (answer.startsWith("OK")) 0 else 1
         pending.resultData = answer

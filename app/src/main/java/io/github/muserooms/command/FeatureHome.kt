@@ -9,7 +9,8 @@ import org.json.JSONObject
 internal interface FeatureHome {
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone
-    val wakeWord: WakeWordSetup.Room
+    /** The setup of a wake word of the owner's own. */
+    val wakeWord: WakeWordSetup
     /** Sends the recording of the phone call [number] (1: the latest) to Muse. */
     suspend fun sendRecording(session: LinkSession, number: Int): JSONObject
     /** The device wakes to "Hey Muse" again, and the owner's own word is gone. */
