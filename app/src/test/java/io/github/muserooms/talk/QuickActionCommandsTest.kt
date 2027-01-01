@@ -2,7 +2,7 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.assertRefused
-import io.github.muserooms.command.Features
+import io.github.muserooms.command.testFeatures
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
 import io.github.muserooms.talk.quick.BuiltInPhrases
@@ -30,12 +30,12 @@ class QuickActionCommandsTest {
     private val commands = QuickCommands(QuickActions) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }.all()
     private val actions get() = QuickActions.actions.value
 
-    @Before fun start() = QuickActions.load(app, Features.quickSteps)
+    @Before fun start() = QuickActions.load(app, testFeatures().quickSteps)
 
     @After fun forget() {
         QuickActions.forget()
         app.prefs("quick_actions").kept.clear()
-        QuickActions.load(app, Features.quickSteps)
+        QuickActions.load(app, testFeatures().quickSteps)
     }
 
     private fun step(command: String, vararg params: Pair<String, Any?>) =

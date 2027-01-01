@@ -15,15 +15,15 @@ class DeviceStepsTest {
         override val context = null
         override fun command(name: String, params: JSONObject) { ran += "$name $params" }
     }
-    private fun step(command: String) = Features.quickSteps.single { it.command == command }
+    private fun step(command: String) = testFeatures().quickSteps.single { it.command == command }
 
     @Test fun eachCommandIsOfferedOnce() {
-        val names = Features.quickSteps.map { it.command }
+        val names = testFeatures().quickSteps.map { it.command }
         assertEquals(names.distinct(), names)
     }
 
     @Test fun someOnlyCloseTheConversationWhenMuseRunsThem() {
-        assertEquals(setOf("media.play_item", "phone.hang_up"), Features.quickSteps.filterNot { it.inPhrases }.map { it.command }.toSet())
+        assertEquals(setOf("media.play_item", "phone.hang_up"), testFeatures().quickSteps.filterNot { it.inPhrases }.map { it.command }.toSet())
     }
 
     @Test fun aCommandWithoutAWayOfItsOwnRunsAsMusesCommand() {

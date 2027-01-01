@@ -7,6 +7,9 @@ import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
 import org.json.JSONObject
 
+/** The features of the app, over a [FakeHome]. */
+internal fun testFeatures() = Features.of(FakeHome())
+
 /** An app with a phone and nothing going on; it remembers what the features did. */
 internal class FakeHome(private val onRan: (String) -> Unit = {}) : FeatureHome {
     override val phone = FakeAskedPhone()

@@ -6,6 +6,8 @@ import io.github.muserooms.FakePrefs
 import io.github.muserooms.FakeSealer
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.base.Feature
+import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.forgetEach
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.Command
@@ -55,7 +57,7 @@ class OwnerDataTest {
     }
 
     @Test fun theirFilesGoWithThePairingAndTheDevicesStay() {
-        val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = Features.ownerFiles(temp.root))
+        val store = GadgetStateStore(File(temp.root, "musegadget"), ownerData = testFeatures().ownerFiles(temp.root))
         store.saveNewPairing(testPairing("owner"))
         // By name, as they are on devices that are in use.
         val folders = listOf("room", "widgets", "voice-samples", "app_icons").map { File(temp.root, it) }
@@ -77,7 +79,7 @@ class OwnerDataTest {
         WakeWords.attachForTest(app, FakeSealer())
         assertTrue(WakeWords.use(true))
 
-        OwnerData(state, notes, FakeHome(), pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
+        OwnerData(state, notes, testFeatures().all, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
         assertEquals("", notes.saved("owner"))
         assertEquals("", state.value.pinnedNotice)
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
@@ -87,11 +89,11 @@ class OwnerDataTest {
     }
 
     @Test fun whatTheOwnerAllowedIsKnownAfterARestart() {
-        Features.load(app)
+        testFeatures().load(app)
         MuseReadGate.setAlways(MuseReads.LIGHT, true)
         MuseReadGate.load(FakePrefs())
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
-        Features.load(app)
+        testFeatures().load(app)
         assertEquals(setOf(MuseReads.LIGHT), MuseReadGate.always.value)
         // By name, as it is on devices that are in use.
         assertTrue(app.prefs("phone_notices").getBoolean("muse_reads_light", false))
@@ -101,24 +103,24 @@ class OwnerDataTest {
     private class Stubborn(private val times: Int) : Feature {
         var asked = 0
         override fun commands(scope: FeatureScope) = emptyList<Command>()
-        override suspend fun forgetOwner(context: Context, home: FeatureHome) { if (++asked == 1 && times > 0) withTimeout(1) { delay(60_000) } else if (asked <= times) throw IOException("busy") }
+        override suspend fun forgetOwner(context: Context) { if (++asked == 1 && times > 0) withTimeout(1) { delay(60_000) } else if (asked <= times) throw IOException("busy") }
     }
 
     @Test fun oneThatFailsIsTriedAgainAndKeepsNobodyElseFromIt() = runBlocking {
         val first = Stubborn(2)
         val second = Stubborn(0)
         val waits = mutableListOf<Long>()
-        OwnerData(state, notes, FakeHome(), listOf(first, second)) { waits += it }.forget(app)
+        OwnerData(state, notes, listOf(first, second)) { waits += it }.forget(app)
         assertEquals(3, first.asked)
         assertEquals("what is gone is not asked again", 1, second.asked)
         assertEquals(listOf(1_000L, 10_000L), waits)
     }
 
     @Test fun killedMeanwhileItIsFinishedAtTheNextStart() = runBlocking {
-        val before = OwnerData(state, notes, FakeHome(), emptyList())
+        val before = OwnerData(state, notes, emptyList())
         assertFalse(before.unfinished(app))
         before.begin(app)
-        val next = OwnerData(state, notes, FakeHome(), listOf(Stubborn(9))) { }
+        val next = OwnerData(state, notes, listOf(Stubborn(9))) { }
         assertTrue(next.unfinished(app))
         // Also when a part of it never works: the next owner's things must not go at every start.
         next.forget(app)

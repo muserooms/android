@@ -2,6 +2,7 @@ package io.github.muserooms.command
 
 import android.content.Context
 import android.util.Log
+import io.github.muserooms.base.Feature
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
@@ -14,8 +15,7 @@ import kotlinx.coroutines.flow.update
 internal class OwnerData(
     private val _state: MutableStateFlow<MuseRoomsUiState>,
     private val notes: PinnedNotes,
-    private val home: FeatureHome,
-    private val features: List<Feature> = Features.all,
+    private val features: List<Feature>,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
     /** The store has wiped [files], and [forget] comes next. Leaves a mark until that is done: the app can be killed meanwhile. */
@@ -32,7 +32,7 @@ internal class OwnerData(
      */
     suspend fun forget(ctx: Context) {
         _state.update { it.copy(pinnedNotice = "") }
-        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { f.forgetOwner(ctx, home) } }
+        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { f.forgetOwner(ctx) } }
         for (wait in RETRY_MS + 0L) {
             left = left.filterNot { done(it) }
             if (left.isEmpty()) break

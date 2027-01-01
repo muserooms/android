@@ -1,7 +1,7 @@
 package io.github.muserooms.service
 
 import io.github.muserooms.FakeContext
-import io.github.muserooms.command.Features
+import io.github.muserooms.command.testFeatures
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.LinkSession
@@ -30,7 +30,7 @@ class ScreenTextGoldenTest {
     @get:Rule val temp = TemporaryFolder()
 
     /** The commands name the steps a quick action may take. */
-    @Before fun offered() = QuickActions.load(FakeContext(temp.root), Features.quickSteps)
+    @Before fun offered() = QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
     @After fun reset() { ScreenGeometry.current = ScreenGeometry.ECHO_SHOW_5 }
 
     @Suppress("UNCHECKED_CAST")
@@ -66,7 +66,7 @@ class ScreenTextGoldenTest {
             val args = params(c, "required").map { (k, p) -> "$k:${p.type}" } + params(c, "optional").map { (k, p) -> "[$k:${p.type}]" }
             "${c.name} ${c.timeoutMs} ${args.joinToString(" ")}".trimEnd() + "\n"
         }
-        for (topic in listOf("browser", "phone", "wakeword")) texts["$topic-guide"] = Features.guide(topic)!!
+        for (topic in listOf("browser", "phone", "wakeword")) texts["$topic-guide"] = testFeatures().guide(topic)!!
         return texts
     }
 

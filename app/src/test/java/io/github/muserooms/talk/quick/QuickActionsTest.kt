@@ -1,7 +1,7 @@
 package io.github.muserooms.talk.quick
 
 import io.github.muserooms.FakeContext
-import io.github.muserooms.command.Features
+import io.github.muserooms.command.testFeatures
 import io.github.muserooms.room.WidgetControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,7 +13,16 @@ import org.junit.rules.TemporaryFolder
 
 class QuickActionsTest {
     @get:Rule val temp = TemporaryFolder()
-    @Before fun offered() = QuickActions.load(FakeContext(temp.root), Features.quickSteps)
+    @Before fun offered() = QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps)
+
+    /** Without them the owner's saved phrases are dropped when the app starts. */
+    @Test fun whatTheFeaturesOfferIsThereAfterAStart() {
+        QuickActions.load(FakeContext(temp.root), emptyList())
+        val features = testFeatures()
+        features.all.filterIsInstance<QuickActionFeature>().single().load(FakeContext(temp.root))
+        assertEquals(emptyList<String>(), features.quickSteps.map { it.command }.filter { QuickActions.stepOf(it) == null })
+        assertEquals("widget.show", QuickActions.inPhrase("widget.show")?.command)
+    }
 
     private val widgets = listOf(WidgetRef("morning-news", listOf("ニュース")), WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
         WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
