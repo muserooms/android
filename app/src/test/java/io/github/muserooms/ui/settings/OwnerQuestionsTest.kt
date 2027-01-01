@@ -95,6 +95,18 @@ class OwnerQuestionsTest {
         assertEquals(OwnerAsk.Answer.DENY, question.answered())
     }
 
+    /** The owner was about to say yes: a no would tell Muse not to ask again. */
+    @Test
+    fun `a PIN pad that a call takes away is no answer`() {
+        pin.set("1234")
+        val question = ask()
+        screen.tap("今後も許可")
+        pad.close()
+        runBlocking { assertNull(question.awaitAnswer(1)) }
+        question.answer(OwnerAsk.Answer.ONCE)
+        assertNull("it is over, not only waiting", question.answered())
+    }
+
     /** Or the next "いいよ" in the talk would be taken for an answer to it. */
     @Test
     fun `a card that is gone takes no more words`() {

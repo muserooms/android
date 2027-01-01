@@ -17,13 +17,14 @@ internal class OwnerGate(
      * Runs [action] when the person at the screen is taken to be the owner: the settings are open
      * already, the device set for the phone switch is connected, or the PIN is entered. With no PIN
      * set it runs at once (the settings then ask for one). Returns true when [action] ran now.
+     * [onLeft]: the pad went without the PIN, closed by the owner (true) or taken away by something else, such as a phone call.
      */
-    fun withOwner(question: Any? = null, onCancel: () -> Unit = {}, action: () -> Unit): Boolean {
+    fun withOwner(question: Any? = null, onLeft: (byOwner: Boolean) -> Unit = {}, action: () -> Unit): Boolean {
         if (trusted()) {
             action()
             return true
         }
-        pad.show(activity.getString(R.string.dialog_pin_title), activity.getString(R.string.dialog_pin_lead), question, onCancel) { entered ->
+        pad.show(activity.getString(R.string.dialog_pin_title), activity.getString(R.string.dialog_pin_lead), question, onLeft) { entered ->
             when (val res = pin.check(entered)) {
                 OwnerPin.Result.Ok -> { action(); null }
                 OwnerPin.Result.Wrong -> activity.getString(R.string.dialog_pin_wrong)

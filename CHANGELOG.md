@@ -263,6 +263,7 @@ All notable changes to this fork are recorded here. The format follows
 - While you pair with the Muse app, the screen tells what happens in the language you chose, no longer in Japanese only.
 - A page or a picture left open closes after 15 minutes without waking the screen from rest (`RestKeeper.gone`). Its closing counted as use, so the screen came on with nobody there.
 - Unpairing deletes the recordings of the owner's voice that were still being written at that moment (`VoiceRecorder.forgetOwner`), and the plain copies made with `ACTION_VOICE` `--es op export`. Both stayed.
+- A phone call or a conversation that takes the passcode pad away while the owner allows something answers Muse's question with "no answer" (`PinPad.close`), no longer with a no. Muse was told not to ask again.
 
 ## [0.5.0] - 2026-12-30
 

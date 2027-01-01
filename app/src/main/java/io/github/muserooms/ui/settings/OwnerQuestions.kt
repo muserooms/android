@@ -60,7 +60,7 @@ internal class OwnerQuestions(
         }
         dialog = ownerQuestion(title, lead,
             onDismiss = { if (readsDialog === dialog) readsDialog = null; askWidgetHosts() },
-            question = question, onPinCancel = { question.answer(OwnerAsk.Answer.DENY) }) { question.answer(it) }
+            question = question, onPinLeft = { byOwner -> question.answer(if (byOwner) OwnerAsk.Answer.DENY else null) }) { question.answer(it) }
         readsDialog = dialog
     }
 
@@ -71,7 +71,7 @@ internal class OwnerQuestions(
      */
     private fun ownerQuestion(
         title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
-        question: Any? = null, onPinCancel: () -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
+        question: Any? = null, onPinLeft: (byOwner: Boolean) -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
     ): Dialog {
         val card = cards.card(680)
         var answered = false
@@ -87,7 +87,7 @@ internal class OwnerQuestions(
             answered = true
             // The PIN pad covers the screen, so this card closes first.
             card.dialog.dismiss()
-            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else owner.withOwner(question, onPinCancel) { onAnswer(a) }
+            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else owner.withOwner(question, onPinLeft) { onAnswer(a) }
         }
         card.text(title, 26, bold = true)
         card.text(lead, 19, 0xD9FFFFFF.toInt(), top = 14)

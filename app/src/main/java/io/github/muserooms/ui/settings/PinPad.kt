@@ -37,18 +37,25 @@ internal class PinPad(
     /** The question the pad's PIN answers, if it is for one. */
     var question: Any? = null
         private set
-    /** The pad goes without a PIN. */
-    private var onCancelled: () -> Unit = {}
+    /** The pad goes without a PIN. True: the owner closed it; false: something else took the screen, as a phone call. */
+    private var onLeft: (byOwner: Boolean) -> Unit = {}
 
-    fun close(view: View? = overlay, entered: Boolean = false) {
+    /** Something else needs the screen: the owner has said neither yes nor no. */
+    fun close(view: View? = overlay) = goes(view, byOwner = false)
+
+    /** The owner does not want to enter it. */
+    fun cancel(view: View? = overlay) = goes(view, byOwner = true)
+
+    /** [byOwner]: null once the PIN was entered. */
+    private fun goes(view: View?, byOwner: Boolean?) {
         view ?: return
         root.removeView(view)
         if (overlay === view) {
             overlay = null
             question = null
-            val cancel = onCancelled
-            onCancelled = {}
-            if (!entered) cancel()
+            val left = onLeft
+            onLeft = {}
+            byOwner?.let(left)
         }
         // A widget's hosts may still wait for an answer (the pad was cancelled): ask again shortly.
         scope.launch { delay(800); if (overlay == null) onClosed() }
@@ -63,7 +70,7 @@ internal class PinPad(
      * A full-screen PIN pad: the text on the left, large keys on the right. [onPin] gets each PIN
      * entered and returns null to close the pad, or a message to show before the next try.
      */
-    fun show(title: String, lead: String, question: Any? = null, onCancel: () -> Unit = {}, onPin: (String) -> String?) {
+    fun show(title: String, lead: String, question: Any? = null, onLeft: (byOwner: Boolean) -> Unit = {}, onPin: (String) -> String?) {
         close()
         val pin = StringBuilder()
         val overlay = FrameLayout(activity).apply {
@@ -110,7 +117,7 @@ internal class PinPad(
             pin.setLength(0)
             showDots()
             val answer = onPin(entered)
-            if (answer == null) close(overlay, entered = true) else message.text = answer
+            if (answer == null) goes(overlay, byOwner = null) else message.text = answer
         }
         columns.addView(left, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = s(32) })
         columns.addView(keys)
@@ -119,7 +126,7 @@ internal class PinPad(
         root.addView(overlay, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         this.overlay = overlay
         this.question = question
-        onCancelled = onCancel
+        this.onLeft = onLeft
     }
 
     /** Round keys, like a phone's keypad, drawn like the settings' buttons; OK in Muse blue. */
@@ -141,7 +148,7 @@ internal class PinPad(
             scaleType = ImageView.ScaleType.FIT_CENTER
         }, FrameLayout.LayoutParams(s(geo.mark.w), s(geo.mark.h)).apply { setMargins(s(geo.mark.x), s(geo.mark.y), 0, 0) })
         overlay.addView(
-            activity.roundButton(R.drawable.ic_close, activity.getString(R.string.dialog_cancel)) { close(overlay) },
+            activity.roundButton(R.drawable.ic_close, activity.getString(R.string.dialog_cancel)) { cancel(overlay) },
             FrameLayout.LayoutParams(s(54), s(54), Gravity.TOP or Gravity.END).apply { setMargins(0, s(20), s(20), 0) },
         )
     }
