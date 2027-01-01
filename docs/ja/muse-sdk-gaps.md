@@ -1,9 +1,8 @@
 # 公式のSDKと違うところ
 
-MuseRoomsの動作のうち、[Meta公式のMuse Gadget SDK](https://github.com/meta/muse-gadget-sdk)と違うものをまとめています。比べた相手は、公式のLinuxクライアント（`linux/src/musegadget/`）のコミット`61fa0f1`です。2027-01-01に、アプリのコードと1つずつ突き合わせて書き直しました。
+MuseRoomsの動作のうち、[Meta公式のMuse Gadget SDK](https://github.com/meta/muse-gadget-sdk)と違うものをまとめています。比べた相手は、公式のLinuxクライアント（`linux/src/musegadget/`）のコミット`61fa0f1`です。
 
 - この文書にあるのは、このアプリの違いだけです。アプリが使っているSDKと公式の違いは、SDKの[conformance.md](https://github.com/muserooms/muse-gadget-android/blob/main/docs/ja/conformance.md)にあります。
-- 理由は、決めた記録があるものにだけ書いています。理由のない項目は、そうなっているという事実だけです。
 - 端末やサーバーで確かめていないことは、「未確認」と書いています。
 
 ## 違うところ
@@ -55,7 +54,7 @@ MuseRoomsは、状態が`SUSPENDED`のVMには接続せず、「Museは休止中
 
 ### 5. ウェイクワード
 
-公式のLinuxクライアントでは、初期設定はオフです。MuseRoomsではいつもオンで、オフにする設定はありません。オフの設定は、不要と判断してなくしました。
+公式のLinuxクライアントでは、初期設定はオフです。MuseRoomsではいつもオンで、オフにする設定はありません。
 
 聞き取りを止めるには、本体の上のボタンを長押ししてマイクを切ります。ウェイクワードは端末の中で判定し、会話を始めるまで音は送りません。
 
@@ -79,11 +78,11 @@ MuseRoomsは、直前の約1.3秒を端末のメモリに持っておき、ウ�
 
 ### 8. 返事の途中のマイク
 
-公式のLinuxクライアントは、Museの返事の文と文の間にもマイクを開きます。MuseRoomsは、公式のESP32版と同じく、返事が終わるまで閉じておきます（`holdMicDuringReply = true`）。文の切れ目の物音で、返事が止まることがあったためです。
+公式のLinuxクライアントは、Museの返事の文と文の間にもマイクを開きます。MuseRoomsは、公式のESP32版と同じく、返事が終わるまで閉じておきます（`holdMicDuringReply = true`）。文の切れ目の物音で返事が止まるのを防ぐためです。
 
 ### 9. クラッシュレポート
 
-公式は、クラッシュしたことを次の接続でMuseに知らせます。MuseRoomsは記録も送信もしません。初期設定では送らないと決めたためです。
+公式は、クラッシュしたことを次の接続でMuseに知らせます。MuseRoomsは記録も送信もしません。
 
 ### 10. 終わりの言葉とクイックアクション
 

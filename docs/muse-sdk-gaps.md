@@ -2,10 +2,9 @@
 
 [日本語](ja/muse-sdk-gaps.md)
 
-What MuseRooms does differently from [Meta's official Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk). It is compared with the official Linux client (`linux/src/musegadget/`) at commit `61fa0f1`. On 2027-01-01 this page was written anew, with each item checked against the app's code.
+What MuseRooms does differently from [Meta's official Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk). It is compared with the official Linux client (`linux/src/musegadget/`) at commit `61fa0f1`.
 
 - Only the differences of this app are here. Those of the SDK it uses are in the SDK's [conformance.md](https://github.com/muserooms/muse-gadget-android/blob/main/docs/conformance.md).
-- A reason is given only where a decision is on record. An item without one just says what the app does.
 - What was not checked on a device or with the server is marked "unverified".
 
 ## Differences
@@ -57,7 +56,7 @@ It is 300 seconds in the official client and 30 minutes in MuseRooms (`CallTalk.
 
 ### 5. Wake word
 
-It is off by default in the official Linux client. In MuseRooms it is always on, with no setting to turn it off. There was one, and it was removed as not needed.
+It is off by default in the official Linux client. In MuseRooms it is always on, with no setting to turn it off.
 
 To stop listening, hold the button on top of the device, which turns the microphone off. The wake word is looked for on the device, and no sound is sent before a conversation starts.
 
@@ -81,11 +80,11 @@ The official client ends a voice conversation started by the wake word after 5 s
 
 ### 8. Microphone during a reply
 
-The official Linux client opens the microphone between the sentences of Muse's reply as well. MuseRooms keeps it shut until the reply is over, like the official ESP32 firmware (`holdMicDuringReply = true`), because a sound in the room between two sentences could stop the reply.
+The official Linux client opens the microphone between the sentences of Muse's reply as well. MuseRooms keeps it shut until the reply is over, like the official ESP32 firmware (`holdMicDuringReply = true`), so that a sound in the room between two sentences does not stop the reply.
 
 ### 9. Crash reports
 
-The official client tells Muse about a crash when it connects again. MuseRooms neither records nor sends one: it was decided not to send them by default.
+The official client tells Muse about a crash when it connects again. MuseRooms neither records nor sends one.
 
 ### 10. End words and quick actions
 
