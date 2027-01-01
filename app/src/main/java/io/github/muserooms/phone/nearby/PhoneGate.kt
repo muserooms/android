@@ -3,6 +3,7 @@ package io.github.muserooms.phone.nearby
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -61,7 +62,14 @@ data class BondedPhone(val address: String, val name: String)
  * profile is connected. All of them need the bond's key. A bare Bluetooth link (ACL) does not count: it comes up before
  * any authentication, so another device that copies the phone's address could raise it.
  */
-internal class PhoneWatcher(private val context: Context, private val onEvent: (address: String?, connected: Boolean) -> Unit) {
+internal class PhoneWatcher(
+    private val context: Context,
+    /** Asks Android for a profile; false when it has none. */
+    private val request: (BluetoothAdapter, BluetoothProfile.ServiceListener, Int) -> Boolean = { adapter, listener, profile ->
+        adapter.getProfileProxy(context, listener, profile)
+    },
+    private val onEvent: (address: String?, connected: Boolean) -> Unit,
+) {
     private var registered = false
     private val profiles = ConnectedProfiles()
 
@@ -164,7 +172,7 @@ internal class PhoneWatcher(private val context: Context, private val onEvent: (
      */
     private fun ask(profile: Int, listener: android.bluetooth.BluetoothProfile.ServiceListener) {
         val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
-        if (asked.add(profile) && !adapter.getProfileProxy(context, listener, profile)) asked.remove(profile)
+        if (asked.add(profile) && !request(adapter, listener, profile)) asked.remove(profile)
     }
 
     @Volatile private var avrcp: android.bluetooth.BluetoothProfile? = null

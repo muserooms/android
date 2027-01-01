@@ -3,7 +3,6 @@ package io.github.muserooms.phone.nearby
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
-import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import io.github.muserooms.phone.FakeBluetooth
@@ -14,11 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.shadow.api.Shadow
-import org.robolectric.shadows.ShadowBluetoothAdapter
 
 /** Which connections count for "talk only while my phone is connected". */
 @RunWith(RobolectricTestRunner::class)
@@ -108,20 +102,26 @@ class PhoneWatcherTest {
 
     /** The Bluetooth app crashed: no broadcast says that the phone went, and talk must not stay open for it. */
     @Test
-    @Config(shadows = [StoppingBluetooth::class])
     fun `when Android's Bluetooth stops the phone is gone`() {
-        start()
+        /** Who waits for the profiles; Android tells them when its Bluetooth app is gone. */
+        val waiting = mutableListOf<Pair<Int, BluetoothProfile.ServiceListener>>()
+        val watcher = PhoneWatcher(bluetooth.app, { adapter, listener, profile ->
+            waiting += profile to listener
+            adapter.getProfileProxy(bluetooth.app, listener, profile)
+        }) { address, on -> events += address to on }
+        fun stop() = waiting.forEach { (profile, listener) -> listener.onServiceDisconnected(profile) }
+        watcher.start()
+        settle()
         changed("a2dp-sink", true)
         changed("avrcp-controller", true)
         music.up += phone
         assertTrue(watcher.isConnected(PHONE))
-        val stopping = Shadow.extract<StoppingBluetooth>(bluetooth.adapter)
-        stopping.stop()
+        stop()
         assertEquals(null to false, events.last())
         assertFalse(watcher.isConnected(PHONE))
         assertFalse("nothing to reach out with", watcher.connect(PHONE))
         val told = events.size
-        stopping.stop()
+        stop()
         assertEquals("told once", told, events.size)
     }
 
@@ -152,18 +152,6 @@ class PhoneWatcherTest {
         assertFalse(watcher.isConnected(PHONE))
         shadowOf(bluetooth.adapter).setEnabled(true)
         assertTrue(watcher.connect(PHONE))
-    }
-
-    /** Remembers who waits for the profiles, as Android does, and tells them when its Bluetooth app is gone. */
-    @Implements(BluetoothAdapter::class)
-    class StoppingBluetooth : ShadowBluetoothAdapter() {
-        private val waiting = mutableListOf<Pair<Int, BluetoothProfile.ServiceListener>>()
-
-        @Implementation
-        public override fun getProfileProxy(context: Context, listener: BluetoothProfile.ServiceListener, profile: Int): Boolean =
-            super.getProfileProxy(context, listener, profile).also { if (it) waiting += profile to listener }
-
-        fun stop() = waiting.forEach { (profile, listener) -> listener.onServiceDisconnected(profile) }
     }
 
     private companion object { const val PHONE = "AA:BB:CC:DD:EE:01" }
