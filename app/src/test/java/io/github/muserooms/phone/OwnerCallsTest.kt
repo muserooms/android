@@ -90,6 +90,19 @@ class OwnerCallsTest {
         assertTrue("end talk: phone_ringing" in steps)
     }
 
+    /** The screen of a held call has neither the conversation's window nor its button, so it must not outlive the call. */
+    @Test fun theConversationGoesOnAsAnyOtherWhenTheOtherSideHangsUp() {
+        asideInACall()
+        line!!.talking = false
+        calls.follow(PhoneCalls())
+        val end = System.nanoTime() + 5_000_000_000L
+        while (state.value.phoneHeld) { assertTrue("still held", System.nanoTime() < end); Thread.sleep(5) }
+        assertTrue("Muse is not cut off", room.inTalk)
+        // The next call ends it, as any conversation.
+        calls.follow(rings)
+        assertFalse(room.inTalk)
+    }
+
     @Test fun theCallGoesOnAtOnceWhenMuseCannotTalk() {
         room.canTalk = false
         asideInACall()

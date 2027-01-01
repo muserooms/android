@@ -15,7 +15,7 @@ class CallAsideTest {
     fun `the call is held before Muse listens and goes on after the conversation`() = runBlocking {
         val events = mutableListOf<String>()
         var talking = false
-        val aside = CallAside(this, { events += if (it) "held" else "goes on" }, { events += "talk"; talking = true; true }, { talking })
+        val aside = CallAside(this, { events += if (it) "held" else "goes on" }, { events += "talk"; talking = true; true }, { talking }, { true })
         aside.begin()
         aside.begin()
         assertEquals(listOf("held", "talk"), events)
@@ -28,9 +28,22 @@ class CallAsideTest {
     }
 
     @Test
+    fun `when the phone call is over first, nothing is held for the talk any more`() = runBlocking {
+        val held = mutableListOf<Boolean>()
+        var onPhone = true
+        val aside = CallAside(this, { held += it }, { true }, { true }, { onPhone })
+        aside.begin()
+        delay(150)
+        assertTrue(aside.on)
+        onPhone = false
+        withTimeout(5_000) { while (aside.on) delay(10) }
+        assertEquals(listOf(true, false), held)
+    }
+
+    @Test
     fun `the call goes on at once when Muse cannot talk`() = runBlocking {
         val held = mutableListOf<Boolean>()
-        val aside = CallAside(this, { held += it }, { false }, { false })
+        val aside = CallAside(this, { held += it }, { false }, { false }, { true })
         aside.begin()
         assertEquals(listOf(true, false), held)
         assertFalse(aside.on)

@@ -253,6 +253,17 @@ class ConversationTest {
         assertEquals(2, room.refusals)
     }
 
+    @Test fun insideAPhoneCallItIsByVoiceAlsoWithVideoOn() {
+        state.update { it.copy(videoCallEnabled = true) }
+        talk = { CompletableDeferred<Unit>().await() }
+        assertTrue(conversation.start(inPhoneCall = true))
+        assertFalse(state.value.talkHasVideo)
+        conversation.hangUp()
+        now += 1_000L
+        assertTrue(conversation.start())
+        assertTrue("outside one the setting counts", state.value.talkHasVideo)
+    }
+
     @Test fun withoutTheLinkItTriesAgainOnlyWithANetwork() {
         state.update { it.copy(linkConnected = false) }
         assertFalse(conversation.start())

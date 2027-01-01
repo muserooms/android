@@ -124,8 +124,8 @@ internal class Conversation(
         CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
         val byWake = wakeGeneration != null
         // Muse's first words come on the voice call, which can ask for them. The one that hears the answer to Muse's call
-        // is by voice too: it reads the owner's words.
-        val video = _state.value.run { videoCallEnabled && !museCalling } && !greeting && !answering
+        // is by voice too: it reads the owner's words. In a phone call the call's card keeps the screen, so the video had no place.
+        val video = _state.value.run { videoCallEnabled && !museCalling } && !greeting && !answering && !inPhoneCall
         val request = CallRequest(callGen, pairing, st, threadId, chats, byWake, greeting, answering, startedAt = elapsedMs(), video)
         device.wakeDisplayAndBringToFront()
         if (!byWake) device.playStart()

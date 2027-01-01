@@ -211,6 +211,10 @@ All notable changes to this fork are recorded here. The format follows
 - The lists and the fields the settings open (the chat, a new chat, the wake word, updates, the phone, the SDK token) are cards of the app
   (`ChoiceCard`, `MuseCard.field`). They were Android's own dialogs.
 - A call that Android could not make from the Echo Show no longer marks the next one, made on the phone, as made here (`HandsFree.dial`).
+- A conversation with Muse in a phone call is by voice, also with the video on. Its video had no place beside the call's card, but it stopped the
+  room's. When the phone call is over first, the conversation goes on as any other (`CallAside`): it kept the state of a held call, without a window,
+  a button to end it, or the words that may mean either call.
+- Muse's live video stays beside the card that asks whether to call someone (`ScreenPlan.videoInView`). It was hidden while the room stood still for it.
 
 ## [0.5.0] - 2026-12-30
 
