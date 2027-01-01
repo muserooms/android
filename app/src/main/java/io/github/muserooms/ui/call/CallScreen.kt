@@ -31,7 +31,7 @@ internal class CallScreen(
     private val beside: CallWidget,
     state: StateFlow<MuseRoomsUiState>,
     talk: TalkControls,
-    /** The pictures of these ids, as far as they have come. */
+    /** The pictures of these ids, once they have come. */
     private val pictures: (List<String>) -> List<CaptionPicture> = { emptyList() },
     onPicture: (String) -> Unit = {},
     onTap: () -> Unit,
@@ -115,7 +115,7 @@ internal class CallScreen(
         }
     }
 
-    /** A picture of the conversation has come: its place is there already. */
+    /** A picture of the conversation has come. */
     fun picturesChanged() = window.setWords(emphasiseLatest(transcript) { addPictures(pictures(it), window.room, CAPTION_SPACING) })
 
     fun setLevel(rms: Int) = figure.setLevel(rms)

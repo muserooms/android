@@ -89,6 +89,16 @@ internal class CaptionsView(
         }
     }
 
+    /** Draws the words again while a picture among them fades in. */
+    private val fadeIn = object : Runnable {
+        override fun run() {
+            words.invalidate()
+            val text = words.text as? Spanned ?: return
+            val now = SystemClock.uptimeMillis()
+            if (text.getSpans(0, text.length, CaptionPictureSpan::class.java).any { it.item.alpha(now) < 255 }) postOnAnimation(this)
+        }
+    }
+
     init {
         // No padding: the fades end at the view's own edges. In padding, words drew unfaded
         // and were cut at the edge.
@@ -162,6 +172,8 @@ internal class CaptionsView(
 
     fun show(text: CharSequence) {
         words.text = text
+        removeCallbacks(fadeIn)
+        fadeIn.run()
         if (!readingBack) post { glideToLatest() }
     }
 

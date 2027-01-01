@@ -28,8 +28,11 @@ internal fun captionParagraphs(text: String): List<CaptionParagraph> {
 internal fun emphasiseLatest(text: String, draw: SpannableStringBuilder.(List<String>) -> Unit = {}): CharSequence {
     val out = SpannableStringBuilder()
     val flag = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-    captionParagraphs(text).forEachIndexed { i, part ->
-        if (i > 0) {
+    captionParagraphs(text).forEach { part ->
+        val pictures = SpannableStringBuilder().apply { if (part.pictures.isNotEmpty()) draw(part.pictures) }
+        // Only pictures, and they are still on their way.
+        if (part.text.isEmpty() && part.pictures.isNotEmpty() && pictures.isEmpty()) return@forEach
+        if (out.isNotEmpty()) {
             val gap = out.length
             out.append("\n\n")
             // The blank line between paragraphs is a half-height gap, not a full empty line.
@@ -38,11 +41,11 @@ internal fun emphasiseLatest(text: String, draw: SpannableStringBuilder.(List<St
         val start = out.length
         out.append(part.text)
         val end = out.length
-        if (part.pictures.isNotEmpty()) {
+        if (pictures.isNotEmpty()) {
             if (end > start) out.append("\n")
-            out.draw(part.pictures)
+            out.append(pictures)
         }
-        if (end == start) return@forEachIndexed
+        if (end == start) return@forEach
         val colour = when {
             part.user && part.latest -> 0xB3FFFFFF.toInt()
             part.user -> 0x59FFFFFF

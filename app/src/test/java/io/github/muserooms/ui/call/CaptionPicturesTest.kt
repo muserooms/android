@@ -12,7 +12,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,25 +23,32 @@ class CaptionPicturesTest {
     private val pictures = ChatPictures {}.apply { load(dir) }
     private val vm = FakeVm(mapOf("cat" to byteArrayOf(1), "broken" to byteArrayOf(2), "film" to byteArrayOf(3)))
     private val bitmap = Bitmap.createBitmap(30, 20, Bitmap.Config.ARGB_8888)
-    private val captions = CaptionPictures(pictures, OnScreen().geo) { _, file -> bitmap.takeIf { file.readBytes().single() != 2.toByte() } }
+    private var now = 5_000L
+    private val captions = CaptionPictures(pictures, OnScreen().geo, { _, file -> bitmap.takeIf { file.readBytes().single() != 2.toByte() } }, { now })
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private var changes = 0
 
     @After fun clean() { scope.cancel(); dir.deleteRecursively() }
 
     @Test
-    fun `a place is kept for one on its way, and given up for one that cannot be shown`() {
+    fun `they show once all have come, without one that cannot be shown`() {
         val all = listOf(ChatMedia("a", ChatMedia.Kind.IMAGE, "cat"), ChatMedia("b", ChatMedia.Kind.IMAGE, "broken"),
             ChatMedia("c", ChatMedia.Kind.IMAGE, "gone"), ChatMedia("d", ChatMedia.Kind.VIDEO, "film"))
         val ids = all.map { it.id }
         pictures.expect(all)
         captions.follow(scope) { changes++ }
-        assertEquals(ids, captions.of(ids).map { it.id })
-        assertNull(captions.of(ids).first().picture)
+        assertEquals(emptyList<CaptionPicture>(), captions.of(ids))
+        runBlocking { pictures.fetch(all.take(2), vm.reads) }
+        assertEquals("two are still on their way", emptyList<CaptionPicture>(), captions.of(ids))
         runBlocking { pictures.fetch(all, vm.reads) }
         assertEquals(listOf("a" to false, "d" to true), captions.of(ids).map { it.id to it.video })
         assertSame(bitmap, captions.of(ids).first().picture)
         assertEquals("the screen hears of each", 4, changes)
+        // Words that come meanwhile draw them again, and must not start the fade again.
+        now += 150
+        assertEquals(127, captions.of(ids).first().alpha(now))
+        now += 150
+        assertEquals(255, captions.of(ids).first().alpha(now))
         pictures.clear()
         assertEquals(emptyList<CaptionPicture>(), captions.of(ids))
     }
