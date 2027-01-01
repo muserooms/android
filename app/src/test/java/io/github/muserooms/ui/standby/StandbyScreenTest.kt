@@ -8,6 +8,7 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
+import io.github.muserooms.command.noWidgets
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
@@ -17,7 +18,6 @@ import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.homeState
-import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +56,7 @@ class StandbyScreenTest {
         override fun letGo(gone: WebView) = false
         override fun reload() = Unit
     }
+    private val widgets = noWidgets()
     private val host = object : StandbyHost {
         override val conversing = false
         override var ringShown = false
@@ -63,6 +64,7 @@ class StandbyScreenTest {
         override val wakeUnreadable = false
         override val notices = PhoneNotices({ null }) { null }
         override val music = FakePlayer(phone = false)
+        override val widgets = this@StandbyScreenTest.widgets
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"
@@ -83,7 +85,7 @@ class StandbyScreenTest {
     fun `a page whose renderer is gone makes room for a new one`() {
         widgets(disk.root)
         standby.follow(scope); screen.settle()
-        WidgetControls.showFor("weather", 600); screen.pass(1_000)
+        widgets.showFor("weather", 600); screen.pass(1_000)
         fun page(v: View): WebView? = v as? WebView ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { page(g.getChildAt(it)) } }
         val old = page(standby.view)!!
         shadowOf(old).webViewClient.onRenderProcessGone(old, object : RenderProcessGoneDetail() {
@@ -99,8 +101,6 @@ class StandbyScreenTest {
     @After
     fun done() {
         standby.release()
-        WidgetControls.hideShown()
-        WidgetControls.attachDirForTest(null)
         scope.cancel()
     }
 
@@ -183,7 +183,7 @@ class StandbyScreenTest {
 
     private fun widgets(dir: File) {
         for (name in listOf("memo", "weather")) File(dir, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
-        WidgetControls.attachDirForTest(dir)
+        widgets.load(dir)
     }
 
     @Test
@@ -191,11 +191,11 @@ class StandbyScreenTest {
         widgets(disk.root)
         standby.follow(scope); screen.settle()
         standby.lookAtTalk(true); screen.settle()
-        WidgetControls.showFor("weather", 60); screen.settle()
+        widgets.showFor("weather", 60); screen.settle()
         assertEquals("weather", standby.widget?.name)
         assertFalse(standby.talkCard.open)
         assertTrue("the player in a conversation makes room", "forget the player" in told)
-        WidgetControls.hideShown(); screen.pass(1_000)
+        widgets.hideShown(); screen.pass(1_000)
         assertFalse(standby.widget?.name == "weather")
     }
 

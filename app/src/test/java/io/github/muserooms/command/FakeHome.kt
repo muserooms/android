@@ -10,17 +10,20 @@ import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.wake.WakeWords
+import io.github.muserooms.widget.WidgetControls
 import org.json.JSONObject
 
 /** The features of the app, over a [FakeHome]. */
-internal fun testFeatures() = Features.of(FakeHome())
+internal fun testFeatures(widgets: WidgetControls = noWidgets()) = Features.of(FakeHome(widgets = widgets))
+
+/** No widget is saved, and no phone plays music. */
+internal fun noWidgets() = WidgetControls({ false }, FakePlayer(phone = false))
 
 /** An app with a phone and nothing going on; it remembers what the features did. */
-internal class FakeHome(private val wakeWords: WakeWords = WakeWords({ null }), private val onRan: (String) -> Unit = {}) : FeatureHome {
+internal class FakeHome(private val wakeWords: WakeWords = WakeWords({ null }), override val widgets: WidgetControls = noWidgets(), private val onRan: (String) -> Unit = {}) : FeatureHome {
     override val volume = CallVolume({ null })
     override val phone = FakeAskedPhone()
     override val notices = PhoneNotices({ null }) { null }
-    override val music = FakePlayer(phone = false)
     override val wakeWord = WakeWordSetup(VoiceRecorder({ null }, EarconPlayer { 1f }), wakeWords, object : WakeWordSetup.Room {
         override val readyToRecord = false
         override fun record(lines: List<VoiceEnrollment.Line>) = false

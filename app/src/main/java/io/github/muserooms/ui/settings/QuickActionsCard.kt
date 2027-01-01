@@ -12,7 +12,7 @@ import io.github.muserooms.widget.WidgetControls
  * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove
  * each), then the built-in ones (music, each widget by what the owner calls it), each with a switch.
  */
-internal class QuickActionsCard(private val activity: Activity, private val cards: MuseCards) {
+internal class QuickActionsCard(private val activity: Activity, private val cards: MuseCards, private val widgets: WidgetControls) {
     fun show() {
         val card = cards.card(680)
         // As much of the card as possible goes to the list: a tighter frame and header.
@@ -42,7 +42,7 @@ internal class QuickActionsCard(private val activity: Activity, private val card
         builtIn(BuiltInPhrases.BRIGHTNESS_KEY, activity.getString(R.string.quick_say_brightness), activity.getString(R.string.quick_also_brightness))
 
         heading(activity.getString(R.string.dialog_quick_widgets))
-        WidgetControls.widgets.value.sortedBy { it.stamp }.forEach { w ->
+        widgets.widgets.value.sortedBy { it.stamp }.forEach { w ->
             builtIn(BuiltInPhrases.widgetKey(w.name), activity.getString(R.string.quick_say_widget, w.words.firstOrNull() ?: w.name),
                 activity.getString(R.string.quick_widget_detail, w.name))
         }

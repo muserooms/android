@@ -36,6 +36,7 @@ internal interface StandbyHost {
     val wakeUnreadable: Boolean
     val notices: PhoneNotices
     val music: MusicPlayer
+    val widgets: WidgetControls
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -136,11 +137,12 @@ internal class StandbyScreen(
     val talkCard = TalkCard(activity, host::talk)
 
     // The widget card, the music card on it, and what chooses between them. A conversation shows the same.
-    val pages = WidgetPages(activity, scope, geo.paneW, onGone = ::replacePage, onBroken = WidgetControls::refresh)
+    private val museWidgets = MuseWidgets(host.widgets)
+    val pages = WidgetPages(activity, scope, geo.paneW, onGone = ::replacePage, onBroken = host.widgets::refresh)
     val nowPlaying = NowPlayingCard(activity, geo.widgetBox(full = false), PlayerMusic(host.music), scope, { host.lastUsedMs }, host::used)
-    val music: MusicFront = MusicFront(PlayerMusic(host.music), MuseWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)
+    val music: MusicFront = MusicFront(PlayerMusic(host.music), museWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)
     private val own = OwnWidgets(activity.cacheDir, { state.value.pinnedNotice }) { activity.getString(it) }
-    private val stack = WidgetStack(MuseWidgets, music::entry, own::memo, own::howTo)
+    private val stack = WidgetStack(museWidgets, music::entry, own::memo, own::howTo)
     val card: WidgetCard = WidgetCard(activity, glass, pages, nowPlaying,
         onTap = { x -> host.tapped(x * geo.scale) },
         onFlip = { dir -> widgets.flip(dir) },
@@ -182,8 +184,8 @@ internal class StandbyScreen(
 
     /** Follows the widgets, the music and the phone's notices. */
     fun follow(scope: CoroutineScope) {
-        scope.launch { WidgetControls.widgets.collect { updateWidget() } }
-        scope.launch { WidgetControls.shown.collect { onWidgetShown(asked = it != null) } }
+        scope.launch { host.widgets.widgets.collect { updateWidget() } }
+        scope.launch { host.widgets.shown.collect { onWidgetShown(asked = it != null) } }
         scope.launch { host.notices.shown.collect { renderNotices() } }
         scope.launch { host.notices.icons.collect { renderNotices() } }
         scope.launch { host.music.putAway.collect { music.onPutAway(it) } }
@@ -223,7 +225,7 @@ internal class StandbyScreen(
     fun hasWidget(right: Boolean): Boolean {
         val now = System.currentTimeMillis()
         val time = LocalTime.now()
-        return (if (right) MuseWidgets.forSide(true, now, time) else stack.left(now, time)) != null
+        return (if (right) museWidgets.forSide(true, now, time) else stack.left(now, time)) != null
     }
 
     /** The owner turns to a side's widgets (true: right), or back to the usual view. */

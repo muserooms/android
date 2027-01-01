@@ -3,6 +3,9 @@ package io.github.muserooms.ui
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.ComponentName
+import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.widget.WidgetControls
+import java.io.File
 import org.junit.runners.model.FrameworkMethod
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -25,4 +28,10 @@ internal fun placeForTheApp(): Application = RuntimeEnvironment.getApplication()
     shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
     // Android's Bluetooth, with the phone's music.
     shadowOf(app).declareComponentUnbindable(ComponentName("com.android.bluetooth", "com.android.bluetooth.avrcpcontroller.BluetoothMediaBrowserService"))
+}
+
+/** The running app is one for all tests: it gets its own, empty folder back. */
+internal fun noMoreWidgets() {
+    MuseRoomsRuntime.widgets.hideShown()
+    MuseRoomsRuntime.widgets.load(File(RuntimeEnvironment.getApplication().filesDir, WidgetControls.FOLDER))
 }

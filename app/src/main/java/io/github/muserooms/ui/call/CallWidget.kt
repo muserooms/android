@@ -47,6 +47,7 @@ internal class CallWidget(
     private val standbyCard: WidgetCard,
     private val nowPlaying: NowPlayingCard,
     private val music: MusicFront,
+    private val widgets: WidgetControls,
     private val conversing: () -> Boolean,
     private val onRoomDimmed: () -> Unit,
 ) : WidgetInCall {
@@ -134,10 +135,10 @@ internal class CallWidget(
         // not the scheduled ones or the memo: those belong to the home screen. The music card shows
         // once Muse plays or changes the music in the call, or shows the player. Its time to be at the
         // front of the home screen does not count here.
-        val asked = WidgetControls.shown.value?.takeIf { System.currentTimeMillis() < it.until }
+        val asked = widgets.shown.value?.takeIf { System.currentTimeMillis() < it.until }
         if (asked?.asked == true && asked.name == dismissed) dismissed = null
         val player = if (inCall && musicAsked && !music.hidden) music.entry(front = false) else null
-        val due = widgetInCall(inCall, player, asked?.name, WidgetControls.widgets.value, dismissed)
+        val due = widgetInCall(inCall, player, asked?.name, widgets.widgets.value, dismissed)
         if (due?.name == shown?.name && due?.stamp == shown?.stamp) return
         if ((due != null) != (shown != null)) dimRoom(due != null)
         shown = due
@@ -182,7 +183,7 @@ internal class CallWidget(
         val w = shown ?: return
         dismissed = w.name
         if (w.name == NOW_PLAYING_NAME) music.endCallTime()
-        if (WidgetControls.shown.value?.name == w.name) WidgetControls.hideShown()
+        if (widgets.shown.value?.name == w.name) widgets.hideShown()
         update(true)
     }
 

@@ -12,7 +12,7 @@ import io.github.muserooms.talk.quick.QuickAction
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickIntent
 import io.github.muserooms.talk.quick.WidgetRef
-import io.github.muserooms.widget.WidgetControls
+import io.github.muserooms.widget.Widget
 import io.github.muserooms.words.EndWords
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +36,7 @@ internal class QuickRequests(
     private val run: (name: String, params: JSONObject, ownerKey: String) -> Unit,
     private val musicOnce: MusicOnce,
     private val music: StateFlow<MusicState>,
+    private val widgets: StateFlow<List<Widget>>,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
 ) {
     /**
@@ -52,8 +53,8 @@ internal class QuickRequests(
      * conversation goes on.
      */
     fun take(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
-        val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { WidgetRef(it.name, it.words) }
-        val steps = QuickActions.match(said, music.value.active, widgets)
+        val named = widgets.value.sortedBy { it.stamp }.map { WidgetRef(it.name, it.words) }
+        val steps = QuickActions.match(said, music.value.active, named)
         // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
         if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${steps?.joinToString { it.command } ?: "none"}")
         if (steps == null) {

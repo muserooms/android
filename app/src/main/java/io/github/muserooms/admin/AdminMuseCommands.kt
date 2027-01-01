@@ -9,7 +9,6 @@ import io.github.muserooms.browser.WebAddress
 import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.MuseRoomsRuntime
-import io.github.muserooms.widget.WidgetControls
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -30,7 +29,7 @@ private fun BroadcastReceiver.sceneAction(intent: Intent) {
 
 private fun BroadcastReceiver.showWidget(intent: Intent) {
     // adb check without Muse: --es name <widget> [--ei minutes N]; 0 minutes hides it.
-    resultData = WidgetControls.showLocally(intent.getStringExtra("name") ?: "", intent.getIntExtra("minutes", 10), MuseRoomsRuntime.music)
+    resultData = MuseRoomsRuntime.widgets.showLocally(intent.getStringExtra("name") ?: "", intent.getIntExtra("minutes", 10))
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 

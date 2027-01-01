@@ -1,6 +1,5 @@
 package io.github.muserooms.widget
 
-import android.content.Context
 import io.github.muserooms.R
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.files.DeviceMedia
@@ -22,8 +21,20 @@ import kotlinx.coroutines.withContext
  * shows in its daily time window, or right away for a while when Muse calls widget.show.
  * One shows at a time, and Muse steps aside on the scene to make room for it.
  */
-object WidgetControls {
-    const val FOLDER = "widgets"
+internal class WidgetControls(
+    /** Whether a call is on. A widget shown in a call is brief by default. */
+    val inCall: () -> Boolean,
+    private val music: MusicPlayer,
+) {
+    companion object {
+        const val FOLDER = "widgets"
+        const val CALL_SECONDS = 30
+        /** The phone's music player, drawn by the app: shown like a widget, but not saved. */
+        const val PLAYER = "music_player"
+        const val MAX_SECONDS = 600
+        /** How long a widget asked for in a quick action stays, unless the action says otherwise. */
+        const val QUICK_SECONDS = 60
+    }
 
     private val _widgets = MutableStateFlow<List<Widget>>(emptyList())
     val widgets: StateFlow<List<Widget>> = _widgets
@@ -31,12 +42,6 @@ object WidgetControls {
     /** The widget Muse asked to show now, until [until] (epoch ms); not [asked]: it only shows because it was just saved. */
     data class Shown(val name: String, val until: Long, val asked: Boolean = true)
     private val _shown = MutableStateFlow<Shown?>(null)
-    /** Whether a call is on; set by the runtime. A widget shown in a call is brief by default. */
-    @Volatile var inCall: () -> Boolean = { false }
-    const val CALL_SECONDS = 30
-    /** The phone's music player, drawn by the app: shown like a widget, but not saved. */
-    const val PLAYER = "music_player"
-    const val MAX_SECONDS = 600
 
     /** Hides the widget shown by widget.show, e.g. when the owner taps it away. */
     fun hideShown() { _shown.value = null }
@@ -50,37 +55,32 @@ object WidgetControls {
     val shown: StateFlow<Shown?> = _shown
     private var store: WidgetStore? = null
 
-    fun load(ctx: Context) {
-        store = WidgetStore(File(ctx.filesDir, FOLDER).also { it.mkdirs() })
+    /** Reads the widgets kept in [folder], now and from here on. */
+    fun load(folder: File) {
+        store = WidgetStore(folder.also { it.mkdirs() })
         refresh()
-    }
-
-    /** Tests use a temp folder in place of the app's own. */
-    internal fun attachDirForTest(d: File?) {
-        store = d?.let(::WidgetStore)
-        if (d != null) refresh() else _widgets.value = emptyList()
     }
 
     /** Reads the folder again, e.g. when a widget's files went missing under the screen. */
     fun refresh() { _widgets.value = store?.list() ?: return }
 
-    internal fun store(): WidgetStore = store ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+    fun store(): WidgetStore = store ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
 
     /** [name] was saved. Made in a call: it shows there now, briefly, beside the conversation. */
-    internal fun saved(name: String) {
+    fun saved(name: String) {
         refresh()
         if (inCall()) showFor(name, CALL_SECONDS, asked = false)
     }
 
     /** The words [name] has are now what [change] makes of them. */
-    internal suspend fun setWords(name: String, change: (List<String>) -> List<String>) {
+    suspend fun setWords(name: String, change: (List<String>) -> List<String>) {
         val kept = store()
         withContext(Dispatchers.IO) { kept.setWords(name, change) }
         refresh()
     }
 
     /** Deletes [name]; false when there was none. */
-    internal fun remove(name: String): Boolean {
+    fun remove(name: String): Boolean {
         val gone = store?.remove(name) == true
         _shown.value?.takeIf { it.name == name }?.let { _shown.compareAndSet(it, null) }
         refresh()
@@ -121,7 +121,7 @@ object WidgetControls {
     }
 
     /** Shows a saved widget from an adb broadcast, for checking the screen without Muse. */
-    internal fun showLocally(name: String, minutes: Int, music: MusicPlayer): String {
+    fun showLocally(name: String, minutes: Int): String {
         if (name == PLAYER) return if (minutes <= 0) { music.hidePlayer(); "OK: hidden" }
             else if (music.showPlayer()) "OK: showing $name" else "ERROR: no phone is connected for music"
         if (_widgets.value.none { it.name == name }) return "ERROR: no widget named $name"
@@ -130,10 +130,7 @@ object WidgetControls {
         return "OK: showing $name"
     }
 
-    /** How long a widget asked for in a quick action stays, unless the action says otherwise. */
-    const val QUICK_SECONDS = 60
-
-    internal fun quickSteps(music: () -> MusicPlayer): List<QuickStep> = listOf(
+    val quickSteps: List<QuickStep> = listOf(
         QuickStep("widget.show",
             check = { params ->
                 val name = params.optString("name")
@@ -145,14 +142,13 @@ object WidgetControls {
         ) { params ->
             val seconds = params.optInt("seconds", QUICK_SECONDS).coerceIn(5, 12 * 60 * 60)
             val name = params.optString("name")
-            if (!showFor(name, seconds) && name == PLAYER) music().showPlayer(seconds * 1000L)
+            if (!showFor(name, seconds) && name == PLAYER) music.showPlayer(seconds * 1000L)
         },
-        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); music().hidePlayer() },
+        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); music.hidePlayer() },
     )
 
-    internal fun commands(
+    fun commands(
         vm: VmFiles.Vm,
-        music: MusicPlayer,
         geo: ScreenGeometry = ScreenGeometry.current,
         media: Media = DeviceMedia,
         ran: (String) -> Unit = {},

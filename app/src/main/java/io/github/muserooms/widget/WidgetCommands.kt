@@ -11,9 +11,9 @@ import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
 import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.screen.ScreenGeometry
-import io.github.muserooms.widget.WidgetControls.CALL_SECONDS
-import io.github.muserooms.widget.WidgetControls.MAX_SECONDS
-import io.github.muserooms.widget.WidgetControls.PLAYER
+import io.github.muserooms.widget.WidgetControls.Companion.CALL_SECONDS
+import io.github.muserooms.widget.WidgetControls.Companion.MAX_SECONDS
+import io.github.muserooms.widget.WidgetControls.Companion.PLAYER
 import java.time.LocalTime
 import org.json.JSONArray
 import org.json.JSONObject

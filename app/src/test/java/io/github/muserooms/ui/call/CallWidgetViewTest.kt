@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.MuseRoomsUiState
@@ -69,6 +70,7 @@ class CallWidgetViewTest {
         override fun postDelayed(what: Runnable, ms: Long) = Unit
         override fun removeCallbacks(what: Runnable) = Unit
     }
+    private val widgets = WidgetControls({ inCall }, FakePlayer(phone = false))
     private val song = object : MusicSource {
         override val state = MusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")
         override val art: Bitmap? = null
@@ -83,23 +85,22 @@ class CallWidgetViewTest {
     private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), song, scope, { 0L }) {}
     private val pages = WidgetPages(screen.activity, scope, 448, {}, {})
     private val standby = WidgetCard(screen.activity, noGlass, pages, player, {}, {}, {}).also { screen.show(it.view) }
-    private val music = MusicFront(song, MuseWidgets, home, HomeLook(), player, File("cache"), scope) { 0L }
-    private val call = CallWidget(screen.activity, screen.geo, noGlass, Fades(), pages, standby, player, music, { inCall }, { dimmed++ })
+    private val music = MusicFront(song, MuseWidgets(widgets), home, HomeLook(), player, File("cache"), scope) { 0L }
+    private val call = CallWidget(screen.activity, screen.geo, noGlass, Fades(), pages, standby, player, music, widgets, { inCall }, { dimmed++ })
         .also { screen.show(it.scrim); screen.show(it.view) }
 
     @Before
     fun files() {
-        WidgetControls.inCall = { inCall }
         for (name in listOf("memo", "weather")) File(disk.root, name).apply { mkdirs() }.let { File(it, "index.html").writeText(name) }
-        WidgetControls.attachDirForTest(disk.root)
-        assertEquals("the widgets are read", listOf("memo", "weather"), WidgetControls.widgets.value.map { it.name }.sorted())
+        widgets.load(disk.root)
+        assertEquals("the widgets are read", listOf("memo", "weather"), widgets.widgets.value.map { it.name }.sorted())
     }
 
     @After
-    fun done() { WidgetControls.inCall = { false }; call.destroy(); standby.destroy(); WidgetControls.hideShown(); WidgetControls.attachDirForTest(null); scope.cancel() }
+    fun done() { call.destroy(); standby.destroy(); scope.cancel() }
 
-    private fun muse(name: String) { WidgetControls.showFor(name, 60); call.refresh(); screen.settle() }
-    private fun saved(name: String) { WidgetControls.saved(name); call.refresh(); screen.settle() }
+    private fun muse(name: String) { widgets.showFor(name, 60); call.refresh(); screen.settle() }
+    private fun saved(name: String) { widgets.saved(name); call.refresh(); screen.settle() }
     private val web get() = (0 until call.view.childCount).map(call.view::getChildAt).filterIsInstance<WebView>().singleOrNull()
 
     @Test
@@ -119,7 +120,7 @@ class CallWidgetViewTest {
         call.view.performClick()
         screen.pass(1_000)
         assertNull(call.shown)
-        assertNull("Muse's wish is over too", WidgetControls.shown.value)
+        assertNull("Muse's wish is over too", widgets.shown.value)
         assertEquals(View.GONE to View.GONE, call.view.visibility to call.scrim.visibility)
         saved("memo")
         assertNull(call.shown)

@@ -34,11 +34,14 @@ class WidgetCommandsTest {
     /** Until it has a file, every download fails. */
     private val vm = FakeVm()
     private val media = FakeMedia()
-    private var music = FakePlayer(phone = false)
-    private val commands by lazy { WidgetControls.commands(vm.reads, music, media = media, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") } }
-    private val inCall = WidgetControls.inCall
-    private val names get() = WidgetControls.widgets.value.map { it.name }
-    private val shown get() = WidgetControls.shown.value
+    private var inCall = false
+    private val widgets = WidgetControls({ inCall }, FakePlayer(phone = false))
+    private val commands = commandsOf(widgets)
+    private val names get() = widgets.widgets.value.map { it.name }
+    private val shown get() = widgets.shown.value
+
+    private fun commandsOf(widgets: WidgetControls) =
+        widgets.commands(vm.reads, media = media, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
 
     private fun widget(name: String, stamp: Long, vararg meta: Pair<String, Any>) {
         File(dir, "$name.html").apply { writeText("<p>$name</p>"); setLastModified(stamp) }
@@ -49,17 +52,10 @@ class WidgetCommandsTest {
         widget("weather", 2_000_000L, "words" to JSONArray(listOf("天気")))
         widget("news", 1_000_000L, "from" to "07:00", "to" to "09:00")
         widget("night", 3_000_000L, "from" to "22:00", "to" to "06:00", "side" to "right")
-        WidgetControls.attachDirForTest(dir)
-        WidgetControls.inCall = { false }
+        widgets.load(dir)
     }
 
-    @After fun forget() {
-        WidgetControls.inCall = inCall
-        WidgetControls.hideShown()
-        WidgetControls.attachDirForTest(null)
-    }
-
-    private fun at(time: String, ms: Long = 0L) = WidgetControls.current(ms, LocalTime.parse(time))?.name
+    private fun at(time: String, ms: Long = 0L) = widgets.current(ms, LocalTime.parse(time))?.name
 
     @Test fun theOneAskedForComesBeforeTheScheduledOneUntilItsTimeIsOver() {
         assertEquals("news", at("08:00"))
@@ -95,7 +91,7 @@ class WidgetCommandsTest {
     }
 
     @Test fun aTapOnASideShowsWhatIsDueThereElseTheNewest() {
-        fun side(right: Boolean, time: String) = WidgetControls.forSide(right, 0L, LocalTime.parse(time))?.name
+        fun side(right: Boolean, time: String) = widgets.forSide(right, 0L, LocalTime.parse(time))?.name
         assertEquals("news", side(false, "08:00"))
         assertEquals("weather", side(false, "12:00"))
         assertEquals("night", side(true, "12:00"))
@@ -104,16 +100,16 @@ class WidgetCommandsTest {
     /** As one of a notice for weekdays does on a Sunday. */
     @Test fun oneThatRestsTodayDoesNotShowByItself() {
         val eight = LocalTime.parse("08:00")
-        assertNull(WidgetControls.current(0L, eight) { it.name == "news" })
-        assertEquals("weather", WidgetControls.forSide(false, 0L, eight) { it.name == "news" }?.name)
+        assertNull(widgets.current(0L, eight) { it.name == "news" })
+        assertEquals("weather", widgets.forSide(false, 0L, eight) { it.name == "news" }?.name)
         commands.run("widget.show", "name" to "news")
-        assertEquals("asked for, it does", "news", WidgetControls.current(0L, eight) { true }?.name)
+        assertEquals("asked for, it does", "news", widgets.current(0L, eight) { true }?.name)
     }
 
     @Test fun aWidgetStaysOnlyBrieflyInACall() {
         fun seconds(vararg more: Pair<String, Any?>) = commands.run("widget.show", "name" to "weather", *more).getInt("seconds")
         assertEquals(600, seconds())
-        WidgetControls.inCall = { true }
+        inCall = true
         assertEquals(WidgetControls.CALL_SECONDS, seconds())
         assertEquals(5, seconds("seconds" to 0))
         assertEquals(WidgetControls.MAX_SECONDS, seconds("seconds" to 86_400))
@@ -129,25 +125,31 @@ class WidgetCommandsTest {
     }
 
     @Test fun thePlayerIsShownAndPutAwayByItsName() {
-        music = FakePlayer()
+        val music = FakePlayer()
+        val widgets = WidgetControls({ false }, music)
+        val commands = commandsOf(widgets)
         commands.run("widget.show", "name" to WidgetControls.PLAYER)
         assertEquals(WidgetControls.PLAYER, commands.run("widget.list").getJSONArray("built_in").getString(0))
         commands.run("widget.hide")
         assertEquals(listOf("show", "hide"), music.done)
-        assertNull("it is not one of the saved", shown)
+        assertNull("it is not one of the saved", widgets.shown.value)
     }
 
     @Test fun aQuickActionAndAdbShowThePlayerToo() {
-        val player = FakePlayer()
+        val music = FakePlayer()
+        val widgets = WidgetControls({ false }, music)
         val device = object : QuickStep.Device {
             override val context = null
             override fun command(name: String, params: JSONObject) = error(name)
         }
-        for (step in WidgetControls.quickSteps { player }) step.run?.invoke(device, JSONObject().put("name", WidgetControls.PLAYER))
-        assertEquals("OK: showing music_player", WidgetControls.showLocally(WidgetControls.PLAYER, 1, player))
-        assertEquals("OK: hidden", WidgetControls.showLocally(WidgetControls.PLAYER, 0, player))
-        assertEquals(listOf("show", "hide", "show", "hide"), player.done)
-        assertEquals("ERROR: no phone is connected for music", WidgetControls.showLocally(WidgetControls.PLAYER, 1, music))
+        for (step in widgets.quickSteps) step.run(device, JSONObject().put("name", WidgetControls.PLAYER))
+        assertEquals("OK: showing music_player", widgets.showLocally(WidgetControls.PLAYER, 1))
+        assertEquals("OK: hidden", widgets.showLocally(WidgetControls.PLAYER, 0))
+        assertEquals(listOf("show", "hide", "show", "hide"), music.done)
+    }
+
+    @Test fun withoutAPhoneAdbSaysThatThereIsNoPlayer() {
+        assertEquals("ERROR: no phone is connected for music", widgets.showLocally(WidgetControls.PLAYER, 1))
     }
 
     @Test fun removingTakesItOffTheScreenAndLeavesTheOthers() {
@@ -161,7 +163,7 @@ class WidgetCommandsTest {
 
     @Test fun newWordsKeepTheWindow() {
         commands.run("widget.words", "name" to "news", "words" to JSONArray(listOf(" ニュース ", "ニュース", "x".repeat(17), "")))
-        val news = WidgetControls.widgets.value.single { it.name == "news" }
+        val news = widgets.widgets.value.single { it.name == "news" }
         assertEquals(listOf("ニュース"), news.words)
         assertEquals(LocalTime.of(7, 0), news.from)
         assertRefused("not_found") { commands.run("widget.words", "name" to "missing", "words" to JSONArray(listOf("a"))) }
@@ -174,12 +176,12 @@ class WidgetCommandsTest {
         assertFalse(first.has("note"))
         commands.run("widget.show", "name" to "news", "word" to "朝刊")
         commands.run("widget.show", "name" to "news", "word" to "ニュース")
-        val news = WidgetControls.widgets.value.single { it.name == "news" }
+        val news = widgets.widgets.value.single { it.name == "news" }
         assertEquals(listOf("ニュース", "朝刊"), news.words)
         assertEquals(LocalTime.of(7, 0), news.from)
         // Too long for a name, or none at all: it is shown all the same.
         commands.run("widget.show", "name" to "weather", "word" to "x".repeat(17))
-        assertEquals(listOf("天気"), WidgetControls.widgets.value.single { it.name == "weather" }.words)
+        assertEquals(listOf("天気"), widgets.widgets.value.single { it.name == "weather" }.words)
         assertEquals("weather", shown?.name)
         assertTrue(commands.run("widget.show", "name" to "night").getString("note").contains("widget.words"))
     }
@@ -188,7 +190,7 @@ class WidgetCommandsTest {
         val before = File(dir, "weather.html").readText()
         assertThrows(IOException::class.java) { commands.run("widget.save", "name" to "weather", "path" to "w/weather.html") }
         assertEquals(before, File(dir, "weather.html").readText())
-        assertEquals(listOf("天気"), WidgetControls.widgets.value.single { it.name == "weather" }.words)
+        assertEquals(listOf("天気"), widgets.widgets.value.single { it.name == "weather" }.words)
         assertTrue(dir.list()!!.none { it.startsWith(".") })
     }
 
@@ -203,7 +205,7 @@ class WidgetCommandsTest {
         assertRefused("invalid_params") { save("path" to "w/new.png", "hosts" to JSONArray(listOf("api.example.com"))) }
         assertRefused("invalid_params") { save("hosts" to JSONArray(listOf("192.168.1.2"))) }
         for (i in 4..12) widget("w$i", 1_000L)
-        WidgetControls.refresh()
+        widgets.refresh()
         assertRefused("full") { save() }
         assertRefused("not_found") { commands.run("widget.save_data", "name" to "weather", "path" to "w/data.json") }
     }
@@ -213,7 +215,7 @@ class WidgetCommandsTest {
         val all = mapOf("widget.show" to "weather", "widget.hide" to "weather", "widget.list" to "weather", "widget.words" to "weather",
             "widget.remove" to "weather", "widget.save" to "weather", "widget.save_data" to "weather")
         assertEquals(commands.map { it.name }.toSet(), all.keys)
-        WidgetControls.showFor("news", 60)
+        widgets.showFor("news", 60)
         for ((command, name) in all) assertRefused("unpaired") { commands.run(command, "name" to name, "path" to "w/a.html") }
         assertEquals("news", shown?.name)
         assertEquals(3, names.size)
@@ -226,20 +228,20 @@ class WidgetCommandsTest {
         // Left over from a download that was cut off.
         File(dir, ".incoming-dir-1").mkdirs(); File(dir, ".incoming-dir-1/index.html").writeText("half")
         File(dir, "notes.txt").writeText("no widget")
-        WidgetControls.refresh()
+        widgets.refresh()
         assertEquals(listOf("board", "news", "night", "weather"), names)
-        fun saved() = WidgetControls.widgets.value.first { it.name == "board" }
+        fun saved() = widgets.widgets.value.first { it.name == "board" }
         assertTrue(saved().bundle && saved().html)
         assertEquals(page, saved().file)
         // New data alone has the screen load the page again.
         File(board, WidgetStore.DATA_FILE).apply { writeText("{}"); setLastModified(9_000_000L) }
-        WidgetControls.refresh()
+        widgets.refresh()
         assertEquals(9_000_000L, saved().stamp)
     }
 
     @Test fun aWidgetWithDamagedSettingsStillShowsWhenAskedFor() {
         File(dir, "news.json").writeText("{\"from\":")
-        WidgetControls.refresh()
+        widgets.refresh()
         assertNull(at("08:00"))
         assertEquals("news", commands.run("widget.show", "name" to "news").getString("showing"))
         assertEquals("news", at("12:00"))
@@ -248,7 +250,7 @@ class WidgetCommandsTest {
     @Test fun dataThatDoesNotArriveKeepsTheOldData() {
         val data = File(dir, "board/${WidgetStore.DATA_FILE}").apply { parentFile!!.mkdirs(); writeText("[1]") }
         File(dir, "board/index.html").writeText("<p>board</p>")
-        WidgetControls.refresh()
+        widgets.refresh()
         assertRefused("unsupported") { commands.run("widget.save_data", "name" to "board", "path" to "w/data.csv") }
         assertThrows(IOException::class.java) { commands.run("widget.save_data", "name" to "board", "path" to "w/data.json") }
         assertEquals("[1]", data.readText())
@@ -259,7 +261,7 @@ class WidgetCommandsTest {
     private fun zip(vararg entries: Pair<String, String>) = java.io.ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { z -> for ((name, body) in entries) { z.putNextEntry(ZipEntry(name)); z.write(body.toByteArray()); z.closeEntry() } }
     }.toByteArray()
-    private fun widgetNow(name: String) = WidgetControls.widgets.value.single { it.name == name }
+    private fun widgetNow(name: String) = widgets.widgets.value.single { it.name == name }
 
     @Test fun aSavedPageIsAWidgetWithItsWindow() {
         vm.has("w/tv.html", "<p>tv</p>")
@@ -277,7 +279,7 @@ class WidgetCommandsTest {
         vm.has("w/a.html", "<p>new</p>")
         fun save() = commands.run("widget.save", "name" to "weather", "path" to "w/a.html", "hosts" to JSONArray(listOf("api.example.com")))
         assertTrue(save().getJSONObject("hosts").getString("note").contains("asked"))
-        WidgetControls.decideHosts("weather", listOf("api.example.com"), true)
+        widgets.decideHosts("weather", listOf("api.example.com"), true)
         assertFalse("answered before", save().getJSONObject("hosts").has("note"))
         assertEquals(listOf("天気"), widgetNow("weather").words)
         assertEquals("<p>new</p>", File(dir, "weather.html").readText())
@@ -287,7 +289,7 @@ class WidgetCommandsTest {
     }
 
     @Test fun aWidgetMadeInAConversationShowsThere() {
-        WidgetControls.inCall = { true }
+        inCall = true
         vm.has("w/a.html", "<p>new</p>")
         assertEquals(true, commands.run("widget.save", "name" to "weather", "path" to "w/a.html")["shown_in_call"])
         assertEquals("weather", shown?.name)
@@ -329,7 +331,7 @@ class WidgetCommandsTest {
 
     @Test fun whenThereIsNoPlaceForANewOneThoseThereStillTakeUpdates() {
         for (n in 4..12) widget("more$n", n * 1_000L)
-        WidgetControls.attachDirForTest(dir)
+        widgets.load(dir)
         vm.has("w/a.html", "<p>new</p>")
         assertRefused("full") { commands.run("widget.save", "name" to "another", "path" to "w/a.html") }
         commands.run("widget.save", "name" to "weather", "path" to "w/a.html")

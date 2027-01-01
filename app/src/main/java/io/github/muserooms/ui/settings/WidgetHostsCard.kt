@@ -15,9 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** The hosts each widget asked for, each with a switch. */
-internal class WidgetHostsCard(private val activity: Activity, private val cards: MuseCards, private val scope: CoroutineScope) {
+internal class WidgetHostsCard(private val activity: Activity, private val cards: MuseCards, private val scope: CoroutineScope, private val saved: WidgetControls) {
     fun show() {
-        val widgets = WidgetControls.widgets.value.filter { it.hosts.requested.isNotEmpty() }
+        val widgets = saved.widgets.value.filter { it.hosts.requested.isNotEmpty() }
         val card = cards.card(640)
         card.text(activity.getString(R.string.settings_row_widget_hosts), 26, bold = true)
         if (widgets.isEmpty()) {
@@ -37,7 +37,7 @@ internal class WidgetHostsCard(private val activity: Activity, private val cards
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.MIDDLE
                     }, LinearLayout.LayoutParams(0, card.s(56), 1f))
-                    val sw = activity.museSwitch(h) { on -> scope.launch(Dispatchers.IO) { WidgetControls.decideHosts(w.name, listOf(h), on) } }
+                    val sw = activity.museSwitch(h) { on -> scope.launch(Dispatchers.IO) { saved.decideHosts(w.name, listOf(h), on) } }
                     sw.isChecked = h in w.hosts.reachable
                     row.addView(sw, card.s(90), card.s(56))
                     list.addView(row)
