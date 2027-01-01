@@ -88,8 +88,6 @@
     <string name="cd_mic_off">麥克風已關閉</string>
     <string name="cd_mic_on">麥克風已開啟</string>
 
-    <string name="suspended_title">Muse 已暫停</string>
-    <string name="suspended_hint">請在其他裝置上開啟 Muse 以恢復</string>
 
     <string name="standby_action_repair">重新配對</string>
     <string name="standby_avatar_loading">Muse 正在準備…</string>
@@ -315,6 +313,7 @@
     <string name="mic_hint_press">長按以開啟麥克風</string>
     <string name="standby_no_wifi">未連線至 Wi-Fi</string>
     <string name="standby_no_link">無法連線至 Muse（點一下重新連線）</string>
+    <string name="standby_open_muse">在手機等裝置上開啟 Muse 即可連線</string>
     <string name="settings_section_talk">對話</string>
     <string name="settings_section_screen">螢幕</string>
     <string name="settings_section_quick">語音控制</string>

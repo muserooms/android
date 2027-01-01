@@ -61,11 +61,28 @@ class MuseLinkTest {
 
     @Before fun paired() { store.saveNewPairing(testPairing("owner")) }
 
-    @Test fun theChosenVmIsRememberedWithItsOwner() {
-        assertNull(link.lastVm)
-        link.onServiceEvent(ServiceEvent.VmChosen("vm", suspended = false))
-        assertEquals("owner" to "vm", link.lastVm)
-        assertEquals(listOf("wifi"), room.calls)
+    /** As the official clients: what the list says of the VM's state changes nothing. */
+    @Test fun aChosenVmOnlyClearsTheWifiWarning() {
+        val before = state.value
+        for (suspended in listOf(false, true)) link.onServiceEvent(ServiceEvent.VmChosen("vm", suspended))
+        assertEquals(listOf("wifi", "wifi"), room.calls)
+        assertEquals(before, state.value)
+    }
+
+    @Test fun onlyAVmThatDoesNotAnswerCountsAsUnreachable() {
+        for (outcome in listOf(LinkOutcome.CLOSED, LinkOutcome.AUTH_REJECTED, LinkOutcome.FORBIDDEN)) {
+            link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNREACHABLE))
+            assertTrue(state.value.vmUnreachable)
+            link.onServiceEvent(ServiceEvent.Waiting(2_000, WaitReason.RETRY))
+            assertTrue("through the wait that follows", state.value.vmUnreachable)
+            link.onServiceEvent(ServiceEvent.Disconnected("vm", outcome))
+            assertFalse("$outcome", state.value.vmUnreachable)
+        }
+        for (reason in listOf(WaitReason.OFFLINE, WaitReason.TOKEN, WaitReason.NO_VM)) {
+            link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNREACHABLE))
+            link.onServiceEvent(ServiceEvent.Waiting(2_000, reason))
+            assertFalse("$reason", state.value.vmUnreachable)
+        }
     }
 
     @Test fun aWaitIsPassedOn() {
@@ -133,7 +150,7 @@ class MuseLinkTest {
     }
 
     @Test fun aRegisteredConnectionIsTheLinkAndItsOwnersName() {
-        state.value = state.value.copy(linkConnected = false, linkResting = true)
+        state.value = state.value.copy(linkConnected = false, vmUnreachable = true)
         val opened = OpenSession("vm-2")
         val pairing = store.loadPairing()!!
         val vm = MuseVmEntry("", "token", "", "vm-2", isDefault = true)
@@ -144,7 +161,7 @@ class MuseLinkTest {
         assertSame(opened.session, link.control?.session)
         assertEquals("Sample connected", state.value.linkStatusText)
         assertEquals("user", state.value.pairedUsername)
-        assertFalse(state.value.linkResting)
+        assertFalse(state.value.vmUnreachable)
         assertEquals("vm-2", links.cachedVmTarget?.vmId)
     }
 
@@ -184,11 +201,11 @@ class MuseLinkTest {
         link.onRegistered(owner, "user", "vm", "token", "localhost", session.session, name, seq)
 
     @Test fun anOpenLinkShowsAsConnectedAndLeadsToItsVm() {
-        state.value = state.value.copy(linkConnected = false, suspendedVmId = "vm")
+        state.value = state.value.copy(linkConnected = false, vmUnreachable = true)
         val opened = OpenSession()
         register(link, opened, name = " ")
         assertTrue(state.value.linkConnected)
-        assertNull(state.value.suspendedVmId)
+        assertFalse(state.value.vmUnreachable)
         // Without a name of her own she is Muse.
         assertEquals("Muse connected", state.value.linkStatusText)
         assertTrue(link.isLive("owner"))

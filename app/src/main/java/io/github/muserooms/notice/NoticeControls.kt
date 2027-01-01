@@ -20,7 +20,7 @@ import org.json.JSONObject
 
 /**
  * Scheduled notices: Muse asks the device to remind it at a time of day, and at that time the
- * device sends Muse the request in a chat of its own (waking a suspended VM for it). Muse then
+ * device sends Muse the request in a chat of its own. Muse then
  * makes the widget, for example a morning news summary, and saves it with widget.save.
  */
 object NoticeControls {

@@ -101,11 +101,11 @@ Command handling was invoked from a test Android Instrumentation on an Echo Show
 
 During verification, permission states were switched with ADB shell commands, and a silent test MediaSession was used for track skipping. Actual voice requests, speech from Muse, and combinations with specific music apps have not been verified.
 
-## Recovery guidance when the VM is suspended
+## Recovery guidance when the VM does not answer
 
-- MuseRooms prompts the user to sign in to [muse.ai](https://muse.ai/) only when the target VM returns `vm_state=SUSPENDED`. A timeout or HTTP 502 alone is not treated as suspension. Accessing the website is not guaranteed to resume the VM.
-- If HTTP 502, 503, or 504 is returned while connecting, MuseRooms attempts `POST /vm/wake` with the device token. The [official SDK change history](https://github.com/meta/muse-gadget-sdk/commit/781785734a5991f3ce74875c4de51aef50c6d888) states that the server rejects this request. [Issue #701](https://github.com/meta/muse-gadget-sdk/issues/701) reports a case in which reconnection succeeded after opening the official website.
-- When control connection registration with the same VM succeeds, the guidance is cleared and the device returns to standby. No chat message is sent and no audio is played on recovery. An earlier suspension notice is not carried over when the device is unpaired, the pairing is switched, or the target VM changes.
+- If HTTP 502, 503, or 504 is returned while connecting, MuseRooms attempts `POST /vm/wake` with the device token, as the official client does. The [official SDK change history](https://github.com/meta/muse-gadget-sdk/commit/781785734a5991f3ce74875c4de51aef50c6d888) states that the server rejects this request. [Issue #701](https://github.com/meta/muse-gadget-sdk/issues/701) reports a case in which reconnection succeeded after opening the official website.
+- When there has been no connection for two minutes and the last attempt ended that way, a line on the home screen tells the user to open Muse on a phone. The `vm_state` from `fetch_vms` is not used. Opening Muse is not guaranteed to resume the VM.
+- When control connection registration succeeds, the line goes away. No chat message is sent and no audio is played on recovery. The state is not carried over when the device is unpaired or the pairing is switched.
 
 ## Communication constraints
 

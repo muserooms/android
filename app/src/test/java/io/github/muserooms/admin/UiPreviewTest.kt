@@ -36,7 +36,7 @@ class UiPreviewTest {
 
     @Test fun resetPutsTheRealThingsBack() {
         val before = state.value
-        for (mode in listOf("clock", "clock", "video_call", "video_call", "conversation", "side_chat", "muse_unclear", "phone_ringing", "warning", "chat_gone", "call_failed", "setup2", "countdown", "suspended", "pinned"))
+        for (mode in listOf("clock", "clock", "video_call", "video_call", "conversation", "side_chat", "muse_unclear", "phone_ringing", "warning", "chat_gone", "call_failed", "setup2", "countdown", "pinned"))
             preview.show(mode)
         // As "now_playing" says it, without the phone being there.
         state.value = state.value.copy(phoneConnected = true)
@@ -52,10 +52,14 @@ class UiPreviewTest {
     @Test fun resetEndsTheOfflineSampleOnlyIfTheLinkWasThere() {
         for (was in listOf(true, false)) {
             state.value = state.value.copy(linkConnected = was)
-            repeat(2) { preview.show("offline") }
-            assertFalse(state.value.linkConnected)
-            preview.show("reset")
-            assertEquals(was, state.value.linkConnected)
+            for (mode in listOf("offline", "unreachable")) {
+                repeat(2) { preview.show(mode) }
+                assertFalse(state.value.linkConnected)
+                assertEquals(mode == "unreachable", state.value.vmUnreachable)
+                preview.show("reset")
+                assertEquals(was, state.value.linkConnected)
+                assertFalse(state.value.vmUnreachable)
+            }
         }
     }
 

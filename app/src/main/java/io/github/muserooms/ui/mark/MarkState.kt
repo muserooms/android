@@ -8,7 +8,7 @@ internal enum class MarkState {
     ONLINE, LISTENING, WORKING, MUTED,
     /** The red light is off on purpose too. */
     MUTED_QUIET,
-    RESTING, SUSPENDED,
+    RESTING,
     /** Trying to reach Muse: the network is up. */
     CONNECTING,
     /** Nothing to try until Wi-Fi is back. */
@@ -20,7 +20,6 @@ internal enum class MarkState {
             val busy = st.callPhase == CallPhase.THINKING || st.callPhase == CallPhase.CONNECTING ||
                 st.callPhase == CallPhase.WAKING_VM || commands
             return when {
-                st.suspendedVmId != null || (st.linkResting && !st.linkConnected) -> SUSPENDED
                 // Grey: moving while it is still trying (the network is up), still when Wi-Fi is away.
                 !st.linkConnected -> if (st.linkConnecting) CONNECTING else OFFLINE
                 // Resting comes first: a short press after the long press (mic off) puts Muse to sleep.

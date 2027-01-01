@@ -21,11 +21,11 @@ Muse registers the schedule with `notice.schedule`. You can check registered sch
 
 For example, for a schedule shown from 7:00 to 10:00, the device sends the request at 6:50 and shows what it receives from 7:00 to 10:00.
 
-## Suspended VM
+## When Muse does not answer
 
-The device usually does not wake Muse's VM when it is suspended. It wakes the VM only to start a conversation and to send a notice's request.
+While Muse's VM does not answer, the device asks for it to be woken, as it always does, and tries to connect every 15 seconds.
 
-If the device cannot connect to Muse within 4 minutes of waking it, it cancels that day's send. The log then shows `Notice <name> not sent`.
+If the device cannot connect to Muse within 4 minutes, it cancels that day's send. The log then shows `Notice <name> not sent`.
 
 ## When it could not send
 
@@ -61,5 +61,5 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | File | Contents |
 | --- | --- |
 | `app/.../notice/NoticeControls.kt` | Storing schedules, deciding the times, commands for Muse |
-| `app/.../notice/NoticeSender.kt` | `ensureLoop` (checks every 30 seconds) and `send` (wakes the VM and sends) |
+| `app/.../notice/NoticeSender.kt` | `ensureLoop` (checks every 30 seconds) and `send` (waits for the connection and sends) |
 | `app/src/test/.../NoticeScheduleTest.kt` | Tests for deciding the times |

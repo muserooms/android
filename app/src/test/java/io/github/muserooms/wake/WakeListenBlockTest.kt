@@ -34,7 +34,7 @@ class WakeListenBlockTest {
         assertEquals("end_unconfirmed", block(service = "end_unconfirmed"))
         assertEquals("wake_word_unreadable", block(deaf = true))
         assertEquals("after_hangup", block(ready.copy(postHangupGuardUntilElapsedMs = 20_000L)))
-        assertEquals("vm_asleep", block(ready.copy(suspendedVmId = "vm")))
+        assertNull("a conversation may wake Muse", block(ready.copy(linkConnected = false, vmUnreachable = true)))
         assertEquals("resting", block(ready.copy(resting = true)))
         assertEquals("mic_muted", block(muted = true))
         assertEquals("phone_call", block(ready.copy(phoneCalls = PhoneCalls(talking = true))))

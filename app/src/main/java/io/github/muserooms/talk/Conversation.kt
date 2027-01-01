@@ -138,7 +138,6 @@ internal class Conversation(
 
     /** Whether something keeps the owner from talking to Muse now, besides the setup. */
     private fun refuses(inPhoneCall: Boolean): Boolean {
-        if (_state.value.suspendedVmId != null) return true
         // Muse cannot be reached (grey mark): no conversation until the link is back. Try at once.
         if (_state.value.linkBlocksTalk) {
             Log.i(TAG, "Call refused: Muse is not connected")

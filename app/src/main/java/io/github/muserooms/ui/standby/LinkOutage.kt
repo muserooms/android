@@ -5,7 +5,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 /**
  * Any link outage (no Wi-Fi, or Wi-Fi up but Muse out of reach) that has lasted a while.
  * The link loop does not always raise a warning (an unreachable host only drops the link),
- * so the link itself decides; a sleeping VM and a needed re-pair have their own screens.
+ * so the link itself decides; a needed re-pair has its own screen.
  *
  * [lookAgain] asks for another look at the state in so many ms, or no more (null). Times are elapsedRealtime.
  */
@@ -19,7 +19,7 @@ internal class LinkOutage(private val lookAgain: (Long?) -> Unit) {
 
     /** Whether Muse has been out of reach for so long that the home screen says so in words. */
     fun long(st: MuseRoomsUiState, now: Long): Boolean {
-        if (!st.linkBlocksTalk) { end(); return false }
+        if (!st.linkDown) { end(); return false }
         if (since == 0L) {
             since = now
             lookAgain(WORDS_MS + 50L)

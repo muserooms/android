@@ -273,6 +273,13 @@ class ConversationTest {
         assertEquals(listOf("retry link"), steps)
     }
 
+    /** A conversation asks for the VM to be woken and tries twice, so it may open all the same. */
+    @Test fun aVmThatDoesNotAnswerIsNoReasonToRefuse() {
+        state.update { it.copy(linkConnected = false, vmUnreachable = true) }
+        assertTrue(conversation.start())
+        assertEquals(0, room.refusals)
+    }
+
     @Test fun aTapEndsMusesRingAndTheWakeWordKeepsIt() {
         state.update { it.copy(museCalling = true) }
         conversation.start(wakeGeneration = wakeCalls.generation)

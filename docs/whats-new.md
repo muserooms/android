@@ -104,6 +104,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - When the Echo Show is set to Japanese, "Hey Muse" said with a Japanese accent is now recognized more easily.
 - Fixed a conversation ending too soon after a question of Muse. It now waits longer also when an emoji follows the question, or when Muse says "let me know".
 - With "Call mode" set to video, a short sound in the room no longer stops the countdown that ends a quiet conversation. After a question from Muse, you also keep the longer time to answer until Muse speaks again.
+- While Muse cannot be reached, the home screen stays and you can still say "Hey Muse". The full screen "Muse is suspended" is gone. After two minutes, a line at the bottom tells you to open Muse on your phone.
 
 ## 0.5.0 - 2026-12-30
 

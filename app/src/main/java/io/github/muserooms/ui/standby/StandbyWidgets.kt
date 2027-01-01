@@ -19,7 +19,7 @@ internal class StandbyWidgets(
     fun update() {
         val st = home.state
         val waitingCall = st.effectiveStage == ScreenStage.CALL && !home.callEngaged
-        val onHome = (st.effectiveStage == ScreenStage.STANDBY || waitingCall) && st.suspendedVmId == null && st.isPaired &&
+        val onHome = (st.effectiveStage == ScreenStage.STANDBY || waitingCall) && st.isPaired &&
             home.clear
         val nowMs = System.currentTimeMillis()
         val now = java.time.LocalTime.now()

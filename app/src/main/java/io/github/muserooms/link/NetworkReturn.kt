@@ -88,7 +88,7 @@ internal class NetworkReturn(
         if (!kickPending) return
         val st = _state.value
         if (st.callPhase != CallPhase.IDLE) return
-        if (!st.isPaired || st.linkConnected || st.errorSeverity == ErrorSeverity.AUTH_REQUIRED || st.suspendedVmId != null) {
+        if (!st.isPaired || st.linkConnected || st.errorSeverity == ErrorSeverity.AUTH_REQUIRED) {
             kickPending = false
             return
         }

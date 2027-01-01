@@ -105,7 +105,6 @@ internal class MuseMark(context: Context, private val art: MarkArt, private val 
             // The red light is off on purpose; the mark says it quietly.
             MarkState.MUTED_QUIET -> still(art.struck(MARK_QUIET), 0.8f, 300L)
             MarkState.RESTING -> still(art.plain(Color.WHITE, true), 0.45f, 600L)
-            MarkState.SUSPENDED -> still(art.plain(Color.WHITE, true), 1f, 600L)
             MarkState.CONNECTING -> {
                 // Grey with a light band running across it, as "working" does in blue: on its way.
                 fade(1f, 300L)

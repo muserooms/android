@@ -35,7 +35,10 @@ class WholeScreensTest {
     private fun each(vararg modes: String) { for (mode in modes) { show("reset"); home(); show(mode); screen.root.looksLike("whole-$mode") } }
 
     @Test
-    fun `the home screen`() { home(); screen.root.looksLike("whole-home"); each("offline", "suspended") }
+    fun `the home screen`() { home(); screen.root.looksLike("whole-home"); each("offline") }
+
+    @Test
+    fun `Muse does not answer for two minutes`() { home(); show("unreachable"); screen.pass(121_000); awayFromTheMinute(); screen.root.looksLike("whole-unreachable") }
 
     /** Not while Muse thinks: its dots and its light never stand still. */
     @Test

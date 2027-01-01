@@ -36,13 +36,8 @@ class NoticeSenderTest {
     private val link = FakeControlLink()
     private var now = 0L
     private var whileWaiting = {}
-    private val woken = mutableListOf<String>()
-    private var wakeFails: Exception? = null
     private val sender by lazy {
-        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it; whileWaiting() }) { _, _, vm ->
-            woken += vm
-            wakeFails?.let { throw it }
-        }
+        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, { now }, { now += it; whileWaiting() })
     }
     private val today = LocalDate.of(2030, 1, 7)
     private val asked = NoticeControls.Notice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
@@ -84,7 +79,7 @@ class NoticeSenderTest {
         store.saveNewPairing(testPairing("owner"))
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        val sender = NoticeSender(scope, state, { store }, link, { now }, { now += it }) { _, _, _ -> }
+        val sender = NoticeSender(scope, state, { store }, link, { now }, { now += it })
         repeat(2) { sender.ensureLoop() }
         scope.cancel()
         assertEquals("looked for the link its four minutes, once", 240_000L, now)
@@ -94,7 +89,7 @@ class NoticeSenderTest {
         state.value = MuseRoomsUiState(isPaired = false)
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        NoticeSender(scope, state, { store }, link, { now }, { now += it }) { _, _, _ -> }.ensureLoop()
+        NoticeSender(scope, state, { store }, link, { now }, { now += it }).ensureLoop()
         scope.cancel()
         assertEquals(0, link.asked)
         assertNull("still to come", kept.lastRun)
@@ -114,33 +109,19 @@ class NoticeSenderTest {
         assertNull(kept.lastRun)
     }
 
-    /** A link that found Muse asleep would wait minutes before it looks again. */
-    @Test fun whileMuseRestsTheLinkIsAskedToLookEveryFifteenSeconds() = runBlocking {
+    /** The service would wait up to a minute between two tries. */
+    @Test fun whileTheVmDoesNotAnswerTheLinkIsAskedToTryEveryFifteenSeconds() = runBlocking {
         store.saveNewPairing(testPairing("owner"))
-        state.value = MuseRoomsUiState(isPaired = true, linkResting = true)
+        state.value = MuseRoomsUiState(isPaired = true, vmUnreachable = true)
         sender.send(asked)
-        assertEquals(16, link.retries)
+        assertEquals("at once, and 16 times in four minutes", 17, link.retries)
     }
 
-    @Test fun aWakeThatFailsStillLeavesTheLinkItsFourMinutes() = runBlocking {
+    @Test fun anOpenLinkIsNotAskedToTryAgain() = runBlocking {
         store.saveNewPairing(testPairing("owner"))
-        state.value = MuseRoomsUiState(isPaired = true, suspendedVmId = "vm")
-        wakeFails = java.io.IOException("no answer")
-        sender.send(asked)
-        assertEquals(listOf("vm"), woken)
-        assertEquals(1, link.retries)
-        assertEquals(240_000L, now)
-    }
-
-    @Test fun beingStoppedWhileWakingSendsNothingMore() = runBlocking {
-        store.saveNewPairing(testPairing("owner"))
-        state.value = MuseRoomsUiState(isPaired = true, suspendedVmId = "vm")
-        wakeFails = CancellationException("stopped")
-        try {
-            sender.send(asked)
-            fail("went on")
-        } catch (_: CancellationException) {
-        }
+        state.value = MuseRoomsUiState(isPaired = true, vmUnreachable = true)
+        link.open = OwnedControlSession("owner", OpenSession().session, 1)
+        sender.send(asked.copy(lastRun = today.minusDays(1)))
         assertEquals(0, link.retries)
         assertEquals(0L, now)
     }

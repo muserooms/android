@@ -27,8 +27,7 @@ class MarkStateTest {
         val lost = homeState.copy(linkConnected = false)
         assertEquals(MarkState.CONNECTING, mark(lost))
         assertEquals(MarkState.OFFLINE, mark(lost.copy(networkUp = false)))
-        assertEquals("a resting VM is not an outage", MarkState.SUSPENDED, mark(lost.copy(linkResting = true)))
-        assertEquals(MarkState.SUSPENDED, mark(homeState.copy(suspendedVmId = "vm")))
+        assertEquals("it goes on trying a VM that does not answer", MarkState.CONNECTING, mark(lost.copy(vmUnreachable = true)))
     }
 
     @Test

@@ -1,9 +1,9 @@
 package io.github.muserooms.phone.nearby
 
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.muse.protocol.LinkOutcome
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.muse.protocol.ServiceEvent
-import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -31,9 +31,9 @@ class PhoneGateServiceTest {
         runtime.attachStoreForTest(store, dir, initialState = MuseRoomsUiState())
         runtime.refreshStateFromDisk()
         assertTrue(state.isPaired)
-        // No control link in a unit test: the VM "rests", which a call may wake, so talk is not
+        // No control link in a unit test: the VM does not answer, and a call may wake it, so talk is not
         // refused for the link and only the phone gate decides.
-        runtime.link.onServiceEvent(ServiceEvent.Waiting(15_000, WaitReason.VM_RESTING))
+        runtime.link.onServiceEvent(ServiceEvent.Disconnected("vm", LinkOutcome.UNREACHABLE))
         runtime.setPhoneRequired(true)
     }
 

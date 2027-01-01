@@ -18,7 +18,6 @@ internal class FakeControlLink : ControlLink {
     var retries = 0
     var open: OwnedControlSession? = null
     override val control: OwnedControlSession? get() { asked++; return open }
-    override var lastVm: Pair<String, String>? = null
     override fun retryNow() { retries++ }
 }
 

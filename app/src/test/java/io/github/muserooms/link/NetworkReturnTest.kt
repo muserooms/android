@@ -107,7 +107,6 @@ class NetworkReturnTest {
         val states = listOf(
             MuseRoomsUiState(),
             MuseRoomsUiState(isPaired = true, linkConnected = true),
-            MuseRoomsUiState(isPaired = true, suspendedVmId = "vm"),
             MuseRoomsUiState(isPaired = true, problem = Problem(Problem.Kind.PAIR_AGAIN, "")),
         )
         for (s in states) {
@@ -117,6 +116,13 @@ class NetworkReturnTest {
             assertFalse(network.kickPending)
         }
         assertEquals(0, link.retries)
+    }
+
+    @Test fun aVmThatDidNotAnswerIsTriedAtOnce() {
+        network.lost()
+        state.value = MuseRoomsUiState(isPaired = true, vmUnreachable = true)
+        network.changed(true)
+        assertEquals(1, link.retries)
     }
 
     @Test fun onlyItsOwnWarningIsCleared() {

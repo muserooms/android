@@ -61,8 +61,12 @@ internal data class StandbyNotice(
                 text = when (kind) {
                     Kind.NONE -> ""
                     Kind.PAIR_AGAIN -> st.errorMessage.ifEmpty { string(R.string.standby_action_repair) }
-                    Kind.OUTAGE -> string(
-                        if (st.problem?.kind == Problem.Kind.NO_WIFI) R.string.standby_no_wifi else R.string.standby_no_link)
+                    Kind.OUTAGE -> string(when {
+                        st.problem?.kind == Problem.Kind.NO_WIFI -> R.string.standby_no_wifi
+                        // The server may refuse to wake the VM for a device; opening Muse elsewhere does it.
+                        st.vmUnreachable -> R.string.standby_open_muse
+                        else -> R.string.standby_no_link
+                    })
                     Kind.AVATAR_ON_ITS_WAY -> string(R.string.standby_avatar_loading)
                     Kind.NO_ROOM -> string(R.string.standby_room_hint)
                     Kind.PHONE_AWAY -> string(R.string.standby_phone_away)
@@ -75,7 +79,8 @@ internal data class StandbyNotice(
                 icon = when {
                     kind == Kind.TRACK -> Icon.TRACK
                     kind == Kind.UPDATE -> Icon.UPDATE
-                    kind == Kind.WAKE_WORD -> null
+                    // A tap connects again; it does not talk.
+                    kind == Kind.WAKE_WORD || kind == Kind.OUTAGE -> null
                     !hasAvatar && !facts.avatarWaited && st.errorSeverity == ErrorSeverity.NONE && !blocked && !phoneAway -> Icon.MIC
                     else -> null
                 },

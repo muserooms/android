@@ -91,8 +91,6 @@
     <string name="cd_mic_off">Microphone off</string>
     <string name="cd_mic_on">Microphone on</string>
 
-    <string name="suspended_title">Muse is suspended</string>
-    <string name="suspended_hint">Open Muse on another device to resume</string>
 
     <string name="standby_action_repair">Pair again</string>
     <string name="standby_avatar_loading">Getting Muse ready…</string>
@@ -322,6 +320,7 @@
     <string name="mic_hint_press">Hold to turn the mic on</string>
     <string name="standby_no_wifi">No Wi-Fi connection</string>
     <string name="standby_no_link">Can\'t reach Muse (tap to reconnect)</string>
+    <string name="standby_open_muse">Open Muse on your phone to connect</string>
     <string name="settings_section_talk">Conversation</string>
     <string name="settings_section_screen">Screen</string>
     <string name="settings_section_quick">Voice control</string>
