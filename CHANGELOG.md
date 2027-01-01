@@ -220,6 +220,8 @@ All notable changes to this fork are recorded here. The format follows
 - While the device is in Japanese, "Hey Muse" is heard with a model that learned the Japanese way to say it too, from
   nuitsjp/muse-gadget-android v0.5.1 (`HeyMuse`, `res/raw/hey_muse_ja_en.pte`). In other languages, and when it does not run, Meta's model in the SDK
   is used as before. A change of the device's language opens the right one. The SDK is unchanged.
+- More replies of Muse count as a question, after which a silent conversation stays open for longer: with an emoji or a bracket after the
+  question mark, and endings such as 「どうする」, 「教えてね」, "let me know" and 「吗」 (`Questions`).
 
 ## [0.5.0] - 2026-12-30
 

@@ -11,6 +11,8 @@ internal object English : SpokenLanguage {
         leads = listOf("OK", "okay", "alright", "well", "yes", "no", "thanks", "thank you", "good night", "Muse", "Hey Muse"),
     )
 
+    override val questionEndings = listOf("let me know", "what do you think", "what about you")
+
     override val quickWords = QuickWordList(
         next = listOf("next", "skip"),
         previous = listOf("previous", "back", "go back"),

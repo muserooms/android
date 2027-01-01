@@ -8,6 +8,8 @@ internal interface SpokenLanguage {
     val endWords: EndWordList
     val quickWords: QuickWordList
     val phoneCallWords: PhoneCallWords
+    /** How a question, or the wish for an answer, ends without a question mark. */
+    val questionEndings: List<String>
     /** What the main chat is called. */
     val mainChat: List<String>
     /**

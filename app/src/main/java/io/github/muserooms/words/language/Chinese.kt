@@ -9,6 +9,8 @@ internal object Chinese : SpokenLanguage {
         leads = listOf("好的", "好", "那", "谢谢", "謝謝", "晚安"),
     )
 
+    override val questionEndings = listOf("吗", "嗎", "你呢", "您呢", "好不好", "要不要", "告诉我", "告訴我")
+
     override val quickWords = QuickWordList(
         next = listOf("下一首", "下一首歌", "下一曲", "切歌"),
         previous = listOf("上一首", "上一首歌", "上一曲"),
