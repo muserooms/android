@@ -27,17 +27,18 @@ import org.json.JSONObject
  * tell apart in the conversation. Then the call card shows that one person, and the owner says yes to every
  * single call: it costs money and reaches someone, so there is no "always".
  */
-internal object CallOut {
+internal class CallOut(private val scope: CoroutineScope) {
     /** The one person on the call card: the owner is asked, or has said yes and the call is on its way ([placing]). */
     class Card internal constructor(val callee: Callee, val placing: Boolean = false) : OwnerQuestion<Boolean>()
 
-    private const val TAG = "MuseRoomsCall"
-    private const val WAIT_MS = 40_000L
-    /** The card waits this long for the phone to begin the call. */
-    private const val PLACING_MS = 8_000L
-    private const val MAX_CHOICES = 8
+    private companion object {
+        const val TAG = "MuseRoomsCall"
+        const val WAIT_MS = 40_000L
+        /** The card waits this long for the phone to begin the call. */
+        const val PLACING_MS = 8_000L
+        const val MAX_CHOICES = 8
+    }
 
-    private val scope = CoroutineScope(Dispatchers.Default)
     private val _card = MutableStateFlow<Card?>(null)
     val card: StateFlow<Card?> = _card
 

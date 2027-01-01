@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
  */
 internal class OwnerQuestions(
     private val activity: Activity, private val cards: MuseCards, private val owner: OwnerGate, private val pad: PinPad,
-    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val widgets: WidgetControls,
+    private val scope: CoroutineScope, private val state: StateFlow<MuseRoomsUiState>, private val widgets: WidgetControls, private val callOut: CallOut,
     private val pickerOpen: () -> Boolean, private val onAsked: () -> Unit,
 ) {
     private var readsDialog: Dialog? = null
@@ -111,7 +111,7 @@ internal class OwnerQuestions(
         val st = state.value
         // It has time: not into a rest that the owner chose, but once they are back.
         if (st.callFace != null || st.museCalling || st.museConnecting || st.resting && !st.restListens) return
-        if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return
+        if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || callOut.card.value != null || pickerOpen() || pad.isOpen) return
         val w = widgets.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
         lateinit var dialog: Dialog

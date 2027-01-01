@@ -9,7 +9,6 @@ import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.notice.iphone.Ancs
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneLists
 import io.github.muserooms.sensor.LightCommands
 import io.github.muserooms.sensor.SensorLog
@@ -38,7 +37,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
         "renew_music" -> { MuseRoomsRuntime.music.renewLinkNow(); true }
         // The question with a made-up person; calls nobody.
         "call_sample" -> {
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { CallOut.sample(PreviewSamples.of(context.resources.configuration.locales[0])) }
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { MuseRoomsRuntime.askedPhone.callOut.sample(PreviewSamples.of(context.resources.configuration.locales[0])) }
             true
         }
         // Logs the strength of the iPhone's signal once a second, --ei seconds N (60).
@@ -55,7 +54,7 @@ private fun BroadcastReceiver.phone(context: Context, intent: Intent) {
         // --es to NAME or number: as phone.call does, with the question to the owner.
         "call" -> {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                val r = runCatching { CallOut.call(context, intent.getStringExtra("to").orEmpty(), MuseRoomsRuntime.askedPhone) }
+                val r = runCatching { MuseRoomsRuntime.askedPhone.callOut.call(context, intent.getStringExtra("to").orEmpty(), MuseRoomsRuntime.askedPhone) }
                 android.util.Log.i("MuseRooms", "Test call out: " + (r.exceptionOrNull()?.message ?: "calling"))
             }
             true

@@ -106,7 +106,7 @@ internal object PhoneCommands {
             timeoutMs = 50_000L,
         ) { params ->
             guard()
-            CallOut.call(context(), params.optString("to"), phone)
+            phone.callOut.call(context(), params.optString("to"), phone)
         },
         Command(
             name = "phone.hang_up",

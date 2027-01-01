@@ -5,7 +5,6 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
-import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.state.CallFace
@@ -69,9 +68,9 @@ class AdbCommandsTest {
     fun `the question before a call can be looked at, with a made-up person`() {
         withCallSound { }
         assertEquals(0 to "OK", adb("PHONE") { putExtra("op", "call_sample") })
-        adb.until { CallOut.card.value != null }
-        CallOut.card.value!!.answer(false)
-        adb.until { CallOut.card.value == null }
+        adb.until { MuseRoomsRuntime.askedPhone.callOut.card.value != null }
+        MuseRoomsRuntime.askedPhone.callOut.card.value!!.answer(false)
+        adb.until { MuseRoomsRuntime.askedPhone.callOut.card.value == null }
     }
 
     @Test

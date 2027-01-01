@@ -22,9 +22,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -137,6 +139,36 @@ class OwnerPhoneTest {
         phone.onNoticedCalls(PhoneCalls())
         settle()
         assertFalse(phone.calls.ownerOnPhone)
+    }
+
+    /** Muse asked to call somebody and the owner said yes: the card waits for the phone to begin. */
+    private fun sayYes() {
+        scope.launch { phone.callOut.call(bluetooth.app, "090-0000-0001", FakeAskedPhone()) }
+        // Whom it is is looked up off the main thread.
+        val end = System.nanoTime() + 5_000_000_000L
+        while (phone.callOut.card.value == null && System.nanoTime() < end) { settle(); Thread.sleep(2) }
+        phone.callOut.card.value!!.answer(true)
+        settle()
+        assertTrue(phone.callOut.card.value!!.placing)
+    }
+
+    @Test
+    fun `the phone's own call takes the place of the card that waits for it`() {
+        start()
+        sayYes()
+        phone.onNoticedCalls(PhoneCalls(ringing = PhoneCaller("Sample", "", "")))
+        settle()
+        assertNull(phone.callOut.card.value)
+    }
+
+    @Test
+    fun `a card whose call never begins goes by itself`() {
+        start()
+        sayYes()
+        shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
+        assertNotNull(phone.callOut.card.value)
+        shadowOf(Looper.getMainLooper()).idleFor(5, TimeUnit.SECONDS)
+        assertNull(phone.callOut.card.value)
     }
 
     @Test

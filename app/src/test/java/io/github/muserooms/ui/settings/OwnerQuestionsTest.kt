@@ -7,6 +7,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.command.noWidgets
+import io.github.muserooms.phone.CallOut
 import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.PhoneCaller
@@ -45,7 +46,7 @@ class OwnerQuestionsTest {
     private val pad = PinPad(screen.activity, screen.root, screen.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
     private val gate = OwnerGate(screen.activity, pin, pad, { state.value }) {}
     private val widgets = noWidgets()
-    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, { false }, {})
+    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), { false }, {})
 
     @After
     fun done() {
@@ -159,7 +160,7 @@ class OwnerQuestionsTest {
             File(disk.root, "news.json").writeText(JSONObject().put("hosts", WidgetHosts((1..count).map { "api$it.weather.example" }).toJson()).toString())
             widgets.load(disk.root)
             val pad = PinPad(there.activity, there.root, there.geo, scope, { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) }, {}, {})
-            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, widgets, { false }, {})
+            val asking = OwnerQuestions(there.activity, MuseCards(there.activity, there.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), { false }, {})
             run {
                 asking.askWidgetHosts()
                 there.settle()

@@ -22,7 +22,8 @@ class CallSourcesTest {
     private val history = mutableListOf<CallRecord>()
     private val told = mutableListOf<PhoneCalls>()
     private var recording = false
-    private val sources = CallSources(state, { now }, { now }, { ms, step -> later += now + ms to step }, { recording }, history::add, told::add)
+    private var shown = 0
+    private val sources = CallSources(state, { now }, { now }, { ms, step -> later += now + ms to step }, { recording }, history::add, { shown++ }, told::add)
 
     private fun goesBy(ms: Long) {
         now += ms
@@ -37,6 +38,7 @@ class CallSourcesTest {
         sources.noticed(PhoneCalls(hanako))
         sources.line(atRest.copy(ringing = true), muted = false)
         assertEquals(CallFace.Ringing(hanako, canAnswer = true), state.value.callFace)
+        assertTrue("the question before the call goes", shown > 0)
 
         recording = true
         sources.noticed(PhoneCalls())

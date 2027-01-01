@@ -50,7 +50,7 @@ internal class OwnerScreens(
     private val pinPad: PinPad = PinPad(activity, root, geo, scope, mark, host::touched) { questions.askWidgetHosts() }
     val gate: OwnerGate = OwnerGate(activity, pin, pinPad, { app.state.value }) { if (settingsOpen) settings.render(app.state.value) }
     private val pickers = SettingsPickers(activity, scope, app, cards)
-    val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, app.widgets, { pickers.isShowing }, host::wake)
+    val questions = OwnerQuestions(activity, cards, gate, pinPad, scope, app.state, app.widgets, app.phone.callOut, { pickers.isShowing }, host::wake)
     private val consents = ConsentCards(activity, cards, gate, app.phone, host::wake)
     private val voiceCard = VoiceCard(activity, cards, scope, app.wake.enrollment)
     private val tokenDialog = TokenDialog(activity, app.pairing, cards)
@@ -83,7 +83,7 @@ internal class OwnerScreens(
     /** Shows each question while it waits, and what the settings tell as it changes. */
     fun follow() {
         scope.launch { MuseReadGate.question.collect { questions.askMuseReads(it) } }
-        scope.launch { CallOut.card.collect { askCallOut(it) } }
+        scope.launch { app.phone.callOut.card.collect { askCallOut(it) } }
         scope.launch { app.wake.word.collect { settings.renderWakeWord(it); host.changed() } }
         scope.launch { app.wake.enrollment.session.collect { voiceCard.follow(it) } }
         scope.launch { WakeAsk.question.collect { q -> pinPad.drop(q); consents.askWakeWord(q) } }
