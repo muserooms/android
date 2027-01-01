@@ -33,8 +33,8 @@ internal class SettingsPane(private val context: Context, private val onTouch: (
         scroll.scrollTo(0, 0)
     }
 
-    /** Starts a group of rows, with its tab down the left; returns its place for [select]. */
-    fun section(title: String, icon: Int): Int {
+    /** Starts a group of rows, with its tab down the left; [select] counts them from 0. */
+    fun section(title: String, icon: Int) {
         val index = pages.size
         body = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -54,7 +54,6 @@ internal class SettingsPane(private val context: Context, private val onTouch: (
         }
         tabs += tab
         rail.addView(tab, LinearLayout.LayoutParams(MATCH_PARENT, SETTINGS_TAB_H).apply { if (index > 0) topMargin = 4 })
-        return index
     }
 
     fun row(title: String): LinearLayout {
