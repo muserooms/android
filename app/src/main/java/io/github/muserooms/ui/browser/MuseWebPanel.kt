@@ -11,7 +11,6 @@ import android.widget.FrameLayout
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.ui.common.MUSE_BLUE
-import kotlinx.coroutines.Job
 
 /**
  * The browser, full screen in the app's own WebView: muse.ai or any web page, opened when someone
@@ -24,8 +23,6 @@ import kotlinx.coroutines.Job
 internal class MuseWebPanel(
     context: Context,
     private val geo: ScreenGeometry = ScreenGeometry.current,
-    /** Asks the owner whether a site may play protected videos, see [WebPages.Host.askToPlay]. */
-    private val askToPlay: (site: String, answer: (Boolean) -> Unit) -> Job? = { _, answer -> answer(false); null },
     /** Shows a page's own question, see [WebPages.Host.ask]. */
     private val askForPage: (PageQuestion) -> (() -> Unit)? = { null },
     private val onClose: () -> Unit,
@@ -51,7 +48,6 @@ internal class MuseWebPanel(
         override fun crashed(url: String?) {
             if (shown) post { if (shown && pages.isEmpty) { if (url != null) open(url) else onClose() } }
         }
-        override fun askToPlay(site: String, answer: (Boolean) -> Unit) = this@MuseWebPanel.askToPlay(site, answer)
         // A page may ask again and again: not while the browser fades out.
         override fun ask(question: PageQuestion) = if (shown) askForPage(question) else null
     }

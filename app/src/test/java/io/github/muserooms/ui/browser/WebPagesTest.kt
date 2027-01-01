@@ -17,7 +17,6 @@ import io.github.muserooms.ui.OnScreen
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.junit.After
@@ -38,9 +37,6 @@ class WebPagesTest {
     private val place = FrameLayout(screen.activity).also { screen.show(it) }
     private val crashes = mutableListOf<String?>()
     private var percent = -1
-    private val sites = mutableListOf<String>()
-    private var reply: (Boolean) -> Unit = {}
-    private var asking: Job? = null
     private val questions = mutableListOf<PageQuestion>()
     private var dropped = 0
     private var cannotAsk = false
@@ -51,7 +47,6 @@ class WebPagesTest {
         override fun showFull(view: View, done: WebChromeClient.CustomViewCallback) { full = view }
         override fun leaveFull() { full = null }
         override fun crashed(url: String?) { crashes += url }
-        override fun askToPlay(site: String, answer: (Boolean) -> Unit): Job { sites += site; reply = answer; return Job().also { asking = it } }
         override fun ask(question: PageQuestion): (() -> Unit)? { questions += question; return if (cannotAsk) null else ({ dropped++; question.answer(null) }) }
     })
 
@@ -217,36 +212,15 @@ class WebPagesTest {
     }
 
     @Test
-    fun `a protected video plays only after a yes, and nothing else comes with it`() {
+    fun `a protected video plays, and neither the camera nor the microphone comes with it`() {
         pages.open("https://a.example/")
         val video = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
-        val yes = Wish("https://a.example/", video, PermissionRequest.RESOURCE_VIDEO_CAPTURE)
-        top.chrome.onPermissionRequest(yes)
-        assertEquals(listOf("a.example"), sites)
-        assertTrue("it waits", yes.granted == null && !yes.denied)
-        reply(true)
-        assertEquals("not the camera", listOf(video), yes.granted)
-        val no = Wish("https://a.example/", video)
-        top.chrome.onPermissionRequest(no); reply(false)
-        assertTrue(no.denied)
-        // Anyone on the way could stand in for a site without https.
-        val plain = Wish("http://a.example/", video)
-        top.chrome.onPermissionRequest(plain)
-        assertTrue(plain.denied)
-        assertEquals(2, sites.size)
-    }
-
-    @Test
-    fun `the question goes with the page that asked`() {
-        pages.open("https://a.example/")
-        val wish = Wish("https://a.example/", PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)
-        top.chrome.onPermissionRequest(wish)
-        top.chrome.onPermissionRequestCanceled(wish)
-        assertTrue(asking!!.isCancelled)
-        top.chrome.onPermissionRequest(Wish("https://a.example/", PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID))
-        assertFalse(asking!!.isCancelled)
-        pages.free()
-        assertTrue(asking!!.isCancelled)
+        val both = Wish("https://a.example/", video, PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        top.chrome.onPermissionRequest(both)
+        assertEquals(listOf(video), both.granted)
+        val call = Wish("https://a.example/", PermissionRequest.RESOURCE_VIDEO_CAPTURE, PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        top.chrome.onPermissionRequest(call)
+        assertTrue(call.denied)
     }
 
     @Test

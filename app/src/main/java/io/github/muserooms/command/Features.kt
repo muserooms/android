@@ -5,7 +5,6 @@ import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.github.muserooms.ask.MuseReadGate
-import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.base.forgetEach
 import io.github.muserooms.muse.protocol.Command
@@ -137,13 +136,11 @@ private object NoticeFeature : Feature {
 private object BrowserFeature : Feature {
     override val topic = "browser"
     override fun guide() = SpaceControls.GUIDE + BrowserControls.GUIDE
-    override fun load(context: Context) = ProtectedVideo.load(context.getSharedPreferences("browser", Context.MODE_PRIVATE))
     override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = withContext(Dispatchers.Main) {
         // An open page would still show what is theirs, and could keep something again.
         SpaceControls.close()
-        ProtectedVideo.forgetOwner()
         WebStorage.getInstance().deleteAllData()
         val cookies = CookieManager.getInstance()
         withTimeout(COOKIES_MS) { suspendCancellableCoroutine { done -> cookies.removeAllCookies { if (done.isActive) done.resume(Unit) } } }

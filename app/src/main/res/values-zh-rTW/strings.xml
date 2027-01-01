@@ -336,16 +336,11 @@
     <string name="np_queue_end">後面沒有歌曲了。</string>
     <string name="np_queue_empty">已連線的裝置沒有提供播放清單。</string>
     <string name="settings_row_widget_hosts">小工具網路存取</string>
-    <string name="settings_row_video_sites">受保護的影片</string>
     <string name="dialog_widget_hosts_title">要允許這個小工具存取網路嗎？</string>
     <string name="dialog_widget_hosts_lead">小工具「<xliff:g id="widget" example="weather">%1$s</xliff:g>」想連線到：</string>
     <string name="dialog_widget_hosts_note">只有這個小工具可以連線。<b>允許一次</b> 的效期到 Muse 重新製作此小工具為止。可在「設定」›「小工具網路存取」中變更。</string>
     <string name="dialog_widget_hosts_none">沒有需要存取網路的小工具。</string>
     <string name="dialog_widget_hosts_list_lead">小工具只能連線至你開啟的網站。每個小工具需個別設定。</string>
-    <string name="dialog_protected_video_title">要允許播放受保護的影片嗎？</string>
-    <string name="dialog_protected_video_lead"><xliff:g id="site" example="example.com">%1$s</xliff:g> 想播放受版權保護的影片。</string>
-    <string name="dialog_protected_video_note">允許後，網站可能會識別這部裝置。<b>允許一次</b> 的效期到瀏覽器關閉為止。可在「設定」中變更。</string>
-    <string name="dialog_video_sites_none">沒有允許播放的網站。</string>
     <string name="setup_step_of">第 <xliff:g id="step" example="1">%1$d</xliff:g> 步，共 <xliff:g id="total" example="4">%2$d</xliff:g> 步</string>
     <string name="setup_next">下一步</string>
     <string name="setup_back">上一步</string>

@@ -203,8 +203,8 @@ All notable changes to this fork are recorded here. The format follows
   for the left edge of the screen, so a tap anywhere opened the talk card.
 - The browser has a switch for desktop sites, one for all sites and kept (`DesktopMode`). Pages get the user agent and the client hints of Chrome on
   Linux, without the device's name, and are shown whole (`SiteIdentity`).
-- A site may play protected videos (`RESOURCE_PROTECTED_MEDIA_ID`) after the owner allows it on the screen, for each https site (`ProtectedVideo`).
-  Every such request was refused before. The camera and the microphone still are. "Always allow" is undone in the settings (`VideoSitesCard`).
+- Sites in the browser may play protected videos (`RESOURCE_PROTECTED_MEDIA_ID`). Every such request was refused before. The camera and the
+  microphone still are.
 - What a web page asks by itself (`alert`, `confirm`, `prompt`, leaving a page) shows as a card of the app and goes with the browser (`PageDialogs`).
   Android's own dialog stayed on the screen after the browser had closed, also over a phone call.
 - While Muse calls, the notice at the bottom of the home screen waits, as it does for a call of the phone (`StandbyNotice`). It lay over the card.

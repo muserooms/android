@@ -44,7 +44,6 @@ internal class SettingsScreen(
     private val phoneNotices = PhoneNoticesCard(activity, cards, scope, badges)
     private val museAccess = MuseAccessCard(activity, cards, app.phone)
     private val widgetHosts = WidgetHostsCard(activity, cards, scope)
-    private val videoSites = VideoSitesCard(activity, cards)
     private val updates = UpdateRows(activity, scope, pickers, WhatsNewCard(activity, cards), app.updateApp, host::message)
 
     private lateinit var wordRow: LinearLayout
@@ -191,7 +190,6 @@ internal class SettingsScreen(
     private fun addScreen() {
         pane.section(activity.getString(R.string.settings_section_screen), R.drawable.ic_screen)
         pane.row(activity.getString(R.string.settings_row_widget_hosts)).option(activity.getString(R.string.settings_action_change)) { widgetHosts.show() }
-        pane.row(activity.getString(R.string.settings_row_video_sites)).option(activity.getString(R.string.settings_action_change)) { videoSites.show() }
         // Off or a number of idle minutes before Muse goes to sleep.
         val sleep = pane.row(activity.getString(R.string.settings_row_auto_dim))
         autoDimChoice = sleep.choice(listOf(activity.getString(R.string.settings_auto_sleep_off)) + RestTime.CHOICES.map { activity.getString(R.string.settings_minutes, it) }) { index ->

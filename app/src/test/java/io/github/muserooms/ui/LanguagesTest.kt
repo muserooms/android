@@ -9,7 +9,6 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerPin
-import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.ui.browser.PageDialogs
 import io.github.muserooms.ui.browser.PageQuestion
@@ -85,9 +84,6 @@ class LanguagesTest(private val language: String, qualifier: String) {
         questions.askMuseReads(MuseReadGate.Question(MuseReads.CONTACTS, "Hanako")); screen.settle()
         screen.dialog!!.fits("ask-contacts")
         questions.askMuseReads(null)
-        questions.askProtectedVideo(ProtectedVideo.Question("video.example.com")); screen.settle()
-        screen.dialog!!.fits("ask-protected-video")
-        questions.askProtectedVideo(null)
         val leave = PageDialogs(screen.activity, cards).ask(PageQuestion(PageQuestion.Kind.LEAVE, "example.com", "") {}); screen.settle()
         screen.dialog!!.fits("page-leave")
         leave()
