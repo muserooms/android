@@ -91,6 +91,7 @@ import io.github.muserooms.talk.MuseRing
 import io.github.muserooms.talk.MuseSound
 import io.github.muserooms.talk.MuseSpeech
 import io.github.muserooms.talk.MusicUnderTalk
+import io.github.muserooms.talk.Opening
 import io.github.muserooms.talk.QuickRequests
 import io.github.muserooms.talk.VmSessions
 import io.github.muserooms.talk.chat.ChatByWords
@@ -274,7 +275,7 @@ object MuseRoomsRuntime {
         override fun recordingVoice() = voiceRecorder.enrollment.active
         override fun ownerOnPhone() = phone.calls.ownerOnPhone
         override fun phoneAway() = phone.chosen.blocksTalk
-        override fun startTalk(greeting: Boolean, answering: Boolean) = startVoiceCall(greeting = greeting, answering = answering)
+        override fun startTalk(opening: Opening) = startVoiceCall(opening)
         override fun hangUp(reason: EndReason, expectedCall: Long?, chime: Boolean) = hangupCall(reason, expectedCall, chime)
         override fun stopVoice() = speech.stop()
     }
@@ -307,7 +308,7 @@ object MuseRoomsRuntime {
 
     private fun phoneRoom(): OwnerPhone.Room = object : OwnerPhone.Room {
         override val inTalk get() = isCallActive
-        override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
+        override fun startTalk() = startVoiceCall(Opening.InPhoneCall(wakeCalls.generation))
         override fun stopRecordingVoice() = voiceRecorder.enrollment.end()
         override fun openWakeWord() = wakeWords.open(_state.value.wakeSensitivity)
         override fun hangUp(reason: EndReason, expectedCall: Long?) = hangupCall(reason, expectedCall)
@@ -329,7 +330,7 @@ object MuseRoomsRuntime {
         override fun micTaken() = micSharing?.taken() == true
         override fun micCameBack() = micSharing?.cameBack() == true
         override fun woke(generation: Long) {
-            if (!startVoiceCall(wakeGeneration = generation)) {
+            if (!startVoiceCall(Opening.WakeWord(generation))) {
                 Log.i(TAG, "Wake word heard, no call started")
                 CallDiagnostics.note("wake heard, no call")
             }
@@ -578,8 +579,7 @@ object MuseRoomsRuntime {
     fun applyUiPreview(mode: String) = preview.show(mode)
 
     /** Starts a conversation with Muse, see [Conversation.start]; false when none can start now. */
-    fun startVoiceCall(threadId: String? = null, wakeGeneration: Long? = null, greeting: Boolean = false, answering: Boolean = false, inPhoneCall: Boolean = false): Boolean =
-        conversation.start(threadId, wakeGeneration, greeting, answering, inPhoneCall)
+    internal fun startVoiceCall(opening: Opening = Opening.Tap()): Boolean = conversation.start(opening)
 
     fun bargeInCall() = conversation.bargeIn()
 

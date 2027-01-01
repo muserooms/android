@@ -83,7 +83,7 @@ class CallTalkTest {
     private fun session() = links.callSession(LinkCoordinator.CachedVmTarget("owner", "vm", "", "localhost", 0L), "gadget-123abc", store)
 
     private fun talk(greeting: Boolean = false, chats: ChatTargets = ChatTargets(), byWake: Boolean = false) = CallTalk(
-        CallRequest(gen, pairing, store, null, chats, byWake, greeting, answering = false, startedAt = 0L, video = !greeting),
+        CallRequest(gen, pairing, store, if (greeting) Opening.MuseFirst else if (byWake) Opening.WakeWord(0L) else Opening.Tap(), chats, startedAt = 0L, video = !greeting),
         scope, state, calls, links, { control },
         ends,
         QuickRequests(scope, QuickActions(), state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, noWidgets().widgets, { 0L }),

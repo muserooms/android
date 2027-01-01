@@ -181,7 +181,7 @@ internal class CallTalk(
             check(request.chats?.vmId == session.vmId) { "Call aborted because chat destination Muse changed" }
         }
         val call = newCall(CallSetup(
-            session, request.pairing.nodeId, request.destination, media.video, request.greeting, media.silenceTimer, media.events,
+            session, request.pairing.nodeId, request.destination, media.video, request.opening == Opening.MuseFirst, media.silenceTimer, media.events,
             onCleanupFailed = { id, body -> ends.enqueue(ownerKey, session.vmId, id, body) },
         ))
         if (!calls.connect(callGen, call)) return EndReason.CANCELLED

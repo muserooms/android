@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import io.github.muserooms.service.AdminCommandReceiver
 import io.github.muserooms.service.MuseRoomsRuntime
+import io.github.muserooms.talk.Opening
 
 /** The SDK token, pairing, and starting and ending a conversation from ADB. */
 internal val CONVERSATION_ADMIN: Map<String, AdminCommand> = mapOf(
@@ -40,7 +41,7 @@ private fun BroadcastReceiver.stopPairing() {
 }
 
 private fun BroadcastReceiver.startConversation(intent: Intent) {
-    val started = AdminCommandReceiver.startCall(intent) { MuseRoomsRuntime.startVoiceCall(threadId = it) }
+    val started = AdminCommandReceiver.startCall(intent) { MuseRoomsRuntime.startVoiceCall(Opening.Tap(it)) }
     resultCode = if (started) 0 else 1
     resultData = if (started) "OK: starting call" else "ERROR: invalid thread_id or call unavailable"
 }

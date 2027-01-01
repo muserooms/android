@@ -73,7 +73,7 @@ class VmSessionsTest {
     }
 
     private fun sessions(online: Boolean = true, handshakeMs: Long = 300L, links: LinkCoordinator = this.links) = VmSessions(
-        CallRequest(gen, testPairing("owner"), store, null, null, byWake = false, greeting = false, answering = false, startedAt = 0L, video = false),
+        CallRequest(gen, testPairing("owner"), store, Opening.Tap(), null, startedAt = 0L, video = false),
         state, calls, links, { control }, AppTexts { null }, { online }, refreshToken = { refreshed++; refresh() }, retryLink = { linkRetries++ },
         handshakeMs = handshakeMs, pause = { whileWaiting() }, fetchVms = { token, _ -> lookups += token; whileAsking(); answer }, wakeVm = { woken += it },
     )

@@ -43,7 +43,8 @@ class MuseRingTest {
         override fun ownerOnPhone() = onPhone || state.value.phoneCalls.busy
         var away = false
         override fun phoneAway() = away
-        override fun startTalk(greeting: Boolean, answering: Boolean): Boolean {
+        override fun startTalk(opening: Opening): Boolean {
+            val greeting = opening == Opening.MuseFirst
             if (closing > 0) { closing--; return false }
             starts += if (greeting) "greeting" else "answering"
             if (greeting && closed) { now += 1_000L; return false }
