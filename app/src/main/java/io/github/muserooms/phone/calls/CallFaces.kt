@@ -6,7 +6,7 @@ import io.github.muserooms.state.PhoneCalls
 
 /**
  * Makes one picture of the call from its two sources: the phone's notifications know who is calling
- * ([phone]), and the hands-free connection knows where the call stands ([line]). A call on the
+ * ([calls]), and the hands-free connection knows where the call stands ([line]). A call on the
  * phone itself has no face here. Pure; call it from one thread.
  */
 internal class CallFaces(
@@ -19,8 +19,6 @@ internal class CallFaces(
     private var line = HandsFreeState()
     private var muted = false
     private var caller = NOBODY
-    /** The ring that became the call: its notice can outlast the call, and must not ring again. */
-    private var answered: PhoneCaller? = null
     private var since: Long? = null
     /** The number the hands-free connection gave for [caller]; it changes when the owner switches between two calls. */
     private var number = ""
@@ -34,25 +32,18 @@ internal class CallFaces(
     /** Raised by each change, so a step scheduled before it does nothing. */
     private var change = 0
 
-    fun phone(now: PhoneCalls) {
-        calls = now
-        update()
-    }
-
-    fun line(now: HandsFreeState, muted: Boolean) {
-        line = now
+    /** [noticed]: the calls by the phone's notices, without one that was answered ([AnsweredRing]). */
+    fun follow(noticed: PhoneCalls, line: HandsFreeState, muted: Boolean) {
+        calls = noticed
+        this.line = line
         this.muted = muted
         update()
     }
 
     private fun update() {
         val before = face
-        if (line.active && since == null) {
-            since = clock()
-            answered = calls.ringing
-        }
-        if (calls.ringing != answered) answered = null
-        val ringing = calls.ringing.takeIf { answered == null }
+        if (line.active && since == null) since = clock()
+        val ringing = calls.ringing
         learnWho(ringing, talking = before is CallFace.Talking)
         choose(before, rings = ringing != null || line.ringing)
         if (!line.active) { since = null; waiting = null; others.clear() }

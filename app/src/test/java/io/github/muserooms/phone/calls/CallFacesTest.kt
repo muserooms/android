@@ -27,8 +27,14 @@ class CallFacesTest {
         now = end
     }
 
-    private fun line(state: HandsFreeState, muted: Boolean = false) = faces.line(state, muted)
-    private fun ring(who: PhoneCaller? = hanako) = faces.phone(PhoneCalls(who))
+    private val answered = AnsweredRing()
+    private var noticed = PhoneCalls()
+    private var atLine = HandsFreeState()
+    private var muted = false
+    private fun both() = faces.follow(answered.without(noticed, atLine), atLine, muted)
+    private fun line(state: HandsFreeState, muted: Boolean = false) { atLine = state; this.muted = muted; both() }
+    private fun phone(calls: PhoneCalls) { noticed = calls; both() }
+    private fun ring(who: PhoneCaller? = hanako) = phone(PhoneCalls(who))
 
     @Test
     fun aNameThatComesDuringTheRingIsShown() {
@@ -47,7 +53,7 @@ class CallFacesTest {
         line(idle.copy(ringing = true, soundHere = true))
         now = 5_000
         line(talking)
-        faces.phone(PhoneCalls(talking = true))
+        phone(PhoneCalls(talking = true))
         assertEquals(CallFace.Talking(hanako, 5_000, false), shown.last())
         line(talking, muted = true)
         assertEquals(CallFace.Talking(hanako, 5_000, true), shown.last())
@@ -55,7 +61,7 @@ class CallFacesTest {
         line(talking.copy(soundHere = false))  // first the sound goes, then the call
         pass(100)
         line(idle)
-        faces.phone(PhoneCalls())
+        phone(PhoneCalls())
         assertEquals(CallFace.Ended(hanako, 60_100), shown.last())
         pass(CallFaces.ENDED_MS)
         assertNull(shown.last())
@@ -66,7 +72,7 @@ class CallFacesTest {
     fun withoutHandsFreeTheCardOnlyTells() {
         ring()
         assertEquals(CallFace.Ringing(hanako, canAnswer = false), shown.last())
-        faces.phone(PhoneCalls(talking = true))
+        phone(PhoneCalls(talking = true))
         assertNull(shown.last())
     }
 
@@ -233,14 +239,14 @@ class CallFacesTest {
         line(idle.copy(ringing = true, number = first.number))
         now = 5_000
         line(first)
-        faces.phone(PhoneCalls(talking = true))
+        phone(PhoneCalls(talking = true))
         // The second call only rings: the first person stays.
-        faces.phone(PhoneCalls(taro, talking = true))
+        phone(PhoneCalls(taro, talking = true))
         line(first.copy(ringing = true))
         assertEquals("Hanako", shown.last()!!.caller.name)
         now = 60_000
         line(second)
-        faces.phone(PhoneCalls(talking = true))
+        phone(PhoneCalls(talking = true))
         assertEquals(CallFace.Talking(taro.copy(number = second.number), 60_000, false), shown.last())
         now = 90_000
         line(first)

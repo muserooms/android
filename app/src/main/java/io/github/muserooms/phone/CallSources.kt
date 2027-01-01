@@ -1,6 +1,7 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.phone.calls.AnsweredRing
 import io.github.muserooms.phone.calls.CallFaces
 import io.github.muserooms.phone.calls.CallJournal
 import io.github.muserooms.phone.calls.CallRecord
@@ -33,25 +34,28 @@ internal class CallSources(
         if (face != null) onShown()
     }
     private val journal = CallJournal(epochMs, later, keep)
+    private val answered = AnsweredRing()
     private var noticed = PhoneCalls()
     private var line = HandsFreeState()
+    private var muted = false
 
     fun noticed(calls: PhoneCalls) {
         noticed = calls
-        faces.phone(calls)
         both()
     }
 
     fun line(now: HandsFreeState, muted: Boolean) {
         line = now
-        faces.line(now, muted)
+        this.muted = muted
         _state.update { it.copy(callRecording = recording()) }
         both()
     }
 
     private fun both() {
-        journal.follow(noticed, line)
-        follow(noticed.with(line))
+        val calls = answered.without(noticed, line)
+        faces.follow(calls, line, muted)
+        journal.follow(calls, line)
+        follow(calls.with(line))
     }
 
     /** The phone's notification of a call, for the history. */

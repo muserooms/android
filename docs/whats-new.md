@@ -128,6 +128,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - A page or a picture left open no longer wakes the resting screen when it closes by itself after 15 minutes.
 - Fixed a recording of your voice sometimes staying on the Echo Show when it was unpaired while you recorded your wake word.
 - Fixed Muse being told "no" when a phone call came in while you entered your passcode to allow something.
+- Fixed the music staying off and "Hey Muse" going unheard for a while after some phone calls.
 
 ## 0.5.0 - 2026-12-30
 
