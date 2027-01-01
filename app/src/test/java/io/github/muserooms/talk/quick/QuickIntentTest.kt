@@ -53,6 +53,12 @@ class QuickIntentTest {
         }
     }
 
+    @Test fun timesAreNotTracks() {
+        for (said in listOf("この前の", "この前の曲", "その前に", "次は", "次は？", "前は？")) assertNull(said, act(said))
+        for (said in listOf("次", "次の曲", "次にして")) assertEquals(said, Act.NEXT, act(said)?.act)
+        for (said in listOf("前", "前の曲", "前に戻して")) assertEquals(said, Act.PREVIOUS, act(said)?.act)
+    }
+
     @Test fun volumeAndScreen() {
         val cases = mapOf(
             "音量ちょっと下げて" to Act.VOLUME_DOWN, "音量上げて" to Act.VOLUME_UP, "ボリューム大きくして" to Act.VOLUME_UP,

@@ -47,4 +47,6 @@ internal class EndWordList(
     val leads: List<String>,
     /** Polite or soft endings of a word. */
     val tails: List<String> = emptyList(),
+    /** Those of [goodbyes] that ask something when said as a question: "That's all?" */
+    val askable: List<String> = emptyList(),
 )
