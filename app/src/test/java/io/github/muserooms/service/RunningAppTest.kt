@@ -27,7 +27,8 @@ import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
-import io.github.muserooms.update.AppUpdater
+import io.github.muserooms.update.saved
+import io.github.muserooms.update.waits
 import java.io.File
 import java.io.FileDescriptor
 import java.io.IOException
@@ -160,7 +161,27 @@ class RunningAppTest {
         assertTrue(answer, !answer.startsWith("installing"))
         // In the background: it ends, sooner or later.
         controls.updateApp()
-        adb.until { !AppUpdater.working.value }
+        adb.until { !MuseRoomsRuntime.updater.working.value }
+    }
+
+    /** It restarts the app, which would cut the conversation off. */
+    @Test
+    fun `an update waits while a conversation is on`() {
+        adb("WAKE_WORD")
+        assertFalse(MuseRoomsRuntime.updater.waits())
+        MuseRoomsRuntime.applyUiPreview("conversation")
+        assertTrue(MuseRoomsRuntime.updater.waits())
+    }
+
+    /** Only an updater that was started with the app has where to keep it. */
+    @Test
+    fun `the hour the owner chooses for updates is kept`() {
+        adb("WAKE_WORD")
+        val hour = MuseRoomsRuntime.updater.autoHour.value
+        try {
+            MuseRoomsRuntime.updater.setAutoHour(17)
+            assertEquals(17, MuseRoomsRuntime.updater.saved()?.getInt("auto_hour", -1))
+        } finally { MuseRoomsRuntime.updater.setAutoHour(hour) }
     }
 
     @Test

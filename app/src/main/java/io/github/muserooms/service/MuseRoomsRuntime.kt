@@ -333,14 +333,16 @@ object MuseRoomsRuntime {
         override fun repairWord() { if (repair?.isActive != true) repair = scope.launch(Dispatchers.IO) { wakeWords.repair() } }
     })
 
+    internal val updater = AppUpdater({ appContext }, scope, ::updateBusy)
+
     private fun updateBusy(): Boolean = UpdateMoment.mustWait(
         _state.value, isCallActive, callSoundHere = echoPhone?.talking == true, voiceRecording = voiceRecorder.enrollment.active)
 
     /** Installs a newer release now (Update in the settings); it waits for its [UpdateMoment]. */
-    suspend fun updateApp(): String = AppUpdater.update { updateBusy() }
+    suspend fun updateApp(): String = updater.update()
 
     /** The same for a press on the screen or for Muse: the screen says when it did not work. */
-    fun updateAppAsync() { scope.launch { AppUpdater.updateAsked { updateBusy() } } }
+    fun updateAppAsync() { scope.launch { updater.updateAsked() } }
 
     private val isCallActive: Boolean
         get() = calls.active
@@ -369,8 +371,7 @@ object MuseRoomsRuntime {
         earcons.loadClips(ctx)
         SpokenWords.ownWakeWord = { wakeWords.state.value.own }
         features.load(ctx)
-        AppUpdater.load(ctx)
-        AppUpdater.start(scope) { updateBusy() }
+        updater.start()
         prepareSound(ctx)
         network.watch(ctx)
         followConversation(ctx)
@@ -620,6 +621,7 @@ object MuseRoomsRuntime {
     private fun commandsRoom(): MuseCommands.Room = object : MuseCommands.Room {
         override suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)?) = speech.speak(session, path, onlyIf)
         override suspend fun ring(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit) = ring.call(topic, speak)
+        override val updater get() = this@MuseRoomsRuntime.updater
         override fun updateApp() = updateAppAsync()
     }
 

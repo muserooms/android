@@ -32,7 +32,7 @@ internal class SettingsScreen(
     owner: OwnerGate, pin: OwnerPin, restTime: RestTime, badges: AppBadges,
 ) {
     private val pane = SettingsPane(activity, host::touched)
-    private val updates = UpdateRows(activity, scope, pickers, WhatsNewCard(activity, cards), app.updateApp, host::message)
+    private val updates = UpdateRows(activity, scope, pickers, WhatsNewCard(activity, cards), app.updater, app.updateApp, host::message)
     private val talk = TalkSettings(activity, app, pickers)
     private val device = DeviceSettings(activity, owner, pin, updates, host)
     /** In the order of the tabs. */

@@ -18,6 +18,7 @@ import io.github.muserooms.music.MediaControls
 import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.sanitizeDisplayText
+import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.UpdateCommands
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ internal class MuseCommands(
         suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)? = null): JSONObject
         /** Muse calls the owner about [topic]. */
         suspend fun ring(topic: String, speak: suspend (onlyIf: () -> Boolean) -> Unit): JSONObject
+        val updater: AppUpdater
         /** Updates the app when nothing is in the way. */
         fun updateApp()
     }
@@ -92,7 +94,7 @@ internal class MuseCommands(
                 name = "muserooms.health",
                 description = "Report muse-gadget-android sdk_version, uptime, JVM memory usage, and Hey Muse wake-word status on Echo Show 5.",
             ) { params -> invokeGuarded("muserooms.health", params) }
-        ) + UpdateCommands.commands(stillPaired, context, takesCalls = { home.phone.echo != null }, updateApp = room::updateApp) + listOf(
+        ) + UpdateCommands.commands(stillPaired, context, takesCalls = { home.phone.echo != null }, room.updater, updateApp = room::updateApp) + listOf(
             Command(
                 name = "display.card",
                 description = "Pin or clear a short text note on the Echo Show 5 home screen. It shows as a memo card at the front of the left widget stack until cleared. For richer or daily content (news, weather), make a widget and a notice instead (muserooms.guide topics widgets, notices).",

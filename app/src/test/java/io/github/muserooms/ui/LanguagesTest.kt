@@ -30,6 +30,7 @@ import io.github.muserooms.ui.settings.SettingsHost
 import io.github.muserooms.ui.settings.SettingsPickers
 import io.github.muserooms.ui.settings.SettingsScreen
 import io.github.muserooms.ui.settings.TokenDialog
+import io.github.muserooms.update.noUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -74,7 +75,7 @@ class LanguagesTest(private val language: String, qualifier: String) {
             override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = FrameLayout(screen.activity)
             override fun fill(badge: FrameLayout, icon: Bitmap) = Unit
         }
-        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions()) {}
+        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates()) {}
         val settings = SettingsScreen(screen.activity, screen.geo, scope, host, controls, cards, SettingsPickers(screen.activity, scope, controls, cards),
             TokenDialog(screen.activity, app, cards), gate, pin, RestTime(FakePrefs()), badges)
         val view = settings.build().also { it.visibility = View.VISIBLE; screen.show(it) }

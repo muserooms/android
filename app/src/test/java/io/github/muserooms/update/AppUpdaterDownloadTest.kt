@@ -102,14 +102,15 @@ class AppUpdaterDownloadTest {
     }
 
     @Test fun aNewReleaseIsFoundAndAskedForOnce() = runBlocking {
+        val updater = noUpdates()
         val home = "https://github.com/${io.github.muserooms.BuildConfig.UPDATE_REPOSITORY}/releases"
         page("$home/latest", status = 302, to = "$home/tag/v99.0.0")
         page("$home/download/v99.0.0/SHA256SUMS", sums(good))
-        assertEquals("$home/download/v99.0.0/app.apk", AppUpdater.check()?.apkUrl)
-        assertEquals("99.0.0", AppUpdater.available.value?.version)
+        assertEquals("$home/download/v99.0.0/app.apk", updater.check()?.apkUrl)
+        assertEquals("99.0.0", updater.available.value?.version)
         assertFalse("the page itself is not read", "$home/tag/v99.0.0" in asked)
         val times = asked.size
-        assertEquals("99.0.0", AppUpdater.check()?.version)
+        assertEquals("99.0.0", updater.check()?.version)
         assertEquals(times, asked.size)
     }
 }

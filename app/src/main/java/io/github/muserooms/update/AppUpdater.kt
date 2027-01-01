@@ -13,6 +13,7 @@ import io.github.muserooms.BuildConfig
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.kiosk.AppInstaller
 import io.github.muserooms.kiosk.OwnerInstaller
+import io.github.muserooms.service.MuseRoomsRuntime
 import java.io.File
 import java.io.IOException
 import java.time.LocalDateTime
@@ -39,11 +40,20 @@ import kotlinx.coroutines.sync.withLock
  * installs without asking. After the install, `BootReceiver` starts the new version
  * (MY_PACKAGE_REPLACED).
  */
-internal object AppUpdater {
-    private const val TAG = "AppUpdater"
-    private const val INSTALLING = "installing"
-    private const val IDLE_POLL_MS = 30_000L
-    private const val STATUS_ACTION = "io.github.muserooms.UPDATE_STATUS"
+internal class AppUpdater(
+    private val context: () -> Context?,
+    private val scope: CoroutineScope,
+    /** Something goes on that an install would cut off. */
+    private val busy: () -> Boolean,
+    /** Who puts the new version on the device. */
+    private val installerOf: (Context) -> AppInstaller = ::OwnerInstaller,
+) {
+    private companion object {
+        const val TAG = "AppUpdater"
+        const val INSTALLING = "installing"
+        const val IDLE_POLL_MS = 30_000L
+        const val STATUS_ACTION = "io.github.muserooms.UPDATE_STATUS"
+    }
 
     /** A newer version and the day it was released ("2026-12-28", or empty). */
     data class Found(val version: String, val date: String)
@@ -64,16 +74,17 @@ internal object AppUpdater {
     val notInstalled: SharedFlow<Unit> = _notInstalled
     /** The owner asked for the update that runs, so its end is told. */
     @Volatile private var asked = false
-    private var appContext: Context? = null
-    /** Who puts the new version on the device. */
-    var installer: (Context) -> AppInstaller = ::OwnerInstaller
     private val running = Mutex()
     private var loop: Job? = null
 
-    fun load(ctx: Context) {
-        appContext = ctx.applicationContext
+    /** Reads what the owner chose, and from now on checks and installs by itself, see [AutoUpdate]; once the app has a context. */
+    fun start() {
+        val ctx = context() ?: return
+        if (loop != null) return
         times.load(ctx)
         File(ctx.cacheDir, "update").deleteRecursively()
+        // A debug build is signed with another key: a release could never replace it.
+        if (!BuildConfig.DEBUG) loop = scope.launch { AutoUpdate(auto).run() }
     }
 
     fun setAutoOn(on: Boolean) = times.setOn(on)
@@ -81,25 +92,17 @@ internal object AppUpdater {
     fun setAutoHour(hour: Int) = times.setHour(hour)
 
     /** Whether this app can update itself: a release build that is the device owner. */
-    fun canUpdate(): Boolean = !BuildConfig.DEBUG && appContext?.let { installer(it).allowed } == true
+    fun canUpdate(): Boolean = !BuildConfig.DEBUG && context()?.let { installerOf(it).allowed } == true
 
-    /** Checks and installs by itself from now on, see [AutoUpdate]. */
-    fun start(scope: CoroutineScope, busy: () -> Boolean) {
-        if (loop != null) return
-        // A debug build is signed with another key: a release could never replace it.
-        if (BuildConfig.DEBUG) return
-        loop = scope.launch { AutoUpdate(auto(busy)).run() }
-    }
-
-    private fun auto(busy: () -> Boolean) = object : AutoUpdate.Room {
+    private val auto = object : AutoUpdate.Room {
         override val hour get() = times.installsAt
         override var doneDay by times::doneDay
         override fun now(): LocalDateTime = LocalDateTime.now()
         override fun clock() = System.currentTimeMillis()
         override fun elapsed() = SystemClock.elapsedRealtime()
-        override suspend fun check() { AppUpdater.check() }
-        override suspend fun update() { AppUpdater.update(busy) }
-        override fun note(text: String) { AppUpdater.note(text) }
+        override suspend fun check() { this@AppUpdater.check() }
+        override suspend fun update() { this@AppUpdater.update() }
+        override fun note(text: String) { this@AppUpdater.note(text) }
     }
 
     private val releases = UpdateCheck(::askGitHub)
@@ -124,9 +127,9 @@ internal object AppUpdater {
     }
 
     /** [update] because the owner asked: when it ends without an install, [notInstalled] tells. */
-    suspend fun updateAsked(busy: () -> Boolean) {
+    suspend fun updateAsked() {
         asked = true
-        val said = try { update(busy) } catch (e: CancellationException) { throw e } catch (e: Exception) { note("update failed: ${e.message}") }
+        val said = try { update() } catch (e: CancellationException) { throw e } catch (e: Exception) { note("update failed: ${e.message}") }
         if (!said.startsWith(INSTALLING)) tellNotInstalled()
     }
 
@@ -136,14 +139,14 @@ internal object AppUpdater {
     }
 
     /** Installs a valid newer release, if there is one. Returns what happened. */
-    suspend fun update(busy: () -> Boolean): String = running.withLock {
+    suspend fun update(): String = running.withLock {
         _working.value = true
-        try { doUpdate(busy) } finally { _working.value = false }
+        try { doUpdate() } finally { _working.value = false }
     }
 
-    private suspend fun doUpdate(busy: () -> Boolean): String {
-        val ctx = appContext ?: return "not ready"
-        val installer = installer(ctx)
+    private suspend fun doUpdate(): String {
+        val ctx = context() ?: return "not ready"
+        val installer = installerOf(ctx)
         if (!installer.allowed) return note("skipped: not the device owner, so it cannot install by itself")
         val release = check() ?: return "up to date (${BuildConfig.VERSION_NAME})"
         _working.value = true
@@ -175,19 +178,17 @@ internal object AppUpdater {
     }
 
     /** The installer's answer. Success is not seen here: the app is replaced and restarts. */
+    fun answered(status: Int, message: String) {
+        if (status == PackageInstaller.STATUS_SUCCESS) return
+        // Not the device owner any more: the system asks the user. Never prompt on the kiosk.
+        note(if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) "install needs the user; skipped" else "install failed ($status) $message")
+        tellNotInstalled()
+    }
+
+    /** Hands the installer's answer on to the updater of the app. */
     class StatusReceiver : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-            if (status == PackageInstaller.STATUS_SUCCESS) return
-            val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-            // Not the device owner any more: the system asks the user. Never prompt on the kiosk.
-            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                note("install needs the user; skipped")
-                tellNotInstalled()
-                return
-            }
-            note("install failed ($status) $message")
-            tellNotInstalled()
-        }
+        override fun onReceive(context: Context, intent: Intent) = MuseRoomsRuntime.updater.answered(
+            intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE),
+            intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty())
     }
 }

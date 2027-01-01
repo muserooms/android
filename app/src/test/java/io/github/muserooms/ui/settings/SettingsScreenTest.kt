@@ -25,6 +25,7 @@ import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
 import io.github.muserooms.ui.looksLike
+import io.github.muserooms.update.noUpdates
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,7 @@ class SettingsScreenTest {
         override val address get() = phoneSet
         override fun canReach() = reaches
     }
-    private val controls = ScreenControls(app.state, app, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions()) {}
+    private val controls = ScreenControls(app.state, app, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions(), noUpdates()) {}
     private val pin = OwnerPin.of(screen.activity)
     private var closed = 0
     private val rest = RestTime(FakePrefs())

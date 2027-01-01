@@ -7,15 +7,13 @@ import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
-import io.github.muserooms.update.AppUpdater
-import io.github.muserooms.update.forgetLastCheck
+import io.github.muserooms.update.noUpdates
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,8 +32,9 @@ class UpdateRowsTest {
     private var latest: String? = null
     private val pane = SettingsPane(screen.activity) {}
     private val cards = MuseCards(screen.activity, screen.geo.scale) {}
+    private val updater = noUpdates()
     private val rows = UpdateRows(screen.activity, scope, SettingsPickers(screen.activity, scope, FakeControls(homeState).all, cards),
-        WhatsNewCard(screen.activity, cards), { told += "update" }) { told += it }
+        WhatsNewCard(screen.activity, cards), updater, { told += "update" }) { told += it }
 
     /** Sends on to the page [to], or, without one, gives the list of checksums. */
     private class Answer(url: URL, private val to: String?) : HttpURLConnection(url) {
@@ -47,16 +46,8 @@ class UpdateRowsTest {
         override fun getInputStream() = ("0".repeat(64) + "  app.apk\n").byteInputStream()
     }
 
-    private fun field(name: String) = AppUpdater::class.java.getDeclaredField(name).apply { isAccessible = true }
-    private fun forget() {
-        forgetLastCheck()
-        @Suppress("UNCHECKED_CAST")
-        (field("_available").get(null) as MutableStateFlow<AppUpdater.Found?>).value = null
-    }
-
     @Before
     fun start() {
-        forget()
         HttpsFiles.connect = { url ->
             val version = latest ?: throw IOException("no network")
             Answer(url, "https://github.com/${BuildConfig.UPDATE_REPOSITORY}/releases/tag/v$version".takeIf { "$url".endsWith("/latest") })
@@ -71,7 +62,6 @@ class UpdateRowsTest {
     @After
     fun done() {
         HttpsFiles.connect = network
-        forget()
         scope.cancel()
     }
 
