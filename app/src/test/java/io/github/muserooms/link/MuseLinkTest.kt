@@ -44,7 +44,9 @@ class MuseLinkTest {
         override fun closeSoundPlayer() { calls += "sound" }
         override fun clearWifiWarning() { calls += "wifi" }
         override fun serviceWaits(reason: WaitReason) { calls += "waits $reason" }
-        override fun mainChatNames() = emptySet<String>()
+        /** What happens while the chats of the new connection are read. */
+        var whileReadingChats = {}
+        override fun mainChatNames(): Set<String> { whileReadingChats(); return emptySet() }
         override fun savedPinned(ownerKey: String) = "Note of $ownerKey"
         override fun connected(session: LinkSession, ownerKey: String) { calls += "connected" }
         override fun unpaired(hangupReason: String, message: String) { calls += "unpaired $hangupReason" }
@@ -58,7 +60,9 @@ class MuseLinkTest {
     private val room = Room()
     private val links = LinkCoordinator(scope, { store }, { true }, { false }, { false }, MuseRoomsRuntime::buildDeviceDescription)
     private val endCalls = EndCallSender(scope, state, { store }, { null }, WakeCallGuard(), texts, {})
-    private val link = MuseLink(scope, state, Any(), { store }, { temp.root }, links, endCalls, texts, room)
+    /** What happens while the files of the owner are looked for. */
+    private var whileLookingForFiles = {}
+    private val link = MuseLink(scope, state, Any(), { store }, { whileLookingForFiles(); temp.root }, links, endCalls, texts, room)
 
     @Before fun paired() { store.saveNewPairing(testPairing("owner")) }
 
@@ -262,6 +266,38 @@ class MuseLinkTest {
         register(link, older, name = "Late", seq = 1)
         assertSame(older.session, link.control?.session)
         assertEquals("Late", state.value.museName)
+    }
+
+    /** One that is good is not lost to one that closed already, or that another owner opened. */
+    @Test fun aLinkThatIsNoGoodLeavesTheOpenOneAlone() {
+        val good = OpenSession()
+        register(link, good)
+        register(link, OpenSession().also { it.open = false }, seq = 2)
+        assertSame(good.session, link.control?.session)
+        register(link, OpenSession(), owner = "last-owner", seq = 3)
+        assertSame(good.session, link.control?.session)
+        assertTrue(state.value.linkConnected)
+    }
+
+    @Test fun aLinkThatClosesWhileItRegistersIsNotShownAsConnected() {
+        state.value = state.value.copy(linkConnected = false)
+        val opened = OpenSession()
+        room.whileReadingChats = { opened.open = false }
+        val before = state.value
+        register(link, opened)
+        assertEquals(before, state.value)
+    }
+
+    @Test fun anotherOwnerWhoPairsWhileItRegistersGetsNothingOfIt() {
+        whileLookingForFiles = {
+            whileLookingForFiles = {}
+            store.unpair()
+            store.saveNewPairing(testPairing("next-owner"))
+        }
+        val before = state.value
+        register(link, OpenSession())
+        assertEquals(before, state.value)
+        assertEquals(emptyList<String>(), room.calls)
     }
 
     @Test fun reconnectingKeepsWhatTheOwnerSeesAndAnotherOwnerSeesTheirOwn() {

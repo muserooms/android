@@ -200,6 +200,19 @@ class LinkCoordinatorTest {
         assertEquals("owner", ready.owner)
     }
 
+    /** The next one is made after the call, not beside it. */
+    @Test fun oneThatACallTookIsNotMadeAnewWhenItCloses() {
+        ready.ensurePrewarmedVoiceLink()
+        until("the link is on its way") { taken.size == 1 }
+        val inUse = ready.takePrewarmedVoiceLink("owner", "vm")!!
+        now = 60_000L
+        taken.single().close()
+        until("its end is seen") { inUse.job.isCompleted }
+        steps.run()
+        assertEquals(1, opened.size)
+        assertEquals(emptyList<Long>(), waited)
+    }
+
     /** Else it would connect again and again to a server that turns it away. */
     @Test fun oneThatClosesSoonOrWhileMuseIsAwayIsNot() {
         serverHangsUp(at = 14_999L)
