@@ -48,6 +48,40 @@
     <string name="status_waiting_vm">正在等待虚拟机</string>
     <string name="ble_starting">正在启动蓝牙广播…</string>
     <string name="ble_start_error">蓝牙启动失败：<xliff:g id="reason" example="2">%1$s</xliff:g></string>
+    <string name="pairing_waiting">等待配对（请在手机的 Muse App 中添加）</string>
+    <string name="pairing_without_name">将在不包含蓝牙设备名称的情况下开始配对</string>
+    <string name="pairing_connected">手机已通过蓝牙连接。正在开始验证…</string>
+    <string name="pairing_securing">正在与手机建立加密连接…</string>
+    <string name="pairing_confirmed">已在 Muse App 中确认连接。正在等待登录信息…</string>
+    <string name="pairing_done">配对完成</string>
+    <string name="pairing_finished">配对已完成</string>
+    <string name="pairing_time_over">配对时间已结束</string>
+    <string name="pairing_no_adapter">找不到蓝牙适配器</string>
+    <string name="pairing_no_advertising">此设备不支持蓝牙广播</string>
+    <string name="pairing_no_server">GATT 服务器启动失败</string>
+    <string name="pairing_no_service">无法注册 GATT 服务</string>
+    <string name="pairing_not_started">无法启动蓝牙广播</string>
+    <string name="pairing_no_network">未连接网络。请检查 Wi-Fi 连接</string>
+    <string name="pairing_api_dns">API 域名解析失败</string>
+    <string name="pairing_api_dns_timeout">API 域名解析超时</string>
+    <string name="pairing_api_tcp">连接 API 失败</string>
+    <string name="pairing_api_no_route">没有到 API 的网络路由</string>
+    <string name="pairing_api_timeout">连接 API 超时</string>
+    <string name="pairing_api_proxy">无法通过代理连接 API</string>
+    <string name="pairing_not_saved">无法保存配对信息</string>
+    <string name="pairing_changed">配对信息在此期间发生变化，设置已中止</string>
+    <string name="pairing_expired">配对已过期</string>
+    <string name="pairing_vm_tls">获取 VM 时 TLS 连接失败</string>
+    <string name="pairing_vm_dns">获取 VM 的服务器域名解析失败</string>
+    <string name="pairing_vm_timeout">获取 VM 超时</string>
+    <string name="pairing_vm_tcp">连接获取 VM 的服务器失败</string>
+    <string name="pairing_vm_unreadable">未收到 VM 列表或无法读取响应</string>
+    <string name="pairing_vm_none">找不到可用的 VM</string>
+    <string name="pairing_advertising_error">蓝牙广播启动失败（错误 <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_refused">身份验证或访问被拒绝（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_too_many">请求过多。请稍后再试（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_failed">无法获取 VM 列表（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_failed">设置失败。<xliff:g id="reason" example="No VM is available.">%1$s</xliff:g></string>
     <string name="error_end_call_pending">无法确认对话是否已结束，已暂停“Hey Muse”唤醒</string>
     <string name="error_mic_permission">没有麦克风权限</string>
     <string name="error_cannot_load_chats">无法加载对话列表，不能开始交谈</string>

@@ -51,6 +51,40 @@
     <string name="status_waiting_vm">Waiting for VM</string>
     <string name="ble_starting">Starting BLE advertising…</string>
     <string name="ble_start_error">BLE start error: <xliff:g id="reason" example="2">%1$s</xliff:g></string>
+    <string name="pairing_waiting">Ready to pair. Add this device in the Muse app on your phone.</string>
+    <string name="pairing_without_name">Pairing starts without the Bluetooth device name.</string>
+    <string name="pairing_connected">Your phone is connected. Authenticating…</string>
+    <string name="pairing_securing">Setting up encryption with your phone…</string>
+    <string name="pairing_confirmed">Confirmed in the Muse app. Waiting for the sign-in details…</string>
+    <string name="pairing_done">Pairing complete</string>
+    <string name="pairing_finished">Pairing is complete.</string>
+    <string name="pairing_time_over">The time for pairing is over.</string>
+    <string name="pairing_no_adapter">No Bluetooth adapter found</string>
+    <string name="pairing_no_advertising">This device does not support BLE advertising.</string>
+    <string name="pairing_no_server">The GATT server could not start.</string>
+    <string name="pairing_no_service">The GATT service could not be registered.</string>
+    <string name="pairing_not_started">BLE advertising could not start.</string>
+    <string name="pairing_no_network">No network. Check the Wi-Fi connection.</string>
+    <string name="pairing_api_dns">The address of the API could not be looked up.</string>
+    <string name="pairing_api_dns_timeout">Looking up the address of the API timed out.</string>
+    <string name="pairing_api_tcp">The connection to the API failed.</string>
+    <string name="pairing_api_no_route">There is no network route to the API.</string>
+    <string name="pairing_api_timeout">The connection to the API timed out.</string>
+    <string name="pairing_api_proxy">The API cannot be reached through the proxy.</string>
+    <string name="pairing_not_saved">The pairing could not be saved.</string>
+    <string name="pairing_changed">The pairing changed meanwhile, so the setup was stopped.</string>
+    <string name="pairing_expired">The pairing has expired.</string>
+    <string name="pairing_vm_tls">The secure connection for getting the VMs failed.</string>
+    <string name="pairing_vm_dns">The address for getting the VMs could not be looked up.</string>
+    <string name="pairing_vm_timeout">Getting the VMs timed out.</string>
+    <string name="pairing_vm_tcp">The connection for getting the VMs failed.</string>
+    <string name="pairing_vm_unreadable">The list of VMs did not arrive or could not be read.</string>
+    <string name="pairing_vm_none">No VM is available.</string>
+    <string name="pairing_advertising_error">BLE advertising could not start (error <xliff:g id="code" example="503">%1$d</xliff:g>).</string>
+    <string name="pairing_vm_refused">Sign-in or access was refused (HTTP <xliff:g id="code" example="503">%1$d</xliff:g>).</string>
+    <string name="pairing_vm_too_many">Too many requests. Try again later (HTTP <xliff:g id="code" example="503">%1$d</xliff:g>).</string>
+    <string name="pairing_vm_failed">The list of VMs could not be loaded (HTTP <xliff:g id="code" example="503">%1$d</xliff:g>).</string>
+    <string name="pairing_failed">Setup failed. <xliff:g id="reason" example="No VM is available.">%1$s</xliff:g></string>
     <string name="error_end_call_pending">Could not confirm that the call ended. Listening for “Hey Muse” is paused</string>
     <string name="error_mic_permission">Microphone permission is not granted</string>
     <string name="error_cannot_load_chats">Cannot start call because chat destinations could not be loaded</string>
