@@ -21,12 +21,16 @@ class PhoneNoticesTest {
         const val CHAT = "com.example.chat"
         const val NEWS = "com.example.news"
         const val MUSE = "com.facebook.hatch"
-        /** It writes in the background: the folder stays until the end. */
-        val app = FakeContext(Files.createTempDirectory("notices").toFile()).also { ctx ->
-            java.lang.Runtime.getRuntime().addShutdownHook(Thread { ctx.filesDir.deleteRecursively() })
-            // With an icon there, none is asked for over the network.
-            for (id in listOf(CHAT, NEWS)) File(ctx.filesDir, "app_icons/$id.png").apply { parentFile!!.mkdirs(); writeText("") }
+        /** The notices are written in the background: the folders stay until the end. */
+        val folders: File = Files.createTempDirectory("notices").toFile().also { all ->
+            java.lang.Runtime.getRuntime().addShutdownHook(Thread { all.deleteRecursively() })
         }
+    }
+
+    /** Of this test alone: what another one still writes does not get in its way. */
+    private val app = FakeContext(Files.createTempDirectory(folders.toPath(), "one").toFile()).also { ctx ->
+        // With an icon there, none is asked for over the network.
+        for (id in listOf(CHAT, NEWS, MUSE)) File(ctx.filesDir, "app_icons/$id.png").apply { parentFile!!.mkdirs(); writeText("") }
     }
 
     /** What Muse says in the conversation; null with none open. */
@@ -34,7 +38,7 @@ class PhoneNoticesTest {
     private val notices = PhoneNotices({ app }) { talk }
     private val shown get() = notices.shown.value.map { it.title }
 
-    @Before fun aNewOwner() { notices.start(); runBlocking { notices.forgetOwner() }; notices.setEnabled(true) }
+    @Before fun start() = notices.start()
 
     private val gate = MuseReadGate()
 
