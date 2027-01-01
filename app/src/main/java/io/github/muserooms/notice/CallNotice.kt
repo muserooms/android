@@ -6,11 +6,11 @@ package io.github.muserooms.notice
  * call may be held back too: better that than a call let through. Pure.
  */
 internal object CallNotice {
-    fun isOne(app: String, category: Int, vararg texts: String): Boolean =
-        byKind(app, category) || inWords(*texts)
+    fun isOne(app: String, kind: NoticeKind, vararg texts: String): Boolean =
+        byKind(app, kind) || inWords(*texts)
 
-    fun byKind(app: String, category: Int) =
-        Ancs.mayBeCall(category) || category == Ancs.CATEGORY_MISSED_CALL || app == Ancs.PHONE_APP
+    fun byKind(app: String, kind: NoticeKind) =
+        kind.isCall || app == Ancs.PHONE_APP
 
     /** Told only by the words: its title need not be the caller. */
     fun inWords(vararg texts: String): Boolean = texts.any { t -> WORDS.any { it.containsMatchIn(t) } }

@@ -38,6 +38,13 @@ internal object Ancs {
     private fun uid(v: ByteArray, at: Int) = (v[at].toInt() and 0xff) or ((v[at + 1].toInt() and 0xff) shl 8) or
         ((v[at + 2].toInt() and 0xff) shl 16) or ((v[at + 3].toInt() and 0xff) shl 24)
 
+    private val KINDS = listOf(NoticeKind.OTHER, NoticeKind.INCOMING_CALL, NoticeKind.MISSED_CALL, NoticeKind.VOICEMAIL, NoticeKind.SOCIAL,
+        NoticeKind.SCHEDULE, NoticeKind.EMAIL, NoticeKind.NEWS, NoticeKind.HEALTH_AND_FITNESS, NoticeKind.BUSINESS_AND_FINANCE,
+        NoticeKind.LOCATION, NoticeKind.ENTERTAINMENT, NoticeKind.ACTIVE_CALL)
+
+    /** Apple's [category], by its number. */
+    fun kind(category: Int): NoticeKind = KINDS.getOrElse(category) { NoticeKind.OTHER }
+
     /** Whether an added notification may be a call, worth asking about. */
     fun mayBeCall(category: Int) = category == CATEGORY_INCOMING_CALL || category == CATEGORY_ACTIVE_CALL
 

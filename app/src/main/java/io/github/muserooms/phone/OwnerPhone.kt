@@ -14,7 +14,10 @@ import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.music.Music
 import io.github.muserooms.notice.AncsClient
+import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.iPhoneNoticeId
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.phone.calls.toEntry
 import io.github.muserooms.phone.nearby.BondedPhone
@@ -98,7 +101,7 @@ internal class OwnerPhone(
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },
             onLink = { ancs?.onLeLink() })
-        ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), PhoneNotices::add, PhoneNotices::remove, { n -> main.post { sources.seen(n) } },
+        ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), { PhoneNotices.add(it.toNotice()) }, { PhoneNotices.remove(iPhoneNoticeId(it)) }, { n -> main.post { sources.seen(n) } },
             wantsNews = PhoneNotices::wanted, leUp = { signal?.up == true })
         chosen.restore()
         recordings.restore()
@@ -147,7 +150,7 @@ internal class OwnerPhone(
         override fun follow(address: String?, connected: Boolean) {
             ancs?.follow(address, connected)
             signal?.follow(address, connected)
-            if (!connected) PhoneNotices.clear()
+            if (!connected) PhoneNotices.gone(NoticeSource.IPHONE)
         }
         override fun wentAway() = room.hangUp("phone_away")
     }

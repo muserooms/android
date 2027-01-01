@@ -5,6 +5,8 @@ import android.widget.FrameLayout
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.iPhoneNoticeId
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.looksLike
 import java.io.IOException
@@ -50,7 +52,7 @@ class PhoneNoticesCardTest {
         HttpsFiles.connect = { throw IOException("no network") }
         try {
             PhoneNotices.initialize(screen.activity) { null }
-            for ((i, app) in listOf("Chat", "News").withIndex()) PhoneNotices.add(PhoneNotice(i + 1, "com.example.$app", app, "Hanako", "Hello", "Hello"))
+            for ((i, app) in listOf("Chat", "News").withIndex()) PhoneNotices.add(PhoneNotice(i + 1, "com.example.$app", app, "Hanako", "Hello", "Hello").toNotice())
             PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges).show()
             screen.settle()
             assertTrue(screen.texts().toString(), screen.texts().containsAll(listOf("Chat", "News")))
@@ -60,7 +62,7 @@ class PhoneNoticesCardTest {
         } finally {
             HttpsFiles.connect = network
             runBlocking { PhoneNotices.forgetOwner() }
-            for (uid in 1..2) PhoneNotices.remove(uid)
+            for (uid in 1..2) PhoneNotices.remove(iPhoneNoticeId(uid))
         }
         assertTrue("the next owner starts anew", PhoneNotices.apps.value.isEmpty())
     }

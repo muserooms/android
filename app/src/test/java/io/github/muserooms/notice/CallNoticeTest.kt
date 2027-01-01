@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CallNoticeTest {
-    private fun news(text: String) = CallNotice.isOne("a.b", 4, "Title", "", text)
+    private fun news(text: String) = CallNotice.isOne("a.b", NoticeKind.SOCIAL, "Title", "", text)
 
     @Test fun aCallByItsWords() {
         listOf("「0300000000」に着信しています", "0300000000から電話がありました", "不在着信", "着信", "花子さんからの着信", "LINE通話の不在着信があります",
@@ -14,9 +14,9 @@ class CallNoticeTest {
     }
 
     @Test fun aCallByItsCategoryOrApp() {
-        assertTrue(CallNotice.isOne("a.b", Ancs.CATEGORY_ACTIVE_CALL, ""))
-        assertTrue(CallNotice.isOne("a.b", Ancs.CATEGORY_MISSED_CALL, ""))
-        assertTrue(CallNotice.isOne(Ancs.PHONE_APP, 0, ""))
+        assertTrue(CallNotice.isOne("a.b", NoticeKind.ACTIVE_CALL, ""))
+        assertTrue(CallNotice.isOne("a.b", NoticeKind.MISSED_CALL, ""))
+        assertTrue(CallNotice.isOne(Ancs.PHONE_APP, NoticeKind.OTHER, ""))
     }
 
     @Test fun ordinaryNews() {

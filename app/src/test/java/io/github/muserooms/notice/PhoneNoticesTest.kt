@@ -39,10 +39,10 @@ class PhoneNoticesTest {
         talk = null
         runBlocking { PhoneNotices.forgetOwner() }
         PhoneNotices.setEnabled(true)
-        for (uid in 1..9) PhoneNotices.remove(uid)
+        for (uid in 1..9) PhoneNotices.remove(iPhoneNoticeId(uid))
     }
 
-    private fun notice(uid: Int, app: String, title: String) = PhoneNotice(uid, app, app.substringAfterLast('.'), title, "Hello", "Hello\nthere")
+    private fun notice(uid: Int, app: String, title: String) = PhoneNotice(uid, app, app.substringAfterLast('.'), title, "Hello", "Hello\nthere").toNotice()
 
     private fun forMuse() = runBlocking { PhoneNotices.listForMuse(10) }.getJSONArray("items").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("title") } }
 
@@ -76,7 +76,7 @@ class PhoneNoticesTest {
         assertEquals(listOf("Sample", "Alice"), shown)
         assertEquals(listOf("Alice"), forMuse())
         // Gone from the phone's screen and from ours, it can still be asked about.
-        PhoneNotices.remove(1)
+        PhoneNotices.remove(iPhoneNoticeId(1))
         assertEquals(listOf("Sample"), shown)
         assertEquals(listOf("Alice"), forMuse())
     }

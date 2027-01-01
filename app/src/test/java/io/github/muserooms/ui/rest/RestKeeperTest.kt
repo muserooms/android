@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.rest
 
 import android.view.MotionEvent
+import io.github.muserooms.notice.iPhoneNoticeId
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.PhoneCaller
@@ -171,7 +172,7 @@ class RestKeeperTest {
     fun `a new notice wakes the screen, and it goes back to the same rest`() {
         for (listens in listOf(false, true)) {
             host.setResting(true, listens)
-            rest.notices(setOf(1))
+            rest.notices(setOf(iPhoneNoticeId(1)))
             assertFalse(resting)
             wait(1)
             assertFalse("while the notice shows", resting)
@@ -184,18 +185,18 @@ class RestKeeperTest {
     @Test
     fun `a notice already seen does not wake it again`() {
         host.setResting(true)
-        rest.notices(setOf(1, 2))
+        rest.notices(setOf(iPhoneNoticeId(1), iPhoneNoticeId(2)))
         rest.toggle()
-        rest.notices(setOf(2))
+        rest.notices(setOf(iPhoneNoticeId(2)))
         assertTrue(resting)
-        rest.notices(setOf(2, 3))
+        rest.notices(setOf(iPhoneNoticeId(2), iPhoneNoticeId(3)))
         assertFalse(resting)
     }
 
     @Test
     fun `somebody who touched the screen meanwhile keeps it awake`() {
         host.setResting(true)
-        rest.notices(setOf(1))
+        rest.notices(setOf(iPhoneNoticeId(1)))
         now += 500
         assertTrue(tap())
         rest.notices(emptySet())
@@ -218,7 +219,7 @@ class RestKeeperTest {
     @Test
     fun `a question during a notice does not end the rest it was woken from`() {
         host.setResting(true)
-        rest.notices(setOf(1))
+        rest.notices(setOf(iPhoneNoticeId(1)))
         now += 5_000
         rest.wakeForQuestion()
         rest.notices(emptySet())

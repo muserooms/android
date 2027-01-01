@@ -9,6 +9,7 @@ import io.github.muserooms.music.bluetooth.BluetoothMusic
 import io.github.muserooms.notice.Ancs
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.toNotice
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.PhoneNearby
@@ -94,7 +95,7 @@ private fun BroadcastReceiver.testNotice(intent: Intent) {
         intent.getStringExtra("title").orEmpty(),
         Ancs.firstLine(intent.getStringExtra("message").orEmpty()),
     )
-    android.os.Handler(android.os.Looper.getMainLooper()).post { PhoneNotices.sample(n) }
+    android.os.Handler(android.os.Looper.getMainLooper()).post { PhoneNotices.sample(n.toNotice()) }
     resultCode = 0
     resultData = "OK: notice"
 }

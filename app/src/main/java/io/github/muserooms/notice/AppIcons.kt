@@ -42,8 +42,10 @@ internal class AppIcons(
     /** Moves on when the owner goes: what was asked for before is not kept. */
     @Volatile private var owner = 0
 
-    fun load(id: String) {
-        if (id.isEmpty() || id in _loaded.value) return
+    /** Another source's app is never asked about: the store has the iPhone's only, and what else is on the device is not its business. */
+    fun load(app: NoticeApp) {
+        val id = app.id
+        if (app.source != NoticeSource.IPHONE || id.isEmpty() || id in _loaded.value) return
         val dir = folder() ?: return
         val mine = owner
         scope.launch {
