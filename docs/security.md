@@ -111,7 +111,7 @@ While the kiosk is on, nobody can reset the device to factory settings, start in
 The app's settings include Android's settings, the SDK token, pairing and the "Allow conversations only while connected" switch. So the app checks that you are the owner before it opens the settings.
 
 - If the device you set is connected, the settings open right away.
-- If it is not connected, the app asks for the passcode (4 to 8 digits). It does the same when you allow a host for a widget.
+- If it is not connected, the app asks for the passcode (4 to 8 digits). It does the same when you allow a host for a widget, and when you hold the "No Wi-Fi connection" line on the home screen to open the Wi-Fi settings.
 - You set the passcode with "Passcode" under "System" in the settings. Until you set it, anyone can open the settings.
 - The app does not store the passcode itself. It stores only a salted hash (PBKDF2). After 5 wrong tries in a row, you must wait 30 seconds. After that, each wrong try doubles the wait (up to 15 minutes).
 - If you forget the passcode, you can clear it from ADB.

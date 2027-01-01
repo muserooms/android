@@ -51,6 +51,9 @@ internal class OnScreen private constructor(val activity: Activity, val root: Fr
     /** The texts that need more height than their place has. */
     fun cutOff(): List<String> = seen().filterIsInstance<TextView>().filter { v -> v.layout.let { it != null && it.height > v.height } }.map { it.text.toString() }
 
+    /** What reads [text]. */
+    fun named(text: String): View = seen().single { (it as? TextView)?.text?.toString() == text }
+
     /** Presses what reads [text], or is described so to those who cannot see it. */
     fun tap(text: String) {
         val named = seen().filter { it.contentDescription == text || (it as? TextView)?.text?.toString() == text }

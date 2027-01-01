@@ -233,6 +233,8 @@ All notable changes to this fork are recorded here. The format follows
   screen, so the question whether to call someone also shows in a conversation with video. Widgets and the player show there, too.
 - "Let Muse do it", switched off in the browser, stays off when Muse closes the browser and opens it again, or a call takes its place. It came on
   again, so Muse could get past it (`SpaceControls.putAway`).
+- Android's Wi-Fi settings, opened by holding the notice line while there is no network, ask for the passcode, as the settings do.
+- The setup's passcode step asks for the passcode in use before a new one is set (`OwnerGate.setNewPin`).
 
 ## [0.5.0] - 2026-12-30
 
