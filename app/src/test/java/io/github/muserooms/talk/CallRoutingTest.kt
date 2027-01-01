@@ -47,6 +47,9 @@ class CallRoutingTest {
         assertNull(CallDiagnostics.message("private.name", "received"))
         assertEquals("chat.create other", CallDiagnostics.message("chat.create", "private detail"))
         assertEquals("chat.switch invalid_params", CallDiagnostics.message("chat.switch", "invalid_params"))
+        assertEquals("widget.save not_found", CallDiagnostics.message("widget.save", "not_found"))
+        assertEquals("widget.show other", CallDiagnostics.message("widget.show", "no widget named private"))
+        assertNull(CallDiagnostics.message("widget.my private name", "ok"))
         assertEquals("audio.set_volume started", CallDiagnostics.message("audio.set_volume", "started"))
     }
 
