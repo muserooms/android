@@ -100,6 +100,20 @@ class EndCallSenderTest {
         assertTrue(ends.hasPending("owner"))
     }
 
+    /** What was said belongs to the last owner: its end is not sent with the next one's pairing. */
+    @Test fun afterANewPairingNothingIsSentForTheLastOwner() = runBlocking {
+        unconfirmed()
+        link = OwnedControlSession("owner", OpenSession().session, 1)
+        store.unpair()
+        store.saveNewPairing(testPairing("next-owner"))
+        val heardBefore = wakeCalls.generation
+        repeat(4) { ends.flush("owner") }
+        assertFalse(ends.hasPending("owner"))
+        assertFalse("the wake word is the next owner's now", ends.paused)
+        // It was dropped, not tried: three tries would have started the detector anew.
+        assertTrue(wakeCalls.accepts(heardBefore))
+    }
+
     @Test fun theNextOwnerSeesNoWarningOfTheLastOnes() {
         state.value = state.value.copy(pairedOwnerKey = "next-owner")
         unconfirmed()

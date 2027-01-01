@@ -45,6 +45,7 @@ class PairingTest {
     private val state = MutableStateFlow(MuseRoomsUiState())
     private val texts = AppTexts { null }
     private val calls = ActiveCall { 0L }
+    private var hanakosCall = 0L
     private val notePrefs = FakePrefs()
     private val notes = PinnedNotes { notePrefs }
 
@@ -97,7 +98,7 @@ class PairingTest {
         ChatTargets("Cooking", mapOf("Cooking" to UUID.randomUUID().toString()), "vm-1").save(storeDir, "hanako")
         saved.show()
         state.value = state.value.copy(transcriptText = "What Hanako said", museName = "Jolly", suspendedVmId = "vm-1")
-        calls.begin("hanako") { true }
+        hanakosCall = calls.begin("hanako") { true }
         assertEquals("Cooking", state.value.chats?.selected)
         assertEquals("Dentist at 10", state.value.pinnedNotice)
         steps.clear()
@@ -161,6 +162,21 @@ class PairingTest {
         pairing.committed()
         assertFalse(steps.any { it.startsWith("end talk") })
         assertEquals("What Hanako said", state.value.transcriptText)
+    }
+
+    /** The word of it can come twice, or late: the next owner's own conversation goes on. */
+    @Test fun theNextOwnersConversationOutlivesALateWordOfTheirPairing() {
+        store.saveNewPairing(testPairing("taro"))
+        pairing.committed()
+        calls.finish(hanakosCall)
+        assertTrue(calls.begin("taro") { true } != 0L)
+        state.value = state.value.copy(transcriptText = "What Taro said")
+        steps.clear()
+        pairing.committed()
+        pairing.paired("hanako")
+        assertFalse(steps.any { it.startsWith("end talk") })
+        assertEquals("What Taro said", state.value.transcriptText)
+        assertEquals("taro", state.value.pairedOwnerKey)
     }
 
     @Test fun theSetupGoesOnOnlyForThePairingThatIsThere() {

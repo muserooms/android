@@ -1,6 +1,8 @@
 package io.github.muserooms.ui.call
 
 import android.graphics.Bitmap
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -156,5 +158,46 @@ class CallWidgetViewTest {
         assertSame(call.view, player.view.parent as ViewGroup)
         screen.pass(60_000)
         assertSame(standby.view, player.view.parent as ViewGroup)
+    }
+
+    private fun touch(y: Float) {
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val at = SystemClock.uptimeMillis()
+            MotionEvent.obtain(at, at, action, 3f, y, 0).let { call.view.dispatchTouchEvent(it); it.recycle() }
+        }
+        screen.settle()
+    }
+
+    /** A finger beside "next" means the button, not "away with it". */
+    @Test
+    fun `a button just missed does not put the player away, a tap above the buttons does`() {
+        call.showPlayer()
+        screen.pass(1_000)
+        touch(player.buttonsTop + 5f)
+        assertTrue(call.playerShown)
+        touch(player.buttonsTop - 20f)
+        assertFalse(call.playerShown)
+        call.showPlayer()
+        assertTrue("asked for again it is back", call.playerShown)
+    }
+
+    /** The row of buttons is the player's only: on a page it would be a part that cannot be tapped away. */
+    @Test
+    fun `a page goes wherever it is tapped`() {
+        muse("memo")
+        screen.pass(1_000)
+        touch(player.buttonsTop + 5f)
+        assertNull(call.shown)
+    }
+
+    @Test
+    fun `while it is used the player stays`() {
+        call.showPlayer()
+        val ms = generateSequence(1_000L) { it + 1_000L }.first { screen.pass(1_000); !call.playerShown }
+        call.showPlayer()
+        screen.pass(ms - 2_000)
+        touch(player.buttonsTop + 5f)
+        screen.pass(3_000)
+        assertTrue(call.playerShown)
     }
 }
