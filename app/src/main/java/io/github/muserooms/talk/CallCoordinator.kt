@@ -11,6 +11,7 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.words.EndWords
+import io.github.muserooms.words.Questions
 import io.github.muserooms.words.SameWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -39,10 +40,13 @@ internal class CallCoordinator(
     fun onMessage(m: ThreadMessages.Message): Boolean {
         val text = transcript.addMessage(m.id, m.text) ?: return false
         // Time to read it.
-        silenceTimer.reply(m.text.takeLast(32))
+        waitAfter(m.text)
         updateCall { it.copy(transcriptText = text) }
         return true
     }
+
+    /** The silence is counted anew after Muse's [reply], and longer when it is a question. The timer itself knows few of them. */
+    private fun waitAfter(reply: String) = silenceTimer.reply(if (Questions.endsIn(reply)) "?" else reply.takeLast(32))
 
     private inline fun updateCall(change: (MuseRoomsUiState) -> MuseRoomsUiState) {
         _state.update { if (active() && it.callPhase != CallPhase.IDLE) change(it) else it }
@@ -82,13 +86,13 @@ internal class CallCoordinator(
                 onTalk()
                 val text = transcript.update(ev.responseId, sanitizeDisplayText(ev.text), final = false)
                 // The silence timer reads Muse's reply only, not the user's lines around it.
-                silenceTimer.reply(transcript.lastReply.takeLast(32))
+                waitAfter(transcript.lastReply)
                 updateCall { it.copy(callPhase = CallPhase.SPEAKING, transcriptText = text) }
             }
             is VoiceCallEvent.TranscriptDone -> {
                 val cleaned = sanitizeDisplayText(ev.text)
                 if (cleaned.isNotEmpty()) {
-                    silenceTimer.reply(cleaned)
+                    waitAfter(cleaned)
                     val text = transcript.update(ev.responseId, cleaned, final = true)
                     updateCall { it.copy(transcriptText = text) }
                 }

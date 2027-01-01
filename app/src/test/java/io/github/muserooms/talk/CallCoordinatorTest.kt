@@ -221,4 +221,19 @@ class CallCoordinatorTest {
             assertEquals(emptyList<String>(), did)
         }
     }
+
+    /** [say] is Muse's reply; how long the silence after it may last. */
+    private fun waitsAfter(say: CallCoordinator.() -> Unit): Long {
+        val timer = CallSilenceTimer(7_000L, 15_000L, 30_000L) {}
+        CallCoordinator(MutableStateFlow(MuseRoomsUiState(callPhase = CallPhase.LISTENING)), { true }, timer) {}.say()
+        return (0L..60_000L step 1_000L).first { timer.expired(busy = false, nowMs = it) }
+    }
+
+    @Test fun aReplyThatEndsInAQuestionGivesMoreTimeToAnswer() {
+        assertEquals(30_000L, waitsAfter { onVoice(VoiceCallEvent.TranscriptDone("r", "明日は何時に起こす？😊")) })
+        assertEquals(15_000L, waitsAfter { onVoice(VoiceCallEvent.TranscriptDone("r", "7時に起こすね😊")) })
+        // With video the words come by the chat only.
+        assertEquals(30_000L, waitsAfter { onMessage(ThreadMessages.Message("m", "好きな曲を教えてね♪")) })
+        assertEquals(15_000L, waitsAfter { onMessage(ThreadMessages.Message("m", "この曲にしたよ♪")) })
+    }
 }

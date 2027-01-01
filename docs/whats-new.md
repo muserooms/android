@@ -102,6 +102,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed the conversation with Muse not closing, and the picture standing still, after you spoke to Muse in a phone call with "Call mode" set to video. Muse also keeps moving while the Echo Show asks whether to call someone.
 - Phone calls keep a volume of their own. Turning the music down no longer makes the next caller quiet, and the volume stays as you set it when the iPhone changes it during a call.
 - When the Echo Show is set to Japanese, "Hey Muse" said with a Japanese accent is now recognized more easily.
+- Fixed a conversation ending too soon after a question of Muse. It now waits longer also when an emoji follows the question, or when Muse says "let me know".
 
 ## 0.5.0 - 2026-12-30
 
