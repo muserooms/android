@@ -126,7 +126,7 @@ class MainActivity : Activity() {
     private lateinit var full: FullPage
     private lateinit var captionPictures: CaptionPictures
     /** A web page or a picture covers the room. */
-    private val covered get() = browser.isOpen || full.isOpen
+    private val pageOrFull get() = browser.isOpen || full.isOpen
     private lateinit var perimeterView: PerimeterFrameView
     private lateinit var banner: ResultBanner
 
@@ -159,9 +159,9 @@ class MainActivity : Activity() {
         override val state get() = app.state.value
         override val callAsked get() = app.phone.callOut.card.value != null
         override val covered get() = owners.cover
-        override val pageOpen get() = covered
+        override val pageOpen get() = pageOrFull
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
-        override val pagePlays get() = covered &&
+        override val pagePlays get() = pageOrFull &&
             !app.music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = app.wake.enrollment.active
@@ -472,7 +472,7 @@ class MainActivity : Activity() {
     private val standbyHost = object : StandbyHost {
         override val conversing get() = opening.open
         override val ringShown get() = ringCard.shown
-        override val pageOpen get() = covered
+        override val pageOpen get() = pageOrFull
         override val wakeUnreadable get() = app.wake.word.value.unreadable
         override val notices get() = app.notices
         override val music get() = app.music
@@ -480,7 +480,7 @@ class MainActivity : Activity() {
         override val scheduled get() = app.scheduled
         override val newerVersion get() = app.updater.available.value?.version
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
-            homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
+            homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = pageOrFull)
         override var lastUsedMs
             get() = rest.lastUsedMs
             set(value) { rest.lastUsedMs = value }
@@ -537,7 +537,7 @@ class MainActivity : Activity() {
     }
 
     /** On the home screen a swipe moves the scene from place to place. */
-    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !covered && !ringCard.holdsRoom()
+    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !pageOrFull && !ringCard.holdsRoom()
 
     /** The microphone is off while Muse speaks, so a tap on the screen is how to cut in. */
     private fun interruptIfSpeaking() {

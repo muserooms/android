@@ -234,6 +234,31 @@ class MainActivityTest {
         assertEquals(CallPhase.IDLE, state.callPhase)
     }
 
+    /** Somebody watches without touching the screen. */
+    @Test
+    fun `a page that plays is neither dimmed nor closed`() {
+        home()
+        MuseRoomsRuntime.pages.show(); screen.pass(1_000)
+        shadowOf(activity.getSystemService(AudioManager::class.java)).setIsMusicActive(true)
+        screen.pass(20 * 60_000L)
+        assertFalse(state.resting)
+        assertTrue(MuseRoomsRuntime.pages.open.value != null)
+        // Its end is where the time untouched counts again.
+        shadowOf(activity.getSystemService(AudioManager::class.java)).setIsMusicActive(false)
+        screen.pass(2_000)
+        assertNull(MuseRoomsRuntime.pages.open.value)
+    }
+
+    @Test
+    fun `over a silent page that nobody touches the Echo Show rests, and the page closes`() {
+        home()
+        MuseRoomsRuntime.pages.show(); screen.pass(1_000)
+        screen.pass(11 * 60_000L)
+        assertTrue(state.resting && state.restListens)
+        screen.pass(5 * 60_000L)
+        assertNull(MuseRoomsRuntime.pages.open.value)
+    }
+
     @Test
     fun `a web page takes the back key first, and an opened app stays as it is`() {
         home()
