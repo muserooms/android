@@ -5,7 +5,9 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.command.Features
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
+import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.talk.quick.QuickCommands
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +27,7 @@ class QuickActionCommandsTest {
     @get:Rule val temp = TemporaryFolder()
     private var paired = true
     private val app by lazy { FakeContext(temp.root) }
-    private val commands = QuickActions.commands { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    private val commands = QuickCommands(QuickActions) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }.all()
     private val actions get() = QuickActions.actions.value
 
     @Before fun start() = QuickActions.load(app, Features.quickSteps)
@@ -39,12 +41,12 @@ class QuickActionCommandsTest {
     private fun step(command: String, vararg params: Pair<String, Any?>) =
         JSONObject().put("command", command).put("params", JSONObject(params.toMap()))
     private fun add(phrase: String, vararg steps: JSONObject) = commands.run("quick.add", "phrase" to phrase, "steps" to JSONArray(steps.toList()))
-    private fun match(said: String) = QuickActions.match(said, musicActive = false, widgets = emptyList()) as QuickActions.Match.Steps?
+    private fun match(said: String) = QuickActions.match(said, musicActive = false, widgets = emptyList())
 
     @Test fun aRegisteredPhraseRunsItsStepsAlsoAfterARestart() {
         add("おやすみ", step("media.pause"), step("display.set_brightness", "percent" to 10))
         start()
-        val steps = match("ヘイミューズ、おやすみ。")!!.steps
+        val steps = match("ヘイミューズ、おやすみ。")!!
         assertEquals(listOf("media.pause", "display.set_brightness"), steps.map { it.command })
         assertEquals(10, steps[1].params.getInt("percent"))
         assertNull("only the phrase alone", match("おやすみの歌をかけて"))
@@ -96,7 +98,7 @@ class QuickActionCommandsTest {
     @Test fun whatTheOwnerSwitchedOffStaysOff() {
         add("おやすみ", step("media.pause"))
         assertNotNull(match("音量を下げて"))
-        QuickActions.setBuiltIn(QuickActions.VOLUME_KEY, false)
+        QuickActions.setBuiltIn(BuiltInPhrases.VOLUME_KEY, false)
         start()
         assertNull(match("音量を下げて"))
         assertNotNull(match("画面を暗くして"))

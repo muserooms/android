@@ -35,6 +35,7 @@ import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.talk.pictures.PictureCommands
 import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.talk.quick.QuickCommands
 import io.github.muserooms.wake.VoiceRecorder
 import io.github.muserooms.wake.WakeWordCommands
 import io.github.muserooms.wake.WakeWordSetup
@@ -173,7 +174,7 @@ private object BrowserFeature : Feature {
 
 private object QuickActionFeature : Feature {
     override fun load(context: Context) = QuickActions.load(context, Features.quickSteps)
-    override fun commands(scope: FeatureScope) = QuickActions.commands(scope.checkPaired)
+    override fun commands(scope: FeatureScope) = QuickCommands(QuickActions, scope.checkPaired).all()
     override fun ownerFiles(filesDir: File) = listOf(File(filesDir, QuickActions.FILE))
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = QuickActions.forget()
 }

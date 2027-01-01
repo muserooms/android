@@ -3,8 +3,6 @@ package io.github.muserooms.talk.quick
 import io.github.muserooms.FakeContext
 import io.github.muserooms.command.Features
 import io.github.muserooms.room.WidgetControls
-import io.github.muserooms.words.EndWords
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,11 +15,11 @@ class QuickActionsTest {
     @get:Rule val temp = TemporaryFolder()
     @Before fun offered() = QuickActions.load(FakeContext(temp.root), Features.quickSteps)
 
-    private val widgets = listOf(QuickActions.WidgetRef("morning-news", listOf("ニュース")), QuickActions.WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
-        QuickActions.WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
+    private val widgets = listOf(WidgetRef("morning-news", listOf("ニュース")), WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
+        WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
 
-    private fun widgetStep(said: String) =
-        (QuickActions.widgetMatch(EndWords.normalise(said), widgets) as? QuickActions.Match.Steps)?.steps?.single()
+    /** What [said] does with no music, so only the widgets can answer. */
+    private fun widgetStep(said: String, off: String? = null) = BuiltInPhrases.find(said, musicActive = false, widgets) { it != off }
 
     @Test fun showsAWidgetByWhatTheOwnerCallsIt() {
         for (said in listOf("天気予報を表示して", "天気予報表示して", "天気見せて", "週間天気を出してください")) {
@@ -38,7 +36,7 @@ class QuickActionsTest {
 
     /** The app does not guess from a widget's name: Muse knows which one is meant, and shows it. */
     @Test fun aWidgetWithoutWordsIsLeftToMuse() {
-        val nameless = listOf(QuickActions.WidgetRef("weather-week"))
+        val nameless = listOf(WidgetRef("weather-week"))
         for (said in listOf("天気を表示して", "天気予報を閉じて", "Show the weather", "显示天气")) {
             assertNull(said, QuickActions.match(said, musicActive = true, widgets = nameless))
             assertTrue(said, QuickIntent.mayBeRequest(said))
@@ -46,14 +44,14 @@ class QuickActionsTest {
     }
 
     @Test fun switchedOffPhrasesAreNot() {
-        assertNull(QuickActions.widgetMatch(EndWords.normalise("ウィジェット表示して"), widgets, anyOn = false))
-        assertNull(QuickActions.widgetMatch(EndWords.normalise("ウィジェット閉じて"), widgets, hideOn = false))
-        assertNull(QuickActions.widgetMatch(EndWords.normalise("天気予報を表示して"), widgets.filter { it.name != "weather-week" }))
+        assertNull(widgetStep("ウィジェット表示して", off = BuiltInPhrases.WIDGET_ANY))
+        assertNull(widgetStep("ウィジェット閉じて", off = BuiltInPhrases.WIDGET_HIDE))
+        assertNull(widgetStep("天気予報を表示して", off = BuiltInPhrases.widgetKey("weather-week")))
     }
 
     @Test fun showsThePlayerWhileAPhoneIsConnected() {
-        val m = QuickActions.match("音楽プレイヤー表示して", musicActive = true, widgets = widgets) as? QuickActions.Match.Steps
-        assertEquals(WidgetControls.PLAYER, m?.steps?.single()?.params?.optString("name"))
+        val m = QuickActions.match("音楽プレイヤー表示して", musicActive = true, widgets = widgets)
+        assertEquals(WidgetControls.PLAYER, m?.single()?.params?.optString("name"))
         assertNull(QuickActions.match("音楽プレイヤー表示して", musicActive = false, widgets = widgets))
     }
 
@@ -61,8 +59,8 @@ class QuickActionsTest {
         assertEquals("widget.hide", widgetStep("ウィジェット閉じて")?.command)
         assertEquals("widget.hide", widgetStep("天気予報を閉じて")?.command)
         assertEquals("widget.hide", widgetStep("ウイジェットを閉じて。")?.command)
-        val m = QuickActions.match("ミューズ、ウィジェット閉じて", musicActive = false, widgets = widgets) as? QuickActions.Match.Steps
-        assertEquals("widget.hide", m?.steps?.single()?.command)
+        val m = QuickActions.match("ミューズ、ウィジェット閉じて", musicActive = false, widgets = widgets)
+        assertEquals("widget.hide", m?.single()?.command)
     }
 
     @Test fun otherWordsAreNot() {
@@ -72,12 +70,13 @@ class QuickActionsTest {
     }
 
     @Test fun keepsOnlyAllowedSteps() {
-        val parsed = QuickActions.parse(JSONArray("""[
+        val file = temp.newFile().apply { writeText("""[
             {"phrase":"おやすみ","steps":[{"command":"media.pause"},{"command":"display.set_brightness","params":{"percent":10}}]},
             {"phrase":"だめ","steps":[{"command":"chat.create"}]}
-        ]"""))
+        ]""") }
+        val parsed = QuickStore(file).read { QuickActions.inPhrase(it) != null }
         assertEquals(1, parsed.size)
         assertEquals(listOf("media.pause", "display.set_brightness"), parsed[0].steps.map { it.command })
-        assertEquals(QuickActions.key("おやすみなさい"), QuickActions.key("おやすみなさい。"))
+        assertEquals(QuickAction.key("おやすみなさい"), QuickAction.key("おやすみなさい。"))
     }
 }

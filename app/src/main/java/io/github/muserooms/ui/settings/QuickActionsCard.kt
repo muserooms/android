@@ -4,6 +4,7 @@ import android.app.Activity
 import android.view.View
 import io.github.muserooms.R
 import io.github.muserooms.room.WidgetControls
+import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
 
 /**
@@ -33,21 +34,21 @@ internal class QuickActionsCard(private val activity: Activity, private val card
             R.string.quick_say_play to R.string.quick_also_play, R.string.quick_say_pause to R.string.quick_also_pause,
             R.string.quick_say_restart to R.string.quick_also_restart, R.string.quick_say_queue to R.string.quick_also_queue,
         )
-        QuickActions.musicKeys.zip(music).forEach { (key, texts) -> builtIn(key, activity.getString(texts.first), activity.getString(texts.second)) }
+        BuiltInPhrases.musicKeys.zip(music).forEach { (key, texts) -> builtIn(key, activity.getString(texts.first), activity.getString(texts.second)) }
 
         heading(activity.getString(R.string.dialog_quick_device))
-        builtIn(QuickActions.VOLUME_KEY, activity.getString(R.string.quick_say_volume), activity.getString(R.string.quick_also_volume))
-        builtIn(QuickActions.BRIGHTNESS_KEY, activity.getString(R.string.quick_say_brightness), activity.getString(R.string.quick_also_brightness))
+        builtIn(BuiltInPhrases.VOLUME_KEY, activity.getString(R.string.quick_say_volume), activity.getString(R.string.quick_also_volume))
+        builtIn(BuiltInPhrases.BRIGHTNESS_KEY, activity.getString(R.string.quick_say_brightness), activity.getString(R.string.quick_also_brightness))
 
         heading(activity.getString(R.string.dialog_quick_widgets))
         WidgetControls.widgets.value.sortedBy { it.stamp }.forEach { w ->
-            builtIn(QuickActions.widgetKey(w.name), activity.getString(R.string.quick_say_widget, w.words.firstOrNull() ?: w.name),
+            builtIn(BuiltInPhrases.widgetKey(w.name), activity.getString(R.string.quick_say_widget, w.words.firstOrNull() ?: w.name),
                 activity.getString(R.string.quick_widget_detail, w.name))
         }
-        builtIn(QuickActions.widgetKey(WidgetControls.PLAYER), activity.getString(R.string.quick_say_widget, activity.getString(R.string.quick_player)),
+        builtIn(BuiltInPhrases.widgetKey(WidgetControls.PLAYER), activity.getString(R.string.quick_say_widget, activity.getString(R.string.quick_player)),
             activity.getString(R.string.quick_widget_detail, activity.getString(R.string.quick_player)))
-        builtIn(QuickActions.WIDGET_ANY, activity.getString(R.string.quick_say_widget_any), activity.getString(R.string.quick_widget_any_detail))
-        builtIn(QuickActions.WIDGET_HIDE, activity.getString(R.string.quick_say_widget_hide), activity.getString(R.string.quick_widget_hide_detail))
+        builtIn(BuiltInPhrases.WIDGET_ANY, activity.getString(R.string.quick_say_widget_any), activity.getString(R.string.quick_widget_any_detail))
+        builtIn(BuiltInPhrases.WIDGET_HIDE, activity.getString(R.string.quick_say_widget_hide), activity.getString(R.string.quick_widget_hide_detail))
 
         heading(activity.getString(R.string.dialog_quick_registered))
         val actions = QuickActions.actions.value

@@ -7,6 +7,7 @@ import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.QuickActions
+import io.github.muserooms.talk.quick.QuickCommands
 import io.github.muserooms.talk.quick.QuickMusic
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -93,7 +94,7 @@ class QuickRequestsTest {
 
     /** Registers おやすみ, as Muse does. */
     private fun goodNight(steps: String) {
-        QuickActions.commands {}.run("quick.add", "phrase" to "おやすみ", "steps" to JSONArray(steps))
+        QuickCommands(QuickActions) {}.all().run("quick.add", "phrase" to "おやすみ", "steps" to JSONArray(steps))
     }
 
     private fun say(words: String) = quick.take(words, 0L, call, "owner").also {

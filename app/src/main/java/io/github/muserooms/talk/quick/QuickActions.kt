@@ -1,97 +1,57 @@
 package io.github.muserooms.talk.quick
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.Resources
 import io.github.muserooms.base.QuickStep
-import io.github.muserooms.base.replaceWith
-import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.muse.protocol.JsonType
-import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.talk.QuickRequests
-import io.github.muserooms.words.SpokenWords
-import io.github.muserooms.words.language.SpokenLanguage
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * Quick actions: "Hey Muse" and then only a set phrase runs something on the device and
  * closes the call, so no conversation card opens. Three kinds, tried in this order:
- * phrases the owner registered through Muse (quick.add), the music controls ([QuickMusic]),
- * and showing or closing a widget by what Muse says the owner calls it ("天気予報を表示して", "ウィジェット閉じて").
+ * phrases the owner registered through Muse (quick.add), the music controls, the volume and the brightness,
+ * and showing or closing a widget by what Muse says the owner calls it ("天気予報を表示して", "ウィジェット閉じて"),
+ * all [BuiltInPhrases].
  * Anything else goes to Muse, which may do it: then the call closes too ([QuickRequests.museRan]).
  */
-object QuickActions {
-    /** One step of a registered action: a device command and its parameters. */
-    data class Step(val command: String, val params: JSONObject)
-    data class Action(val phrase: String, val steps: List<Step>)
+internal object QuickActions {
+    const val FILE = "quick-actions.json"
+    private const val MAX_ACTIONS = 100
 
-    /** What a phrase asks for, ready to run. */
-    sealed class Match {
-        data class Steps(val label: String, val steps: List<Step>) : Match()
-    }
-
-    /** A saved widget as the matcher sees it: its name and what the owner calls it. */
-    data class WidgetRef(val name: String, val words: List<String> = emptyList())
-
-    /**
-     * The phrases that work without registering, each with a key the owner can switch off in
-     * the settings: music.next and the other music controls, widget.any ("ウィジェット表示して"),
-     * widget.hide, and widget:NAME for each saved widget.
-     */
-    val musicKeys = listOf("music.next", "music.previous", "music.play", "music.pause", "music.restart", "music.show_queue")
-    const val VOLUME_KEY = "volume"
-    const val BRIGHTNESS_KEY = "brightness"
-    const val WIDGET_ANY = "widget.any"
-    const val WIDGET_HIDE = "widget.hide"
-    fun widgetKey(name: String) = "widget:$name"
+    private val _actions = MutableStateFlow<List<QuickAction>>(emptyList())
+    val actions: StateFlow<List<QuickAction>> = _actions
+    private val _enabled = MutableStateFlow(true)
+    val enabled: StateFlow<Boolean> = _enabled
     private val _off = MutableStateFlow<Set<String>>(emptySet())
     /** The built-in phrases the owner switched off. */
     val off: StateFlow<Set<String>> = _off
-
-    fun setBuiltIn(key: String, on: Boolean) {
-        _off.value = if (on) _off.value - key else _off.value + key
-        prefs?.edit()?.putStringSet("off", _off.value)?.apply()
-    }
-    private fun builtInOn(key: String) = key !in _off.value
+    private var store: QuickStore? = null
+    private var prefs: SharedPreferences? = null
 
     /** What the features offer for it. */
     @Volatile private var steps: List<QuickStep> = emptyList()
-    internal fun stepOf(command: String): QuickStep? = steps.find { it.command == command }
-    private fun inPhrase(command: String): QuickStep? = stepOf(command)?.takeIf { it.inPhrases }
-    private val inPhrases get() = steps.filter { it.inPhrases }.joinToString { it.command }
+    fun stepOf(command: String): QuickStep? = steps.find { it.command == command }
+    fun inPhrase(command: String): QuickStep? = stepOf(command)?.takeIf { it.inPhrases }
+    val inPhrases get() = steps.filter { it.inPhrases }.joinToString { it.command }
     /** [step] in a few words, for the list in the settings. */
-    internal fun label(res: Resources, step: Step): String = stepOf(step.command)?.label?.invoke(res, step.params) ?: step.command
+    fun label(res: Resources, step: QuickAction.Step): String = stepOf(step.command)?.label?.invoke(res, step.params) ?: step.command
 
-    const val FILE = "quick-actions.json"
-    private const val MAX_ACTIONS = 100
-    private const val MAX_STEPS = 5
-    private const val MAX_PHRASE = 24
-
-    private val _actions = MutableStateFlow<List<Action>>(emptyList())
-    val actions: StateFlow<List<Action>> = _actions
-    private val _enabled = MutableStateFlow(true)
-    val enabled: StateFlow<Boolean> = _enabled
-    private var file: File? = null
-    private var prefs: android.content.SharedPreferences? = null
-
-    internal fun load(ctx: Context, offered: List<QuickStep>) {
+    fun load(ctx: Context, offered: List<QuickStep>) {
         steps = offered
         prefs = ctx.getSharedPreferences("quick_actions", Context.MODE_PRIVATE).also {
             _enabled.value = it.getBoolean("enabled", true)
             _off.value = it.getStringSet("off", emptySet()).orEmpty().toSet()
         }
-        val f = File(ctx.filesDir, FILE).also { file = it }
-        _actions.value = runCatching { parse(JSONArray(f.readText())) }.getOrDefault(emptyList())
+        _actions.value = QuickStore(File(ctx.filesDir, FILE)).also { store = it }.read { inPhrase(it) != null }
     }
 
     /** The owner's registered phrases go with the owner (a new pairing starts empty). */
     fun forget() {
-        file?.delete()
+        store?.delete()
         _actions.value = emptyList()
     }
 
@@ -100,145 +60,39 @@ object QuickActions {
         prefs?.edit()?.putBoolean("enabled", on)?.apply()
     }
 
+    fun setBuiltIn(key: String, on: Boolean) {
+        _off.value = if (on) _off.value - key else _off.value + key
+        prefs?.edit()?.putStringSet("off", _off.value)?.apply()
+    }
+
+    /** Registers [action], in place of the one with its phrase. */
+    fun add(action: QuickAction) {
+        val rest = _actions.value.filterNot { it.isFor(action.phrase) }
+        if (rest.size >= MAX_ACTIONS) throw CommandFailure("invalid_params", "up to $MAX_ACTIONS quick actions; remove one first")
+        if (!save(rest + action)) throw CommandFailure("failed", "Could not save the quick action")
+    }
+
+    /** False when there is none for [phrase], or the list could not be saved. */
     fun remove(phrase: String): Boolean {
-        val key = key(phrase)
         val before = _actions.value
-        val after = before.filterNot { key(it.phrase) == key }
+        val after = before.filterNot { it.isFor(phrase) }
         return after.size != before.size && save(after)
     }
 
     /** False when [list] could not be saved: then the old one stays, as it would come back at the next start anyway. */
-    private fun save(list: List<Action>): Boolean {
-        val json = JSONArray()
-        list.forEach { a ->
-            json.put(JSONObject().put("phrase", a.phrase).put("steps", JSONArray().apply {
-                a.steps.forEach { put(JSONObject().put("command", it.command).put("params", it.params)) }
-            }))
-        }
-        if (file?.replaceWith(json.toString()) == false) return false
+    private fun save(list: List<QuickAction>): Boolean {
+        if (store?.write(list) == false) return false
         _actions.value = list
         return true
     }
 
-    internal fun parse(json: JSONArray): List<Action> = (0 until json.length()).mapNotNull { i ->
-        val o = json.optJSONObject(i) ?: return@mapNotNull null
-        val phrase = o.optString("phrase").trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-        val steps = o.optJSONArray("steps")?.let { arr ->
-            (0 until arr.length()).mapNotNull { j ->
-                val s = arr.optJSONObject(j) ?: return@mapNotNull null
-                val command = s.optString("command").trim()
-                if (inPhrase(command) == null) return@mapNotNull null
-                Step(command, s.optJSONObject("params") ?: JSONObject())
-            }
-        }.orEmpty()
-        if (steps.isEmpty()) null else Action(phrase, steps)
-    }
-
-    // ---- Matching ----
-
-    private val tails = SpokenLanguage.all.flatMap { it.quickWords.tails }
-
-    /** The phrase as compared: letters and digits only, no polite tail. */
-    internal fun key(text: String): String {
-        var t = SpokenWords.asked(text)
-        for (tail in tails) if (t.length > tail.length && t.endsWith(tail)) { t = t.removeSuffix(tail); break }
-        return t
-    }
-
     /**
-     * What [said] asks for, when it is only a quick action. [musicActive]: the phone's music
+     * What [said] runs, when it is only a quick action. [musicActive]: the phone's music
      * can be controlled. [widgets]: the saved widget names, newest last.
      */
-    fun match(said: String, musicActive: Boolean, widgets: List<WidgetRef>): Match? {
-        if (!_enabled.value) return null
-        val k = key(said)
-        if (k.isEmpty()) return null
-        _actions.value.firstOrNull { key(it.phrase) == k }?.let { return Match.Steps(it.phrase, it.steps) }
-        return builtIn(said, musicActive, widgets.filter { builtInOn(widgetKey(it.name)) }, builtInOn(WIDGET_ANY), builtInOn(WIDGET_HIDE))
+    fun match(said: String, musicActive: Boolean, widgets: List<WidgetRef>): List<QuickAction.Step>? {
+        if (!_enabled.value || QuickAction.key(said).isEmpty()) return null
+        return _actions.value.firstOrNull { it.isFor(said) }?.steps
+            ?: BuiltInPhrases.find(said, musicActive, widgets) { it !in _off.value }?.let(::listOf)
     }
-
-    /** The built-in phrases: music controls and widgets, read by [QuickIntent] in any wording. */
-    internal fun builtIn(said: String, musicActive: Boolean, widgets: List<WidgetRef>, anyOn: Boolean = true, hideOn: Boolean = true): Match? {
-        val intent = QuickIntent.parse(said, widgets) ?: return null
-        val command = intent.act.command
-        return when (intent.act) {
-            QuickIntent.Act.SHOW -> {
-                // The built-in player, unless a saved widget has its name: only with music to play.
-                if (intent.widget == WidgetControls.PLAYER && widgets.none { it.name == WidgetControls.PLAYER } &&
-                    !(musicActive && builtInOn(widgetKey(WidgetControls.PLAYER)))) return null
-                val name = intent.widget ?: widgets.lastOrNull()?.name?.takeIf { anyOn } ?: return null
-                Match.Steps(command, listOf(Step(command, JSONObject().put("name", name))))
-            }
-            QuickIntent.Act.HIDE -> if (hideOn) Match.Steps(command, listOf(Step(command, JSONObject()))) else null
-            QuickIntent.Act.VOLUME_UP, QuickIntent.Act.VOLUME_DOWN ->
-                if (builtInOn(VOLUME_KEY)) Match.Steps(command, listOf(Step(command, JSONObject().put("small", intent.small)))) else null
-            QuickIntent.Act.BRIGHTER, QuickIntent.Act.DARKER ->
-                if (builtInOn(BRIGHTNESS_KEY)) Match.Steps(command, listOf(Step(command, JSONObject().put("small", intent.small)))) else null
-            else -> if (musicActive && builtInOn("music." + command.removePrefix("media."))) Match.Steps(command, listOf(Step(command, JSONObject()))) else null
-        }
-    }
-
-    /** As [builtIn] for widgets only, on words already normalised; for tests. */
-    internal fun widgetMatch(t0: String, widgets: List<WidgetRef>, anyOn: Boolean = true, hideOn: Boolean = true): Match? =
-        (builtIn(t0, musicActive = false, widgets = widgets, anyOn = anyOn, hideOn = hideOn) as? Match.Steps)
-            ?.takeIf { it.steps.all { s -> s.command.startsWith("widget.") } }
-
-    // ---- Muse's commands ----
-
-    fun commands(guard: () -> Unit): List<Command> = listOf(
-        Command(
-            name = "quick.add",
-            description = "Register a quick action: when the owner says \"Hey Muse\" and then only this phrase, the device runs the steps and closes the call at once, without the conversation. " +
-                "Steps run in order; commands allowed: $inPhrases. The same phrase replaces the old one. " +
-                "Music controls (次の曲, 止めて) and showing a widget by its words (天気予報を表示して) work without registering. " +
-                "Register on your own when the owner asks for the same simple thing a second time, then tell them in one line: 次からは「Hey Muse、おやすみ」でできるよ.",
-            required = mapOf(
-                "phrase" to Parameter(JsonType.STRING, "What the owner says after Hey Muse, e.g. おやすみ (up to $MAX_PHRASE characters)."),
-                "steps" to Parameter(JsonType.ARRAY, "Up to $MAX_STEPS objects {\"command\": name, \"params\": {...}}, e.g. [{\"command\":\"media.pause\"},{\"command\":\"display.set_brightness\",\"params\":{\"percent\":10}}]. widget.show takes name (${WidgetControls.PLAYER}: the music player) and seconds (default ${WidgetControls.QUICK_SECONDS}); audio.volume_up/down and display.brightness_up/down step from where it is (small: true for a little)."),
-            ),
-        ) { params ->
-            guard()
-            val phrase = params.optString("phrase").trim()
-            if (key(phrase).isEmpty() || phrase.length > MAX_PHRASE) throw CommandFailure("invalid_params", "phrase must be 1 to $MAX_PHRASE characters")
-            val raw = params.optJSONArray("steps") ?: throw CommandFailure("invalid_params", "steps must be an array")
-            if (raw.length() !in 1..MAX_STEPS) throw CommandFailure("invalid_params", "give 1 to $MAX_STEPS steps")
-            val steps = (0 until raw.length()).map { i ->
-                val s = raw.optJSONObject(i) ?: throw CommandFailure("invalid_params", "each step is an object")
-                val command = s.optString("command").trim()
-                val offered = inPhrase(command) ?: throw CommandFailure("invalid_params", "$command is not allowed; use one of $inPhrases")
-                val p = s.optJSONObject("params") ?: JSONObject()
-                offered.check(p)
-                Step(command, p)
-            }
-            val k = key(phrase)
-            val rest = _actions.value.filterNot { key(it.phrase) == k }
-            if (rest.size >= MAX_ACTIONS) throw CommandFailure("invalid_params", "up to $MAX_ACTIONS quick actions; remove one first")
-            if (!save(rest + Action(phrase, steps))) throw CommandFailure("failed", "Could not save the quick action")
-            JSONObject().put("saved", phrase).put("steps", steps.size).put("enabled", _enabled.value)
-        },
-        Command(
-            name = "quick.list",
-            description = "List the registered quick actions and whether quick actions are on (the owner switches them in the settings).",
-        ) {
-            guard()
-            JSONObject().put("enabled", _enabled.value).put("actions", JSONArray().apply {
-                _actions.value.forEach { a ->
-                    put(JSONObject().put("phrase", a.phrase).put("steps", JSONArray().apply {
-                        a.steps.forEach { put(JSONObject().put("command", it.command).put("params", it.params)) }
-                    }))
-                }
-            })
-        },
-        Command(
-            name = "quick.remove",
-            description = "Remove a registered quick action by its phrase.",
-            required = mapOf("phrase" to Parameter(JsonType.STRING, "The phrase as registered.")),
-        ) { params ->
-            guard()
-            val phrase = params.optString("phrase").trim()
-            if (_actions.value.none { key(it.phrase) == key(phrase) }) throw CommandFailure("not_found", "No quick action for $phrase")
-            if (!remove(phrase)) throw CommandFailure("failed", "Could not remove the quick action")
-            JSONObject().put("removed", phrase)
-        },
-    )
 }

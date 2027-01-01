@@ -6,6 +6,9 @@ import io.github.muserooms.words.SpokenWords
 import io.github.muserooms.words.language.QuickWordList
 import io.github.muserooms.words.language.SpokenLanguage
 
+/** A saved widget as the phrases see it: its name and what the owner calls it. */
+internal data class WidgetRef(val name: String, val words: List<String> = emptyList())
+
 /**
  * Reads a short request as "what" and "do what", in any word order and in Japanese,
  * Chinese or English: 音楽ちょっと止めて, 暂停音乐, stop the music, 天気見せて, show me the weather. Every part of the
@@ -81,7 +84,7 @@ internal object QuickIntent {
      * The quick action [raw] asks for, or null. [widgets]: saved widgets, newest last, with what
      * the owner calls them.
      */
-    fun parse(raw: String, widgets: List<QuickActions.WidgetRef>): Intent? {
+    fun parse(raw: String, widgets: List<WidgetRef>): Intent? {
         val lower = raw.lowercase()
         if (talkWords.any { lower.contains(it) } || talkWhole.containsMatchIn(lower.replace("'", ""))) return null
         var t = SpokenWords.asked(raw)
