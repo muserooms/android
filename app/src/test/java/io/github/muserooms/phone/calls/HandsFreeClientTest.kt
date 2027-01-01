@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import android.os.Looper
 import io.github.muserooms.phone.FakeBluetooth
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
@@ -13,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 
 /** Calls through the phone, as Android's hands-free client gives them: hidden from apps, so all of it is found by name. */
 @RunWith(RobolectricTestRunner::class)
@@ -28,12 +30,18 @@ class HandsFreeClientTest {
         @Volatile var now: List<Call> = emptyList()
         @Volatile var audio = 0
         val asked = CopyOnWriteArrayList<String>()
-        fun getCurrentCalls(device: BluetoothDevice): List<Call> = now
+        /** Android does not do what it is asked. */
+        @Volatile var broken = false
+        fun getCurrentCalls(device: BluetoothDevice): List<Call> = if (broken) throw SecurityException("made up") else now
         fun getAudioState(device: BluetoothDevice): Int = audio
         fun acceptCall(device: BluetoothDevice, flag: Int): Boolean = asked.add("answer ${device.address}")
         fun rejectCall(device: BluetoothDevice): Boolean = asked.add("decline")
         fun terminateCall(device: BluetoothDevice, call: Call): Boolean = asked.add("end ${call.getNumber()}")
-        fun dial(device: BluetoothDevice, number: String): Call? = Call(HandsFree.DIALING, number).also { asked += "dial $number" }
+        fun dial(device: BluetoothDevice, number: String): Call? {
+            asked += "dial $number"
+            if (broken) throw SecurityException("made up")
+            return Call(HandsFree.DIALING, number).takeIf { number.isNotEmpty() }
+        }
         fun connectAudio(device: BluetoothDevice): Boolean = asked.add("here")
         fun disconnectAudio(device: BluetoothDevice): Boolean = asked.add("to the phone")
     }
@@ -120,5 +128,49 @@ class HandsFreeClientTest {
         line.decline()
         until { client.asked.size == 3 }
         assertEquals(listOf("to the phone", "here", "decline"), client.asked.toList())
+    }
+
+    @Test
+    fun `a call the phone refused leaves no trace`() = leavesNoTrace { line.dial("") }
+
+    @Test
+    fun `a call Android could not make leaves no trace`() = leavesNoTrace { client.broken = true; line.dial("0900000004") }
+
+    /** Otherwise the screen would take the next call, made on the phone, for one of its own. */
+    private fun leavesNoTrace(dial: () -> Unit) {
+        connect()
+        dial()
+        until { client.asked.size == 1 }
+        client.broken = false
+        calls(Call(HandsFree.DIALING, "0900000003", outgoing = true))
+        until { line.inCall }
+        assertFalse(seen.last().placedHere)
+    }
+
+    @Test
+    fun `when the call cannot be read the screen does not keep the last one`() {
+        connect()
+        calls(Call(HandsFree.ACTIVE, "0900000001"))
+        until { line.inCall }
+        client.broken = true
+        calls()
+        until { !line.inCall }
+        assertEquals(0, line.count)
+        client.broken = false
+        calls(Call(HandsFree.ACTIVE, "0900000001"))
+        until { line.inCall }
+    }
+
+    @Test
+    fun `the sound is asked for when the phone keeps it for two seconds`() {
+        connect()
+        line.dial("0900000004")
+        until { client.asked.size == 1 }
+        calls(Call(HandsFree.DIALING, "0900000004", outgoing = true))
+        until { line.inCall }
+        assertEquals(1, client.asked.size)
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+        until { "here" in client.asked }
+        assertEquals(listOf("dial 0900000004", "here"), client.asked.toList())
     }
 }

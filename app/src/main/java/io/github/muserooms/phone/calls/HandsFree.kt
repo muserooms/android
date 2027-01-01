@@ -107,11 +107,10 @@ internal class HandsFree(
 
     /** Calls [digits]. The phone usually hands over the sound by itself; if not, it is asked for. */
     fun dial(digits: String) = ask("dial") { hf, phone ->
-        placed = true
-        val call = hf.javaClass.getMethod("dial", BluetoothDevice::class.java, String::class.java).invoke(hf, phone, digits)
+        // Only once it is made: [look] runs on this thread too, so it cannot see the call before this is set.
+        placed = hf.javaClass.getMethod("dial", BluetoothDevice::class.java, String::class.java).invoke(hf, phone, digits) != null
         worker.postDelayed({ if ((state.dialing || state.active) && !state.soundHere) moveHere() }, SOUND_WAIT_MS)
-        if (call == null) placed = false
-        call != null
+        placed
     }
 
     /**

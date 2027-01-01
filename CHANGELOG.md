@@ -210,6 +210,7 @@ All notable changes to this fork are recorded here. The format follows
 - While Muse calls, the notice at the bottom of the home screen waits, as it does for a call of the phone (`StandbyNotice`). It lay over the card.
 - The lists and the fields the settings open (the chat, a new chat, the wake word, updates, the phone, the SDK token) are cards of the app
   (`ChoiceCard`, `MuseCard.field`). They were Android's own dialogs.
+- A call that Android could not make from the Echo Show no longer marks the next one, made on the phone, as made here (`HandsFree.dial`).
 
 ## [0.5.0] - 2026-12-30
 
