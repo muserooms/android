@@ -40,4 +40,12 @@ class HandsFreeTest {
         assertNull(now(7).shown)
         assertEquals(2, now(1, 0, 7).count)
     }
+
+    /** Else the card would say that it is over, and it would come back without the owner's mute. */
+    @Test fun `a call on hold goes on while there is no other`() {
+        assertEquals(1, now(1).active)
+        assertEquals(0, now(1, 0).active)
+        assertNull("it rings", now(1, 4).active)
+        assertNull("another is made", now(1, 2).active)
+    }
 }

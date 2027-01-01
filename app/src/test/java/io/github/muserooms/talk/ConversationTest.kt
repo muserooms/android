@@ -253,6 +253,16 @@ class ConversationTest {
         assertEquals(2, room.refusals)
     }
 
+    /** The phone found no conversation to end, and its card would stay hidden behind this one. */
+    @Test fun aPhoneThatRingsInTheMomentOfTheStartStopsIt() {
+        room.whileSilencing = { room.onPhone = true }
+        assertFalse(conversation.start())
+        assertEquals(CallPhase.IDLE, state.value.callPhase)
+        assertFalse(calls.active)
+        assertFalse("talk" in steps)
+        room.onPhone = false
+    }
+
     @Test fun insideAPhoneCallItIsByVoiceAlsoWithVideoOn() {
         state.update { it.copy(videoCallEnabled = true) }
         talk = { CompletableDeferred<Unit>().await() }

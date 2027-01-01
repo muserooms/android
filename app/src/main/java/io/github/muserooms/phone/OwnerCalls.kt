@@ -89,6 +89,8 @@ internal class OwnerCalls(
         scope.launch {
             // Muse gets the command's answer first.
             pause(CALL_OUT_DELAY_MS)
+            // It may have rung since the owner's yes.
+            if (outProblem() != null) return@launch
             if (room.inTalk) room.hangUp("phone_calling")
             line()?.dial(digits)
         }

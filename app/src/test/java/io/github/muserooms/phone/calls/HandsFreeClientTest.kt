@@ -162,6 +162,35 @@ class HandsFreeClientTest {
     }
 
     @Test
+    fun `a call put on hold and taken up again was never over`() {
+        connect()
+        calls(Call(HandsFree.ACTIVE, "0900000001"))
+        until { line.inCall }
+        calls(Call(HandsFree.HELD, "0900000001"))
+        calls(Call(HandsFree.HELD, "0900000001"), Call(HandsFree.ACTIVE, "0900000002"))
+        until { line.count == 2 }
+        calls()
+        until { !line.inCall }
+        assertEquals("over once", 1, seen.dropWhile { !it.inCall }.count { !it.inCall })
+    }
+
+    @Test
+    fun `the sound the owner sent to the phone stays there`() {
+        connect()
+        line.dial("0900000004")
+        calls(Call(HandsFree.DIALING, "0900000004", outgoing = true))
+        until { line.inCall }
+        line.moveToPhone()
+        until { "to the phone" in client.asked }
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(3))
+        val before = lookups.get()
+        line.chosenChanged()
+        until { lookups.get() > before }
+        Thread.sleep(50)
+        assertEquals(listOf("dial 0900000004", "to the phone"), client.asked.toList())
+    }
+
+    @Test
     fun `the sound is asked for when the phone keeps it for two seconds`() {
         connect()
         line.dial("0900000004")

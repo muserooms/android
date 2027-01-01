@@ -238,6 +238,10 @@ All notable changes to this fork are recorded here. The format follows
 - When Muse calls, an open web page, the settings and questions make room for its card, as they do for a call of the phone. The question whether to call
   someone is no longer hidden under the settings, the passcode pad or a widget's question. A press on it answers for the person it showed.
 - The question about a widget's hosts keeps its buttons on the screen however many hosts there are, and the notice line no longer shows through a call card.
+- A call the iPhone puts on hold is no longer taken for over: mute and the choice to record stay when it goes on (`CallsNow`).
+- "Use iPhone" within two seconds of a call made here is no longer undone, and no call is made when the phone rang after the owner's yes.
+- A conversation that starts in the moment the phone rings gives way to it, as one that was on already does.
+- Recorded calls are deleted after 24 hours also on a device that no longer takes calls.
 
 ## [0.5.0] - 2026-12-30
 

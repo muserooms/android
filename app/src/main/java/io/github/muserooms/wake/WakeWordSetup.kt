@@ -171,7 +171,7 @@ internal object WakeWordSetup {
         VoiceRecorder.delete(WakeCourse.KINDS)
         go(ctx, Step.IN_USE)
         return JSONObject().put("result", "in use").put("wake_word", phrase)
-            .put("note", "Hey Muse no longer wakes it; in a phone call it still does. The owner can switch back in the settings (設定, ウェイクワード). " +
+            .put("note", "Hey Muse no longer wakes it, in a phone call neither: the new word does. The owner can switch back in the settings (設定, ウェイクワード). " +
                 "The recordings on the Echo Show are deleted. Now tell the owner to try the new word once this conversation ends, and delete the ZIP, its copies and the .mrwake file on your side.")
     }
 

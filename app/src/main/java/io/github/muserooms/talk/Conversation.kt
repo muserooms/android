@@ -121,6 +121,11 @@ internal class Conversation(
         room.silence()
 
         if (!calls.isOn(callGen)) return false
+        // It may have rung since [refuses] looked, when there was no conversation to end yet.
+        if (!inPhoneCall && room.ownerOnPhone()) {
+            hangUp("phone_ringing", expectedCall = callGen, chime = false)
+            return false
+        }
         CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
         val byWake = wakeGeneration != null
         // Muse's first words come on the voice call, which can ask for them. The one that hears the answer to Muse's call
