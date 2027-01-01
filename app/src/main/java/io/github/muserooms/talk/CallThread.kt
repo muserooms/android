@@ -33,12 +33,15 @@ internal class CallThread(
     /** Runs until cancelled. [thread]: null for the main chat. */
     suspend fun follow(thread: String?) = coroutineScope {
         val messages = ThreadMessages(thread, System.currentTimeMillis(), device, ChatFile::sentHere)
-        repeat(TRIES) { tried ->
+        var unbroken = true
+        var failed = 0
+        while (true) {
             val link = session()
             if (link != null) try {
                 subscribe(link, thread) { event ->
+                    failed = 0
                     work?.feed(event)
-                    if (heard != null) for (said in messages.heard(event)) heard.invoke(said, tried == 0)
+                    if (heard != null) for (said in messages.heard(event)) heard.invoke(said, unbroken)
                     messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
             } catch (e: Exception) {
@@ -46,7 +49,10 @@ internal class CallThread(
                 Log.i(TAG, "chat not followed: ${e.javaClass.simpleName}")
             }
             work?.unknown()
-            pause(AGAIN_MS)
+            unbroken = false
+            // Without a link nothing was asked, so the next look comes as soon as ever.
+            if (link != null && failed < SLOWEST) failed++
+            pause(AGAIN_MS * failed.coerceAtLeast(1))
         }
     }
 
@@ -59,8 +65,9 @@ internal class CallThread(
 
     private companion object {
         const val TAG = "MuseRoomsChat"
-        const val TRIES = 5
         const val AGAIN_MS = 3_000L
+        /** So many breaks in a row make the wait longer, up to 15 seconds. */
+        const val SLOWEST = 5
         const val SETTLE_MS = 3_000L
         const val SPEAKS_MS = 20_000L
         const val LOOK_MS = 500L

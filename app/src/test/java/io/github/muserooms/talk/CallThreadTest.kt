@@ -5,6 +5,7 @@ import io.github.muserooms.muse.protocol.LinkSession
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -19,6 +20,8 @@ class CallThreadTest {
     private var session: LinkSession? = closedSession()
     private var speaksFor = 0
     private var seq = 0
+    /** The conversation ends after so many tries to follow its chat. */
+    private var tries = 5
 
     private fun event(id: String, text: String, name: String) = JSONObject().put("type", "event").put("event", name)
         .put("ts_ms", System.currentTimeMillis() + 60_000).put("seq", ++seq)
@@ -26,10 +29,18 @@ class CallThreadTest {
 
     private fun follow(listens: Boolean = true, subscribe: suspend (tried: Int, suspend (JSONObject) -> Unit) -> Unit) {
         var tried = 0
-        runBlocking {
-            CallThread({ session }, { speaksFor-- > 0 }, { shown += it.text; true }, if (listens) { said, first -> heard += said.text to first } else null,
-                pause = { waits += it }) { _, _, each -> subscribe(tried++, each) }.follow(null)
+        untilItEnds {
+            CallThread({ next() }, { speaksFor-- > 0 }, { shown += it.text; true }, if (listens) { said, first -> heard += said.text to first } else null,
+                pause = { waits += it; yield() }) { _, _, each -> subscribe(tried++, each) }.follow(null)
         }
+    }
+
+    private var looked = 0
+    private fun next(): LinkSession? = if (looked++ < tries) session else throw CancellationException("the conversation is over")
+
+    private fun untilItEnds(follow: suspend () -> Unit) {
+        looked = 0
+        assertThrows(CancellationException::class.java) { runBlocking { follow() } }
     }
 
     @Test
@@ -41,27 +52,29 @@ class CallThreadTest {
 
     /** After a break something may have been missed, so the words are not taken for all that was said. */
     @Test
-    fun `a connection that ends is made again a few times`() {
+    fun `a connection that ends is made again, as long as the conversation goes on`() {
         var made = 0
+        tries = 9
         follow { tried, each ->
             made++
             if (tried == 1) each(event("u", "Bye", "message.user"))
             throw IOException("closed")
         }
-        assertEquals(5, made)
+        assertEquals(9, made)
         assertEquals(listOf("Bye" to false), heard)
-        assertEquals(List(5) { 3_000L }, waits)
+        assertEquals("less often while it fails, until something comes", listOf(3, 3, 6, 9, 12, 15, 15, 15, 15).map { it * 1_000L }, waits)
     }
 
     @Test
     fun `without a link it only waits for one`() {
         session = null
         follow { _, _ -> error("there is nothing to ask") }
-        assertEquals(5, waits.size)
+        assertEquals(List(5) { 3_000L }, waits)
     }
 
     @Test
     fun `a message waits until Muse has spoken, but not forever`() {
+        tries = 100
         speaksFor = 3
         follow { tried, each -> if (tried == 0) each(event("m", "Hello", "message.assistant")) }
         assertEquals(3, waits.count { it == 500L })
@@ -82,8 +95,8 @@ class CallThreadTest {
     fun `it learns when Muse is at work, until the connection ends`() {
         val work = MuseAtWork(null) { 0L }
         val seen = mutableListOf<Boolean>()
-        runBlocking {
-            CallThread({ session }, { false }, { true }, null, work, pause = { seen += work.now() }) { _, _, each ->
+        untilItEnds {
+            CallThread({ next() }, { false }, { true }, null, work, pause = { seen += work.now() }) { _, _, each ->
                 each(JSONObject().put("event", "agent.status").put("payload", JSONObject().put("activity_code", "working")))
                 seen += work.now()
             }.follow(null)
@@ -93,7 +106,7 @@ class CallThreadTest {
 
     @Test
     fun `the end of the conversation ends it at once`() {
-        assertThrows(CancellationException::class.java) { follow { _, _ -> throw CancellationException("over") } }
+        follow { _, _ -> throw CancellationException("over") }
         assertTrue(waits.isEmpty())
     }
 }

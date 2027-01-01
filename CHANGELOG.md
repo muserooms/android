@@ -248,6 +248,7 @@ All notable changes to this fork are recorded here. The format follows
 - The silence of a conversation is not counted while Muse works on something (`agent.status` of the chat, `MuseAtWork`), five minutes at the most.
 - A widget tapped away in a conversation shows again when `widget.show` asks for it. The service's dump and the log name the widget, scene, display and sound commands with their result, without any of their contents.
 - In a conversation with video, words said to this device (`chat_context` of `message.user`) answer a question on the screen, as they do by voice. What was typed elsewhere still does not.
+- The chat of a conversation is followed until the conversation ends, however often the link breaks. Before, a conversation with video had no captions of the owner and heard no goodbye after five breaks.
 
 ## [0.5.0] - 2026-12-30
 
