@@ -8,6 +8,7 @@ import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iPhoneNoticeId
 import io.github.muserooms.notice.toNotice
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.looksLike
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope

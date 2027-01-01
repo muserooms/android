@@ -9,7 +9,6 @@ import android.graphics.RectF
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
-import io.github.muserooms.ui.settings.MuseCard
 import kotlin.math.PI
 import kotlin.math.sin
 

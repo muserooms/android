@@ -19,12 +19,12 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.talk.TalkControls
+import io.github.muserooms.ui.common.SIDE_CARD_IN_DELAY_MS
+import io.github.muserooms.ui.common.SIDE_CARD_IN_MS
+import io.github.muserooms.ui.common.SIDE_CARD_OUT_MS
+import io.github.muserooms.ui.common.SIDE_CARD_SHIFT_PX
 import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.common.roundButton
-import io.github.muserooms.ui.standby.SIDE_CARD_IN_DELAY_MS
-import io.github.muserooms.ui.standby.SIDE_CARD_IN_MS
-import io.github.muserooms.ui.standby.SIDE_CARD_OUT_MS
-import io.github.muserooms.ui.standby.SIDE_CARD_SHIFT_PX
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 

@@ -16,6 +16,8 @@ import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.common.FlowRow
+import io.github.muserooms.ui.common.MuseCard
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.common.ShortScroll
 import io.github.muserooms.ui.common.label
 import kotlinx.coroutines.CoroutineScope

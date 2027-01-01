@@ -12,7 +12,7 @@ import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.common.place
-import io.github.muserooms.ui.standby.roundedOutline
+import io.github.muserooms.ui.common.roundedOutline
 import kotlinx.coroutines.flow.StateFlow
 
 /** Stands for Muse where there is no picture of it: moves with the voice. */

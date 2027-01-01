@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.muserooms.R
+import io.github.muserooms.ui.common.MuseCard
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.roundedBg
 

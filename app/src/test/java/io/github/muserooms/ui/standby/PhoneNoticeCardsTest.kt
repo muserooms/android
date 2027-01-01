@@ -10,6 +10,7 @@ import io.github.muserooms.notice.Notice
 import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.toNotice
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.looksLike
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

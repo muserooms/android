@@ -11,6 +11,8 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import io.github.muserooms.R
 import io.github.muserooms.ui.common.MUSE_BLUE
+import io.github.muserooms.ui.common.MuseCard
+import io.github.muserooms.ui.common.MuseCards
 
 /** A card with a list to choose one from: a touch chooses, and the card goes. */
 internal class ChoiceCard(private val activity: Activity, private val cards: MuseCards) {

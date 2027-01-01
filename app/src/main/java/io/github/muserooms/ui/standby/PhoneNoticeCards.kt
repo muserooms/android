@@ -15,8 +15,10 @@ import io.github.muserooms.R
 import io.github.muserooms.notice.Notice
 import io.github.muserooms.notice.NoticeId
 import io.github.muserooms.screen.ScreenGeometry
+import io.github.muserooms.ui.common.CARD_RADIUS
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.place
+import io.github.muserooms.ui.glass.CardGlass
 
 /** The notices that come: up to two cards where the clock stands, over the widget's column, newest below. */
 internal class PhoneNoticeCards(

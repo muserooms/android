@@ -12,6 +12,8 @@ import android.widget.TextView
 import io.github.muserooms.R
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.ui.common.MuseCard
+import io.github.muserooms.ui.common.MuseCards
 
 /** Asks for the SDK token and saves it; one that is refused can be entered again. */
 internal class TokenDialog(private val activity: Activity, private val pairing: PairingControls, private val cards: MuseCards) {

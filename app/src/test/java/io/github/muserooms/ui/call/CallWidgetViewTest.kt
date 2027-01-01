@@ -14,13 +14,13 @@ import io.github.muserooms.screen.Box
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
-import io.github.muserooms.ui.standby.CardGlass
+import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.standby.HomeLook
 import io.github.muserooms.ui.standby.HomeScreen
 import io.github.muserooms.ui.standby.MuseWidgets
 import io.github.muserooms.ui.standby.MusicFront
-import io.github.muserooms.ui.standby.NowPlayingCard
 import io.github.muserooms.ui.standby.MusicSource
+import io.github.muserooms.ui.standby.NowPlayingCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetPages
 import java.io.File

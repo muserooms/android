@@ -3,7 +3,7 @@ package io.github.muserooms.ui.browser
 import android.app.Activity
 import android.text.method.ScrollingMovementMethod
 import io.github.muserooms.R
-import io.github.muserooms.ui.settings.MuseCards
+import io.github.muserooms.ui.common.MuseCards
 
 /** A page's own question, which it waits for: its `alert`, `confirm` or `prompt`, or whether to leave it. */
 internal class PageQuestion(val kind: Kind, val site: String, val message: String, val preset: String = "", private val onAnswer: (String?) -> Unit) {

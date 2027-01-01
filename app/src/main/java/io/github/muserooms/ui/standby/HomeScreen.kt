@@ -1,6 +1,5 @@
 package io.github.muserooms.ui.standby
 
-import android.widget.FrameLayout
 import io.github.muserooms.room.Widget
 import io.github.muserooms.state.MuseRoomsUiState
 
@@ -39,12 +38,8 @@ internal interface HomeChrome {
     fun applyClockVisibility()
 }
 
-/** The frosted glass every card on the room has behind it. */
-internal interface CardGlass {
-    /** Puts the glass under the children of [card], with [tint] over it and corners of [radius]. */
-    fun frost(card: FrameLayout, radius: Float, tint: Int): FrameLayout
-    fun forget(card: FrameLayout)
-}
+/** How long a side the owner tapped stays in view untouched. */
+internal const val SIDE_LOOK_MS = 60_000L
 
 /** What was chosen to look at on the home screen, over what would show by itself. */
 internal class HomeLook {

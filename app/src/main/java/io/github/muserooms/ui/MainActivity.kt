@@ -34,9 +34,6 @@ import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.browser.Browser
-import io.github.muserooms.ui.full.FullPage
-import io.github.muserooms.ui.full.PicturesPage
-import io.github.muserooms.ui.full.chatPicture
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
@@ -54,6 +51,10 @@ import io.github.muserooms.ui.common.canvasParams
 import io.github.muserooms.ui.common.place
 import io.github.muserooms.ui.common.scaledParams
 import io.github.muserooms.ui.common.talkFlipDue
+import io.github.muserooms.ui.full.FullPage
+import io.github.muserooms.ui.full.PicturesPage
+import io.github.muserooms.ui.full.chatPicture
+import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.glass.LiveGlass
 import io.github.muserooms.ui.input.BackStep
 import io.github.muserooms.ui.input.RoomTap
@@ -76,7 +77,6 @@ import io.github.muserooms.ui.settings.OwnerScreens
 import io.github.muserooms.ui.setup.AppPermissions
 import io.github.muserooms.ui.setup.SetupHost
 import io.github.muserooms.ui.setup.SetupScreen
-import io.github.muserooms.ui.standby.CardGlass
 import io.github.muserooms.ui.standby.LinkOutage
 import io.github.muserooms.ui.standby.StandbyFacts
 import io.github.muserooms.ui.standby.StandbyHost

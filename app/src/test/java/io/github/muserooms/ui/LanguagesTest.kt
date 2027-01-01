@@ -13,8 +13,8 @@ import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.ui.browser.PageDialogs
 import io.github.muserooms.ui.browser.PageQuestion
+import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.settings.AppBadges
-import io.github.muserooms.ui.settings.MuseCards
 import io.github.muserooms.ui.settings.OwnerGate
 import io.github.muserooms.ui.settings.OwnerQuestions
 import io.github.muserooms.ui.settings.PinPad

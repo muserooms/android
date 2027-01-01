@@ -15,6 +15,7 @@ import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.common.TextScroller
 import io.github.muserooms.ui.common.label
 import io.github.muserooms.ui.common.roundedBg
+import io.github.muserooms.ui.common.roundedOutline
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

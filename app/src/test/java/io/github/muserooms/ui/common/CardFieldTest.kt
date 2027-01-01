@@ -1,4 +1,4 @@
-package io.github.muserooms.ui.settings
+package io.github.muserooms.ui.common
 
 import android.app.Activity
 import android.graphics.Rect
