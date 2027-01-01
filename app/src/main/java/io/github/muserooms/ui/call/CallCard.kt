@@ -1,15 +1,9 @@
 package io.github.muserooms.ui.call
 
-import android.animation.Animator
-import android.animation.ObjectAnimator
-import android.animation.PropertyValuesHolder
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -21,9 +15,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.TextView
 import io.github.muserooms.R
 
@@ -46,13 +38,7 @@ internal class CallCard(
     private var photo: Bitmap? = null
     private val textW = w - 2 * MARGIN
     private var blockTop = 0
-    // Two soft rings spread out from the icon in turn, like a phone ringing.
-    private val pulses = List(2) { View(context).apply { background = circle(GREEN); alpha = 0f } }
-    private val icon = ImageView(context).apply {
-        background = circle(GREEN)
-        scaleType = ImageView.ScaleType.FIT_CENTER
-        clipToOutline = true  // a photo is round too
-    }
+    private val face = CallFace(context, museMark)
     private val name = line(NAME_SIZE).apply { typeface = Typeface.DEFAULT_BOLD }
     private val sub = line(SUB_SIZE).apply { setTextColor(0xA6FFFFFF.toInt()) }
     private val buttons = List(3) { RoundButton() }
@@ -65,25 +51,25 @@ internal class CallCard(
 
     init {
         isClickable = true
-        (pulses + icon).forEach { put(it, (w - ICON) / 2, 0, ICON, ICON) }
+        face.views.forEach { put(it, (w - CallFace.SIZE) / 2, 0, CallFace.SIZE, CallFace.SIZE) }
         put(name, MARGIN, 0, textW, NAME_H)
         put(sub, MARGIN, 0, textW, SUB_H)
         put(close, w - 16 - 48, 16, 48, 48)
         listOf(name, sub).forEach { v -> v.setOnClickListener { peek(!peeking) } }
     }
 
-    /** [face]: the photo of who it is, in place of the icon. */
-    fun show(next: CallLook, face: Bitmap? = null) {
+    /** [picture]: the photo of who it is, in place of the icon. */
+    fun show(next: CallLook, picture: Bitmap? = null) {
         val before = look
-        if (next == before && face === photo) return
-        val newFace = face !== photo
+        if (next == before && picture === photo) return
+        val newFace = picture !== photo
         look = next
-        photo = face
+        photo = picture
         if (name.text != next.name) name.fit(next.name, NAME_SIZE)
         if (next.number != before?.number || next.name != before.name) peek(false) else showSub()
         listOf(name, sub).forEach { it.isClickable = next.number.isNotEmpty() }
         closeButton.visibility = if (next.closes) VISIBLE else GONE
-        if (next.icon != before?.icon || next.name != before.name || newFace) showIcon(next)
+        if (next.icon != before?.icon || next.name != before.name || newFace) face.show(next, picture, moving = isShown)
         if (next.corners != before?.corners) {
             startCorner.show(next.corners.start)
             endCorner.show(next.corners.end)
@@ -104,39 +90,6 @@ internal class CallCard(
         if (sub.text.toString() != text.toString()) sub.fit(text, if (now.hint && !peeking) HINT_SIZE else SUB_SIZE)
     }
 
-    /** Muse as its avatar, whole, else its mark; or the person: the photo, else the initials, else a figure. */
-    private fun showIcon(look: CallLook) {
-        val muse = look.icon == CallLook.Icon.MUSE
-        (pulses + icon).forEach { v ->
-            (v.background as GradientDrawable).apply { if (muse) setColor(BLUE) else colors = intArrayOf(PERSON_TOP, PERSON_BOTTOM) }
-        }
-        val face = photo
-        val mark = muse && face == null
-        val initials = Initials.of(look.name)
-        when {
-            mark -> icon.setImageBitmap(museMark)
-            face != null -> icon.setImageBitmap(face)
-            initials.isNotEmpty() -> icon.setImageBitmap(letters(initials))
-            else -> icon.setImageResource(R.drawable.ic_person)
-        }
-        icon.scaleType = if (mark) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-        val inset = if (mark) ICON / 4 else 0
-        icon.setPadding(inset, inset, inset, inset)
-        pulse(isShown && look.icon.rings)
-    }
-
-    private fun letters(text: String): Bitmap = Bitmap.createBitmap(ICON, ICON, Bitmap.Config.ARGB_8888).also { bitmap ->
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-            textSize = if (text.length > 1) 42f else 50f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        }
-        // Centred on what is drawn, as the letters differ in height.
-        val drawn = android.graphics.Rect().also { paint.getTextBounds(text, 0, text.length, it) }
-        Canvas(bitmap).drawText(text, ICON / 2f, ICON / 2f - drawn.exactCenterY(), paint)
-    }
-
     /** A button gives a little under the finger. */
     @SuppressLint("ClickableViewAccessibility")
     private fun press(button: View) = button.setOnTouchListener { v, e ->
@@ -147,54 +100,31 @@ internal class CallCard(
 
     /** Stacks what [look] has from the icon down to the buttons, centred as one block. */
     private fun arrange(look: CallLook, moving: Boolean) {
-        val nameTop = ICON + NAME_GAP
+        val nameTop = CallFace.SIZE + NAME_GAP
         val subTop = nameTop + NAME_H + SUB_GAP
         val buttonsTop = subTop + SUB_H + BUTTONS_GAP
         val height = if (look.buttons.isEmpty()) subTop + SUB_H else buttonsTop + BUTTON + LABEL_GAP + LABEL_H
         val top = (h - height) / 2
         val moved = top - blockTop
         blockTop = top
-        val places = (pulses + icon).map { it to 0 } + listOf(name to nameTop, sub to subTop)
+        val places = face.views.map { it to 0 } + listOf(name to nameTop, sub to subTop)
         places.forEach { (view, y) ->
             val to = (top + y).toFloat()
             view.animate().cancel()
-            // The icon's own start delay is from [arrive]: all of them set off together.
+            // The icon's own start delay is from [CallFace.arrive]: all of them set off together.
             if (moving) view.animate().translationY(to).setDuration(MOVE_MS).setStartDelay(0L).setInterpolator(DecelerateInterpolator(1.6f)).start()
             else view.translationY = to
         }
-        icon.scaleX = 1f; icon.scaleY = 1f
+        face.settle()
         val first = w / 2 - (look.buttons.size - 1) * BUTTONS_APART / 2
         buttons.forEachIndexed { i, b -> b.show(look.buttons.getOrNull(i), first + i * BUTTONS_APART, top + buttonsTop, if (moving) moved else null) }
     }
 
-    /** The card comes in: the icon springs up, and rings if it is a call coming in. */
-    fun arrive(delayMs: Long) {
-        icon.scaleX = 0.6f; icon.scaleY = 0.6f
-        icon.animate().scaleX(1f).scaleY(1f).setDuration(520L).setStartDelay(delayMs).setInterpolator(OvershootInterpolator(2f)).start()
-        pulse(look?.icon?.rings == true)
-    }
+    /** The card comes in. */
+    fun arrive(delayMs: Long) = face.arrive(delayMs)
 
     /** The card is away, or the screen is: nothing moves. */
-    fun rest() = pulse(false)
-
-    private val CallLook.Icon.rings get() = this == CallLook.Icon.RINGING || this == CallLook.Icon.MUSE
-
-    private fun pulse(on: Boolean) = pulses.forEachIndexed { i, v ->
-        (v.tag as? Animator)?.cancel()
-        v.tag = null
-        v.alpha = 0f
-        if (!on) return@forEachIndexed
-        v.tag = ObjectAnimator.ofPropertyValuesHolder(v,
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, PULSE_SCALE),
-            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, PULSE_SCALE),
-            PropertyValuesHolder.ofFloat(View.ALPHA, 0.45f, 0f)).apply {
-            duration = PULSE_MS
-            startDelay = i * PULSE_MS / 2
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = DecelerateInterpolator(1.4f)
-            start()
-        }
-    }
+    fun rest() = face.rest()
 
     /** A small button in a top corner. All of the corner takes the finger, not only what shows. */
     private inner class Corner(side: Int) {
@@ -300,15 +230,11 @@ internal class CallCard(
     private companion object {
         val GREEN = 0xFF34C759.toInt()
         val RED = 0xD9F2555A.toInt()
-        val BLUE = 0xFF1A6EF0.toInt()
-        val PERSON_TOP = 0xFFA6AEC2.toInt()
-        val PERSON_BOTTOM = 0xFF747D94.toInt()
         val PLAIN = 0x2EFFFFFF
         val QUIET = 0xBFFFFFFF.toInt()
         val REC_BACK = 0x40F2555A
         val DARK = 0xFF2A2A30.toInt()
         const val MARGIN = 28
-        const val ICON = 104
         const val NAME_GAP = 20
         const val NAME_SIZE = 32
         const val NAME_H = 40
@@ -330,8 +256,5 @@ internal class CallCard(
         const val CORNER_ICON = 18
         const val PEEK_MS = 5_000L
         const val MOVE_MS = 260L
-        const val PULSE_MS = 2_000L
-        /** As far as the card's top edge. */
-        const val PULSE_SCALE = 1.75f
     }
 }
