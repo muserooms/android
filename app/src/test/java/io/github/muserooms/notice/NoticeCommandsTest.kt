@@ -6,6 +6,7 @@ import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.run
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,6 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /** Scheduled notices over their life: set by Muse, asked for once, and kept over a restart. */
@@ -32,6 +34,20 @@ class NoticeCommandsTest {
     private fun soon(minutes: Long): LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).plusMinutes(minutes)
     private fun schedule(name: String, at: LocalDateTime = soon(120), vararg more: Pair<String, Any?>) =
         commands.run("notice.schedule", "name" to name, "time" to at.toLocalTime().toString(), "request" to "Top news", *more)
+
+    /** 2030-01-04 is a Friday. */
+    @Test fun theWidgetOfANoticeForSomeDaysRestsOnTheOthers() {
+        schedule("news", more = arrayOf("days" to "mon,fri"))
+        schedule("weather")
+        fun rests(name: String, from: String, day: Int, time: String) =
+            NoticeControls.restsNow(name, LocalTime.parse(from), LocalDateTime.of(2030, 1, day, 0, 0).with(LocalTime.parse(time)))
+        assertFalse(rests("news", "07:00", 4, "08:00"))
+        assertTrue("Saturday", rests("news", "07:00", 5, "08:00"))
+        assertFalse("Friday's, past midnight", rests("news", "22:00", 5, "01:00"))
+        assertTrue("Sunday's, past midnight", rests("news", "22:00", 7, "01:00"))
+        assertFalse("every day", rests("weather", "07:00", 5, "08:00"))
+        assertFalse("no notice", rests("calendar", "07:00", 5, "08:00"))
+    }
 
     @Test fun itIsAskedForOnceEvenAfterARestart() {
         val at = soon(120)

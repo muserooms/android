@@ -219,7 +219,7 @@ internal class StandbyScreen(
     fun hasWidget(right: Boolean): Boolean {
         val now = System.currentTimeMillis()
         val time = LocalTime.now()
-        return (if (right) WidgetControls.forSide(true, now, time) else stack.left(now, time)) != null
+        return (if (right) MuseWidgets.forSide(true, now, time) else stack.left(now, time)) != null
     }
 
     /** The owner turns to a side's widgets (true: right), or back to the usual view. */

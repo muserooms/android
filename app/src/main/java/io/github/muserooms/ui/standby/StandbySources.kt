@@ -3,8 +3,10 @@ package io.github.muserooms.ui.standby
 import android.graphics.Bitmap
 import io.github.muserooms.music.Music
 import io.github.muserooms.music.MusicState
+import io.github.muserooms.notice.NoticeControls
 import io.github.muserooms.room.Widget
 import io.github.muserooms.room.WidgetControls
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** The phone's music, as the cards see and control it. */
@@ -53,7 +55,10 @@ internal object MuseWidgets : WidgetSource {
     override val all get() = WidgetControls.widgets.value
     override val askedName get() = WidgetControls.shown.value?.name
     override fun hideAsked() = WidgetControls.hideShown()
-    override fun current(nowMs: Long, now: LocalTime) = WidgetControls.current(nowMs, now)
-    override fun forSide(right: Boolean, nowMs: Long, now: LocalTime) = WidgetControls.forSide(right, nowMs, now)
+    override fun current(nowMs: Long, now: LocalTime) = WidgetControls.current(nowMs, now) { rests(it, now) }
+    override fun forSide(right: Boolean, nowMs: Long, now: LocalTime) = WidgetControls.forSide(right, nowMs, now) { rests(it, now) }
     override fun stack(right: Boolean) = WidgetControls.stack(right)
+
+    /** A widget of a notice for some days only holds another day's news on the others. */
+    private fun rests(w: Widget, now: LocalTime) = w.from?.let { NoticeControls.restsNow(w.name, it, LocalDate.now().atTime(now)) } ?: false
 }

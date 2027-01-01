@@ -21,6 +21,8 @@ Muse registers the schedule with `notice.schedule`. You can check registered sch
 
 For example, for a schedule shown from 7:00 to 10:00, the device sends the request at 6:50 and shows what it receives from 7:00 to 10:00.
 
+If the schedule has days of the week, its widget shows by itself on those days only. You can still swipe to it or ask for it on other days.
+
 ## When Muse does not answer
 
 While Muse's VM does not answer, the device asks for it to be woken, as it always does, and tries to connect every 15 seconds.

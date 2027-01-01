@@ -96,6 +96,15 @@ class WidgetCommandsTest {
         assertEquals("night", side(true, "12:00"))
     }
 
+    /** As one of a notice for weekdays does on a Sunday. */
+    @Test fun oneThatRestsTodayDoesNotShowByItself() {
+        val eight = LocalTime.parse("08:00")
+        assertNull(WidgetControls.current(0L, eight) { it.name == "news" })
+        assertEquals("weather", WidgetControls.forSide(false, 0L, eight) { it.name == "news" }?.name)
+        commands.run("widget.show", "name" to "news")
+        assertEquals("asked for, it does", "news", WidgetControls.current(0L, eight) { true }?.name)
+    }
+
     @Test fun aWidgetStaysOnlyBrieflyInACall() {
         fun seconds(vararg more: Pair<String, Any?>) = commands.run("widget.show", "name" to "weather", *more).getInt("seconds")
         assertEquals(600, seconds())
