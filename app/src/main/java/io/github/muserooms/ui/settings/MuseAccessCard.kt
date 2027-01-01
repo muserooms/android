@@ -13,7 +13,8 @@ import io.github.muserooms.phone.contacts.ContactList
 import io.github.muserooms.ui.common.MuseCards
 
 /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
-internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards, private val phone: PhoneControls) {
+internal class MuseAccessCard(private val activity: Activity, private val cards: MuseCards, private val phone: PhoneControls,
+    private val notices: PhoneNotices) {
     fun show() {
         val card = cards.card(680)
         card.body.setPadding(card.s(36), card.s(22), card.s(36), card.s(20))
@@ -62,7 +63,7 @@ internal class MuseAccessCard(private val activity: Activity, private val cards:
             if (count == 0) done()
             state = cl.entry(activity.getString(title), words(count), forget, WRAP_CONTENT)
         }
-        kept(R.string.dialog_muse_access_kept, R.plurals.dialog_muse_access_kept_count, PhoneNotices.logSize(), PhoneNotices::forgetLog)
+        kept(R.string.dialog_muse_access_kept, R.plurals.dialog_muse_access_kept_count, notices.logSize(), notices::forgetLog)
         if (phone.echo != null) phone.recorded?.let { r ->
             kept(R.string.dialog_muse_access_recordings, R.plurals.dialog_muse_access_recordings_count, r.list().size, r::clear)
         }

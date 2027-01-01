@@ -5,7 +5,6 @@ import android.widget.FrameLayout
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
-import io.github.muserooms.notice.iphone.iPhoneNoticeId
 import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
@@ -27,23 +26,24 @@ import org.robolectric.RobolectricTestRunner
 class PhoneNoticesCardTest {
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
+    private val notices = PhoneNotices({ screen.activity }) { null }.apply { start() }
     private val badges = object : AppBadges {
         override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = FrameLayout(screen.activity)
         override fun fill(badge: FrameLayout, icon: Bitmap) = Unit
     }
 
     @After
-    fun done() { PhoneNotices.setEnabled(true); scope.cancel() }
+    fun done() = scope.cancel()
 
     @Test
     fun `the notices can be turned off, and without any it tells what to do on the iPhone`() {
-        PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges).show()
+        PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges, notices).show()
         screen.settle()
-        assertTrue(PhoneNotices.apps.value.isEmpty())
+        assertTrue(notices.apps.value.isEmpty())
         assertEquals(1, screen.texts().count { "システム通知を共有" in it })
         screen.dialog!!.looksLike("notices-none")
         screen.tap("通知を表示する")
-        assertFalse(PhoneNotices.enabled.value)
+        assertFalse(notices.enabled.value)
     }
 
     @Test
@@ -52,19 +52,17 @@ class PhoneNoticesCardTest {
         // The app's icon is looked for on the network.
         HttpsFiles.connect = { throw IOException("no network") }
         try {
-            PhoneNotices.initialize(screen.activity) { null }
-            for ((i, app) in listOf("Chat", "News").withIndex()) PhoneNotices.add(PhoneNotice(i + 1, "com.example.$app", app, "Hanako", "Hello", "Hello").toNotice())
-            PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges).show()
+            for ((i, app) in listOf("Chat", "News").withIndex()) notices.add(PhoneNotice(i + 1, "com.example.$app", app, "Hanako", "Hello", "Hello").toNotice())
+            PhoneNoticesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, scope, badges, notices).show()
             screen.settle()
             assertTrue(screen.texts().toString(), screen.texts().containsAll(listOf("Chat", "News")))
             screen.dialog!!.looksLike("notices-apps")
             screen.tap("News")
-            assertEquals(mapOf("Chat" to true, "News" to false), PhoneNotices.apps.value.associate { it.name to it.on })
+            assertEquals(mapOf("Chat" to true, "News" to false), notices.apps.value.associate { it.name to it.on })
         } finally {
             HttpsFiles.connect = network
-            runBlocking { PhoneNotices.forgetOwner() }
-            for (uid in 1..2) PhoneNotices.remove(iPhoneNoticeId(uid))
+            runBlocking { notices.forgetOwner() }
         }
-        assertTrue("the next owner starts anew", PhoneNotices.apps.value.isEmpty())
+        assertTrue("the next owner starts anew", notices.apps.value.isEmpty())
     }
 }

@@ -7,7 +7,6 @@ import android.os.Looper
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
-import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
@@ -44,17 +43,17 @@ class OwnerPhoneTest {
     private val told = mutableListOf<String>()
     private val room = object : OwnerPhone.Room {
         override var inTalk = false
-        override fun museLines(): List<String>? = null
         override fun startTalk() = false
         override fun openWakeWord() = DeafEar
         override fun stopRecordingVoice() = Unit
         override fun hangUp(reason: String, expectedCall: Long?) { told += reason; inTalk = false }
         override fun stopVoice() { told += "voice stops" }
     }
-    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), room)
+    private val notices = PhoneNotices({ bluetooth.app }) { null }
+    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, room)
 
     @After
-    fun done() { scope.cancel(); PhoneNotices.gone(NoticeSource.IPHONE) }
+    fun done() = scope.cancel()
 
     private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(50, TimeUnit.MILLISECONDS)
     private fun start() { phone.start(bluetooth.app); settle() }
@@ -97,10 +96,32 @@ class OwnerPhoneTest {
         start()
         choose()
         link(phoneDevice, on = true)
-        PhoneNotices.sample(PhoneNotice(1, "com.example.mail", "Mail", "Sample", "Hello").toNotice())
-        assertEquals(1, PhoneNotices.shown.value.size)
+        notices.sample(PhoneNotice(1, "com.example.mail", "Mail", "Sample", "Hello").toNotice())
+        assertEquals(1, notices.shown.value.size)
         link(phoneDevice, on = false)
-        assertTrue(PhoneNotices.shown.value.isEmpty())
+        assertTrue(notices.shown.value.isEmpty())
+    }
+
+    /** The calling app's own notice comes just before the ring; the call has the screen. */
+    @Test
+    fun `a notice that comes with a call makes room for it`() {
+        start()
+        notices.sample(PhoneNotice(1, "com.example.phone", "Phone", "Sample", "Incoming call").toNotice())
+        assertEquals(1, notices.shown.value.size)
+        phone.onNoticedCalls(PhoneCalls(ringing = PhoneCaller("Sample", "", "")))
+        settle()
+        assertTrue(notices.shown.value.isEmpty())
+    }
+
+    @Test
+    fun `whether its notices are wanted is there after a restart`() {
+        start()
+        val usual = notices.wanted()
+        notices.setEnabled(!usual)
+        val later = PhoneNotices({ bluetooth.app }) { null }
+        assertEquals("not read yet", usual, later.wanted())
+        OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), later, room).start(bluetooth.app)
+        assertEquals(!usual, later.wanted())
     }
 
     @Test
@@ -124,7 +145,7 @@ class OwnerPhoneTest {
         phone.chosen.setRequired(true)
         phone.recordCalls(true)
         state.value = MuseRoomsUiState(isPaired = true)
-        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), room)
+        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, room)
         again.start(bluetooth.app)
         settle()
         assertEquals(PHONE, again.address)

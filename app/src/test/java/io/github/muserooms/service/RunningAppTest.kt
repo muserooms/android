@@ -10,13 +10,16 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.base.HttpsFiles
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.wakeword.WakeSensitivity
-import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.sensor.LightCommands
 import io.github.muserooms.sensor.Sensors
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ChatAction
+import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.ui.MainActivity
 import io.github.muserooms.ui.WholeApp
 import io.github.muserooms.ui.placeForTheApp
@@ -26,6 +29,7 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -76,6 +80,22 @@ class RunningAppTest {
         assertTrue(shown.allNotifications.size >= maxOf(before, 1))
         assertNull("nobody binds to it", running.get().onBind(null))
         running.destroy()
+    }
+
+    /** Her message comes twice: into the conversation, and as the iPhone's notice of it. */
+    @Test
+    fun `a notice of what the conversation shows does not come up`() {
+        val notices = MuseRoomsRuntime.phoneNotices
+        MuseRoomsRuntime.applyUiPreview("conversation")
+        fun come(uid: Int, text: String) = notices.add(PhoneNotice(uid, "com.facebook.hatch", "Muse", "Muse", text, text).toNotice())
+        val said = state.transcriptText.split("\n\n").last { !it.startsWith(USER_LINE) }
+        come(1, said)
+        come(2, "Your parcel is at the door")
+        shadowOf(Looper.getMainLooper()).idleFor(7, TimeUnit.SECONDS)
+        assertEquals(listOf("2"), notices.shown.value.map { it.id.key })
+        notices.remove(iPhoneNoticeId(2))
+        // Both were kept for Muse, too.
+        runBlocking { notices.forgetOwner() }
     }
 
     /** Off deletes it, too. */
@@ -207,9 +227,9 @@ class RunningAppTest {
     fun `a notice can be tried without a phone`() {
         adb("TEST_NOTICE") { putExtra("name", "Chat"); putExtra("title", "Hanako"); putExtra("message", "Hello") }
         settle()
-        val notice = PhoneNotices.shown.value.single()
+        val notice = MuseRoomsRuntime.phoneNotices.shown.value.single()
         assertEquals("Hanako", notice.title)
-        PhoneNotices.remove(notice.id)
+        MuseRoomsRuntime.phoneNotices.remove(notice.id)
     }
 
     @Test

@@ -17,7 +17,6 @@ import io.github.muserooms.R
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.kiosk.Kiosk
 import io.github.muserooms.music.Music
-import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
@@ -201,7 +200,7 @@ class MainActivity : Activity() {
 
         followState()
         followRoom()
-        uiScope.launch { PhoneNotices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.id }) } }
+        uiScope.launch { app.notices.shown.collect { list -> rest.notices(list.mapTo(HashSet()) { it.id }) } }
         standby.follow(uiScope)
         captionPictures.follow(uiScope, callScreen::picturesChanged)
         PicturesPage(full, app.pictures.full) { media, place -> chatPicture(this, app.pictures.file(media), media, place) }.follow(uiScope)
@@ -481,6 +480,7 @@ class MainActivity : Activity() {
         override val ringShown get() = ringCard.shown
         override val pageOpen get() = covered
         override val wakeUnreadable get() = app.wake.word.value.unreadable
+        override val notices get() = app.notices
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs

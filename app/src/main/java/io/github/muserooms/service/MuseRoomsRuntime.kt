@@ -143,6 +143,7 @@ object MuseRoomsRuntime {
     private var storeDir: File? = null
 
     internal val volume = CallVolume({ appContext })
+    internal val phoneNotices = PhoneNotices({ appContext }, ::museLines)
     private val earcons = EarconPlayer(volume::chimeVolume)
     private val museVoice = MuseVoice(volume)
     internal val voiceRecorder = VoiceRecorder({ appContext }, earcons)
@@ -163,6 +164,7 @@ object MuseRoomsRuntime {
     /** What the features may use of all this. */
     private val featureHome = object : FeatureHome {
         override val volume get() = this@MuseRoomsRuntime.volume
+        override val notices get() = phoneNotices
         override val phone get() = askedPhone
         override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
@@ -255,7 +257,7 @@ object MuseRoomsRuntime {
         override fun changeChat(said: String) = chatByWords.take(said)
         override fun answerMuse(yes: Boolean?, callGen: Long) = ring.answered(yes, callGen)
         override fun hangUp(reason: String) = hangupCall(reason)
-        override fun messageShown() = PhoneNotices.dropShownInConversation()
+        override fun messageShown() = phoneNotices.dropShownInConversation()
     }
 
     private fun callTalk(request: CallRequest): Conversation.Talk = CallTalk(
@@ -269,12 +271,14 @@ object MuseRoomsRuntime {
     )
 
     private val micLoan = MicLoan()
-    private val phone: OwnerPhone = OwnerPhone(scope, _state, { appContext }, ::callPrefs, micLoan, volume, phoneRoom())
+    private val phone: OwnerPhone = OwnerPhone(scope, _state, { appContext }, ::callPrefs, micLoan, volume, phoneNotices, phoneRoom())
+
+    /** What Muse said and wrote in the conversation that is open now; null with none open. */
+    private fun museLines(): List<String>? = _state.value.takeIf { it.callPhase != CallPhase.IDLE }
+        ?.transcriptText?.split("\n\n")?.filter { !it.startsWith(USER_LINE) }?.map { partPictures(it).first }?.filter { it.isNotBlank() }
 
     private fun phoneRoom(): OwnerPhone.Room = object : OwnerPhone.Room {
         override val inTalk get() = isCallActive
-        override fun museLines(): List<String>? = _state.value.takeIf { it.callPhase != CallPhase.IDLE }
-            ?.transcriptText?.split("\n\n")?.filter { !it.startsWith(USER_LINE) }?.map { partPictures(it).first }?.filter { it.isNotBlank() }
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
         override fun stopRecordingVoice() = voiceRecorder.enrollment.end()
         override fun openWakeWord() = wakeWords.open(_state.value.wakeSensitivity)

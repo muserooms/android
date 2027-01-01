@@ -23,6 +23,7 @@ internal interface AppBadges {
  */
 internal class PhoneNoticesCard(
     private val activity: Activity, private val cards: MuseCards, private val scope: CoroutineScope, private val badges: AppBadges,
+    private val notices: PhoneNotices,
 ) {
     fun show() {
         val card = cards.card(680)
@@ -34,27 +35,27 @@ internal class PhoneNoticesCard(
         fun note(text: String) = cl.note(text)
         fun entry(title: String, detail: String, trailing: View, trailingW: Int, leading: View? = null) =
             cl.entry(title, detail, trailing, trailingW, leading)
-        val apps = PhoneNotices.apps.value
+        val apps = notices.apps.value
         val appRows = mutableListOf<View>()
 
         heading(activity.getString(R.string.dialog_phone_notices_heading_show))
         val allSwitch = activity.museSwitch(activity.getString(R.string.dialog_phone_notices_all)) { on ->
-            PhoneNotices.setEnabled(on)
+            notices.setEnabled(on)
             appRows.forEach { it.alpha = if (on) 1f else 0.4f }
         }
-        allSwitch.isChecked = PhoneNotices.enabled.value
+        allSwitch.isChecked = notices.enabled.value
         entry(activity.getString(R.string.dialog_phone_notices_all), "", allSwitch, card.s(90))
 
         heading(activity.getString(R.string.dialog_phone_notices_heading_apps))
         if (apps.isEmpty()) {
             // The hint about sharing only until the iPhone has shared once.
-            note(activity.getString(if (PhoneNotices.everShared()) R.string.dialog_phone_notices_none_yet else R.string.dialog_phone_notices_none))
+            note(activity.getString(if (notices.everShared()) R.string.dialog_phone_notices_none_yet else R.string.dialog_phone_notices_none))
         } else {
             note(activity.getString(R.string.dialog_phone_notices_lead))
-            val icons = PhoneNotices.icons.value
+            val icons = notices.icons.value
             val shown = mutableMapOf<String, FrameLayout>()
             apps.forEach { app ->
-                val sw = activity.museSwitch(app.name) { on -> PhoneNotices.setAppOn(app.id, on) }
+                val sw = activity.museSwitch(app.name) { on -> notices.setAppOn(app.id, on) }
                 sw.isChecked = app.on
                 val badge = badges.badge(app.id, app.name, icons[app.id], 18, card.s(8).toFloat())
                 shown[app.id] = badge
@@ -63,7 +64,7 @@ internal class PhoneNoticesCard(
             }
             // Icons that arrive while the list is open take their place.
             val watch = scope.launch {
-                PhoneNotices.icons.collect { got ->
+                notices.icons.collect { got ->
                     shown.forEach { (id, b) ->
                         val bmp = got[id] ?: return@forEach
                         badges.fill(b, bmp)
@@ -71,7 +72,7 @@ internal class PhoneNoticesCard(
                 }
             }
             card.dialog.setOnDismissListener { watch.cancel() }
-            PhoneNotices.loadIcons(apps.map { it.id })
+            notices.loadIcons(apps.map { it.id })
             appRows.forEach { it.alpha = if (allSwitch.isChecked) 1f else 0.4f }
         }
 

@@ -48,13 +48,13 @@ internal class OwnerPhone(
     private val prefs: () -> SharedPreferences?,
     private val mic: MicLoan,
     private val volume: CallVolume,
+    /** What the phone notifies of. */
+    private val notices: PhoneNotices,
     private val room: Room,
 ) : AskedPhone {
     /** The conversation with Muse, as the phone needs it. */
     interface Room {
         val inTalk: Boolean
-        /** What Muse said and wrote in the conversation that is open now; null with none open. */
-        fun museLines(): List<String>?
         /** Starts one inside a phone call. */
         fun startTalk(): Boolean
         /** Opens what hears the wake word in a phone call; throws when it cannot run. */
@@ -81,6 +81,7 @@ internal class OwnerPhone(
         override fun stopRecordingVoice() = room.stopRecordingVoice()
         override fun hangUp(reason: String, expectedCall: Long?) = room.hangUp(reason, expectedCall)
         override fun stopVoice() = room.stopVoice()
+        override fun ringing(on: Boolean) = notices.setRinging(on)
         override fun quiet(busy: Boolean) { this@OwnerPhone.quiet?.follow(busy) }
     })
     val recordings = PhoneRecordings(scope, _state, prefs, context, { echo != null }, lost = { echo?.recording = false })
@@ -93,11 +94,11 @@ internal class OwnerPhone(
 
     fun start(ctx: Context) {
         watcher = PhoneWatcher(ctx, onEvent = chosen::onConnection).also { it.start() }
-        PhoneNotices.initialize(ctx, room::museLines)
+        notices.start()
         val main = Handler(Looper.getMainLooper())
         val later: (Long, () -> Unit) -> Unit = { ms, step -> main.postDelayed(step, ms) }
         val sources = CallSources(_state, SystemClock::elapsedRealtime, System::currentTimeMillis, later,
-            { echo?.recording == true }, { PhoneNotices.keep(it.toEntry()) }, calls::follow)
+            { echo?.recording == true }, { notices.keep(it.toEntry()) }, calls::follow)
         onNoticed = { calls -> main.post { sources.noticed(calls) } }
         echo = EchoPhone.install(ctx, volume, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
             main.post { sources.line(now, muted) }
@@ -108,8 +109,8 @@ internal class OwnerPhone(
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },
             onLink = { ancs?.onLeLink() })
-        ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), { PhoneNotices.add(it.toNotice()) }, { PhoneNotices.remove(iPhoneNoticeId(it)) }, { n -> main.post { sources.seen(n) } },
-            wantsNews = PhoneNotices::wanted, leUp = { signal?.up == true })
+        ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), { notices.add(it.toNotice()) }, { notices.remove(iPhoneNoticeId(it)) }, { n -> main.post { sources.seen(n) } },
+            wantsNews = notices::wanted, leUp = { signal?.up == true }, onShared = notices::markShared)
         chosen.restore()
         recordings.restore()
     }
@@ -158,7 +159,7 @@ internal class OwnerPhone(
         override fun follow(address: String?, connected: Boolean) {
             ancs?.follow(address, connected)
             signal?.follow(address, connected)
-            if (!connected) PhoneNotices.gone(NoticeSource.IPHONE)
+            if (!connected) notices.gone(NoticeSource.IPHONE)
         }
         override fun wentAway() = room.hangUp("phone_away")
     }

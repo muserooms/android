@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.notice.PhoneNotices
 
 /**
  * Keeps a link to the set phone while it is connected, and reports what an iPhone says: its calls
@@ -18,13 +17,15 @@ import io.github.muserooms.notice.PhoneNotices
 internal class AncsClient(
     context: Context,
     calls: AncsCalls,
-    onNews: (PhoneNotice) -> Unit = {},
-    onGone: (Int) -> Unit = {},
+    onNews: (PhoneNotice) -> Unit,
+    onGone: (Int) -> Unit,
     /** Everything the phone said about a call, to keep. */
-    onCallSeen: (PhoneNotice) -> Unit = {},
-    wantsNews: () -> Boolean = { false },
+    onCallSeen: (PhoneNotice) -> Unit,
+    wantsNews: () -> Boolean,
     /** Whether the phone has an LE link now. */
-    leUp: () -> Boolean = { false },
+    leUp: () -> Boolean,
+    /** The iPhone shares its notifications with this device. */
+    onShared: () -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     /** The last few things that happened, for dumpsys: the log drops lines when the app logs a lot. */
@@ -36,7 +37,7 @@ internal class AncsClient(
         override fun cancel(step: Runnable) = main.removeCallbacks(step)
     }
 
-    private val link = AncsLink(AncsBluetooth(context, main)::phone, clock, leUp, ::note, PhoneNotices::markShared,
+    private val link = AncsLink(AncsBluetooth(context, main)::phone, clock, leUp, ::note, onShared,
         calls, onNews, onGone, onCallSeen, wantsNews)
 
     /** Never a name or a message. */

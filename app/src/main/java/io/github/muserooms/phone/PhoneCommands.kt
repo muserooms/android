@@ -13,7 +13,7 @@ import org.json.JSONObject
 
 /** What Muse can ask of the owner's iPhone: its notifications, calls and contacts. The owner is asked first ([MuseReadGate]). */
 internal object PhoneCommands {
-    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
+    fun commands(guard: () -> Unit, context: () -> Context?, phone: AskedPhone, notices: PhoneNotices, sendRecording: suspend (Int) -> JSONObject): List<Command> = listOf(
         Command(
             name = "phone.notifications",
             description = "List the owner's iPhone notifications of the last week that the Echo Show kept, newest first: time, minutes_ago, " +
@@ -28,7 +28,7 @@ internal object PhoneCommands {
         ) { params ->
             guard()
             val limit = (params.opt("limit") as? Number)?.toInt()?.coerceIn(1, 200) ?: 20
-            PhoneNotices.listForMuse(limit)
+            notices.listForMuse(limit)
         },
         Command(
             name = "phone.calls",
@@ -48,7 +48,7 @@ internal object PhoneCommands {
         ) { params ->
             guard()
             val kind = params.optString("kind").trim().uppercase()
-            PhoneLists.calls(context(), if (kind.isEmpty()) null else ASKED_KINDS.firstOrNull { it.name == kind }
+            PhoneLists.calls(context(), notices, if (kind.isEmpty()) null else ASKED_KINDS.firstOrNull { it.name == kind }
                 ?: throw CommandFailure("invalid_params", "kind is answered, missed or outgoing"),
                 params.optString("query").trim().take(40), (params.opt("limit") as? Number)?.toInt()?.coerceIn(1, 100) ?: 20)
         },

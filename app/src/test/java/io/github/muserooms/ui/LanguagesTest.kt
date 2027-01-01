@@ -10,6 +10,7 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.service.ScreenControls
 import io.github.muserooms.talk.pictures.ChatPictures
 import io.github.muserooms.ui.browser.PageDialogs
@@ -68,7 +69,7 @@ class LanguagesTest(private val language: String, qualifier: String) {
             override fun badge(app: String, name: String, icon: Bitmap?, letterSize: Int, radius: Float) = FrameLayout(screen.activity)
             override fun fill(badge: FrameLayout, icon: Bitmap) = Unit
         }
-        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null })) {}
+        val controls = ScreenControls(app.state, app, app, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }) {}
         val settings = SettingsScreen(screen.activity, screen.geo, scope, host, controls, cards, SettingsPickers(screen.activity, scope, controls, cards),
             TokenDialog(screen.activity, app, cards), gate, pin, RestTime(FakePrefs()), badges)
         val view = settings.build().also { it.visibility = View.VISIBLE; screen.show(it) }

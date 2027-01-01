@@ -3,6 +3,7 @@ package io.github.muserooms.command
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.FakeAskedPhone
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.wake.VoiceRecorder
@@ -17,6 +18,7 @@ internal fun testFeatures() = Features.of(FakeHome())
 internal class FakeHome(private val wakeWords: WakeWords = WakeWords({ null }), private val onRan: (String) -> Unit = {}) : FeatureHome {
     override val volume = CallVolume({ null })
     override val phone = FakeAskedPhone()
+    override val notices = PhoneNotices({ null }) { null }
     override val wakeWord = WakeWordSetup(VoiceRecorder({ null }, EarconPlayer { 1f }), wakeWords, object : WakeWordSetup.Room {
         override val readyToRecord = false
         override fun record(lines: List<VoiceEnrollment.Line>) = false

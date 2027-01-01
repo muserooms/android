@@ -60,6 +60,7 @@ class StandbyScreenTest {
         override var ringShown = false
         override val pageOpen = false
         override val wakeUnreadable = false
+        override val notices = PhoneNotices({ null }) { null }
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"
@@ -231,16 +232,12 @@ class StandbyScreenTest {
     @Test
     fun `the phone's notices show only where they are allowed`() {
         val notice = PhoneNotice(1, "com.example.app", "Example", "Alex", "See you at ten").toNotice()
-        try {
-            standby.follow(scope)
-            PhoneNotices.sample(notice); screen.settle()
-            assertTrue(standby.noticeSide != null)
-            allowed = false
-            standby.renderNotices(); screen.pass(1_000)
-            assertEquals(null, standby.noticeSide)
-        } finally {
-            PhoneNotices.remove(notice.id)
-        }
+        standby.follow(scope)
+        host.notices.sample(notice); screen.settle()
+        assertTrue(standby.noticeSide != null)
+        allowed = false
+        standby.renderNotices(); screen.pass(1_000)
+        assertEquals(null, standby.noticeSide)
     }
 
     private companion object {

@@ -13,18 +13,19 @@ import org.json.JSONObject
 
 /** What Muse may ask of the owner's phone; the phone itself is [OwnerPhone]. [sendRecording] sends the recording of a call by its number (1: the latest) to Muse. */
 internal class PhoneFeature(
-    private val phone: () -> AskedPhone, private val sendRecording: suspend (LinkSession, Int) -> JSONObject,
+    private val phone: () -> AskedPhone, private val notices: () -> PhoneNotices,
+    private val sendRecording: suspend (LinkSession, Int) -> JSONObject,
 ) : Feature {
     override val topic = "phone"
     override fun guide() = PhoneGuide.GUIDE
     override fun commands(scope: FeatureScope) =
-        PhoneCommands.commands(scope.checkPaired, scope.context, phone()) { sendRecording(scope.session, it) } +
+        PhoneCommands.commands(scope.checkPaired, scope.context, phone(), notices()) { sendRecording(scope.session, it) } +
             RecordingCommands.commands(scope.checkPaired, phone())
     override val quickSteps get() = listOf(QuickStep("phone.hang_up", inPhrases = false))
     override fun ownerFiles(filesDir: File) =
         listOf(PhoneNotices.LOG_FILE, PhoneNotices.PLAIN_LOG_FILE, AppIcons.FOLDER).map { File(filesDir, it) }
     override suspend fun forgetOwner(context: Context) = forgetEach(
-        { PhoneNotices.forgetOwner() },
+        { notices().forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
         { phone().echo?.recording = false },
         // Not skipped when they cannot be reached: it is tried again.

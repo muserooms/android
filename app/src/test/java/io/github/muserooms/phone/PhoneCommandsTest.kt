@@ -8,6 +8,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.calls.PastCall
 import io.github.muserooms.run
 import java.time.ZoneOffset
@@ -32,8 +33,9 @@ class PhoneCommandsTest {
     }
     private var paired = true
     private val sent = mutableListOf<Int>()
+    private val notices = PhoneNotices({ null }) { null }
     private val commands = PhoneCommands.commands(
-        { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }, FakeAskedPhone(),
+        { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }, { app }, FakeAskedPhone(), notices,
     ) { number -> sent += number; JSONObject() }
 
     @After fun forget() = MuseReadGate.forgetOwner()
@@ -49,7 +51,7 @@ class PhoneCommandsTest {
     }
 
     @Test fun theCallHistoryNeedsTheOwnersYes() = runBlocking {
-        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneLists.calls(app, null, "", 20) } }
+        val asked = async(start = CoroutineStart.UNDISPATCHED) { runCatching { PhoneLists.calls(app, notices, null, "", 20) } }
         val question = MuseReadGate.question.value!!
         assertEquals(MuseReads.CALLS, question.what)
         question.answer(OwnerAsk.Answer.DENY)

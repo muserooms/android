@@ -2,6 +2,7 @@ package io.github.muserooms.command
 
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.wake.WakeWordSetup
 import org.json.JSONObject
@@ -12,6 +13,8 @@ internal interface FeatureHome {
     val volume: CallVolume
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone
+    /** What the owner's phone notifies of. */
+    val notices: PhoneNotices
     /** The setup of a wake word of the owner's own. */
     val wakeWord: WakeWordSetup
     /** Sends the recording of the phone call [number] (1: the latest) to Muse. */

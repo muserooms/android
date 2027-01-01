@@ -21,20 +21,23 @@ import org.json.JSONObject
  * ([ShownNotices]), the log for Muse ([KeptNotices]) and the apps the owner chooses from ([NoticedApps]). What the owner turned
  * off is neither shown nor kept. Another source hands its own in as a [Notice] too.
  */
-internal object PhoneNotices {
-    const val LOG_FILE = "phone_notices.sealed"
-    /** From before it was encrypted. */
-    const val PLAIN_LOG_FILE = "phone_notices.json"
+internal class PhoneNotices(
+    private val context: () -> Context?,
+    /** What Muse said and wrote in the conversation that is open now; null with none open. */
+    museLines: () -> List<String>?,
+) {
+    companion object {
+        const val LOG_FILE = "phone_notices.sealed"
+        /** From before it was encrypted. */
+        const val PLAIN_LOG_FILE = "phone_notices.json"
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var context: Context? = null
-    /** What Muse said and wrote in the conversation that is open now; null with none open. */
-    @Volatile private var museLines: () -> List<String>? = { null }
 
     private val chosen = NoticedApps()
     private val kept = KeptNotices(scope)
-    private val screen = ShownNotices({ museLines() }, onShown = { appIcons.load(it.app) })
-    private val appIcons = AppIcons(scope, { context?.let { File(it.filesDir, AppIcons.FOLDER) } })
+    private val screen = ShownNotices(museLines, onShown = { appIcons.load(it.app) })
+    private val appIcons = AppIcons(scope, { context()?.let { File(it.filesDir, AppIcons.FOLDER) } })
 
     val shown: StateFlow<List<Notice>> = screen.shown
     val apps: StateFlow<List<NoticedApps.App>> = chosen.apps
@@ -42,11 +45,10 @@ internal object PhoneNotices {
     /** Icons loaded so far, by [NoticeApp.key]. */
     val icons: StateFlow<Map<String, Bitmap>> = appIcons.loaded
 
-    fun initialize(ctx: Context, museLines: () -> List<String>?) {
-        if (context != null) return
-        this.museLines = museLines
-        context = ctx.applicationContext
-        chosen.load(ctx.applicationContext)
+    /** Reads what was kept, once the app has a context. */
+    fun start() {
+        val ctx = context() ?: return
+        chosen.load(ctx)
         kept.load(SealedFile(File(ctx.filesDir, LOG_FILE), File(ctx.filesDir, PLAIN_LOG_FILE), AndroidKeystoreSealer("muserooms-notices")))
     }
 

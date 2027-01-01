@@ -1,7 +1,6 @@
 package io.github.muserooms.phone
 
 import android.util.Log
-import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
@@ -46,6 +45,8 @@ internal class OwnerCalls(
         fun hangUp(reason: String, expectedCall: Long? = null)
         /** Stops Muse's recorded voice. */
         fun stopVoice()
+        /** The phone rings, or does not any more. */
+        fun ringing(on: Boolean)
         /** The owner is busy with the phone, or free again: the music follows. */
         fun quiet(busy: Boolean)
     }
@@ -101,7 +102,7 @@ internal class OwnerCalls(
     fun follow(calls: PhoneCalls) {
         if (calls == _state.value.phoneCalls) return
         _state.update { it.copy(phoneCalls = calls) }
-        PhoneNotices.setRinging(calls.ringing != null)
+        room.ringing(calls.ringing != null)
         if (calls.busy) room.stopRecordingVoice()
         room.quiet(calls.busy)
         // The phone call is the owner's: Muse stops, and the room's microphone stops sending. Not when the

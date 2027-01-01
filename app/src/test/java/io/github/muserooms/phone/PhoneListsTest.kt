@@ -13,6 +13,7 @@ import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.calls.PastCall
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -32,6 +33,7 @@ import org.robolectric.shadows.ShadowContentResolver
 @RunWith(RobolectricTestRunner::class)
 class PhoneListsTest {
     private val app: Application = RuntimeEnvironment.getApplication()
+    private val notices = PhoneNotices({ app }) { null }
     private val calls = mutableListOf<Array<Any?>>()
     private val contacts = mutableListOf<Array<Any?>>()
 
@@ -58,7 +60,7 @@ class PhoneListsTest {
     fun forget() = MuseReadGate.forgetOwner()
 
     private fun call(minutesAgo: Long, type: Int, number: String?) { calls += arrayOf(System.currentTimeMillis() - minutesAgo * 60_000, type, number) }
-    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneLists.calls(app, kind, query, 20) }
+    private fun history(kind: PastCall.Kind? = null, query: String = "") = runBlocking { PhoneLists.calls(app, notices, kind, query, 20) }
     private fun JSONObject.each(key: String) = getJSONArray("calls").let { a -> List(a.length()) { a.getJSONObject(it).optString(key) } }
 
     @Test
