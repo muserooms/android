@@ -1,7 +1,6 @@
 package io.github.muserooms.music
 
 import android.graphics.Bitmap
-import io.github.muserooms.music.bluetooth.BluetoothMusic
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 
@@ -24,7 +23,7 @@ internal interface MusicPlayer {
     /** Counts what the owner or Muse did with the music here, to see whether they did since. */
     val orders: Int
 
-    /** Runs a media command; null when there is no music to control ([MusicCommands.execute]). */
+    /** Runs a media command; null when there is no music to control, so that the caller can turn to another player on the device. */
     fun execute(name: String, params: JSONObject): JSONObject?
     /** Shows the player for [ms] (its usual time when null), in a conversation too. False when there is no music to show. */
     fun showPlayer(ms: Long? = null): Boolean
@@ -39,6 +38,3 @@ internal interface MusicPlayer {
     fun pauseForPhone(): Boolean
     fun resumeAfterPhone()
 }
-
-/** The player in use. The phone's music over Bluetooth is the only one so far. */
-internal object Music : MusicPlayer by BluetoothMusic

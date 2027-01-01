@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import io.github.muserooms.base.MainSteps
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.music.MusicAsked
-import io.github.muserooms.music.MusicCommands
+import io.github.muserooms.music.MusicFade
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicPreview
 import io.github.muserooms.music.MusicState
@@ -34,7 +34,7 @@ internal class PhoneMusic(
         /** A phone call is on. */
         val onPhone: Boolean
         val link: MusicRenewal.Link?
-        val fade: MusicOrders.Fade
+        val fade: MusicFade
         /** Reads the cover art at [uri] off the main thread, and gives it to [done] on it. */
         fun loadArt(uri: String, done: (Bitmap?) -> Unit)
     }

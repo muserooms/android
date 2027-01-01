@@ -9,7 +9,6 @@ import io.github.muserooms.music.bluetooth.MusicBinding
 import io.github.muserooms.music.bluetooth.MusicControls
 import io.github.muserooms.music.bluetooth.MusicEvents
 import io.github.muserooms.music.bluetooth.MusicFolders
-import io.github.muserooms.music.bluetooth.MusicOrders
 import io.github.muserooms.music.bluetooth.MusicReading
 import io.github.muserooms.music.bluetooth.MusicRenewal
 import io.github.muserooms.music.bluetooth.MusicSession
@@ -102,7 +101,7 @@ internal class FakeBinding(private val player: FakeSession?) : MusicBinding {
 }
 
 /** The Echo Show, with an iPhone that a test plays the part of. */
-internal class FakeDevice(private val steps: FakeSteps) : PhoneMusic.Device, MusicOrders.Fade, MusicRenewal.Link {
+internal class FakeDevice(private val steps: FakeSteps) : PhoneMusic.Device, MusicFade, MusicRenewal.Link {
     val player = FakeSession()
     /** Every connection made so far. */
     val bindings = mutableListOf<FakeBinding>()
@@ -112,7 +111,7 @@ internal class FakeDevice(private val steps: FakeSteps) : PhoneMusic.Device, Mus
     override var streaming: Boolean? = null
     override var onPhone = false
     override val link: MusicRenewal.Link get() = this
-    override val fade: MusicOrders.Fade get() = this
+    override val fade: MusicFade get() = this
     /** How long the music takes to fade. */
     var fadeMs = 0L
     private var fading: Runnable? = null

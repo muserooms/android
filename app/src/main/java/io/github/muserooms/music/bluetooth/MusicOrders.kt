@@ -1,7 +1,7 @@
 package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.music.MusicAsked
-import io.github.muserooms.music.MusicCommands
+import io.github.muserooms.music.MusicFade
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,21 +16,13 @@ internal class MusicOrders(
     private val session: () -> MusicSession?,
     private val asked: MusicAsked,
     private val renewal: MusicRenewal,
-    private val fade: Fade,
+    private val fade: MusicFade,
     /** Has the screen show this playback until the phone says so. */
     private val expect: (String) -> Unit,
     /** Whether the music sounds, or null when that cannot be told. */
     private val streaming: () -> Boolean?,
     private val now: () -> Long,
 ) {
-    /** The music's volume, going down to nothing. */
-    interface Fade {
-        /** Fades the music out, then runs [stop], which stops the player; [playing] tells when it did. */
-        fun out(playing: () -> Boolean, stop: () -> Unit)
-        /** No fade may stop the music or keep it down. */
-        fun cancel()
-    }
-
     /** Counts what the owner or Muse did with the music here, to see whether they did since. */
     @Volatile var count = 0
         private set

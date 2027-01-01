@@ -9,6 +9,7 @@ import android.os.SystemClock
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.music.MusicFade
 import io.github.muserooms.music.MusicPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,7 @@ internal object BluetoothMusic : MusicPlayer {
         override val streaming get() = sound?.streaming
         override val onPhone get() = CallVolume.mutedForPhone
         override val link get() = BluetoothMusic.link
-        override val fade = object : MusicOrders.Fade {
+        override val fade = object : MusicFade {
             override fun out(playing: () -> Boolean, stop: () -> Unit) {
                 val ctx = context ?: return stop()
                 CallVolume.fadeOut(ctx, playing, stop)

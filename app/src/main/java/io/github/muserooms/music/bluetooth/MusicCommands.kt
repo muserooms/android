@@ -1,8 +1,9 @@
-package io.github.muserooms.music
+package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.music.bluetooth.MusicOrders
-import io.github.muserooms.music.bluetooth.MusicSession
+import io.github.muserooms.music.MusicAsked
+import io.github.muserooms.music.MusicModel
+import io.github.muserooms.music.MusicState
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 
