@@ -18,6 +18,7 @@ import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -163,6 +164,27 @@ class MuseLinkTest {
         assertEquals("user", state.value.pairedUsername)
         assertFalse(state.value.vmUnreachable)
         assertEquals("vm-2", links.cachedVmTarget?.vmId)
+    }
+
+    /** The service refreshed it meanwhile: nothing is sent, and the next call looks its VM up with the new token. */
+    @Test fun aTokenRefreshedMeanwhileDropsTheVmKeptWithTheOldOne() {
+        val old = store.loadPairing()!!
+        store.unpair()
+        store.saveNewPairing(old.copy(refreshToken = "newer"))
+        links.cacheVmTarget("owner", "vm", "token", "localhost")
+        assertEquals(true to 200, runBlocking { link.rotateToken(old) })
+        assertNull(links.cachedVmTarget)
+        assertEquals("still paired", emptyList<String>(), room.calls)
+    }
+
+    @Test fun theTokenOfTheLastOwnerIsNotRefreshed() {
+        val last = store.loadPairing()!!
+        store.unpair()
+        store.saveNewPairing(testPairing("next-owner"))
+        links.cacheVmTarget("next-owner", "vm", "token", "localhost")
+        assertEquals(false to null, runBlocking { link.rotateToken(last) })
+        assertEquals("vm", links.cachedVmTarget?.vmId)
+        assertEquals(emptyList<String>(), room.calls)
     }
 
     @Test fun whyItWaitsIsSaidToWhomItConcerns() {
