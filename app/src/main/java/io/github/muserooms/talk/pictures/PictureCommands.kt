@@ -21,7 +21,7 @@ internal class PictureCommands(
                 "It takes the picture you put in the chat, which already shows among the captions: do not send it again, and do not use display.set_scene, " +
                 "which replaces the background of your room. The Echo Show does plain requests itself; the result then just says what shows. " +
                 "Either way keep it short, like はい: the owner sees it. Say more about the picture, or about what you did, only when asked.",
-            optional = mapOf("action" to Parameter(JsonType.STRING, "open (default): the newest picture; next, previous or close.")),
+            optional = mapOf("action" to Parameter(JsonType.STRING, "open (default): the first of the pictures you sent last; next, previous or close.")),
         ) { params ->
             guard()
             run(params.optString("action", "open").trim().lowercase().ifEmpty { "open" })

@@ -17,13 +17,13 @@ class PictureCommandsTest {
     private fun come() = pictures.have(listOf("a", "b", "c").map { ChatMedia(it, ChatMedia.Kind.IMAGE, it, "The $it") })
 
     @Test
-    fun `Muse opens the newest, goes through them and closes`() {
+    fun `Muse opens the first, goes through them and closes`() {
         come()
-        assertEquals(mapOf("full_screen" to true, "pictures" to 3, "shown" to 3, "title" to "The c"), muse.told("open"))
-        muse.run("previous")
-        assertEquals("b", shown)
+        assertEquals(mapOf("full_screen" to true, "pictures" to 3, "shown" to 1, "title" to "The a"), muse.told("open"))
         muse.run("next")
-        assertEquals("c", shown)
+        assertEquals("b", shown)
+        muse.run("previous")
+        assertEquals("a", shown)
         assertEquals(mapOf("full_screen" to false, "pictures" to 3), muse.told("close"))
     }
 
@@ -32,13 +32,13 @@ class PictureCommandsTest {
     fun `what the screen did by itself is not done twice`() {
         come()
         pictures.take("全画面で")
-        pictures.take("前")
+        pictures.take("次")
         now += 5_000
-        assertEquals(2, muse.run("previous").getInt("shown"))
+        assertEquals(2, muse.run("next").getInt("shown"))
         assertEquals("b", shown)
         now += 15_000
-        muse.run("previous")
-        assertEquals("a", shown)
+        muse.run("next")
+        assertEquals("c", shown)
     }
 
     @Test
