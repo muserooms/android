@@ -22,7 +22,6 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import io.github.muserooms.room.SpaceControls
 import java.util.WeakHashMap
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 
@@ -41,8 +40,6 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         fun leaveFull()
         /** All pages are gone; [url] is the one to open again, or null when it should not be. */
         fun crashed(url: String?)
-        /** [site] wants to play a protected video; [answer] is given once, unless the job returned is cancelled. */
-        fun askToPlay(site: String, answer: (Boolean) -> Unit): Job?
         /** Shows a page's own [question]; returns what takes it away, or null when it cannot be shown. */
         fun ask(question: PageQuestion): (() -> Unit)?
     }
@@ -50,8 +47,6 @@ internal class WebPages(private val context: Context, private val place: FrameLa
     private val stack = ArrayList<WebView>()
     private val shown: WebView? get() = stack.lastOrNull()
     private val identities = WeakHashMap<WebView, SiteIdentity>()
-    /** The videos that wait for the owner's answer. */
-    private val videos = HashMap<PermissionRequest, Pair<WebView, Job?>>()
     /** What takes away the question a page waits for. */
     private val questions = HashMap<WebView, () -> Unit>()
     /** Whether the page shown is still loading. */
@@ -131,7 +126,6 @@ internal class WebPages(private val context: Context, private val place: FrameLa
 
     private fun discard(view: WebView) {
         stack.remove(view)
-        forgetVideos { it === view }
         questions[view]?.invoke()
         place.removeView(view)
         view.stopLoading()
@@ -154,7 +148,6 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         host.leaveFull()
         stack.forEach { place.removeView(it); it.destroy() }
         stack.clear()
-        forgetVideos { true }
         dropQuestions()
         loading = false
         asked.toList().also { asked.clear() }.forEach { it(null) }
@@ -175,23 +168,6 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         val drop = if (view in stack) host.ask(question) else null
         if (drop == null) question.answer(null) else questions[view] = drop
         return true
-    }
-
-    private fun forgetVideos(of: (WebView) -> Boolean) {
-        videos.filterValues { of(it.first) }.forEach { (request, asked) -> videos -= request; asked.second?.cancel() }
-    }
-
-    /** Only a protected video, and only for a site whose name is certain. Never the camera or the microphone. */
-    private fun decide(view: WebView, request: PermissionRequest) {
-        val site = request.origin.takeIf { it.scheme == "https" }?.host
-        if (site == null || PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID !in request.resources) return request.deny()
-        var now: Boolean? = null
-        val job = host.askToPlay(site) { yes ->
-            now = yes
-            videos -= request
-            if (yes) request.grant(arrayOf(PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID)) else request.deny()
-        }
-        if (now == null) videos[request] = view to job
     }
 
     private fun newWebView(): WebView = WebView(context).apply {
@@ -259,9 +235,11 @@ internal class WebPages(private val context: Context, private val place: FrameLa
             override fun onCloseWindow(window: WebView) {
                 if (stack.size > 1 && stack.last() === window) pop()
             }
-            // No camera or microphone for the web page; the device's own call handles voice.
-            override fun onPermissionRequest(request: PermissionRequest) = decide(this@apply, request)
-            override fun onPermissionRequestCanceled(request: PermissionRequest) { videos.remove(request)?.second?.cancel() }
+            // A video protected against copying may play. Never the camera or the microphone: the device's own call handles voice.
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val video = PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+                if (video in request.resources) request.grant(arrayOf(video)) else request.deny()
+            }
             override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult) = ask(view, PageQuestion.Kind.ALERT, url, message, result)
             override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult) = ask(view, PageQuestion.Kind.CONFIRM, url, message, result)
             override fun onJsPrompt(view: WebView, url: String?, message: String?, defaultValue: String?, result: JsPromptResult) =

@@ -5,7 +5,6 @@ import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
-import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.room.WidgetHosts
@@ -17,7 +16,6 @@ import io.github.muserooms.ui.looksLike
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -124,40 +122,6 @@ class OwnerQuestionsTest {
         for (what in listOf(MuseReads.NEARBY, MuseReads.LIGHT)) assertEquals(what.name, 2, asked.filter { it.first == what }.distinct().size)
         questions.askMuseReads(null)
         assertNull(screen.dialog)
-    }
-
-    @Test
-    fun `a site's protected video is asked for by its name, and a no for the PIN pad is a no`() {
-        val question = ProtectedVideo.Question("video.example.com")
-        questions.askProtectedVideo(question); screen.settle()
-        assertTrue(screen.texts().toString(), screen.texts().any { "video.example.com" in it })
-        assertEquals(emptyList<String>(), screen.cutOff())
-        screen.dialog!!.looksLike("ask-protected-video")
-        pin.set("1234")
-        screen.tap("今後も許可"); screen.tap("キャンセル")
-        assertEquals(OwnerAsk.Answer.DENY, runBlocking { question.awaitAnswer(1) })
-        questions.askProtectedVideo(null)
-        assertNull(screen.dialog)
-    }
-
-    @Test
-    fun `a site allowed from now on can be taken back`() {
-        val card = VideoSitesCard(screen.activity, MuseCards(screen.activity, screen.geo.scale) {})
-        ProtectedVideo.load(screen.activity.getSharedPreferences("browser", 0))
-        try {
-            card.show(); screen.settle()
-            assertTrue(screen.texts().toString(), "再生を許可したサイトはありません。" in screen.texts())
-            screen.tap("閉じる")
-            val ask = scope.async(Dispatchers.Default) { ProtectedVideo.mayPlay("video.example.com") }
-            screen.until { ProtectedVideo.question.value != null }
-            ProtectedVideo.question.value!!.answer(OwnerAsk.Answer.ALWAYS)
-            screen.until { ask.isCompleted }
-            card.show(); screen.settle()
-            screen.dialog!!.looksLike("video-sites")
-            screen.tap("取り消す")
-            assertEquals(emptySet<String>(), ProtectedVideo.always.value)
-            assertTrue("毎回確認" in screen.texts())
-        } finally { ProtectedVideo.forgetOwner() }
     }
 
     /** One widget that asks for two hosts, and the answers it got. */

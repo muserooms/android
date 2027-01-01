@@ -11,7 +11,6 @@ import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerAsk
-import io.github.muserooms.ask.ProtectedVideo
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.Sensors
 import io.github.muserooms.room.WidgetControls
@@ -23,7 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The questions with three answers: what Muse may read, the hosts a widget may reach, and the sites that may play protected videos.
+ * The questions with three answers: what Muse may read, and the hosts a widget may reach.
  * [pickerOpen]: a list of the settings shows; [onAsked]: a question came up.
  */
 internal class OwnerQuestions(
@@ -32,23 +31,6 @@ internal class OwnerQuestions(
 ) {
     private var readsDialog: Dialog? = null
     private var hostsDialog: Dialog? = null
-    private var videoDialog: Dialog? = null
-
-    /** A site in the browser wants to play a protected video. The card goes when the question does. */
-    fun askProtectedVideo(question: ProtectedVideo.Question?) {
-        pad.drop(question)
-        videoDialog?.dismiss()
-        videoDialog = null
-        if (question == null) return
-        lateinit var dialog: Dialog
-        dialog = ownerQuestion(activity.getString(R.string.dialog_protected_video_title), activity.getString(R.string.dialog_protected_video_lead, question.site),
-            extra = { card ->
-                activity.label(activity.getText(R.string.dialog_protected_video_note), card.s(17)).apply { gravity = Gravity.START; setTextColor(0x99FFFFFF.toInt()) }
-            },
-            onDismiss = { if (videoDialog === dialog) videoDialog = null; askWidgetHosts() },
-            question = question, onPinCancel = { question.answer(OwnerAsk.Answer.DENY) }) { question.answer(it) }
-        videoDialog = dialog
-    }
 
     /**
      * Muse wants to read the iPhone's notices, calls or contacts: the owner says yes this time, yes for good, or no,
@@ -124,7 +106,7 @@ internal class OwnerQuestions(
         val st = state.value
         // It has time: not into a rest that the owner chose, but once they are back.
         if (st.callFace != null || st.resting && !st.restListens) return
-        if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || videoDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return
+        if (hostsDialog?.isShowing == true || readsDialog?.isShowing == true || CallOut.card.value != null || pickerOpen() || pad.isOpen) return
         val w = WidgetControls.widgets.value.firstOrNull { it.hosts.pending.isNotEmpty() } ?: return
         val hosts = w.hosts.pending
         lateinit var dialog: Dialog

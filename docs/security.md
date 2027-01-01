@@ -79,7 +79,7 @@ When you ask for it, for example "show me the space" or "open YouTube", the app 
 - Only debug builds keep in memory the last 8 seconds of sound given to the wake word detector. They write it to a file in the app (`cache/mic.wav`) only when asked with `ACTION_MIC_TAP` from ADB. `ACTION_WAKE_TEST` has the detector read a WAV file in the app and returns the score. Both work only in debug builds. Release builds keep no sound.
 - `ACTION_PREVIEW_LOCALE` from ADB sets the app's display language apart from the device setting, for screenshots. It works only in debug builds. Switching restarts the app.
 - Pages cannot use the camera or the microphone.
-- A site may play videos protected against copying (Widevine) only with your permission, asked for each site on the screen. The site can recognize the device by it. "Allow once" lasts until the browser closes, and "Always allow" until you undo it in "Protected video" in the settings or unpair. Only sites on https can ask.
+- Sites in the browser may play videos protected against copying (Widevine) without asking you. A site can recognize the device by it.
 - With desktop sites on, pages are told that the browser is Chrome on a computer. The name of the device is not in it.
 
 ## The avatar's room
