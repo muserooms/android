@@ -34,6 +34,7 @@ import io.github.muserooms.state.MuseBusy
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.ScreenStage
 import io.github.muserooms.ui.browser.Browser
+import io.github.muserooms.ui.full.FullPage
 import io.github.muserooms.ui.call.CallFailureCard
 import io.github.muserooms.ui.call.CallOpening
 import io.github.muserooms.ui.call.CallScreen
@@ -127,6 +128,9 @@ class MainActivity : Activity() {
     private lateinit var setup: SetupScreen
     private lateinit var owners: OwnerScreens
     private lateinit var browser: Browser
+    private lateinit var full: FullPage
+    /** A web page or a picture covers the room. */
+    private val covered get() = browser.isOpen || full.isOpen
     private lateinit var perimeterView: PerimeterFrameView
     private lateinit var banner: ResultBanner
 
@@ -159,15 +163,15 @@ class MainActivity : Activity() {
         override val state get() = app.state.value
         override val callAsked get() = CallOut.card.value != null
         override val covered get() = owners.cover
-        override val pageOpen get() = browser.isOpen
+        override val pageOpen get() = covered
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
-        override val pagePlays get() = browser.isOpen &&
+        override val pagePlays get() = covered &&
             !Music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = VoiceRecorder.enrollment.active
         override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
         override fun setResting(on: Boolean, listens: Boolean) = MuseRoomsRuntime.setResting(on, listens)
-        override fun closePage() = SpaceControls.close()
+        override fun closePage() { full.close(); SpaceControls.close() }
         override fun closeCovers() = owners.closeAll()
     }
     private val rest: RestKeeper = RestKeeper(restHost, SystemClock::elapsedRealtime)
@@ -280,9 +284,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        when (BackStep.of(app.state.value, owners.pinOpen, owners.settingsOpen, browser.panel.visibility == View.VISIBLE)) {
+        when (BackStep.of(app.state.value, owners.pinOpen, owners.settingsOpen, browser.panel.visibility == View.VISIBLE, full.isOpen)) {
             BackStep.CLOSE_PIN -> return owners.closePin()
             BackStep.CLOSE_SETTINGS -> return owners.closeSettings()
+            BackStep.CLOSE_FULL -> return full.close()
             BackStep.PAGE_BACK -> return browser.back()
             BackStep.HANG_UP -> {
                 MuseRoomsRuntime.hangupCall("back_button")
@@ -311,6 +316,7 @@ class MainActivity : Activity() {
         callWidget.destroy()
         owners.release()
         browser.release()
+        full.release()
         room.release()
         videoStage.release()
         clockJob?.cancel()
@@ -399,6 +405,8 @@ class MainActivity : Activity() {
         canvas(ScreenLayer.SETUP, setup.view)
         browser = Browser(this, geo, rest::used)
         layers.add(ScreenLayer.PAGE, browser.panel, whole())
+        full = FullPage(this, geo) { rest.usedAwake(); renderNow() }
+        layers.add(ScreenLayer.FULL, full.view, whole())
         // Muse's mark, top left on every screen; its colour tells online or offline.
         mark = MuseMark(this, markArt) { app.state.value }
         geo.mark.let { layers.add(ScreenLayer.MARK, mark.view, geo.scaledParams(mark.view, it.x, it.y, it.w, it.h)) }
@@ -465,9 +473,9 @@ class MainActivity : Activity() {
     private val standbyHost = object : StandbyHost {
         override val conversing get() = opening.open
         override val ringShown get() = ringCard.shown
-        override val pageOpen get() = browser.isOpen
+        override val pageOpen get() = covered
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
-            homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen)
+            homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs
             get() = rest.lastUsedMs
             set(value) { rest.lastUsedMs = value }
@@ -511,19 +519,20 @@ class MainActivity : Activity() {
     private val ownerHost = object : OwnerHost {
         override fun touched() = rest.used()
         override fun wake() = rest.wakeForQuestion()
-        override fun closePage() = browser.putAway()
+        override fun closePage() { full.close(); browser.putAway() }
         override fun message(text: String) = banner.show(text)
         override fun changed() = renderNow()
     }
 
     /** A call begins: what lies over its card goes, or nobody could see who calls, answer or hang up. */
     private fun uncoverCall() {
+        full.close()
         browser.putAway()
         owners.closeAll()
     }
 
     /** On the home screen a swipe moves the scene from place to place. */
-    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !browser.isOpen && !ringCard.holdsRoom()
+    private fun swipes() = app.state.value.effectiveStage == ScreenStage.STANDBY && !covered && !ringCard.holdsRoom()
 
     /** The microphone is off while Muse speaks, so a tap on the screen is how to cut in. */
     private fun interruptIfSpeaking() {
@@ -558,7 +567,7 @@ class MainActivity : Activity() {
             rootFrame.postDelayed({ renderNow() }, CallOpening.WAIT_MS + 16)
         }
         val plan = ScreenPlan(st, opening.open, stageChanged = st.effectiveStage != lastStage,
-            settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen, callAsked = callAsked) {
+            settingsOpen = owners.settingsOpen, pageOpen = browser.isOpen, fullOpen = full.isOpen, callAsked = callAsked) {
             RoomControls.actionFile("sleep")
         }
         if (plan.stage != ScreenStage.STANDBY || !st.isPaired) owners.dismissPickers()
@@ -579,6 +588,7 @@ class MainActivity : Activity() {
         setup.view.fadeTo(plan.setup)
         still.follow(st.avatarAssets)
         browser.panel.fadeTo(plan.page, ms = 360L)
+        full.view.fadeTo(plan.full, ms = 360L)
         mark.update(st, plan.mark && callWidget.shown == null)
         micHint.update(st)
         // The moment the mic goes off the edge glows red, like the device's own light, then clears.

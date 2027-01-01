@@ -25,6 +25,8 @@ internal enum class ScreenLayer {
     PAGE,
     /** Muse's mark, the hint at the microphone's button and the volume. */
     MARK,
+    /** A picture, or what else has the whole screen: over the mark, as nothing of the room is left then. */
+    FULL,
     NOTICES,
     SETTINGS,
     /** The light around the edge. */

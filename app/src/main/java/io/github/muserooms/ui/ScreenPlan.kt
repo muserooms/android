@@ -12,7 +12,7 @@ import java.io.File
  * Which of the [ScreenLayer]s the screen shows for the state [st].
  *
  * [callOpen]: the conversation has come into view. [stageChanged]: the last plan had another stage.
- * [settingsOpen], [pageOpen]: the owner has the settings, or a page in the browser, open. [callAsked]: a card
+ * [settingsOpen], [pageOpen], [fullOpen]: the owner has the settings, a page in the browser, or something on the whole screen open. [callAsked]: a card
  * asks whether to call someone. [sleepLoop] is Muse's own sleeping clip if it left one.
  */
 internal class ScreenPlan(
@@ -21,6 +21,7 @@ internal class ScreenPlan(
     stageChanged: Boolean = false,
     settingsOpen: Boolean = false,
     pageOpen: Boolean = false,
+    fullOpen: Boolean = false,
     callAsked: Boolean = false,
     sleepLoop: () -> File? = { null },
 ) {
@@ -46,12 +47,14 @@ internal class ScreenPlan(
     val room = !setup
     /** muse.ai covers everything but the call edge; the room pauses underneath. */
     val page = pageOpen && room
+    /** A picture, or what else a feature brings to the whole screen, over all of the room. */
+    val full = fullOpen && room
     /** The settings stay open, unless a conversation has just begun: it takes them away. */
     val settings = settingsOpen && !(stageChanged && stage == ScreenStage.CALL)
     /** The room moves. Settings cover the whole screen; the scene need not decode underneath. */
-    val roomPlays = room && !liveVideo && !page && !settings
+    val roomPlays = room && !liveVideo && !page && !full && !settings
     /** Muse's mark; a widget beside a conversation hides it as well. */
-    val mark = !setup && !page
+    val mark = !setup && !page && !full
     /** The button that ends the conversation; a call's card has its own. */
     val canHangUp = stage == ScreenStage.CALL && st.callPhase != CallPhase.IDLE && !st.museCalling && !st.phoneHeld && !callAsked
 }
