@@ -20,7 +20,9 @@ import io.github.muserooms.phone.OwnerPhone
 import io.github.muserooms.phone.PhoneCommands
 import io.github.muserooms.phone.RecordingCommands
 import io.github.muserooms.phone.recording.CallSummary
+import io.github.muserooms.room.BrowserCommands
 import io.github.muserooms.room.BrowserControls
+import io.github.muserooms.room.BrowserGuide
 import io.github.muserooms.room.LightCommands
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomGuide
@@ -150,8 +152,8 @@ private object NoticeFeature : Feature {
 
 private object BrowserFeature : Feature {
     override val topic = "browser"
-    override fun guide() = SpaceControls.GUIDE + BrowserControls.GUIDE
-    override fun commands(scope: FeatureScope) = SpaceControls.commands(scope.checkPaired) + BrowserControls.commands(scope.checkPaired)
+    override fun guide() = BrowserGuide.GUIDE
+    override fun commands(scope: FeatureScope) = BrowserCommands(SpaceControls, BrowserControls, scope.checkPaired).all()
     /** The muse.ai panel's sign-in belongs to the owner too. CookieManager wants the main thread. */
     override suspend fun forgetOwner(context: Context, home: FeatureHome) = withContext(Dispatchers.Main) {
         // An open page would still show what is theirs, and could keep something again until it has faded out.

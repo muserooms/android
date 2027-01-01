@@ -3,9 +3,11 @@ package io.github.muserooms.admin
 import android.content.BroadcastReceiver
 import android.content.Intent
 import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.room.BrowserActions
 import io.github.muserooms.room.BrowserControls
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WebAddress
 import io.github.muserooms.room.WidgetControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.launch
@@ -47,7 +49,7 @@ private fun BroadcastReceiver.browser(intent: Intent) {
     val pending = goAsync()
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
         try {
-            val r = BrowserControls.perform(intent.getStringExtra("op") ?: "read", params)
+            val r = BrowserActions(BrowserControls).perform(intent.getStringExtra("op") ?: "read", params)
             pending.resultCode = 0
             pending.resultData = r.toString().take(6000)
         } catch (e: Exception) {
@@ -63,7 +65,7 @@ private fun BroadcastReceiver.openMuse(intent: Intent) {
         SpaceControls.close()
         resultData = "OK: closed"
     } else {
-        val url = runCatching { SpaceControls.resolve(intent.getStringExtra("url") ?: "") }.getOrNull()
+        val url = runCatching { WebAddress.of(intent.getStringExtra("url") ?: "") }.getOrNull()
         if (url == null) { resultCode = 1; resultData = "ERROR: http(s) pages only"; return }
         SpaceControls.show(url)
         resultData = "OK: $url"

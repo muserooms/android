@@ -20,7 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import io.github.muserooms.room.SpaceControls
+import io.github.muserooms.room.WebAddress
 import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -187,9 +187,9 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         webViewClient = object : WebViewClient() {
             // Any http(s) page; app links (intent:, market:) would leave the kiosk, so they do nothing.
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
-                if (!SpaceControls.mayNavigate(req.url.scheme, req.url.host)) return true
+                if (!WebAddress.mayNavigate(req.url.scheme, req.url.host)) return true
                 val page = req.url.toString()
-                val secured = SpaceControls.secured(page)
+                val secured = WebAddress.secured(page)
                 // A site that sends its https page back to http would go round for ever: that one shows its error.
                 if (!req.isForMainFrame || secured == page) return false
                 val now = SystemClock.elapsedRealtime()
