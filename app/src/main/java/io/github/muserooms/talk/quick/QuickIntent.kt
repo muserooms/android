@@ -26,39 +26,37 @@ internal object QuickIntent {
     /** What the words ask for: an act, for SHOW the widget (null: the newest), and whether only a little (ちょっと). */
     data class Intent(val act: Act, val widget: String? = null, val small: Boolean = false)
 
-    private const val VOLUME = "#volume"
-    private const val LIST = "#list"
-    private const val LIGHT = "#light"
-    private const val UP = "#up"
-    private const val DOWN = "#down"
+    /** What one word of a request stands for. */
+    private sealed interface Word
+    private enum class Thing : Word { MUSIC, PLAYLIST, VOLUME, LIGHT, WIDGET, PLAYER }
+    private enum class Direction : Word { UP, DOWN }
+    private data class Do(val act: Act) : Word
+    private data class Named(val widget: String) : Word
 
-    private const val MUSIC = "#music"
-    private const val WIDGET = "#widget"
-    private const val PLAYER = "#player"
-
-    private val directions: Map<String, String> = words { it.up }.associateWith { UP } + words { it.down }.associateWith { DOWN }
-
-    private val acts: Map<String, Act> = buildMap {
-        fun name(act: Act, group: (QuickWordList) -> List<String>) = words(group).forEach { put(it, act) }
-        name(Act.NEXT) { it.next }
-        name(Act.PREVIOUS) { it.previous }
-        name(Act.RESTART) { it.restart }
-        name(Act.PLAY) { it.play }
-        name(Act.PAUSE) { it.pause }
-        name(Act.SHOW) { it.show }
-        name(Act.HIDE) { it.hide }
-        name(Act.VOLUME_DOWN) { it.quieter }
-        name(Act.BRIGHTER) { it.brighter }
-        name(Act.DARKER) { it.darker }
+    /** What every word means that is known without the saved widgets. Of a word with two meanings the later one holds. */
+    private val known: Map<String, Word> = buildMap {
+        fun name(word: Word, group: (QuickWordList) -> List<String>) = words(group).forEach { put(it, word) }
+        name(Do(Act.NEXT)) { it.next }
+        name(Do(Act.PREVIOUS)) { it.previous }
+        name(Do(Act.RESTART)) { it.restart }
+        name(Do(Act.PLAY)) { it.play }
+        name(Do(Act.PAUSE)) { it.pause }
+        name(Do(Act.SHOW)) { it.show }
+        name(Do(Act.HIDE)) { it.hide }
+        name(Do(Act.VOLUME_DOWN)) { it.quieter }
+        name(Do(Act.BRIGHTER)) { it.brighter }
+        name(Do(Act.DARKER)) { it.darker }
+        name(Thing.MUSIC) { it.music }
+        name(Thing.PLAYLIST) { it.playlist }
+        name(Direction.UP) { it.up }
+        name(Direction.DOWN) { it.down }
+        name(Thing.VOLUME) { it.volume }
+        name(Thing.LIGHT) { it.light }
+        name(Thing.WIDGET) { it.widget }
+        // 音楽のウィジェット means it too.
+        name(Thing.PLAYER) { it.player }
     }
-    private val musicWords = words { it.music }
-    private val listWords = words { it.playlist }
-    private val volumeWords = words { it.volume }
-    private val lightWords = words { it.light }
-    private val widgetWords = words { it.widget }
-    /** 音楽のウィジェット means it too. */
-    private val playerWords = words { it.player }
-    private val fillers = words { it.fillers }
+    private val fillers = words { it.fillers }.sortedByDescending { it.length }
 
     // These are looked for in the words as they come.
     private val smallWords = SpokenLanguage.all.flatMap { it.quickWords.little }
@@ -74,8 +72,7 @@ internal object QuickIntent {
 
     /** A short request rather than talk: what Muse may run as a quick action when the device cannot read it. */
     fun mayBeRequest(raw: String): Boolean {
-        val lower = raw.lowercase()
-        if (talkWords.any { lower.contains(it) } || talkWhole.containsMatchIn(lower.replace("'", ""))) return false
+        if (isTalk(raw.lowercase())) return false
         val t = SpokenWords.asked(raw)
         return t.isNotEmpty() && t.length <= 30
     }
@@ -86,81 +83,80 @@ internal object QuickIntent {
      */
     fun parse(raw: String, widgets: List<WidgetRef>): Intent? {
         val lower = raw.lowercase()
-        if (talkWords.any { lower.contains(it) } || talkWhole.containsMatchIn(lower.replace("'", ""))) return null
-        var t = SpokenWords.asked(raw)
-        if (t.isEmpty() || t.length > MAX_LEN) return null
+        if (isTalk(lower)) return null
+        val asked = SpokenWords.asked(raw)
+        if (asked.isEmpty() || asked.length > MAX_LEN) return null
+        return meaning(wordsOf(asked, known + names(widgets)) ?: return null, small = smallWords.any { it in lower })
+    }
 
-        // Every token the words may hold, longest first so 次の曲 wins over 次 and 天気予報 over 天気.
-        val tokens = HashMap<String, String>()
-        acts.keys.forEach { tokens[it] = "act:$it" }
-        musicWords.forEach { tokens[it] = MUSIC }
-        listWords.forEach { tokens[it] = LIST }
-        directions.forEach { (word, dir) -> tokens[word] = dir }
-        volumeWords.forEach { tokens[it] = VOLUME }
-        lightWords.forEach { tokens[it] = LIGHT }
-        widgetWords.forEach { tokens[it] = WIDGET }
-        playerWords.forEach { tokens[it] = PLAYER }
+    /** A question or talk about something, however short. */
+    private fun isTalk(lower: String) = talkWords.any { it in lower } || talkWhole.containsMatchIn(lower.replace("'", ""))
+
+    private fun names(widgets: List<WidgetRef>): Map<String, Word> = buildMap {
         widgets.forEach { w ->
-            w.words.forEach { tokens[EndWords.normalise(it)] = "w:${w.name}" }
-            tokens[w.name.replace("-", "").replace("_", "")] = "w:${w.name}"
+            w.words.forEach { put(EndWords.normalise(it), Named(w.name)) }
+            put(w.name.replace("-", "").replace("_", ""), Named(w.name))
         }
-        val found = ArrayList<String>()
-        // Of two as long, the one said first: 一つ前 before 前の曲 in 一つ前の曲.
-        val said = t
-        for (tok in tokens.keys.sortedWith(compareByDescending<String> { it.length }.thenBy { said.indexOf(it) })) {
-            if (tok.isEmpty()) continue
-            while (t.contains(tok)) {
-                found += tokens.getValue(tok).let { if (it.startsWith("act:")) "act:" + acts.getValue(tok).name else it }
-                t = t.replaceFirst(tok, " ")
-            }
-        }
-        // What is left must be fillers only.
-        var rest = t.replace(" ", "")
-        for (f in fillers.sortedByDescending { it.length }) rest = rest.replace(f, "")
-        if (rest.isNotEmpty()) return null
+    }
 
-        val small = smallWords.any { lower.contains(it) }
-        val dirs = found.filter { it == UP || it == DOWN }.distinct()
-        if (dirs.size > 1) return null
-        var actsFound = found.filter { it.startsWith("act:") }.map { Act.valueOf(it.removePrefix("act:")) }.distinct()
-        // Up or down: the screen when it is named, else the volume (音量, or the music: 音楽を小さく).
-        dirs.singleOrNull()?.let { dir ->
-            val screen = LIGHT in found
-            if (!screen && VOLUME !in found && MUSIC !in found) return null
-            if (actsFound.isNotEmpty()) return null
-            actsFound = listOf(when {
-                screen && dir == UP -> Act.BRIGHTER
-                screen -> Act.DARKER
-                dir == UP -> Act.VOLUME_UP
-                else -> Act.VOLUME_DOWN
-            })
+    /** What the words of [asked] stand for, or null when something else is said too. */
+    private fun wordsOf(asked: String, meanings: Map<String, Word>): Set<Word>? {
+        val found = LinkedHashSet<Word>()
+        var rest = asked
+        // Longest first, so 次の曲 wins over 次 and 天気予報 over 天気; of two as long, the one said first: 一つ前 before 前の曲 in 一つ前の曲.
+        for (word in meanings.keys.filter { it.isNotEmpty() && it in asked }.sortedWith(compareByDescending<String> { it.length }.thenBy { asked.indexOf(it) })) {
+            if (word !in rest) continue
+            found += meanings.getValue(word)
+            rest = rest.replace(word, " ")
         }
-        if (actsFound.size != 1) return null
-        val act = actsFound.single()
-        // The playlist: only shown ("プレイリストを開いて"), with nothing else named.
-        if (LIST in found) {
-            return if (act == Act.SHOW && found.none { it.startsWith("w:") } && WIDGET !in found && VOLUME !in found && LIGHT !in found)
-                Intent(Act.QUEUE) else null
-        }
-        if (act == Act.VOLUME_UP || act == Act.VOLUME_DOWN || act == Act.BRIGHTER || act == Act.DARKER) {
-            return if (found.any { it.startsWith("w:") } || WIDGET in found) null else Intent(act, small = small)
-        }
-        if (VOLUME in found || LIGHT in found) return null
-        val named = found.filter { it.startsWith("w:") }.map { it.removePrefix("w:") }.distinct()
-        val music = MUSIC in found
-        val widget = WIDGET in found
-        val player = PLAYER in found || (music && widget)
-        return when (act) {
-            Act.SHOW -> when {
-                player -> if (named.isEmpty()) Intent(Act.SHOW, WidgetControls.PLAYER) else null
-                music -> null
-                named.size == 1 -> Intent(Act.SHOW, named.single())
-                named.isEmpty() && widget -> Intent(Act.SHOW, null)
-                else -> null
-            }
-            Act.HIDE -> if ((music && !player) || named.size > 1) null else Intent(Act.HIDE)
+        rest = rest.replace(" ", "")
+        for (filler in fillers) rest = rest.replace(filler, "")
+        return found.takeIf { rest.isEmpty() }
+    }
+
+    private fun meaning(words: Set<Word>, small: Boolean): Intent? {
+        val asked = words.filterIsInstance<Do>().map { it.act }
+        val directions = words.filterIsInstance<Direction>()
+        val act = when (directions.size) {
+            0 -> asked.singleOrNull()
+            1 -> if (asked.isEmpty()) turned(directions.single(), words) else null
+            else -> null
+        } ?: return null
+        val named = words.filterIsInstance<Named>().map { it.widget }
+        val widget = Thing.WIDGET in words
+        return when {
+            // The playlist: only shown ("プレイリストを開いて"), with nothing else named.
+            Thing.PLAYLIST in words -> if (act == Act.SHOW && named.isEmpty() && !widget && Thing.VOLUME !in words && Thing.LIGHT !in words) Intent(Act.QUEUE) else null
+            act in LEVELS -> if (named.isNotEmpty() || widget) null else Intent(act, small = small)
+            Thing.VOLUME in words || Thing.LIGHT in words -> null
+            act == Act.SHOW || act == Act.HIDE -> onScreen(act, named, widget, Thing.MUSIC in words, Thing.PLAYER in words)
             // 次 alone or 次の曲 are music; 次 with a widget's name is not.
             else -> if (named.isNotEmpty() || widget) null else Intent(act)
         }
     }
+
+    /** Up or down: the screen when it is named, else the volume (音量, or the music: 音楽を小さく). */
+    private fun turned(direction: Direction, words: Set<Word>): Act? {
+        val up = direction == Direction.UP
+        return when {
+            Thing.LIGHT in words -> if (up) Act.BRIGHTER else Act.DARKER
+            Thing.VOLUME in words || Thing.MUSIC in words -> if (up) Act.VOLUME_UP else Act.VOLUME_DOWN
+            else -> null
+        }
+    }
+
+    /** A widget or the music player, to show or to put away. */
+    private fun onScreen(act: Act, named: List<String>, widget: Boolean, music: Boolean, playerNamed: Boolean): Intent? {
+        val player = playerNamed || music && widget
+        return when {
+            act == Act.HIDE -> if (music && !player || named.size > 1) null else Intent(Act.HIDE)
+            player -> if (named.isEmpty()) Intent(Act.SHOW, WidgetControls.PLAYER) else null
+            music -> null
+            named.size == 1 -> Intent(Act.SHOW, named.single())
+            named.isEmpty() && widget -> Intent(Act.SHOW, null)
+            else -> null
+        }
+    }
+
+    private val LEVELS = setOf(Act.VOLUME_UP, Act.VOLUME_DOWN, Act.BRIGHTER, Act.DARKER)
 }
