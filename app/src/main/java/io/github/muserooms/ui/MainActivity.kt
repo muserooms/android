@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -480,6 +481,7 @@ class MainActivity : Activity() {
         override fun tapped(x: Float) = onRoomTap(x)
         override fun talk() = talkFromCard()
         override fun noticeTapped(tap: StandbyNotice.Tap) = onNoticeTap(tap)
+        override fun openWifi() { owners.gate.withOwner { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) } }
         override fun render(st: MuseRoomsUiState) = renderState(st)
     }
 

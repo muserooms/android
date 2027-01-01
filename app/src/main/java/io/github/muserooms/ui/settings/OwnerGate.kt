@@ -36,8 +36,10 @@ internal class OwnerGate(
         return false
     }
 
-    /** Asks for a new PIN twice and saves it. */
-    fun setNewPin(onSet: () -> Unit = {}) {
+    /** Asks the owner for a new PIN twice and saves it. Where there is one already, [withOwner] comes first. */
+    fun setNewPin(onSet: () -> Unit = {}) { withOwner { askNewPin(onSet) } }
+
+    private fun askNewPin(onSet: () -> Unit) {
         pad.show(activity.getString(R.string.dialog_pin_new_title), activity.getString(R.string.dialog_pin_new_lead)) { first ->
             if (!OwnerPin.isValid(first)) return@show activity.getString(R.string.dialog_pin_length)
             pad.show(activity.getString(R.string.dialog_pin_new_title), activity.getString(R.string.dialog_pin_again_lead)) { second ->

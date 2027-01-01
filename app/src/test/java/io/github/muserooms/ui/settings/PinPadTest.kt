@@ -70,6 +70,19 @@ class PinPadTest {
         assertEquals(2, ran)
     }
 
+    /** The setup can come up again by itself, with anyone at the screen. */
+    @Test
+    fun `a PIN is replaced only by who knows it`() {
+        pin.set("1234")
+        gate.setNewPin(); screen.settle()
+        repeat(2) { type("5678"); screen.tap("OK") }
+        assertEquals(OwnerPin.Result.Ok, pin.check("1234"))
+        type("1234"); screen.tap("OK")
+        repeat(2) { type("5678"); screen.tap("OK") }
+        assertEquals(OwnerPin.Result.Ok, pin.check("5678"))
+        assertFalse(pad.isOpen)
+    }
+
     @Test
     fun `a new PIN is typed twice alike`() {
         gate.setNewPin()

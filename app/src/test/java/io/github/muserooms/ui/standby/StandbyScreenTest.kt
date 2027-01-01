@@ -67,6 +67,7 @@ class StandbyScreenTest {
         override fun tapped(x: Float) = Unit
         override fun talk() { told += "talk" }
         override fun noticeTapped(tap: StandbyNotice.Tap) { told += tap.name }
+        override fun openWifi() { told += "Wi-Fi" }
         override fun render(st: MuseRoomsUiState) { told += "render" }
     }
     private val standby = StandbyScreen(screen.activity, screen.geo, noGlass, Fades(), scope, state, host).also { screen.show(it.view); it.followPreview(state.value); it.render(state.value, CALM); screen.settle() }

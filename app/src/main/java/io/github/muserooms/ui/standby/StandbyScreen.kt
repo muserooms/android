@@ -1,9 +1,7 @@
 package io.github.muserooms.ui.standby
 
 import android.app.Activity
-import android.content.Intent
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -54,6 +52,8 @@ internal interface StandbyHost {
     fun talk()
     /** The notice line was tapped, where it asks for something outside the home screen. */
     fun noticeTapped(tap: StandbyNotice.Tap)
+    /** The notice line was held down while there is no network: Android's Wi-Fi settings, for the owner. */
+    fun openWifi()
     fun render(st: MuseRoomsUiState)
 }
 
@@ -316,7 +316,7 @@ internal class StandbyScreen(
             track = music.notice(),
             update = AppUpdater.available.value?.let { activity.getString(R.string.standby_update_available, it.version) } ?: "",
         )) { activity.getString(it) }
-        pill.show(notice, widgetSide(), onTap = { onNoticeTap(notice.tap) }) { activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
+        pill.show(notice, widgetSide(), onTap = { onNoticeTap(notice.tap) }, onHold = host::openWifi)
         clock.setMicOff(st.hardwareMicMuted)
         clock.settle()
         // The empty room is white: deep ink from the first frame, not after the next brightness check.

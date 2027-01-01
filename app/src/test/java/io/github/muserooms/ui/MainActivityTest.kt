@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.media.AudioManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -302,6 +303,27 @@ class MainActivityTest {
             assertFalse("OK" in screen.texts())
             assertShows("10:08")
         } finally { OwnerPin.of(activity).clear() }
+    }
+
+    /** Else anyone could put the Echo Show on a network of theirs. */
+    @Test
+    fun `the Wi-Fi settings open from the notice line for the owner only`() {
+        home()
+        become { copy(problem = Problem(Problem.Kind.NO_WIFI, ""), linkConnected = false) }
+        screen.pass(121_000) // A short outage is not put in words.
+        fun hold() { screen.named(activity.getString(R.string.standby_no_wifi)).performLongClick(); screen.pass(1_000) }
+        fun opened() = shadowOf(activity).nextStartedActivity?.action
+        generateSequence(::opened).toList()
+        OwnerPin.of(activity).set("1234")
+        try {
+            hold()
+            assertNull(opened())
+            "1234".forEach { screen.tap(it.toString()) }
+            screen.tap("OK")
+            assertEquals(Settings.ACTION_WIFI_SETTINGS, opened())
+        } finally { OwnerPin.of(activity).clear() }
+        hold()
+        assertEquals("no passcode, no question", Settings.ACTION_WIFI_SETTINGS, opened())
     }
 
     @Test
