@@ -1,5 +1,6 @@
 package io.github.muserooms.talk.chat
 
+import io.github.muserooms.link.FakeMuse
 import io.github.muserooms.link.OpenSession
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
@@ -12,6 +13,7 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -145,5 +147,47 @@ class ChatControllerTest {
         control.dropGone()
         assertEquals(chats, state.value.chats)
         assertEquals(0, dir.list().orEmpty().size)
+    }
+
+    /** A Muse that answers, over the real protocol. */
+    private fun withMuse(answer: (FakeMuse.Asked) -> FakeMuse.Reply, test: (FakeMuse) -> Unit) =
+        FakeMuse(answer = answer).use { session = it.session; test(it) }
+
+    @Test fun aChatMuseConfirmsIsKeptAndChosen() = withMuse({ asked ->
+        FakeMuse.Reply(200, JSONObject().put("session_id", JSONObject(asked.text).getString("session_id")).put("is_thread", true).put("message_id", "m").toString())
+    }) { muse ->
+        change("Gardening", ChatAction.CREATE_AND_SELECT, over = session)
+        val kept = ChatTargets.load(dir, "owner")!!
+        assertEquals("Gardening", kept.selected)
+        assertEquals(setOf("Cooking", "Gardening"), kept.threads.keys)
+        assertEquals(kept, state.value.chats)
+        val sent = JSONObject(muse.asked.single().text)
+        assertEquals("the very chat Muse made", kept.threads["Gardening"], sent.getString("session_id"))
+        // A name the owner said aloud is no order to Muse.
+        assertEquals("[${ChatTargets.FIRST_MESSAGE}]", sent.getString("message"))
+    }
+
+    /** It would go to the wrong chat from then on. */
+    @Test fun anAnswerAboutAnotherChatIsNoConfirmation() = withMuse({
+        FakeMuse.Reply(200, """{"session_id":"${UUID.randomUUID()}","is_thread":true,"message_id":"m"}""")
+    }) { refused("create_unconfirmed") { change("Gardening", ChatAction.CREATE, over = session) } }
+
+    @Test fun aChatDeletedInMuseGoesOffTheListAndTheMainOneIsChosen() {
+        state.value = state.value.copy(chats = chats.copy(selected = "Cooking"))
+        withMuse({ FakeMuse.Reply(404, "{}") }) { muse ->
+            runBlocking { control.dropGone() }
+            assertEquals("asked twice, about that chat", List(2) { chats.threads["Cooking"] }, muse.asked.map { JSONObject(it.text).getString("session_id") })
+        }
+        assertEquals(ChatTargets.MAIN to emptyMap<String, String>(), state.value.chats?.let { it.selected to it.threads })
+        assertEquals(state.value.chats, ChatTargets.load(dir, "owner"))
+    }
+
+    @Test fun aChatThatIsThereOrInDoubtStays() {
+        for (statuses in listOf(listOf(200), listOf(404, 200), listOf(500), listOf(404, 503), listOf(401))) {
+            val left = ArrayDeque(statuses)
+            withMuse({ FakeMuse.Reply(left.removeFirst(), "") }) { runBlocking { control.dropGone() } }
+            assertEquals("$statuses: all asked", 0, left.size)
+            assertEquals("$statuses", chats, state.value.chats)
+        }
     }
 }

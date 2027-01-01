@@ -90,8 +90,8 @@ class LinkCoordinatorTest {
 
     private fun pairing(id: String) = SavedPairing("access", "refresh", "device", "user", "", "", "", 0, "none", "gadget-123abc", pairingId = id)
 
-    /** Nothing listens there, and it never leaves this machine. */
-    private fun knowVm(owner: String = "owner") = links.cacheVmTarget(owner, "vm", "token", "127.0.0.1:1")
+    /** The server there never answers, so a link stays on its way; where nobody listens it would be over at once. */
+    private fun knowVm(owner: String = "owner") = links.cacheVmTarget(owner, "vm", "token", "127.0.0.1:${server.localPort}")
 
     @Test fun aLinkIsMadeForTheOwnersMuse() {
         knowVm()

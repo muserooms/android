@@ -124,4 +124,42 @@ class EndCallSenderTest {
         assertFalse(ends.paused)
         assertFalse(ends.hasPending("owner"))
     }
+
+    /** What Muse answers to the end of a call. */
+    private fun withMuse(status: Int, answer: String, test: suspend (FakeMuse) -> Unit) =
+        FakeMuse { FakeMuse.Reply(status, answer) }.use { muse -> link = OwnedControlSession("owner", muse.session, 1); runBlocking { test(muse) } }
+
+    @Test fun onceMuseConfirmsItTheWakeWordIsHeardAgainAtOnce() = withMuse(200, """{"ok":true,"result":{"ok":true}}""") { muse ->
+        ends.enqueue("owner", "vm", "call", """{"call_id":"call"}""".toByteArray(), autoFlush = false)
+        val heardBefore = wakeCalls.generation
+        ends.flush("owner")
+        assertEquals(listOf("POST" to "/voice/end-call"), muse.asked.map { it.method to it.path })
+        assertEquals("""{"call_id":"call"}""", muse.asked.single().text)
+        assertFalse(ends.paused)
+        assertFalse(ends.hasPending("owner"))
+        assertEquals("", state.value.errorMessage)
+        assertFalse("what was heard meanwhile starts nothing", wakeCalls.accepts(heardBefore))
+    }
+
+    @Test fun anEndMuseRefusesIsNotSentAgain() = withMuse(404, "{}") { muse ->
+        unconfirmed()
+        repeat(3) { ends.flush("owner") }
+        assertEquals(1, muse.asked.size)
+        assertFalse(ends.paused)
+    }
+
+    @Test fun anAnswerThatSaysNothingIsAskedForAgain() = withMuse(500, "") { muse ->
+        unconfirmed()
+        repeat(2) { ends.flush("owner") }
+        assertTrue(ends.paused)
+        assertEquals(2, muse.asked.size)
+    }
+
+    @Test fun anotherErrorOnTheScreenStaysWhenTheEndIsConfirmed() = withMuse(200, """{"ok":true,"result":{"ok":true}}""") {
+        unconfirmed()
+        state.value = state.value.copy(problem = Problem(Problem.Kind.NO_WIFI, "Wi-Fi is disconnected"))
+        ends.flush("owner")
+        assertFalse(ends.paused)
+        assertEquals("Wi-Fi is disconnected", state.value.errorMessage)
+    }
 }
