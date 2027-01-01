@@ -7,15 +7,15 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
-import android.text.SpannableStringBuilder
 import android.widget.FrameLayout
+import io.github.muserooms.state.PICTURES_LINE
 import io.github.muserooms.state.USER_LINE
 import io.github.muserooms.ui.OnScreen
+import io.github.muserooms.ui.call.CAPTION_SPACING
 import io.github.muserooms.ui.call.CaptionPicture
 import io.github.muserooms.ui.call.ConversationWindow
 import io.github.muserooms.ui.call.addPictures
 import io.github.muserooms.ui.call.emphasiseLatest
-import io.github.muserooms.ui.call.endAfterPicture
 import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.looksLike
 import kotlinx.coroutines.CoroutineScope
@@ -34,8 +34,8 @@ class ChatPicturesLookTest {
         window.placeCard(this)
         window.placeContents(this)
         screen.show(this)
-        window.setWords(SpannableStringBuilder(emphasiseLatest("$USER_LINE$question\n\n$answer\n")).apply {
-            addPictures(pictures.toList(), screen.geo.glass.w - 48, 1.36f); endAfterPicture()
+        window.setWords(emphasiseLatest("$USER_LINE$question\n\n$answer\n$PICTURES_LINE${pictures.joinToString(",") { it.id }}") { ids ->
+            addPictures(ids.map { id -> pictures.single { it.id == id } }, window.room, CAPTION_SPACING)
         })
         window.slide(true)
         screen.pass(2_000)

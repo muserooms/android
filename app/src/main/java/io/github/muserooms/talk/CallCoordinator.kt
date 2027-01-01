@@ -8,8 +8,10 @@ import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import io.github.muserooms.phone.PhoneWords
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.state.picturesLine
 import io.github.muserooms.words.EndWords
 import io.github.muserooms.words.Questions
 import io.github.muserooms.words.SameWords
@@ -194,7 +196,7 @@ internal class CallCoordinator(
  */
 internal class CallTranscript {
     /** A user line without text is a place that is kept. */
-    private class Line(val user: Boolean, val key: String, var text: String)
+    private class Line(val user: Boolean, val key: String, var text: String, val pictures: String = "")
     private val lines = ArrayList<Line>()
     private var anonymous = 0L
 
@@ -211,7 +213,8 @@ internal class CallTranscript {
         line.text = (if (final) text else line.text + text).takeLast(2400)
         lastReply = line.text
         // Muse reads out what it wrote.
-        if (final) lines.removeAll { it.key.startsWith(WRITTEN) && SameWords.covered(it.text, listOf(line.text)) }
+        if (final) lines.filter { it.key.startsWith(WRITTEN) && SameWords.covered(it.text, listOf(line.text)) }
+            .forEach { if (it.pictures.isEmpty()) lines.remove(it) else it.text = "" }
         if (id == null && final) anonymous++
         return render()
     }
@@ -234,14 +237,20 @@ internal class CallTranscript {
     }
 
     /** What Muse wrote in the chat, unless it said the same. */
-    @Synchronized fun addMessage(id: String, text: String): String? {
+    @Synchronized fun addMessage(id: String, text: String, media: List<ChatMedia> = emptyList()): String? {
         val key = WRITTEN + id
+        // Its words may have been spoken; its pictures were not.
+        if (media.isNotEmpty() && lines.none { it.key == key }) {
+            val spoken = SameWords.covered(text, lines.filter { !it.user }.takeLast(8).map { it.text })
+            lines.add(Line(false, key, if (spoken) "" else text, picturesLine(media)))
+            return render()
+        }
         if (lines.any { it.key == key } || SameWords.covered(text, lines.filter { !it.user }.takeLast(8).map { it.text })) return null
         lines.add(Line(false, key, text))
         return render()
     }
 
-    private fun shown(l: Line) = if (l.user) "$USER_LINE${l.text}" else l.text
+    private fun shown(l: Line) = if (l.user) "$USER_LINE${l.text}" else listOf(l.text, l.pictures).filter { it.isNotEmpty() }.joinToString("\n")
 
     private fun render(): String {
         while (lines.size > 1 && lines.drop(1).sumOf { shown(it).length + 2 } >= 2400) lines.removeAt(0)

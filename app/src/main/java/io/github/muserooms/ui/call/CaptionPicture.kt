@@ -16,8 +16,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** A picture of the conversation, or the first one of a [video]. */
-internal class CaptionPicture(val id: String, val picture: Bitmap, val video: Boolean = false)
+/** A picture of the conversation, or the first one of a [video]; without a [picture] it is on its way. */
+internal class CaptionPicture(val id: String, val picture: Bitmap?, val video: Boolean = false)
 
 /** How large a picture stands among the words: one alone in its own shape, several as equal squares beside each other. */
 internal object CaptionPictureSize {
@@ -39,32 +39,25 @@ internal object CaptionPictureSize {
  * Draws [item] in place of a character, [w] by [h], with round corners. The words' lines stand [spacing] times their height apart;
  * a picture's line must not, so it asks for that much less.
  */
-internal class CaptionPictureSpan(val item: CaptionPicture, private val w: Int, private val h: Int, private val spacing: Float) : ReplacementSpan() {
+internal class CaptionPictureSpan(val item: CaptionPicture, val w: Int, private val h: Int, private val spacing: Float) : ReplacementSpan() {
     private val round = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), RADIUS, RADIUS, Path.Direction.CW) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        val p = item.picture
+        val p = item.picture ?: return@apply run { color = WAITS }
         val scale = max(w / p.width.toFloat(), h / p.height.toFloat())
         shader = BitmapShader(p, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
             setLocalMatrix(Matrix().apply { setScale(scale, scale); postTranslate((w - p.width * scale) / 2, (h - p.height * scale) / 2) })
         }
     }
-    /** Where it was drawn last, from the left of the words. */
-    var left = 0f
-        private set
-
-    operator fun contains(x: Float) = x >= left && x < left + w
-
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
         fm?.apply { ascent = -(h / spacing).roundToInt(); top = ascent; descent = 0; bottom = 0 }
         return w
     }
 
     override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
-        left = x
         canvas.save()
         canvas.translate(x, top.toFloat())
         canvas.drawPath(round, this.paint)
-        if (item.video) drawPlay(canvas)
+        if (item.video && item.picture != null) drawPlay(canvas)
         canvas.restore()
     }
 
@@ -77,7 +70,7 @@ internal class CaptionPictureSpan(val item: CaptionPicture, private val w: Int, 
         canvas.drawPath(Path().apply { moveTo(cx - r * 0.7f, cy - r); lineTo(cx + r * 1.1f, cy); lineTo(cx - r * 0.7f, cy + r); close() }, sign.apply { color = -1 })
     }
 
-    private companion object { const val RADIUS = 14f; const val PLAY = 26f }
+    private companion object { const val RADIUS = 14f; const val PLAY = 26f; const val WAITS = 0x1FFFFFFF }
 }
 
 /** A paragraph of [items], in rows; [room] is how wide the words are, [spacing] how far their lines stand apart. */
@@ -88,7 +81,7 @@ internal fun SpannableStringBuilder.addPictures(items: List<CaptionPicture>, roo
             if (i % CaptionPictureSize.IN_A_ROW == 0) append("\n") else append(" ")
             setSpan(GapSpan(CaptionPictureSize.GAP), gap, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        val (w, h) = CaptionPictureSize.of(item.picture.width, item.picture.height, items.size, room)
+        val (w, h) = CaptionPictureSize.of(item.picture?.width ?: 3, item.picture?.height ?: 2, items.size, room)
         val at = length
         append(PICTURE)
         setSpan(CaptionPictureSpan(item, w, h, spacing), at, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

@@ -1,6 +1,8 @@
 package io.github.muserooms.ui.call
 
+import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.state.picturesLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +25,14 @@ class CaptionTextTest {
     @Test
     fun `before Muse's first reply all of it is the latest`() {
         assertTrue(captionParagraphs("${USER_LINE}One\n\n${USER_LINE}Two").all { it.latest && it.user })
+    }
+
+    @Test
+    fun `a message's pictures go with its words, not among them`() {
+        val media = listOf("a", "b").map { ChatMedia(it, ChatMedia.Kind.IMAGE, "workspace/$it.png") }
+        val parts = captionParagraphs("${USER_LINE}Two cats, please\n\nHere they are\n${picturesLine(media)}\n\n${picturesLine(media.take(1))}")
+        assertEquals(listOf("Two cats, please", "Here they are", ""), parts.map { it.text })
+        assertEquals(listOf(emptyList(), listOf("a", "b"), listOf("a")), parts.map { it.pictures })
     }
 
     @Test

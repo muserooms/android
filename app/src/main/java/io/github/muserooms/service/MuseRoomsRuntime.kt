@@ -73,6 +73,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCalls
 import io.github.muserooms.state.Problem
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.state.partPictures
 import io.github.muserooms.talk.ActiveCall
 import io.github.muserooms.talk.AndroidCallDevice
 import io.github.muserooms.talk.CallFailures
@@ -261,7 +262,7 @@ object MuseRoomsRuntime {
     private fun phoneRoom(): OwnerPhone.Room = object : OwnerPhone.Room {
         override val inTalk get() = isCallActive
         override fun museLines(): List<String>? = _state.value.takeIf { it.callPhase != CallPhase.IDLE }
-            ?.transcriptText?.split("\n\n")?.filter { it.isNotBlank() && !it.startsWith(USER_LINE) }
+            ?.transcriptText?.split("\n\n")?.filter { !it.startsWith(USER_LINE) }?.map { partPictures(it).first }?.filter { it.isNotBlank() }
         override fun startTalk() = startVoiceCall(wakeGeneration = wakeCalls.generation, inPhoneCall = true)
         override fun hangUp(reason: String, expectedCall: Long?) = hangupCall(reason, expectedCall)
         override fun stopVoice() = speech.stop()

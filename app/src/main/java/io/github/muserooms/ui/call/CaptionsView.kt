@@ -3,6 +3,7 @@ package io.github.muserooms.ui.call
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
+import android.text.Spanned
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -21,6 +22,8 @@ import kotlinx.coroutines.launch
 
 /** Height of the soft fades that show there are more captions above or below: about a line and a half. */
 internal const val CAPTION_FADE_PX = 72
+/** How far the lines stand apart, in their own height. */
+internal const val CAPTION_SPACING = 1.36f
 /** How quickly the captions catch up with a new line (about 90% in 2.3 of these). */
 private const val CAPTION_FOLLOW_TAU_MS = 90f
 /** Blank space under the newest line when it is at rest. */
@@ -50,12 +53,14 @@ internal class CaptionsView(
 ) : ScrollView(context) {
     private val words = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_PX, 26f)
-        setLineSpacing(0f, 1.36f)
+        setLineSpacing(0f, CAPTION_SPACING)
         letterSpacing = 0.01f
         setTextColor(0xFFFFFFFF.toInt())
         setShadowLayer(12f, 0f, 1f, 0x40000000)
         gravity = Gravity.START
     }
+    /** The picture under the finger, for the click that may follow. */
+    private var touched: String? = null
     private var readingBack = false
     private var resumeJob: Job? = null
     private var followLastMs = 0L
@@ -91,9 +96,10 @@ internal class CaptionsView(
         // Only a real drag counts as reading back; a tap leaves the captions following along.
         val slop = ViewConfiguration.get(context).scaledTouchSlop
         var downY = 0f
+        var downX = 0f
         setOnTouchListener { _, ev ->
             when (ev.actionMasked) {
-                MotionEvent.ACTION_DOWN -> downY = ev.y
+                MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; touched = pictureAt(downX, downY) }
                 MotionEvent.ACTION_MOVE -> if (abs(ev.y - downY) > slop &&
                     bottomY() > wordsTopY() &&  // all of it already shows: nothing to read back
                     bottomY() - scrollY > CAPTION_AT_LATEST_PX
@@ -102,6 +108,10 @@ internal class CaptionsView(
                     onReadingBack(true)
                     scheduleResume()
                 }
+                // A view that scrolls never makes a click of a tap by itself.
+                MotionEvent.ACTION_UP -> if (abs(ev.y - downY) <= slop && abs(ev.x - downX) <= slop &&
+                    ev.eventTime - ev.downTime < ViewConfiguration.getLongPressTimeout()
+                ) performClick()
             }
             false
         }
@@ -131,6 +141,23 @@ internal class CaptionsView(
                 post { scrollTo(0, bottomY()) }
             }
         }
+    }
+
+    /** Calls [onPicture] for a tap on a picture, by its id, and [onTap] for one on anything else. */
+    fun onTaps(onPicture: (String) -> Unit, onTap: () -> Unit) = setOnClickListener {
+        val picture = touched
+        touched = null
+        if (picture != null) onPicture(picture) else onTap()
+    }
+
+    private fun pictureAt(x: Float, y: Float): String? {
+        val text = words.text as? Spanned ?: return null
+        val layout = words.layout ?: return null
+        val inWords = y.toInt() + scrollY - words.top - words.totalPaddingTop
+        if (inWords !in 0 until layout.height) return null
+        val line = layout.getLineForVertical(inWords)
+        return text.getSpans(layout.getLineStart(line), layout.getLineEnd(line), CaptionPictureSpan::class.java)
+            .firstOrNull { x - words.left - words.totalPaddingLeft - layout.getPrimaryHorizontal(text.getSpanStart(it)) in 0f..it.w.toFloat() }?.item?.id
     }
 
     fun show(text: CharSequence) {

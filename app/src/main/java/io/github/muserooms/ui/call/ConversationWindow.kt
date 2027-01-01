@@ -33,7 +33,7 @@ internal const val CARD_SLIDE_MS = 600L
 
 /**
  * The window of a conversation at [box]: its words, which follow the newest line, a quiet status line under
- * them, and the button back to the newest words. What it says and what a tap does ([onTap]) are the caller's; a
+ * them, and the button back to the newest words. What it says and what a tap does ([onTap], on a picture [onPicture]) are the caller's; a
  * round button of the caller's goes at [corner]. Its frosted glass is a [CardWindow] that follows [card].
  */
 internal class ConversationWindow(
@@ -41,12 +41,15 @@ internal class ConversationWindow(
     private val box: Box,
     scope: CoroutineScope,
     private val fades: Fades,
+    onPicture: (String) -> Unit = {},
     onTap: () -> Unit,
 ) {
     /** Clear: it only marks where the window is and how it moves. */
     val card = FrameLayout(context)
     /** Where a round button fits, at the lower right of the window; the captions end above it. */
     val corner = Box(box.x + box.w - 76, box.y + box.h - 76, 60, 60)
+    /** How wide its words are. */
+    val room = box.w - 48
     /** The window is in view, or on its way. */
     var shown = false
         private set
@@ -71,7 +74,7 @@ internal class ConversationWindow(
         ellipsize = TextUtils.TruncateAt.END
         visibility = View.GONE
     }
-    private val captions = CaptionsView(context, scope, ::showJump).apply { setOnClickListener { onTap() } }
+    private val captions = CaptionsView(context, scope, ::showJump).apply { onTaps(onPicture, onTap) }
     private val jump = TextView(context).apply {
         text = context.getString(R.string.call_jump_latest)
         // In the canvas's units like every label: it is scaled to the screen with it.
