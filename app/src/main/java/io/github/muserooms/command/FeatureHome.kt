@@ -7,6 +7,7 @@ import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.phone.PhoneNearby
 import io.github.muserooms.sensor.Sensors
+import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.widget.WidgetControls
 import org.json.JSONObject
@@ -23,6 +24,8 @@ internal interface FeatureHome {
     val scheduled: NoticeControls
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
+    /** The phrases that run something without a conversation. */
+    val quickActions: QuickActions
     /** Whether the owner is near, going by their phone. */
     val nearby: PhoneNearby
     /** The light around the device and its log. */

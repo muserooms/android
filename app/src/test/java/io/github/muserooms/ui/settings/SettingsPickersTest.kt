@@ -19,6 +19,7 @@ import io.github.muserooms.state.ChatAction
 import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.talk.TalkControls
 import io.github.muserooms.talk.pictures.ChatPictures
+import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
 import io.github.muserooms.ui.homeState
@@ -51,7 +52,7 @@ class SettingsPickersTest {
         override fun bonded() = paired
         override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
     }
-    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors()) {}, MuseCards(screen.activity, screen.geo.scale) {})
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false), noWidgets(), NoticeControls(), noSensors(), QuickActions()) {}, MuseCards(screen.activity, screen.geo.scale) {})
 
     @After
     fun done() = scope.cancel()

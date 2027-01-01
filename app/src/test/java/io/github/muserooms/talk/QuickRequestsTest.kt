@@ -40,7 +40,8 @@ class QuickRequestsTest {
     private val musicOnce = MusicOnce { now }
     private val player = FakePlayer(phone = false)
     private val widgets = noWidgets()
-    private val quick = QuickRequests(scope, state, calls, { closed += it; steps += "close" }, { null }, { name, params, owner ->
+    private val quickActions = QuickActions()
+    private val quick = QuickRequests(scope, quickActions, state, calls, { closed += it; steps += "close" }, { null }, { name, params, owner ->
         steps += "$name $params $owner"
         if (name == failing) error("no player")
     }, musicOnce, player.state, widgets.widgets, { now })
@@ -48,13 +49,9 @@ class QuickRequestsTest {
 
     @get:Rule val temp = TemporaryFolder()
 
-    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), testFeatures(widgets).quickSteps) }
+    @Before fun noPhrases() { quickActions.load(FakeContext(temp.root), testFeatures(widgets).quickSteps) }
 
-    @After fun clean() {
-        scope.cancel()
-        QuickActions.setEnabled(true)
-        QuickActions.forget()
-    }
+    @After fun clean() = scope.cancel()
 
     private fun ask() = assertFalse(quick.take("ジャズを流して", 0L, call, "owner"))
 
@@ -95,7 +92,7 @@ class QuickRequestsTest {
 
     /** Registers おやすみ, as Muse does. */
     private fun goodNight(steps: String) {
-        QuickCommands(QuickActions) {}.all().run("quick.add", "phrase" to "おやすみ", "steps" to JSONArray(steps))
+        QuickCommands(quickActions) {}.all().run("quick.add", "phrase" to "おやすみ", "steps" to JSONArray(steps))
     }
 
     private fun say(words: String) = quick.take(words, 0L, call, "owner").also {
@@ -145,7 +142,7 @@ class QuickRequestsTest {
     }
 
     @Test fun withQuickActionsOffTheConversationJustGoesOn() {
-        QuickActions.setEnabled(false)
+        quickActions.setEnabled(false)
         assertFalse(say("ジャズを流して"))
         assertFalse(state.value.quickPending)
         quick.museRan("media.play")

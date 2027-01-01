@@ -11,7 +11,6 @@ import io.github.muserooms.talk.quick.QuickCommands
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -27,21 +26,16 @@ class QuickActionCommandsTest {
     @get:Rule val temp = TemporaryFolder()
     private var paired = true
     private val app by lazy { FakeContext(temp.root) }
-    private val commands = QuickCommands(QuickActions) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }.all()
-    private val actions get() = QuickActions.actions.value
+    private val quickActions = QuickActions()
+    private val commands = QuickCommands(quickActions) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }.all()
+    private val actions get() = quickActions.actions.value
 
-    @Before fun start() = QuickActions.load(app, testFeatures().quickSteps)
-
-    @After fun forget() {
-        QuickActions.forget()
-        app.prefs("quick_actions").kept.clear()
-        QuickActions.load(app, testFeatures().quickSteps)
-    }
+    @Before fun start() = quickActions.load(app, testFeatures().quickSteps)
 
     private fun step(command: String, vararg params: Pair<String, Any?>) =
         JSONObject().put("command", command).put("params", JSONObject(params.toMap()))
     private fun add(phrase: String, vararg steps: JSONObject) = commands.run("quick.add", "phrase" to phrase, "steps" to JSONArray(steps.toList()))
-    private fun match(said: String) = QuickActions.match(said, musicActive = false, widgets = emptyList())
+    private fun match(said: String) = quickActions.match(said, musicActive = false, widgets = emptyList())
 
     @Test fun aRegisteredPhraseRunsItsStepsAlsoAfterARestart() {
         add("おやすみ", step("media.pause"), step("display.set_brightness", "percent" to 10))
@@ -98,11 +92,11 @@ class QuickActionCommandsTest {
     @Test fun whatTheOwnerSwitchedOffStaysOff() {
         add("おやすみ", step("media.pause"))
         assertNotNull(match("音量を下げて"))
-        QuickActions.setBuiltIn(BuiltInPhrases.VOLUME_KEY, false)
+        quickActions.setBuiltIn(BuiltInPhrases.VOLUME_KEY, false)
         start()
         assertNull(match("音量を下げて"))
         assertNotNull(match("画面を暗くして"))
-        QuickActions.setEnabled(false)
+        quickActions.setEnabled(false)
         start()
         assertNull(match("おやすみ"))
         assertFalse(commands.run("quick.list").getBoolean("enabled"))
@@ -110,7 +104,7 @@ class QuickActionCommandsTest {
 
     @Test fun aNewOwnerStartsWithNone() {
         add("おやすみ", step("media.pause"))
-        QuickActions.forget()
+        quickActions.forget()
         assertNull(match("おやすみ"))
         start()
         assertTrue(actions.isEmpty())

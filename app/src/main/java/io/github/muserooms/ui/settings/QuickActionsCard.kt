@@ -12,7 +12,9 @@ import io.github.muserooms.widget.WidgetControls
  * The phrases that work after "Hey Muse": the ones Muse registered (with a button to remove
  * each), then the built-in ones (music, each widget by what the owner calls it), each with a switch.
  */
-internal class QuickActionsCard(private val activity: Activity, private val cards: MuseCards, private val widgets: WidgetControls) {
+internal class QuickActionsCard(
+    private val activity: Activity, private val cards: MuseCards, private val quick: QuickActions, private val widgets: WidgetControls,
+) {
     fun show() {
         val card = cards.card(680)
         // As much of the card as possible goes to the list: a tighter frame and header.
@@ -24,8 +26,8 @@ internal class QuickActionsCard(private val activity: Activity, private val card
         fun heading(text: String) = cl.heading(text)
         fun entry(title: String, detail: String, trailing: View, trailingW: Int) = cl.entry(title, detail, trailing, trailingW)
         fun builtIn(key: String, title: String, detail: String) {
-            val sw = activity.museSwitch(title) { on -> QuickActions.setBuiltIn(key, on) }
-            sw.isChecked = key !in QuickActions.off.value
+            val sw = activity.museSwitch(title) { on -> quick.setBuiltIn(key, on) }
+            sw.isChecked = key !in quick.off.value
             entry(title, detail, sw, card.s(90))
         }
 
@@ -52,14 +54,14 @@ internal class QuickActionsCard(private val activity: Activity, private val card
         builtIn(BuiltInPhrases.WIDGET_HIDE, activity.getString(R.string.quick_say_widget_hide), activity.getString(R.string.quick_widget_hide_detail))
 
         heading(activity.getString(R.string.dialog_quick_registered))
-        val actions = QuickActions.actions.value
+        val actions = quick.actions.value
         if (actions.isEmpty()) cl.note(activity.getString(R.string.dialog_quick_none))
         actions.forEach { a ->
             val remove = cl.pill(activity.getString(R.string.action_remove)).apply {
                 // Laid out again from the start, so the card fits what is left.
-                setOnClickListener { QuickActions.remove(a.phrase); card.dialog.dismiss(); show() }
+                setOnClickListener { quick.remove(a.phrase); card.dialog.dismiss(); show() }
             }
-            entry(a.phrase, android.icu.text.ListFormatter.getInstance(activity.resources.configuration.locales[0]).format(a.steps.map { QuickActions.label(activity.resources, it) }), remove, card.s(90))
+            entry(a.phrase, android.icu.text.ListFormatter.getInstance(activity.resources.configuration.locales[0]).format(a.steps.map { quick.label(activity.resources, it) }), remove, card.s(90))
         }
 
         showList(activity, card, list, 282)

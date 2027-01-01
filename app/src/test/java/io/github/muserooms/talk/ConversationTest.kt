@@ -19,6 +19,7 @@ import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.ErrorSeverity
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
+import io.github.muserooms.talk.quick.QuickActions
 import java.io.IOException
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
@@ -79,7 +80,7 @@ class ConversationTest {
     private var talk: suspend (CallRequest) -> Unit = {}
     private val conversation = Conversation(
         scope, state, calls, { store }, room, FakeCallDevice(steps), PreRollFrameBuffer(), wakeCalls,
-        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, noWidgets().widgets, { now }),
+        QuickRequests(scope, QuickActions(), state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), FakePlayer(phone = false).state, noWidgets().widgets, { now }),
         EndCallSender(scope, state, { store }, { null }, wakeCalls, texts, {}),
         texts, resetVideo = {}, newTalk = { FakeTalk(it) }, elapsedMs = { now },
     )

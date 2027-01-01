@@ -95,6 +95,7 @@ import io.github.muserooms.talk.chat.ChatMove
 import io.github.muserooms.talk.chat.ChatMoveRoom
 import io.github.muserooms.talk.pictures.conversationPictures
 import io.github.muserooms.talk.quick.MusicOnce
+import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.UpdateMoment
 import io.github.muserooms.update.UpdateNews
@@ -147,6 +148,7 @@ object MuseRoomsRuntime {
     internal val volume = CallVolume({ appContext })
     internal val music = BluetoothMusic({ appContext }, volume)
     internal val scheduled = NoticeControls()
+    internal val quickActions = QuickActions()
     internal val nearby = PhoneNearby { askedPhone }
     internal val sensors = Sensors({ appContext }, scope, nearby::seen) { _state.value.resting }
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
@@ -174,6 +176,7 @@ object MuseRoomsRuntime {
         override val notices get() = phoneNotices
         override val widgets get() = this@MuseRoomsRuntime.widgets
         override val scheduled get() = this@MuseRoomsRuntime.scheduled
+        override val quickActions get() = this@MuseRoomsRuntime.quickActions
         override val nearby get() = this@MuseRoomsRuntime.nearby
         override val sensors get() = this@MuseRoomsRuntime.sensors
         override val phone get() = askedPhone
@@ -208,7 +211,7 @@ object MuseRoomsRuntime {
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment, museVoice)
 
     private val musicOnce = MusicOnce()
-    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state, widgets.widgets)
+    private val quick: QuickRequests = QuickRequests(scope, quickActions, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce, music.state, widgets.widgets)
 
     private val conversation: Conversation = Conversation(scope, _state, calls, { store }, conversationRoom(), callDevice, preRollBuffer, wakeCalls,
         quick, endCalls, texts, { video.decoder.resetSession() }, ::callTalk)

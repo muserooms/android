@@ -45,6 +45,7 @@ class ListCardsTest {
     private val screen = OnScreen()
     private val scope = CoroutineScope(Dispatchers.Main)
     private val widgets = noWidgets()
+    private val quickActions = QuickActions()
     private val cards = MuseCards(screen.activity, screen.geo.scale) {}
 
     @Before
@@ -58,11 +59,7 @@ class ListCardsTest {
     }
 
     @After
-    fun done() {
-        scope.cancel()
-        QuickActions.forget()
-        QuickActions.off.value.forEach { QuickActions.setBuiltIn(it, true) }
-    }
+    fun done() = scope.cancel()
 
     private fun weather() = widgets.widgets.value.single { it.name == "weather" }.hosts
     private fun all(v: View): List<View> = listOf(v) + ((v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { all(g.getChildAt(it)) } }).orEmpty()
@@ -90,11 +87,11 @@ class ListCardsTest {
 
     @Test
     fun `a widget is listed by what the owner calls it, and its phrase can be switched off`() {
-        QuickActionsCard(screen.activity, cards, widgets).show(); screen.settle()
+        QuickActionsCard(screen.activity, cards, quickActions, widgets).show(); screen.settle()
         val phrase = screen.texts().single { "天気予報" in it }
         assertTrue(switch(phrase).isChecked)
         switch(phrase).performClick()
-        assertEquals(setOf(BuiltInPhrases.widgetKey("weather")), QuickActions.off.value)
+        assertEquals(setOf(BuiltInPhrases.widgetKey("weather")), quickActions.off.value)
     }
 
     @Test
@@ -102,12 +99,12 @@ class ListCardsTest {
         val files = disk.newFolder("files")
         File(files, QuickActions.FILE).writeText("""[{"phrase":"おやすみ","steps":[{"command":"display.test","params":{}}]}]""")
         val here = object : ContextWrapper(screen.activity) { override fun getFilesDir() = files }
-        QuickActions.load(here, listOf(QuickStep("display.test", label = { _, _ -> "部屋を暗くする" })))
-        QuickActionsCard(screen.activity, cards, widgets).show(); screen.settle()
+        quickActions.load(here, listOf(QuickStep("display.test", label = { _, _ -> "部屋を暗くする" })))
+        QuickActionsCard(screen.activity, cards, quickActions, widgets).show(); screen.settle()
         assertTrue(screen.texts().containsAll(listOf("おやすみ", "部屋を暗くする")))
         screen.dialog!!.looksLike("quick-actions")
         screen.tap(screen.activity.getString(R.string.action_remove))
-        assertTrue(QuickActions.actions.value.isEmpty())
+        assertTrue(quickActions.actions.value.isEmpty())
         assertNotNull("the card stays", screen.dialog)
         assertFalse("おやすみ" in screen.texts())
         assertEquals("[]", File(files, QuickActions.FILE).readText())
