@@ -1,0 +1,63 @@
+package io.github.muserooms.talk.pictures
+
+import io.github.muserooms.state.ChatMedia
+import io.github.muserooms.talk.pictures.PictureWords.Act
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FullPicturesTest {
+    private val pictures = FullPictures()
+    private val shown get() = pictures.look.value.shown?.id
+    private fun media(vararg ids: String) = ids.map { ChatMedia(it, ChatMedia.Kind.IMAGE, "workspace/$it.png") }
+
+    @Test fun `the newest picture comes by voice and the others from there`() {
+        pictures.have(media("a", "b", "c"))
+        assertTrue(pictures.take("全画面で見せて"))
+        assertEquals("c", shown)
+        assertTrue(pictures.take("前"))
+        assertEquals("b", shown)
+        assertTrue(pictures.take("次の画像"))
+        assertEquals("c", shown)
+        assertTrue("there is none after it, and the word is still about pictures", pictures.take("次"))
+        assertEquals("c", shown)
+        assertTrue(pictures.take("閉じて"))
+        assertNull(shown)
+    }
+
+    /** Else "next" would no longer change the track. */
+    @Test fun `short words are about pictures only while one has the screen`() {
+        pictures.have(media("a"))
+        for (said in listOf("次", "前", "閉じて", "next", "下一张")) assertFalse(said, pictures.take(said))
+    }
+
+    @Test fun `without a picture no word is about one`() = assertFalse(pictures.take("全画面で"))
+
+    @Test fun `a picture that comes meanwhile does not take the place of the one shown`() {
+        pictures.have(media("a", "b"))
+        pictures.open("b")
+        pictures.have(media("a", "b", "c"))
+        assertEquals("b", shown)
+        pictures.have(emptyList())
+        assertNull("a new conversation has none of them", shown)
+    }
+
+    @Test fun `an unknown one opens nothing`() {
+        pictures.have(media("a"))
+        pictures.open("b")
+        assertNull(shown)
+    }
+
+    @Test fun `in every language, with the picture named and politely`() {
+        val cases = mapOf(
+            "画像を大きくして" to Act.OPEN, "フルスクリーンにしてください" to Act.OPEN, "Hey Muse, full screen please" to Act.OPEN, "Enlarge the picture" to Act.OPEN, "图片放大" to Act.OPEN,
+            "次の動画" to Act.NEXT, "次の写真お願い" to Act.NEXT, "next picture" to Act.NEXT, "Show me the next one" to Act.NEXT, "下一张图片" to Act.NEXT,
+            "前の画像" to Act.PREVIOUS, "go back" to Act.PREVIOUS, "上一張" to Act.PREVIOUS,
+            "画像を閉じて" to Act.CLOSE, "Close the picture" to Act.CLOSE, "关闭" to Act.CLOSE,
+        )
+        for ((said, want) in cases) assertEquals(said, want, PictureWords.asked(said, open = true))
+        for (said in listOf("次の予定は？", "前に言ったこと", "画像", "猫の画像を送って", "音量を大きくして", "what's next", "")) assertNull(said, PictureWords.asked(said, open = true))
+    }
+}

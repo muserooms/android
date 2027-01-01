@@ -49,6 +49,15 @@ internal object English : SpokenLanguage {
         short = "${ASK}hangup(please|now)*",
     )
 
+    override val pictureWords = PictureWordList(
+        open = listOf("full screen", "fullscreen", "make it full screen", "show it full screen", "in full screen", "make it bigger", "enlarge", "enlarge it", "enlarge the", "bigger"),
+        next = listOf("next", "next one", "the next", "the next one", "show the next", "show me the next", "show me the next one"),
+        previous = listOf("previous", "previous one", "the previous", "go back", "back", "show the previous", "show me the previous", "show me the previous one"),
+        close = listOf("close", "close it", "close the", "make it smaller", "exit full screen"),
+        things = listOf("picture", "image", "photo", "video"),
+        tails = listOf("please", "now"),
+    )
+
     override val mainChat = listOf("main")
     override fun chatRequests(name: String, chatWord: String) =
         listOf("$CHAT_GO$name((side)?chat)$chatWord$CHAT_ASK", "$CHAT_GO((side)?chat)$name$CHAT_ASK")

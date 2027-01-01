@@ -44,6 +44,15 @@ internal object Chinese : SpokenLanguage {
         short = "(请|請)?(帮我|幫我)?(挂断|掛斷|挂掉|掛掉)(吧)?",
     )
 
+    override val pictureWords = PictureWordList(
+        open = listOf("全屏", "全屏显示", "全螢幕", "全螢幕顯示", "放大", "放大显示", "放大顯示"),
+        next = listOf("下一张", "下一張", "下一个", "下一個"),
+        previous = listOf("上一张", "上一張", "上一个", "上一個"),
+        close = listOf("关闭", "關閉", "关掉", "關掉", "退出全屏", "退出全螢幕"),
+        things = listOf("图片", "圖片", "照片", "视频", "影片"),
+        tails = listOf("吧", "一下"),
+    )
+
     override val mainChat = listOf("主聊天", "主对话", "主對話")
     override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_GO$name(的)?((分支)?(聊天|对话|對話))$chatWord(吧)?")
 

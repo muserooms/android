@@ -68,6 +68,15 @@ internal object Japanese : SpokenLanguage {
         short = "(もう|この|今の)?(切って|きって|終話|終話して)$ASK",
     )
 
+    override val pictureWords = PictureWordList(
+        open = listOf("全画面", "全画面で", "全画面に", "全画面にして", "全画面で見せて", "全画面で表示", "全画面で表示して", "フルスクリーン", "フルスクリーンで", "フルスクリーンにして", "大きくして", "大きく見せて", "大きく表示して", "拡大", "拡大して"),
+        next = listOf("次", "次の", "次へ", "次に", "次を見せて", "次の見せて", "次のを見せて", "次にして"),
+        previous = listOf("前", "前の", "前へ", "前に戻って", "前に戻して", "前を見せて", "前の見せて", "前のを見せて", "一つ前", "ひとつ前", "戻って", "戻して"),
+        close = listOf("閉じて", "とじて", "消して", "もういいよ", "小さくして", "元に戻して"),
+        things = listOf("画像を", "画像", "写真を", "写真", "動画を", "動画", "絵を", "絵"),
+        tails = listOf("ください", "お願いします", "お願い", "ちょうだい", "ね", "よ"),
+    )
+
     override val mainChat = listOf("メイン")
     override fun chatRequests(name: String, chatWord: String) = listOf("$CHAT_START$name(の)?((サイド)?チャット)$chatWord(に|へ)?$CHAT_GO$CHAT_ASK")
 
