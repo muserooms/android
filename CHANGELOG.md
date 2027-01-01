@@ -227,6 +227,8 @@ All notable changes to this fork are recorded here. The format follows
   2 seconds to a minute, also when the server lists the VM as `SUSPENDED` (`ServicePolicy` with its defaults). The full screen "Muse is suspended" is
   gone. The home screen stays, "Hey Muse" and a tap still start a conversation, and after two minutes a line at the bottom says to open Muse on a phone
   (`vmUnreachable`), since the server may refuse to wake the VM for a device.
+- A recorded call that ends right at one of its 8-minute cuts no longer leaves an empty last part, which Muse could not read (`CallRecorder`).
+- After a new pairing, the settings tell again how to share the iPhone's notifications, until that iPhone has shared them (`PhoneNotices`).
 
 ## [0.5.0] - 2026-12-30
 

@@ -66,7 +66,8 @@ internal class CallRecorder(
         while (part < MOST_PARTS && !(closed && blocks.isEmpty())) {
             newPart().use { out ->
                 val samples = fill(out) { soFar -> keepDraft(started, part, soFar, out) }
-                recordings.save(started, part, (samples / CallSound.RATE).toInt(), out.finish())
+                // The call can end right where a part did: there is nothing in the next one then.
+                if (samples > 0) recordings.save(started, part, (samples / CallSound.RATE).toInt(), out.finish())
             }
             part++
         }

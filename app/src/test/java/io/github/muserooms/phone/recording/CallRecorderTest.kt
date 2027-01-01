@@ -94,6 +94,17 @@ class CallRecorderTest {
         assertEquals(510, recordings.list().single().seconds)
     }
 
+    /** An empty part is no sound file: Muse could not read it. */
+    @Test fun `a call that ends right where a part did leaves no empty part`() {
+        val recordings = CallRecordings(folder.root, FakeSealer())
+        val recorder = recorder(recordings)
+        repeat(16) { recorder.room(halfMinute) }
+        until("the next part is begun") { made.size == 2 }
+        recorder.close()
+        until("it is over") { made[1].ended }
+        assertEquals(listOf("0-480.sealed"), files())
+    }
+
     @Test fun `what there is stays when the encoder gives up`() {
         refuseAfter = 1
         val recordings = CallRecordings(folder.root, FakeSealer())
