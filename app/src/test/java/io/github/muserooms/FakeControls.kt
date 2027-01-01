@@ -31,6 +31,7 @@ internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneContro
     override suspend fun dropGoneChats() = Unit
 
     override val echo = null
+    override val recorded = null
     override val address: String? = null
     override fun bonded() = emptyList<BondedPhone>()
     override fun choose(phone: BondedPhone) = Unit

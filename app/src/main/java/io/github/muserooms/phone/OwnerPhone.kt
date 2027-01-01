@@ -96,7 +96,7 @@ internal class OwnerPhone(
             main.post { sources.line(now, muted) }
         }
         // Also when calls are not taken here any more: what was recorded before must go in time.
-        recordings.keepClearing(ctx)
+        recordings.keepClearing()
         quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },
@@ -131,6 +131,7 @@ internal class OwnerPhone(
     override val connected get() = chosen.connected
     override val recordsCalls get() = _state.value.recordCalls
     override fun recordCalls(on: Boolean) = recordings.setAll(on)
+    override val recorded get() = recordings.kept
     override suspend fun readSignal(): Int? = signal?.read()
     override suspend fun reach() { signal?.reach() }
     override fun outProblem(): String? = calls.outProblem()

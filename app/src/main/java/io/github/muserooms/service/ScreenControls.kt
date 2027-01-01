@@ -55,6 +55,7 @@ private object RuntimePhone : PhoneControls {
     override fun setRequired(on: Boolean) { MuseRoomsRuntime.setPhoneRequired(on) }
     override fun setAutoConnect(on: Boolean) { MuseRoomsRuntime.setPhoneAutoConnect(on) }
     override fun canReach() = MuseRoomsRuntime.canReachPhone()
+    override val recorded get() = MuseRoomsRuntime.askedPhone.recorded
     override fun setRecordCalls(on: Boolean) { MuseRoomsRuntime.setRecordCalls(on) }
     override fun talkToMuse() { MuseRoomsRuntime.talkInPhoneCall() }
 }

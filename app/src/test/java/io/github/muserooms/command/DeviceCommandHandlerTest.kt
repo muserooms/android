@@ -7,10 +7,9 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.quick.QuickMusic
+import io.github.muserooms.talk.quick.MusicOnce
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -24,16 +23,14 @@ class DeviceCommandHandlerTest {
     private val saved = mutableListOf<Pair<String, String>>()
     private var app: Context? = null
     private lateinit var store: GadgetStateStore
-    private val handler = DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved += owner to text })
+    private val musicOnce = MusicOnce { 0L }
+    private val handler = DeviceCommandHandler(state, { store }, { app }, {}, musicOnce, { owner, text -> saved += owner to text })
 
     @Before fun pair() {
         store = GadgetStateStore(temp.newFolder())
         store.saveNewPairing(SavedPairing("access", "refresh", "device", "user", "", "", "", 0, "none", "gadget-123abc", pairingId = "owner"))
         app = FakeContext(temp.root)
-        QuickMusic.resetForTest()
     }
-
-    @After fun forget() = QuickMusic.resetForTest()
 
     private fun run(name: String, params: JSONObject = JSONObject(), owner: String? = "owner", quick: Boolean = false) =
         handler.executeDeviceCommand(name, params, owner, quick)
@@ -69,7 +66,7 @@ class DeviceCommandHandlerTest {
     }
 
     @Test fun whatTheDeviceDidForTheOwnersWordsIsNotDoneAgain() {
-        QuickMusic.deviceMayRun("media.next", callStartedAt = 0L, now = 0L)
+        musicOnce.deviceMayRun("media.next", callStartedAt = 0L)
         assertEquals("already done on the device", run("media.next").getString("result"))
         // The device's own goes through, here as far as the missing player.
         assertRefused(CommandPermissions.REQUIRED) { run("media.next", quick = true) }

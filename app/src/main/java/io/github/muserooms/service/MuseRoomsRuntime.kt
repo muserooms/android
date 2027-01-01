@@ -92,6 +92,7 @@ import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
 import io.github.muserooms.talk.chat.ChatMoveRoom
 import io.github.muserooms.talk.pictures.conversationPictures
+import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.UpdateMoment
 import io.github.muserooms.update.UpdateNews
@@ -186,7 +187,8 @@ object MuseRoomsRuntime {
     private val rest = ScreenRest(_state, wakeCalls)
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest)
 
-    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand)
+    private val musicOnce = MusicOnce()
+    private val quick: QuickRequests = QuickRequests(scope, _state, calls, { call -> hangupCall("quick_action", expectedCall = call) }, { appContext }, ::runQuickCommand, musicOnce)
 
     private val conversation: Conversation = Conversation(scope, _state, calls, { store }, conversationRoom(), callDevice, preRollBuffer, wakeCalls,
         quick, endCalls, texts, { video.decoder.resetSession() }, ::callTalk)
@@ -581,7 +583,7 @@ object MuseRoomsRuntime {
     private val chatMove = ChatMove(scope, _state, ChatMoveRoom(calls, links, conversation))
     private val chatByWords = ChatByWords(scope, _state, chat, chatMove, ::mainChatNames)
 
-    private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, notes::save)
+    private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, musicOnce, notes::save)
 
     private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom(), featureHome, features)
 

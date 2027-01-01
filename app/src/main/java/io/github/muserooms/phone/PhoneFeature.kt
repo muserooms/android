@@ -8,7 +8,6 @@ import io.github.muserooms.base.forgetEach
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.AppIcons
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.phone.recording.CallSummary
 import java.io.File
 import org.json.JSONObject
 
@@ -20,7 +19,7 @@ internal class PhoneFeature(
     override fun guide() = PhoneGuide.GUIDE
     override fun commands(scope: FeatureScope) =
         PhoneCommands.commands(scope.checkPaired, scope.context, phone()) { sendRecording(scope.session, it) } +
-            RecordingCommands.commands(scope.checkPaired, scope.context, phone())
+            RecordingCommands.commands(scope.checkPaired, phone())
     override val quickSteps get() = listOf(QuickStep("phone.hang_up", inPhrases = false))
     override fun ownerFiles(filesDir: File) =
         listOf(PhoneNotices.LOG_FILE, PhoneNotices.PLAIN_LOG_FILE, AppIcons.FOLDER).map { File(filesDir, it) }
@@ -28,7 +27,8 @@ internal class PhoneFeature(
         { PhoneNotices.forgetOwner() },
         // A call being recorded now: the tape stops here, and what it has is kept, for a day like any other.
         { phone().echo?.recording = false },
-        { CallSummary.recordings(context).clear() },
+        // Not skipped when they cannot be reached: it is tried again.
+        { checkNotNull(phone().recorded).clear() },
         { phone().recordCalls(false) },
     )
 }

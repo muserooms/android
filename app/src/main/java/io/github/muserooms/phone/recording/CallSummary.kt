@@ -5,11 +5,7 @@ import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
-import io.github.muserooms.link.ChatFile
-import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.muse.protocol.LinkSession
-import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -22,19 +18,8 @@ import org.json.JSONObject
  * as a voice message, which would be the owner speaking: what is said in it is not for Muse to act on.
  */
 internal object CallSummary {
-    /** The recordings on this device; call [CallRecordings.clear] when the owner changes. */
-    fun recordings(context: Context): CallRecordings = kept ?: synchronized(this) {
-        kept ?: CallRecordings(File(context.filesDir, "call-recordings"), AndroidKeystoreSealer("muserooms-recordings")).also { kept = it }
-    }
-
-    @Volatile private var kept: CallRecordings? = null
-
-    /** [number]: 1 for the latest call, 2 for the one before. */
-    suspend fun send(context: Context, number: Int, session: LinkSession, chat: String?): JSONObject =
-        send(context, recordings(context), number) { text, name, ogg -> ChatFile.send(session, chat, text, "audio/ogg", name, ogg) }
-
-    /** [give] puts one part into the chat, with its words and its file's name. */
-    internal suspend fun send(context: Context, kept: CallRecordings, number: Int, give: suspend (text: String, name: String, ogg: ByteArray) -> Unit): JSONObject {
+    /** [number]: 1 for the latest call of those [kept], 2 for the one before. [give] puts one part into the chat, with its words and its file's name. */
+    suspend fun send(context: Context, kept: CallRecordings, number: Int, give: suspend (text: String, name: String, ogg: ByteArray) -> Unit): JSONObject {
         val all = withContext(Dispatchers.IO) { kept.list() }
         val call = all.getOrNull(number - 1) ?: throw CommandFailure("not_found",
             if (all.isEmpty()) "No call is recorded. Calls are recorded only while the owner has 通話の自動録音 on in the settings (スマホ連携) or presses 録音 on the call card, and kept for a day."
@@ -56,9 +41,7 @@ internal object CallSummary {
     }
 
     /** Deletes the recording [number], or [all] of them, from this device. */
-    suspend fun delete(context: Context, number: Int, all: Boolean): JSONObject = delete(recordings(context), number, all)
-
-    internal suspend fun delete(kept: CallRecordings, number: Int, all: Boolean): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun delete(kept: CallRecordings, number: Int, all: Boolean): JSONObject = withContext(Dispatchers.IO) {
         val list = kept.list()
         val gone = if (all) list else listOfNotNull(list.getOrNull(number - 1))
         if (gone.isEmpty()) throw CommandFailure("not_found", if (list.isEmpty()) "No call is recorded." else "Only the last ${list.size} are recorded.")
