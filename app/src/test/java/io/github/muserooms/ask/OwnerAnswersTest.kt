@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class OwnerAskTest {
-    private fun answer(said: String) = OwnerAsk.voiceAnswer(said)
+class OwnerAnswersTest {
+    private fun answer(said: String) = OwnerAnswers.permission(said)
 
     @Test fun yesForThisTime() {
         for (said in listOf("許可", "いいよ", "うん、いいよ。", "はい", "どうぞ", "読んで", "OK", "Allow",
@@ -46,7 +46,7 @@ class OwnerAskTest {
     }
 
     private fun museCall(expected: Boolean?, vararg said: String) =
-        said.forEach { assertEquals(it, expected, OwnerAsk.museCallAnswer(it)) }
+        said.forEach { assertEquals(it, expected, OwnerAnswers.museCall(it)) }
 
     @Test fun aClearYesTakesMusesCall() = museCall(true,
         "いいよ", "いいよ！", "いい よ", "うん、いいよ", "はい", "どうぞ", "いいですよ", "うんうん", "はい、お願いします", "もちろんいいよ",
@@ -67,9 +67,9 @@ class OwnerAskTest {
         "not sure", "I don't know", "うん、昨日の話の続きなんだけど、あの映画の最後のところがすごく良くてね")
 
     @Test fun `only a bare yes makes a phone call`() {
-        for (yes in listOf("はい", "うん、お願い。", "かけて", "OK", "Yes, please")) assertEquals(yes, true, OwnerAsk.callAnswer(yes))
-        for (no in listOf("いいえ", "やっぱりやめて", "キャンセル", "No, thanks")) assertEquals(no, false, OwnerAsk.callAnswer(no))
-        for (other in listOf("花子さんに電話かけて", "花子に発信して", "はい、もしもし聞こえる？", "", "ちょっと待って")) assertEquals(other, null, OwnerAsk.callAnswer(other))
+        for (yes in listOf("はい", "うん、お願い。", "かけて", "OK", "Yes, please")) assertEquals(yes, true, OwnerAnswers.phoneCall(yes))
+        for (no in listOf("いいえ", "やっぱりやめて", "キャンセル", "No, thanks")) assertEquals(no, false, OwnerAnswers.phoneCall(no))
+        for (other in listOf("花子さんに電話かけて", "花子に発信して", "はい、もしもし聞こえる？", "", "ちょっと待って")) assertEquals(other, null, OwnerAnswers.phoneCall(other))
     }
 
     @Test fun chineseAnswersAreWholeOnes() {
@@ -77,11 +77,11 @@ class OwnerAskTest {
         for (t in listOf("始终允许", "一律允許", "永远允许")) assertEquals(t, Answer.ALWAYS, answer(t))
         for (t in listOf("拒绝", "拒絕", "不可以", "不要", "不允许")) assertEquals(t, Answer.DENY, answer(t))
         for (t in listOf("可以吗？", "可以嗎", "你可以告诉我天气吗", "允许什么", "好像不对", "不可以吗")) assertNull(t, answer(t))
-        for (t in listOf("好的", "拨打", "可以")) assertEquals(t, true, OwnerAsk.callAnswer(t))
-        for (t in listOf("不要", "取消", "別打")) assertEquals(t, false, OwnerAsk.callAnswer(t))
-        for (t in listOf("给花子打电话", "打电话给花子好吗", "可以吗")) assertNull(t, OwnerAsk.callAnswer(t))
-        for (t in listOf("好的", "好的，怎么了？", "可以", "請說")) assertEquals(t, true, OwnerAsk.museCallAnswer(t))
-        for (t in listOf("不要", "等一下", "好的，等一下", "现在很忙", "取消")) assertEquals(t, false, OwnerAsk.museCallAnswer(t))
-        for (t in listOf("可以吗", "好像不对")) assertNull(t, OwnerAsk.museCallAnswer(t))
+        for (t in listOf("好的", "拨打", "可以")) assertEquals(t, true, OwnerAnswers.phoneCall(t))
+        for (t in listOf("不要", "取消", "別打")) assertEquals(t, false, OwnerAnswers.phoneCall(t))
+        for (t in listOf("给花子打电话", "打电话给花子好吗", "可以吗")) assertNull(t, OwnerAnswers.phoneCall(t))
+        for (t in listOf("好的", "好的，怎么了？", "可以", "請說")) assertEquals(t, true, OwnerAnswers.museCall(t))
+        for (t in listOf("不要", "等一下", "好的，等一下", "现在很忙", "取消")) assertEquals(t, false, OwnerAnswers.museCall(t))
+        for (t in listOf("可以吗", "好像不对")) assertNull(t, OwnerAnswers.museCall(t))
     }
 }

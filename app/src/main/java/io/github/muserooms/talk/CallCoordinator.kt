@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import android.util.Log
+import io.github.muserooms.ask.OwnerAnswers
 import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.muse.protocol.CallSilenceTimer
@@ -113,7 +114,7 @@ internal class CallCoordinator(
                     return
                 }
                 if (museAnswer) {
-                    val yes = OwnerAsk.museCallAnswer(cleaned)
+                    val yes = OwnerAnswers.museCall(cleaned)
                     Log.i("MuseRoomsCall", "Muse's call answered: ${when (yes) { true -> "yes"; false -> "no"; null -> "unclear" }} (${cleaned.length} chars)")
                     onMuseAnswer(yes)
                     if (yes != true) {

@@ -43,7 +43,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 | `app/src/main/java/io/github/muserooms/wake/` | マイクと、Museを起こす言葉。`AudioCaptureLoop.kt`がマイクを開き、聞こえた音をどう扱うかは`Hearing.kt`が決めます。`MicSharing.kt`がほかのアプリのマイクの使用を見ます。`WakeWords.kt`が言葉を保存し、`WakeWordSetup.kt`が持ち主専用の言葉を用意します。Museを起こす言葉の設定は`WakeSettings.kt`です。声の録音を始める処理は`VoiceTaking.kt`です。言葉を聞き分ける処理は`voice/`にあります |
 | `app/src/main/java/io/github/muserooms/link/` | Museとの接続と、端末の持ち主。Museとの接続は、`MuseLink.kt`（制御用の接続とSDKのサービスのイベント）と`NetworkReturn.kt`（ネットワークが戻ったときの接続）に分かれています。その接続を使って、`AvatarRounds.kt`がアバターを取得します。ペアリングは、`PairingWindow.kt`（スマホがペアリングできる時間）と`Pairing.kt`（持ち主の切り替え）に分かれています。`EndCallSender.kt`は、Museが確認するまで会話の終了を送り直します。`SavedOwner.kt`が保存済みの持ち主の情報を画面に出します |
 | `app/src/main/java/io/github/muserooms/command/` | Museが端末に頼めること。Museが送れるコマンドは`MuseCommands.kt`で作ります。この端末の説明は`DeviceGuide.kt`がMuseに伝えます。Museが使う機能を足すときは、`command/Features.kt`に`Feature`を1つ足します。読み込むもの、コマンド、そのうちクイックアクションで使えるもの（`base/QuickStep.kt`）、説明、持ち主について保存するものを、そこにまとめます。動いているアプリに頼むことは`FeatureHome.kt`にあります。保存したものは、ペアリングの解除のときに`OwnerData.kt`が消します |
-| `app/src/main/java/io/github/muserooms/ask/` | 持ち主への確認。Museに持ち主の許可が要るときに使います。`MuseReadGate.kt`は、Museがスマホや周りの情報を読む前に確認します。`CommandPermissions.kt`は、足りない権限があるときにAndroidの設定を開きます。声での返事は`OwnerAsk.kt`が聞き取ります。返事の言葉は、言語ごとに`JapaneseAnswers.kt`、`EnglishAnswers.kt`、`ChineseAnswers.kt`にあります。パスコードは`OwnerPin.kt`です。使うのは`base/`だけです |
+| `app/src/main/java/io/github/muserooms/ask/` | 持ち主への確認。Museに持ち主の許可が要るときに使います。`MuseReadGate.kt`は、Museがスマホや周りの情報を読む前に確認します。`CommandPermissions.kt`は、足りない権限があるときにAndroidの設定を開きます。声で答えられる質問は`OwnerAsk.kt`が持ち、返事の言葉の意味は`OwnerAnswers.kt`が判断します。返事の言葉は、言語ごとに`JapaneseAnswers.kt`、`EnglishAnswers.kt`、`ChineseAnswers.kt`にあります。パスコードは`OwnerPin.kt`です。使うのは`base/`だけです |
 | `app/src/main/java/io/github/muserooms/room/` | Museが部屋に出すものと、端末が部屋で測るもの。`RoomControls.kt`は部屋の動画（ファイルの保存は`SceneStore.kt`、Museのコマンドは`RoomCommands.kt`、作り方の説明は`RoomGuide.kt`）、`VmFiles.kt`はMuseがVMで作ったファイルの受け取り、`WidgetControls.kt`はウィジェット（同じように分けてあります）、`WidgetHosts.kt`はウィジェットが接続できるホスト、`SpaceControls.kt`はブラウザで開いているページ、`BrowserControls.kt`は誰がブラウザを操作しているか（ページの読み取りと操作は`BrowserActions.kt`と`PageScripts.kt`、開けるアドレスの判断は`WebAddress.kt`、Museのコマンドは`BrowserCommands.kt`、説明は`BrowserGuide.kt`）、`Sensors.kt`は明るさと、持ち主が近くにいるかを扱います。画面の休止は`ScreenRest.kt`です |
 | `app/src/main/java/io/github/muserooms/update/` | アプリの更新。`AppUpdater.kt`が、持ち主が決めた時刻（`UpdateTimes.kt`）か、頼まれた時に更新します。GitHubへの確認は`UpdateCheck.kt`が1分に1回までにします。新しいバージョンを探してダウンロードするのは`Releases.kt`、端末に入れるのは`kiosk/AppInstaller.kt`です。更新を待つべきかは`UpdateMoment.kt`が判断します。持ち主向けの更新内容は`WhatsNew.kt`です。`UpdateNews.kt`がアプリの更新をMuseに伝えます |
 | `app/src/main/java/io/github/muserooms/admin/` | 保守や動作の確認に使う、ADBからのコマンド。見本の画面は`UiPreview.kt`です。ADBからのコマンドを足すときは、種類ごとの`Admin…Commands.kt`に入れます。`AdminCommandReceiver`は`service/`に残しています。スクリプトと文書が、場所を含む名前で呼び出しているためです |
@@ -93,7 +93,7 @@ Metaの音（`res/raw/earcon_*.wav`）とMuseのロゴ（`res/drawable/ic_wave.p
 
 - 画面に出す文言は、コードに書かず、文字列のファイルに入れます。文は部品をつなげて作らず、プレースホルダーを使って1つの文字列にします。
 - プレースホルダーは番号付き（`%1$s`）で書き、`<xliff:g id="…" example="…">`で囲みます。翻訳する人が、何が入るかを確かめて語順を変えられます。
-- 画面で「こう話してください」と案内する言葉は、アプリが聞き取れるものにします。その言語の言葉を`words/language/`のファイルと`OwnerAsk`の返事に加え、テストも書きます。
+- 画面で「こう話してください」と案内する言葉は、アプリが聞き取れるものにします。その言語の言葉を`words/language/`のファイルと`ask/`の返事の言葉に加え、テストも書きます。
 - 数を数える文言には`<plurals>`を使い、その言語に必要な形を用意します。
 - 日付の書式と語の列挙は、Androidがロケールごとに用意している形式を使います。
 
