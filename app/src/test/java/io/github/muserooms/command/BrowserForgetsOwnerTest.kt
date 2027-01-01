@@ -23,8 +23,8 @@ class BrowserForgetsOwnerTest {
     fun `the sign-ins go once the page is gone`() {
         val context = Robolectric.buildActivity(Activity::class.java).get()
         val cookies = CookieManager.getInstance().apply { setCookie("https://example.com", "session=1") }
-        val browser = Features.all.single { it.topic == "browser" }
-        val job = CoroutineScope(Dispatchers.Main).launch { browser.forgetOwner(context, FakeHome()) }
+        val browser = testFeatures().all.single { it.topic == "browser" }
+        val job = CoroutineScope(Dispatchers.Main).launch { browser.forgetOwner(context) }
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue("the page fades out first", cookies.hasCookies())
         assertNull(SpaceControls.open.value)

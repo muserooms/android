@@ -20,7 +20,7 @@ import org.robolectric.Shadows.shadowOf
 /** The device goes to someone else: the browser is signed in nowhere any more. */
 @RunWith(RobolectricTestRunner::class)
 class OwnersSignInTest {
-    private val browser = Features.all.single { it.topic == "browser" }
+    private val browser = testFeatures().all.single { it.topic == "browser" }
     private val cookies = CookieManager.getInstance()
 
     @After fun stop() { SpaceControls.close(); cookies.removeAllCookies(null) }
@@ -28,7 +28,7 @@ class OwnersSignInTest {
     /** Runs it beside Android's main thread, which the test stands in for; returns what it threw. */
     private fun forget(stepMs: Long = 10): Throwable? {
         var failed: Throwable? = null
-        val work = thread { failed = runCatching { runBlocking { browser.forgetOwner(RuntimeEnvironment.getApplication(), FakeHome()) } }.exceptionOrNull() }
+        val work = thread { failed = runCatching { runBlocking { browser.forgetOwner(RuntimeEnvironment.getApplication()) } }.exceptionOrNull() }
         val end = System.nanoTime() + 20_000_000_000L
         while (work.isAlive && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(stepMs, TimeUnit.MILLISECONDS); Thread.sleep(2) }
         assertFalse("it came to an end", work.isAlive)

@@ -162,7 +162,8 @@ object MuseRoomsRuntime {
         override fun deleteOwnWakeWord() = wake.deleteOwn()
         override fun ran(name: String) = quick.museRan(name)
     }
-    private val ownerData = OwnerData(_state, notes, featureHome)
+    private val features = Features.of(featureHome)
+    private val ownerData = OwnerData(_state, notes, features.all)
     private val music = MusicUnderTalk(_state)
     private val speech: MuseSpeech = MuseSpeech(_state, sound, MuseVoice, music, { appContext }, { isCallActive }, { phone.calls.ownerOnPhone })
 
@@ -336,7 +337,7 @@ object MuseRoomsRuntime {
         readScreenGeometry(ctx)
         EarconPlayer.loadClips(ctx)
         WidgetControls.inCall = { _state.value.callPhase != CallPhase.IDLE }
-        Features.load(ctx)
+        features.load(ctx)
         AppUpdater.load(ctx)
         AppUpdater.start(scope) { updateBusy() }
         prepareSound(ctx)
@@ -376,7 +377,7 @@ object MuseRoomsRuntime {
         store = GadgetStateStore(
             dir,
             // What Muse made for this owner goes when the pairing does, so the next owner never sees it.
-            ownerData = Features.ownerFiles(ctx.filesDir),
+            ownerData = features.ownerFiles(ctx.filesDir),
             // The SDK token and the device's tokens stay encrypted on disk, with a key kept in Android Keystore.
             sealer = AndroidKeystoreSealer(SecretKeyMove.ALIAS),
             onOwnerGone = {
@@ -583,7 +584,7 @@ object MuseRoomsRuntime {
 
     private val deviceCommands = DeviceCommandHandler(_state, { store }, { appContext }, sound::close, notes::save)
 
-    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom(), featureHome)
+    private val commands: MuseCommands = MuseCommands({ store }, { appContext }, commandPermissions, ChatCommands(_state, chat, texts, chatMove), deviceCommands, commandsRoom(), featureHome, features)
 
     private fun commandsRoom(): MuseCommands.Room = object : MuseCommands.Room {
         override suspend fun speak(session: LinkSession, path: String, onlyIf: (() -> Boolean)?) = speech.speak(session, path, onlyIf)

@@ -3,6 +3,8 @@ package io.github.muserooms.command
 import android.content.Context
 import android.os.SystemClock
 import io.github.muserooms.ask.CommandPermissions
+import io.github.muserooms.base.Feature
+import io.github.muserooms.base.FeatureScope
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.audio.SoundPlayer
 import io.github.muserooms.muse.audio.soundPlayCommand
@@ -34,6 +36,7 @@ internal class MuseCommands(
     private val device: DeviceCommandHandler,
     private val room: Room,
     private val home: FeatureHome,
+    private val features: Features,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     /** Only the main thread changes the pending command of [permissions]. */
     private val main: () -> CoroutineContext = { Dispatchers.Main.immediate },
@@ -82,7 +85,7 @@ internal class MuseCommands(
             ) { params ->
                 stillPaired()
                 val topic = params.optString("topic", "").trim().lowercase()
-                val text = Features.guide(topic) ?: throw CommandFailure("invalid_params", "topic is one of ${Features.topics.joinToString()}")
+                val text = features.guide(topic) ?: throw CommandFailure("invalid_params", "topic is one of ${features.topics.joinToString()}")
                 JSONObject().put("topic", topic).put("guide", text.trim())
             },
             Command(
@@ -128,7 +131,7 @@ internal class MuseCommands(
                 description = "Set manual system brightness. Zero means minimum, not screen off. While the screen rests (auto dim) it stays dim until someone is back.",
                 required = percentParam,
             ) { params -> invokeGuarded("display.set_brightness", params) },
-        ) + chats.commands(session, ownerKey) + Features.commands(FeatureScope(session, stillPaired, context, home)) +
+        ) + chats.commands(session, ownerKey) + features.commands(FeatureScope(session, stillPaired, context)) +
             MediaControls.descriptions.map { (name, description) ->
             Command(name = name, description = description, required = MediaControls.required[name].orEmpty()) { params ->
                 invokeGuarded(name, params)

@@ -5,7 +5,7 @@ import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.wake.WakeWordSetup
 import org.json.JSONObject
 
-/** What the features need of the running app. */
+/** What the features need of the running app. Each gets only its own part, in [Features.of]. */
 internal interface FeatureHome {
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone

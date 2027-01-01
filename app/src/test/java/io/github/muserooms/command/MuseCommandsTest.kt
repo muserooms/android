@@ -66,9 +66,10 @@ class MuseCommandsTest {
         override fun updateApp() { steps += "update" }
     }
     private val chat = ChatController(state, { store.matchesPairing(it) }, { null }, { temp.root }, { emptySet() }, texts::get)
+    private val home = FakeHome { steps += "ran $it" }
     private val made by lazy {
         MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
-            DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, FakeHome { steps += "ran $it" }, { 0L }) { beforeMain(); Dispatchers.Unconfined }
+            DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
     private fun commandsOf(owner: String): List<Command> = made.build(closedSession(), owner, object : SoundPlayer {
