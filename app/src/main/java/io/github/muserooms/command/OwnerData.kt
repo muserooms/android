@@ -3,10 +3,12 @@ package io.github.muserooms.command
 import android.content.Context
 import android.util.Log
 import io.github.muserooms.base.Feature
+import io.github.muserooms.base.forgetEach
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -32,7 +34,7 @@ internal class OwnerData(
      */
     suspend fun forget(ctx: Context) {
         _state.update { it.copy(pinnedNotice = "") }
-        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { f.forgetOwner(ctx) } }
+        var left: List<suspend () -> Unit> = listOf<suspend () -> Unit>({ notes.clear() }) + features.map { f -> { forget(f, ctx) } }
         for (wait in RETRY_MS + 0L) {
             left = left.filterNot { done(it) }
             if (left.isEmpty()) break
@@ -41,6 +43,12 @@ internal class OwnerData(
         if (left.isNotEmpty()) Log.e(TAG, "${left.size} parts of the last owner's data are still there")
         mark(ctx).delete()
     }
+
+    /** Something of theirs may have been written after the store had wiped the files: they go once more, before the feature reads them again. */
+    private suspend fun forget(feature: Feature, ctx: Context) = forgetEach(
+        { if (!feature.ownerFiles(ctx.filesDir).map { it.deleteRecursively() }.all { it }) throw IOException("not deleted") },
+        { feature.forgetOwner(ctx) },
+    )
 
     private suspend fun done(step: suspend () -> Unit): Boolean = try {
         step()
