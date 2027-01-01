@@ -125,6 +125,19 @@ class PhoneWatcherTest {
         assertEquals("told once", told, events.size)
     }
 
+    /** As HFP on LineageOS 18.1: a request that Android took stays registered, so one more each time would pile up. */
+    @Test
+    fun `a profile is asked for once, and again only when Android had none`() {
+        val asked = mutableListOf<Int>()
+        var there = false
+        val watcher = PhoneWatcher(bluetooth.app, { _, _, profile -> asked += profile; there || profile != FakeBluetooth.MUSIC }) { _, _ -> }
+        watcher.start()
+        assertEquals(listOf(FakeBluetooth.MUSIC, FakeBluetooth.REMOTE, FakeBluetooth.CALLS), asked)
+        there = true
+        repeat(3) { watcher.connect(PHONE) }
+        assertEquals(listOf(FakeBluetooth.MUSIC), asked.drop(3))
+    }
+
     /** An app without the rights of the system: it asks once and leaves it to the phone. */
     @Test
     fun `where Android refuses to reach out it is not asked again`() {
