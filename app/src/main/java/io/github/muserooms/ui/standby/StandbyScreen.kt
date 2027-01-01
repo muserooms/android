@@ -143,9 +143,9 @@ internal class StandbyScreen(
     private val museWidgets = MuseWidgets(host.widgets, host.scheduled)
     val pages = WidgetPages(activity, scope, geo.paneW, onGone = ::replacePage, onBroken = host.widgets::refresh)
     val nowPlaying = NowPlayingCard(activity, geo.widgetBox(full = false), PlayerMusic(host.music), scope, { host.lastUsedMs }, host::used)
-    val music: MusicFront = MusicFront(PlayerMusic(host.music), museWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)
+    val music: MusicFront = MusicFront(PlayerMusic(host.music), museWidgets, home, look, nowPlaying, scope, SystemClock::elapsedRealtime)
     private val own = OwnWidgets(activity.cacheDir, { state.value.pinnedNotice }) { activity.getString(it) }
-    private val stack = WidgetStack(museWidgets, music::entry, own::memo, own::howTo)
+    private val stack = WidgetStack(museWidgets, music::entry, { own.memo()?.let(SideCard::Page) }) { own.howTo()?.let(SideCard::Page) }
     val card: WidgetCard = WidgetCard(activity, glass, pages, nowPlaying,
         onTap = { x -> host.tapped(x * geo.scale) },
         onFlip = { dir -> widgets.flip(dir) },
@@ -217,7 +217,7 @@ internal class StandbyScreen(
         clock.drift(listOf(view, notices.layer))
         updateClockInk()
         updateWidget()
-        if (card.shown?.name == NOW_PLAYING_NAME || host.inCall.playerShown) nowPlaying.bind()
+        if (card.shown == SideCard.Player || host.inCall.playerShown) nowPlaying.bind()
     }
 
     fun updateWidget() = widgets.update()

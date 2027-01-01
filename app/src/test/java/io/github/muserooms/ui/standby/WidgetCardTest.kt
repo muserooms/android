@@ -10,8 +10,6 @@ import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.glass.CardGlass
-import io.github.muserooms.widget.Widget
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -44,13 +42,13 @@ class WidgetCardTest {
             screen.root.addView(c.dots, FrameLayout.LayoutParams(12, 280))
             screen.settle()
         }
-    private fun widget(name: String, right: Boolean = false) = Widget(name, File("none"), html = true, from = null, to = null, stamp = 1L, right = right)
+    private fun widget(name: String, right: Boolean = false) = SideCard.Page(io.github.muserooms.ui.standby.widget(name, right))
     private val web get() = (0 until card.view.childCount).map(card.view::getChildAt).filterIsInstance<WebView>().singleOrNull()
 
     @After
     fun done() { card.destroy(); scope.cancel() }
 
-    private fun shows(w: Widget) { card.put(w); card.slide(true); screen.settle() }
+    private fun shows(w: SideCard) { card.put(w); card.slide(true); screen.settle() }
 
     /** A finger over the card, from ([x], 100) by [dy] in [ms]. */
     private fun finger(dy: Float, ms: Long, x: Float = 100f) {
@@ -121,7 +119,7 @@ class WidgetCardTest {
     @Test
     fun `the music card takes the page's place`() {
         shows(widget("memo"))
-        card.put(Widget(NOW_PLAYING_NAME, File("none"), html = false, from = null, to = null, stamp = 0L))
+        card.put(SideCard.Player)
         assertEquals(View.VISIBLE to View.GONE, player.view.visibility to web!!.visibility)
         card.put(widget("memo"))
         assertEquals(View.GONE to View.VISIBLE, player.view.visibility to web!!.visibility)

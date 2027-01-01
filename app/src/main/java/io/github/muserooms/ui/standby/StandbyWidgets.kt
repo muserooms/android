@@ -29,7 +29,7 @@ internal class StandbyWidgets(
         if (untouched()) look.unflip()
         val due = stack.picked(base, look.pick)
         val was = card.shown
-        val same = due?.name == was?.name && due?.stamp == was?.stamp
+        val same = if (due == null) was == null else due.same(was)
         if (!same) {
             // Debug builds only: why the card changed, to follow a flicker.
             if (io.github.muserooms.BuildConfig.DEBUG) android.util.Log.d("MuseRoomsWidget",

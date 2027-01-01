@@ -3,14 +3,9 @@ package io.github.muserooms.ui.standby
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.state.CallPhase
-import io.github.muserooms.widget.Widget
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/** The now-playing card's name in the stack; widget names Muse gives cannot hold "#". */
-internal const val NOW_PLAYING_NAME = "#now_playing"
 
 /** The music card, as [MusicFront] turns its pages. */
 internal interface MusicPage {
@@ -27,13 +22,9 @@ internal class MusicFront(
     private val home: HomeScreen,
     private val look: HomeLook,
     private val page: MusicPage,
-    cacheDir: File,
     private val scope: CoroutineScope,
     private val clock: () -> Long,
 ) {
-    // The card is drawn natively and kept up to date by NowPlayingCard.bind, so its stamp never changes.
-    private val nowPlayingEntry = Widget(NOW_PLAYING_NAME, File(cacheDir, "now-playing"), html = false,
-        from = null, to = null, stamp = 0L)
     /** How long the player that was asked for last stays, or null for its usual time. */
     val askedMs get() = music.askedMs
     /** Until when the music card stays at the front by itself (elapsedRealtime). */
@@ -100,7 +91,7 @@ internal class MusicFront(
             return
         }
         // The line may name the track again now.
-        if (home.widgetShown?.name != NOW_PLAYING_NAME || look.pick != null) { home.updateWidget(); home.render(); return }
+        if (home.widgetShown != SideCard.Player || look.pick != null) { home.updateWidget(); home.render(); return }
         val idle = now - home.lastInteractionMs
         if (idle < MusicModel.CARD_FRONT_MS) {
             frontUntil = home.lastInteractionMs + MusicModel.CARD_FRONT_MS
@@ -124,13 +115,13 @@ internal class MusicFront(
      * front by itself, while it plays and for a while after (not after Muse paused it). Otherwise
      * it stays in the left stack while the phone is connected, to play from the screen.
      */
-    fun entry(front: Boolean = true): Widget? {
+    fun entry(front: Boolean = true): SideCard? {
         if (front && hidden) return null
         val s = music.state
         val shown = if (front) MusicModel.cardFront(s, clock(), frontUntil) &&
             !(music.voicePaused && s.playback != "playing")
         else s.active
-        return if (shown) nowPlayingEntry else null
+        return if (shown) SideCard.Player else null
     }
 
     /** The player was put away ([at], 0 before the first time). */
@@ -138,7 +129,7 @@ internal class MusicFront(
         if (at == 0L) return
         endCallTime()
         if (home.callEngaged) home.putPlayerAwayInCall()
-        else if (home.widgetShown?.name == NOW_PLAYING_NAME) {
+        else if (home.widgetShown == SideCard.Player) {
             look.turnAnew(HomeLook.Place.CENTRE); page.queueShown = false; home.lastInteractionMs = at
         }
         home.updateWidget()
@@ -188,7 +179,7 @@ internal class MusicFront(
 
     /** Muse paused the music: the card goes and the scene comes back to the centre. */
     fun onVoicePaused(paused: Boolean) {
-        if (paused && home.widgetShown?.name == NOW_PLAYING_NAME) {
+        if (paused && home.widgetShown == SideCard.Player) {
             if (home.talkLook) home.leaveTalkLook()
             // The centre, not the next widget in line, for a while (as after a drag there).
             look.turnAnew(HomeLook.Place.CENTRE)
