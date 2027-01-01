@@ -34,6 +34,8 @@ internal class MusicFront(
     // The card is drawn natively and kept up to date by NowPlayingCard.bind, so its stamp never changes.
     private val nowPlayingEntry = Widget(NOW_PLAYING_NAME, File(cacheDir, "now-playing"), html = false,
         from = null, to = null, stamp = 0L)
+    /** How long the player that was asked for last stays, or null for its usual time. */
+    val askedMs get() = music.askedMs
     /** Until when the music card stays at the front by itself (elapsedRealtime). */
     private var frontUntil = 0L
     /** The card's time was given in a conversation: it does not wait for the end of it. */
@@ -205,7 +207,7 @@ internal class MusicFront(
         page.queueShown = false
         // A look the owner chose earlier (centre, the talk card) gives way to the card,
         // and so does a left widget shown by name before: the music was asked for last.
-        val askedMs = music.askedMs
+        val askedMs = askedMs
         // Asked for by name in a conversation, it stays for its time also when that ends first.
         if (!home.callEngaged || askedMs != null) {
             bring(askedMs ?: MusicModel.CARD_FRONT_MS)

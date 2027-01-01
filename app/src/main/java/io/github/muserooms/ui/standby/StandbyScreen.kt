@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.screen.ScreenGeometry
 import io.github.muserooms.state.MuseRoomsUiState
@@ -35,6 +35,7 @@ internal interface StandbyHost {
     /** The owner's own wake word is in use, but cannot run. */
     val wakeUnreadable: Boolean
     val notices: PhoneNotices
+    val music: MusicPlayer
     /** Nothing keeps the phone's notices off the screen. */
     val noticesAllowed: Boolean
     /** When the owner last used the screen (elapsedRealtime). */
@@ -136,8 +137,8 @@ internal class StandbyScreen(
 
     // The widget card, the music card on it, and what chooses between them. A conversation shows the same.
     val pages = WidgetPages(activity, scope, geo.paneW, onGone = ::replacePage, onBroken = WidgetControls::refresh)
-    val nowPlaying = NowPlayingCard(activity, geo.widgetBox(full = false), PhoneMusic, scope, { host.lastUsedMs }, host::used)
-    val music: MusicFront = MusicFront(PhoneMusic, MuseWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)
+    val nowPlaying = NowPlayingCard(activity, geo.widgetBox(full = false), PlayerMusic(host.music), scope, { host.lastUsedMs }, host::used)
+    val music: MusicFront = MusicFront(PlayerMusic(host.music), MuseWidgets, home, look, nowPlaying, activity.cacheDir, scope, SystemClock::elapsedRealtime)
     private val own = OwnWidgets(activity.cacheDir, { state.value.pinnedNotice }) { activity.getString(it) }
     private val stack = WidgetStack(MuseWidgets, music::entry, own::memo, own::howTo)
     val card: WidgetCard = WidgetCard(activity, glass, pages, nowPlaying,
@@ -185,13 +186,13 @@ internal class StandbyScreen(
         scope.launch { WidgetControls.shown.collect { onWidgetShown(asked = it != null) } }
         scope.launch { host.notices.shown.collect { renderNotices() } }
         scope.launch { host.notices.icons.collect { renderNotices() } }
-        scope.launch { Music.putAway.collect { music.onPutAway(it) } }
-        scope.launch { Music.stopping.collect { host.render(state.value) } }
-        scope.launch { Music.state.collect { music.onState(it) } }
-        scope.launch { Music.art.collect { nowPlaying.bind() } }
-        scope.launch { Music.queueAsked.collect { music.onQueueAsked(it) } }
-        scope.launch { Music.voicePaused.collect { music.onVoicePaused(it) } }
-        scope.launch { Music.asked.collect { music.onAsked(it) } }
+        scope.launch { host.music.putAway.collect { music.onPutAway(it) } }
+        scope.launch { host.music.stopping.collect { host.render(state.value) } }
+        scope.launch { host.music.state.collect { music.onState(it) } }
+        scope.launch { host.music.art.collect { nowPlaying.bind() } }
+        scope.launch { host.music.queueAsked.collect { music.onQueueAsked(it) } }
+        scope.launch { host.music.voicePaused.collect { music.onVoicePaused(it) } }
+        scope.launch { host.music.asked.collect { music.onAsked(it) } }
     }
 
     /** A widget asked for by name ("天気予報を表示して") comes forward over a look chosen earlier. */

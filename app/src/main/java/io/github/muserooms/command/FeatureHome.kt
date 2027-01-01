@@ -2,6 +2,7 @@ package io.github.muserooms.command
 
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.LinkSession
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.wake.WakeWordSetup
@@ -11,6 +12,8 @@ import org.json.JSONObject
 internal interface FeatureHome {
     /** How loud the music and Muse are. */
     val volume: CallVolume
+    /** The music the device plays. */
+    val music: MusicPlayer
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone
     /** What the owner's phone notifies of. */

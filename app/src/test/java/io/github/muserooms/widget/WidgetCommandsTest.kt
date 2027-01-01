@@ -1,9 +1,11 @@
 package io.github.muserooms.widget
 
 import io.github.muserooms.assertRefused
+import io.github.muserooms.base.QuickStep
 import io.github.muserooms.files.FakeMedia
 import io.github.muserooms.files.FakeVm
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.run
 import java.io.File
 import java.io.IOException
@@ -32,7 +34,8 @@ class WidgetCommandsTest {
     /** Until it has a file, every download fails. */
     private val vm = FakeVm()
     private val media = FakeMedia()
-    private val commands = WidgetControls.commands(vm.reads, media = media, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") }
+    private var music = FakePlayer(phone = false)
+    private val commands by lazy { WidgetControls.commands(vm.reads, music, media = media, ran = { ran += it }) { if (!paired) throw CommandFailure("unpaired", "This Muse is not paired with the device") } }
     private val inCall = WidgetControls.inCall
     private val names get() = WidgetControls.widgets.value.map { it.name }
     private val shown get() = WidgetControls.shown.value
@@ -123,6 +126,28 @@ class WidgetCommandsTest {
         assertRefused("not_connected") { commands.run("widget.show", "name" to WidgetControls.PLAYER) }
         assertNull(shown)
         assertEquals(emptyList<String>(), ran)
+    }
+
+    @Test fun thePlayerIsShownAndPutAwayByItsName() {
+        music = FakePlayer()
+        commands.run("widget.show", "name" to WidgetControls.PLAYER)
+        assertEquals(WidgetControls.PLAYER, commands.run("widget.list").getJSONArray("built_in").getString(0))
+        commands.run("widget.hide")
+        assertEquals(listOf("show", "hide"), music.done)
+        assertNull("it is not one of the saved", shown)
+    }
+
+    @Test fun aQuickActionAndAdbShowThePlayerToo() {
+        val player = FakePlayer()
+        val device = object : QuickStep.Device {
+            override val context = null
+            override fun command(name: String, params: JSONObject) = error(name)
+        }
+        for (step in WidgetControls.quickSteps { player }) step.run?.invoke(device, JSONObject().put("name", WidgetControls.PLAYER))
+        assertEquals("OK: showing music_player", WidgetControls.showLocally(WidgetControls.PLAYER, 1, player))
+        assertEquals("OK: hidden", WidgetControls.showLocally(WidgetControls.PLAYER, 0, player))
+        assertEquals(listOf("show", "hide", "show", "hide"), player.done)
+        assertEquals("ERROR: no phone is connected for music", WidgetControls.showLocally(WidgetControls.PLAYER, 1, music))
     }
 
     @Test fun removingTakesItOffTheScreenAndLeavesTheOthers() {

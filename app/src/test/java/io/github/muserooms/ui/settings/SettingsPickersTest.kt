@@ -7,6 +7,7 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import io.github.muserooms.FakeControls
 import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.nearby.BondedPhone
@@ -47,7 +48,7 @@ class SettingsPickersTest {
         override fun bonded() = paired
         override fun choose(phone: BondedPhone) { app.asked += "phone ${phone.name}" }
     }
-    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }) {}, MuseCards(screen.activity, screen.geo.scale) {})
+    private val pickers = SettingsPickers(screen.activity, scope, ScreenControls(app.state, talk, phone, app, app, ChatPictures(), CallVolume({ null }), PhoneNotices({ null }) { null }, FakePlayer(phone = false)) {}, MuseCards(screen.activity, screen.geo.scale) {})
 
     @After
     fun done() = scope.cancel()

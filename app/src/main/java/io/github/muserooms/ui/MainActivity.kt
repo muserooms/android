@@ -16,7 +16,6 @@ import android.widget.FrameLayout
 import io.github.muserooms.R
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.kiosk.Kiosk
-import io.github.muserooms.music.Music
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.room.RoomCue
@@ -168,7 +167,7 @@ class MainActivity : Activity() {
         override val pageOpen get() = covered
         // With sound. The phone's music plays there too as far as Android tells, so with that on it cannot be known.
         override val pagePlays get() = covered &&
-            !Music.state.value.playing &&
+            !app.music.state.value.playing &&
             getSystemService(AudioManager::class.java)?.isMusicActive == true
         override val recordingVoice get() = app.wake.enrollment.active
         override val restMinutes get() = owners.restTime.let { if (it.enabled) it.minutes else null }
@@ -481,6 +480,7 @@ class MainActivity : Activity() {
         override val pageOpen get() = covered
         override val wakeUnreadable get() = app.wake.word.value.unreadable
         override val notices get() = app.notices
+        override val music get() = app.music
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs

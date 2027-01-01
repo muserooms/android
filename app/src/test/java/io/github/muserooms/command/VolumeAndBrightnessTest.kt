@@ -10,6 +10,7 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ class VolumeAndBrightnessTest {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val store by lazy { GadgetStateStore(temp.root) }
     private var silenced = 0
-    private val device by lazy { DeviceCommandHandler(MutableStateFlow(MuseRoomsUiState()), { store }, { app }, { silenced++ }, MusicOnce(), CallVolume({ app })) }
+    private val device by lazy { DeviceCommandHandler(MutableStateFlow(MuseRoomsUiState()), { store }, { app }, { silenced++ }, MusicOnce(), FakePlayer(phone = false), CallVolume({ app })) }
 
     @Before
     fun paired() {

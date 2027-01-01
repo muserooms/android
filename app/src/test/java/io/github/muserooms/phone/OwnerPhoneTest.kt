@@ -7,6 +7,7 @@ import android.os.Looper
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
@@ -50,7 +51,7 @@ class OwnerPhoneTest {
         override fun stopVoice() { told += "voice stops" }
     }
     private val notices = PhoneNotices({ bluetooth.app }) { null }
-    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, room)
+    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, FakePlayer(phone = false), room)
 
     @After
     fun done() = scope.cancel()
@@ -120,7 +121,7 @@ class OwnerPhoneTest {
         notices.setEnabled(!usual)
         val later = PhoneNotices({ bluetooth.app }) { null }
         assertEquals("not read yet", usual, later.wanted())
-        OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), later, room).start(bluetooth.app)
+        OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), later, FakePlayer(phone = false), room).start(bluetooth.app)
         assertEquals(!usual, later.wanted())
     }
 
@@ -145,7 +146,7 @@ class OwnerPhoneTest {
         phone.chosen.setRequired(true)
         phone.recordCalls(true)
         state.value = MuseRoomsUiState(isPaired = true)
-        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, room)
+        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), notices, FakePlayer(phone = false), room)
         again.start(bluetooth.app)
         settle()
         assertEquals(PHONE, again.address)

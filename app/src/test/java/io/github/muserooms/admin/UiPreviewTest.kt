@@ -2,6 +2,7 @@ package io.github.muserooms.admin
 
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.MuseRoomsUiState
@@ -25,14 +26,23 @@ class UiPreviewTest {
     private val prefs = FakePrefs()
     private var hangups = 0
     private var shown = 0
+    private var track: PreviewSamples? = null
     private val preview = UiPreview(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), state, AppTexts { null }, notes, { null },
         object : UiPreview.Room {
+            override fun showMusic(samples: PreviewSamples?) { track = samples }
             override val phoneConnected = false
             override fun hangUp(reason: String) { hangups++ }
             override fun showSaved() { shown++ }
         })
 
     @After fun stop() = preview.show("reset")
+
+    @Test fun aTrackIsThereOnlyWhileItsSampleShows() {
+        preview.show("now_playing")
+        assertNotNull(track)
+        preview.show("clock")
+        assertNull(track)
+    }
 
     @Test fun resetPutsTheRealThingsBack() {
         val before = state.value

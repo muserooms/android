@@ -51,7 +51,7 @@ internal class Features(val all: List<Feature>, private val deviceSteps: List<Qu
                 AllowedFeature,
                 PictureFeature,
                 SceneFeature,
-                WidgetFeature(home::ran),
+                WidgetFeature({ home.music }, home::ran),
                 NoticeFeature,
                 BrowserFeature,
                 QuickActionFeature { features.quickSteps },

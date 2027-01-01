@@ -13,7 +13,7 @@ import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.HandlerSteps
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.AncsClient
@@ -50,6 +50,7 @@ internal class OwnerPhone(
     private val volume: CallVolume,
     /** What the phone notifies of. */
     private val notices: PhoneNotices,
+    private val music: MusicPlayer,
     private val room: Room,
 ) : AskedPhone {
     /** The conversation with Muse, as the phone needs it. */
@@ -105,9 +106,9 @@ internal class OwnerPhone(
         }
         // Also when calls are not taken here any more: what was recorded before must go in time.
         recordings.keepClearing()
-        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(volume, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
+        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(volume, prefs, ctx.getSystemService(AudioManager::class.java), music), later).also { it.recover() } }
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
-            busy = { echo?.line?.inCall == true || Music.state.value.playing },
+            busy = { echo?.line?.inCall == true || music.state.value.playing },
             onLink = { ancs?.onLeLink() })
         ancs = AncsClient(ctx, PhoneCallList(::tellNoticed), { notices.add(it.toNotice()) }, { notices.remove(iPhoneNoticeId(it)) }, { n -> main.post { sources.seen(n) } },
             wantsNews = notices::wanted, leUp = { signal?.up == true }, onShared = notices::markShared)

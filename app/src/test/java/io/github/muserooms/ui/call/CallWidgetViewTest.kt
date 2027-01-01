@@ -74,7 +74,7 @@ class CallWidgetViewTest {
         override val art: Bitmap? = null
         override val voicePaused = false
         override val stopping = false
-        override val askedMs: Long? = null
+        override var askedMs: Long? = null
         override fun previous() = Unit
         override fun togglePlay() = Unit
         override fun next() = Unit
@@ -170,6 +170,16 @@ class CallWidgetViewTest {
         assertSame(call.view, player.view.parent as ViewGroup)
         screen.pass(60_000)
         assertSame(standby.view, player.view.parent as ViewGroup)
+    }
+
+    @Test
+    fun `asked for by name, the player stays as long as Muse said`() {
+        song.askedMs = 30_000L
+        call.showPlayer()
+        screen.pass(25_000)
+        assertTrue(call.playerShown)
+        screen.pass(10_000)
+        assertFalse(call.playerShown)
     }
 
     private fun touch(y: Float) {

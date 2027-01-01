@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.FakeContext
 import io.github.muserooms.command.testFeatures
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -37,10 +38,11 @@ class QuickRequestsTest {
     private val steps = mutableListOf<String>()
     private var failing = ""
     private val musicOnce = MusicOnce { now }
+    private val player = FakePlayer(phone = false)
     private val quick = QuickRequests(scope, state, calls, { closed += it; steps += "close" }, { null }, { name, params, owner ->
         steps += "$name $params $owner"
         if (name == failing) error("no player")
-    }, musicOnce, { now })
+    }, musicOnce, player.state, { now })
     private val call = calls.begin("owner") { true }
 
     @get:Rule val temp = TemporaryFolder()

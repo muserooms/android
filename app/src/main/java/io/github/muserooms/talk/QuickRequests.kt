@@ -5,7 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.QuickStep
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.quick.QuickAction
@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,6 +35,7 @@ internal class QuickRequests(
     /** Runs a device command for the owner. */
     private val run: (name: String, params: JSONObject, ownerKey: String) -> Unit,
     private val musicOnce: MusicOnce,
+    private val music: StateFlow<MusicState>,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
 ) {
     /**
@@ -51,7 +53,7 @@ internal class QuickRequests(
      */
     fun take(said: String, callStartedAt: Long, callGen: Long, ownerKey: String): Boolean {
         val widgets = WidgetControls.widgets.value.sortedBy { it.stamp }.map { WidgetRef(it.name, it.words) }
-        val steps = QuickActions.match(said, Music.state.value.active, widgets)
+        val steps = QuickActions.match(said, music.value.active, widgets)
         // Debug builds only: how the first words arrived, to see why one did not match. Never in a release.
         if (io.github.muserooms.BuildConfig.DEBUG) Log.d(TAG, "Quick check: \"${EndWords.normalise(said).take(40)}\" -> ${steps?.joinToString { it.command } ?: "none"}")
         if (steps == null) {

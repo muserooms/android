@@ -30,7 +30,7 @@ private fun BroadcastReceiver.sceneAction(intent: Intent) {
 
 private fun BroadcastReceiver.showWidget(intent: Intent) {
     // adb check without Muse: --es name <widget> [--ei minutes N]; 0 minutes hides it.
-    resultData = WidgetControls.showLocally(intent.getStringExtra("name") ?: "", intent.getIntExtra("minutes", 10))
+    resultData = WidgetControls.showLocally(intent.getStringExtra("name") ?: "", intent.getIntExtra("minutes", 10), MuseRoomsRuntime.music)
     resultCode = if (resultData.startsWith("OK")) 0 else 1
 }
 

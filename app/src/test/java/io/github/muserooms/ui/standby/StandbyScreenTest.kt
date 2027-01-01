@@ -8,6 +8,7 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.R
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
@@ -61,6 +62,7 @@ class StandbyScreenTest {
         override val pageOpen = false
         override val wakeUnreadable = false
         override val notices = PhoneNotices({ null }) { null }
+        override val music = FakePlayer(phone = false)
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"

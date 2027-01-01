@@ -17,6 +17,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.Parameter
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.run
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.chat.ChatCommands
@@ -71,7 +72,7 @@ class MuseCommandsTest {
     private val home = FakeHome { steps += "ran $it" }
     private val made by lazy {
         MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
-            DeviceCommandHandler(state, { store }, { app }, {}, MusicOnce(), CallVolume({ app }), { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
+            DeviceCommandHandler(state, { store }, { app }, {}, MusicOnce(), FakePlayer(phone = false), CallVolume({ app }), { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
     private fun commandsOf(owner: String): List<Command> = made.build(closedSession(), owner, object : SoundPlayer {

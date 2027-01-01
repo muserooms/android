@@ -2,7 +2,6 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.oneRound
-import io.github.muserooms.music.Music
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -12,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal class MusicUnderTalk(
     private val state: StateFlow<MuseRoomsUiState>,
     private val volume: CallVolume,
-    private val music: StateFlow<MusicState> = Music.state,
+    private val music: StateFlow<MusicState>,
 ) : MuseSpeech.Music {
     private var wasInCall = false
 

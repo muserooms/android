@@ -8,7 +8,7 @@ import io.github.muserooms.files.Media
 import io.github.muserooms.files.VmFiles
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.music.Music
+import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.screen.ScreenGeometry
 import java.io.File
 import java.time.LocalTime
@@ -121,9 +121,9 @@ object WidgetControls {
     }
 
     /** Shows a saved widget from an adb broadcast, for checking the screen without Muse. */
-    fun showLocally(name: String, minutes: Int): String {
-        if (name == PLAYER) return if (minutes <= 0) { Music.hidePlayer(); "OK: hidden" }
-            else if (Music.showPlayer()) "OK: showing $name" else "ERROR: no phone is connected for music"
+    internal fun showLocally(name: String, minutes: Int, music: MusicPlayer): String {
+        if (name == PLAYER) return if (minutes <= 0) { music.hidePlayer(); "OK: hidden" }
+            else if (music.showPlayer()) "OK: showing $name" else "ERROR: no phone is connected for music"
         if (_widgets.value.none { it.name == name }) return "ERROR: no widget named $name"
         if (minutes <= 0) { _shown.value = null; return "OK: hidden" }
         _shown.value = Shown(name, System.currentTimeMillis() + minutes * 60_000L)
@@ -133,7 +133,7 @@ object WidgetControls {
     /** How long a widget asked for in a quick action stays, unless the action says otherwise. */
     const val QUICK_SECONDS = 60
 
-    internal val quickSteps: List<QuickStep> = listOf(
+    internal fun quickSteps(music: () -> MusicPlayer): List<QuickStep> = listOf(
         QuickStep("widget.show",
             check = { params ->
                 val name = params.optString("name")
@@ -145,16 +145,17 @@ object WidgetControls {
         ) { params ->
             val seconds = params.optInt("seconds", QUICK_SECONDS).coerceIn(5, 12 * 60 * 60)
             val name = params.optString("name")
-            if (!showFor(name, seconds) && name == PLAYER) Music.showPlayer(seconds * 1000L)
+            if (!showFor(name, seconds) && name == PLAYER) music().showPlayer(seconds * 1000L)
         },
-        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); Music.hidePlayer() },
+        QuickStep("widget.hide", label = { res, _ -> res.getString(R.string.quick_step_widget_hide) }) { hideShown(); music().hidePlayer() },
     )
 
     internal fun commands(
         vm: VmFiles.Vm,
+        music: MusicPlayer,
         geo: ScreenGeometry = ScreenGeometry.current,
         media: Media = DeviceMedia,
         ran: (String) -> Unit = {},
         guard: () -> Unit,
-    ): List<Command> = WidgetCommands(this, vm, geo, media, ran, guard).all()
+    ): List<Command> = WidgetCommands(this, vm, music, geo, media, ran, guard).all()
 }

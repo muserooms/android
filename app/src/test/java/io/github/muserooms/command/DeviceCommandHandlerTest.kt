@@ -7,6 +7,7 @@ import io.github.muserooms.assertRefused
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
+import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,8 @@ class DeviceCommandHandlerTest {
     private var app: Context? = null
     private lateinit var store: GadgetStateStore
     private val musicOnce = MusicOnce { 0L }
-    private val handler = DeviceCommandHandler(state, { store }, { app }, {}, musicOnce, CallVolume({ app }), { owner, text -> saved += owner to text })
+    private var player = FakePlayer(phone = false)
+    private val handler by lazy { DeviceCommandHandler(state, { store }, { app }, {}, musicOnce, player, CallVolume({ app }), { owner, text -> saved += owner to text }) }
 
     @Before fun pair() {
         store = GadgetStateStore(temp.newFolder())
@@ -64,6 +66,12 @@ class DeviceCommandHandlerTest {
         assertRefused(CommandPermissions.REQUIRED) { run("media.play") }
         // The access would not bring a list.
         for (name in listOf("media.queue", "media.play_item", "media.show_queue")) assertRefused("no_active_media_session") { run(name) }
+    }
+
+    @Test fun thePhonesMusicComesBeforeAnyOtherPlayer() {
+        player = FakePlayer()
+        run("media.pause")
+        assertEquals(listOf("media.pause"), player.done)
     }
 
     @Test fun whatTheDeviceDidForTheOwnersWordsIsNotDoneAgain() {
