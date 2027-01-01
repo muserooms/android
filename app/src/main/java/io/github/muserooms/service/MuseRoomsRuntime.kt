@@ -18,6 +18,8 @@ import io.github.muserooms.audio.VoiceOutput
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.RightClock
+import io.github.muserooms.base.installedAt
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.command.DeviceCommandHandler
@@ -177,7 +179,7 @@ object MuseRoomsRuntime {
     internal val link: MuseLink = MuseLink(scope, _state, this, { store }, { storeDir }, links, endCalls, texts, linkRoom())
     private val network: NetworkReturn = NetworkReturn(scope, _state, { appContext }, link)
     private val avatars = AvatarRounds(scope, _state, this, { store }, { storeDir }, { appContext != null }, link)
-    private val notices = NoticeSender(scope, _state, { store }, link)
+    private val notices = NoticeSender(scope, _state, { store }, link, RightClock({ appContext?.installedAt() ?: 0L }))
     private val updateNews = UpdateNews(scope) { appContext }
     private val rest = ScreenRest(_state, wakeCalls)
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest)

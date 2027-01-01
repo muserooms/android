@@ -250,6 +250,7 @@ All notable changes to this fork are recorded here. The format follows
 - In a conversation with video, words said to this device (`chat_context` of `message.user`) answer a question on the screen, as they do by voice. What was typed elsewhere still does not.
 - The chat of a conversation is followed until the conversation ends, however often the link breaks. Before, a conversation with video had no captions of the owner and heard no goodbye after five breaks.
 - Files that Muse sends at the same time (rooms, widgets, their data) wait for each other for up to 20 seconds. Before, all but the first were refused as `busy`.
+- A scheduled notice may be an hour late across midnight too, and none is taken as due while the clock is wrong after a power cut (`RightClock`).
 
 ## [0.5.0] - 2026-12-30
 

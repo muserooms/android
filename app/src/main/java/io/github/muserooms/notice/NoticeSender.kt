@@ -2,12 +2,16 @@ package io.github.muserooms.notice
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.base.RightClock
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.link.ControlLink
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.state.MuseRoomsUiState
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -21,6 +25,7 @@ internal class NoticeSender(
     private val state: StateFlow<MuseRoomsUiState>,
     private val store: () -> GadgetStateStore?,
     private val link: ControlLink,
+    private val clock: RightClock,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
@@ -35,8 +40,10 @@ internal class NoticeSender(
         loopJob = scope.launch {
             while (isActive) {
                 oneRound(TAG, "looking for due notices") {
-                    if (state.value.isPaired) {
-                        for (n in NoticeControls.takeDue(java.time.LocalDateTime.now())) launch { oneRound(TAG, "notice ${n.name}") { send(n) } }
+                    // At a wrong time it would take the wrong ones, and note them as sent.
+                    val now = clock.now()?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
+                    if (now != null && state.value.isPaired) {
+                        for (n in NoticeControls.takeDue(now)) launch { oneRound(TAG, "notice ${n.name}") { send(n) } }
                     }
                 }
                 delay(30_000L)

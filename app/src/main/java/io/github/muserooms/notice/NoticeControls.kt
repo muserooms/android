@@ -79,11 +79,11 @@ object NoticeControls {
      */
     @Synchronized
     fun takeDue(now: LocalDateTime): List<Notice> {
-        val due = notices.filter { isDue(it, now) }
-        if (due.isEmpty()) return due
-        sending = sending + due.associate { it.name to it.lastRun }
-        notices = notices.map { n -> if (due.any { it.name == n.name }) n.copy(lastRun = showDay(n, now)) else n }
-        return due
+        val due = notices.mapNotNull { n -> dueDay(n, now)?.let { n to it } }
+        if (due.isEmpty()) return emptyList()
+        sending = sending + due.associate { (n, _) -> n.name to n.lastRun }
+        notices = notices.map { n -> due.find { it.first.name == n.name }?.let { n.copy(lastRun = it.second) } ?: n }
+        return due.map { it.first }
     }
 
     /** [n], as [takeDue] gave it, went out, or is given up for this time: it is not sent again, also after a restart. */
@@ -132,21 +132,17 @@ object NoticeControls {
         return true
     }
 
-    /** The day whose showing is being asked for now: tomorrow when its ask time is before midnight. */
-    private fun showDay(n: Notice, now: LocalDateTime): LocalDate {
-        val tomorrow = now.toLocalDate().plusDays(1)
-        val ask = LocalDateTime.of(tomorrow, n.at).minusMinutes(LEAD_MINUTES)
-        return if (!now.isBefore(ask)) tomorrow else now.toLocalDate()
+    /**
+     * The day whose showing is to be asked for now, if any. Near midnight it is not always today's: a 00:05 notice asks at 23:55,
+     * and one of 23:55 may still be late at 00:20.
+     */
+    private fun dueDay(n: Notice, now: LocalDateTime): LocalDate? = (-1L..1L).map(now.toLocalDate()::plusDays).firstOrNull { day ->
+        val ask = LocalDateTime.of(day, n.at).minusMinutes(LEAD_MINUTES)
+        (n.days.isEmpty() || day.dayOfWeek in n.days) && n.lastRun != day &&
+            !now.isBefore(ask) && !now.isAfter(ask.plusMinutes(LATE_LIMIT_MINUTES))
     }
 
-    internal fun isDue(n: Notice, now: LocalDateTime): Boolean {
-        // Today's showing, or tomorrow's when it is just after midnight (a 00:05 notice asks at 23:55).
-        return listOf(now.toLocalDate(), now.toLocalDate().plusDays(1)).any { day ->
-            val ask = LocalDateTime.of(day, n.at).minusMinutes(LEAD_MINUTES)
-            (n.days.isEmpty() || day.dayOfWeek in n.days) && n.lastRun != day &&
-                !now.isBefore(ask) && !now.isAfter(ask.plusMinutes(LATE_LIMIT_MINUTES))
-        }
-    }
+    internal fun isDue(n: Notice, now: LocalDateTime): Boolean = dueDay(n, now) != null
 
     /** The message the device sends Muse when a notice is due. */
     fun message(n: Notice): String =
@@ -195,7 +191,7 @@ object NoticeControls {
                 }
                 // Set up after today's ask time: start tomorrow rather than at once.
                 val now = LocalDateTime.now()
-                val fresh = if (isDue(notice, now)) notice.copy(lastRun = showDay(notice, now)) else notice
+                val fresh = dueDay(notice, now)?.let { notice.copy(lastRun = it) } ?: notice
                 sending = sending - name
                 keep(notices.filter { it.name != name } + fresh)
             }
