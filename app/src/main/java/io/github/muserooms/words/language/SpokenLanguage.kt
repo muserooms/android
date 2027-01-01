@@ -8,6 +8,7 @@ internal interface SpokenLanguage {
     val endWords: EndWordList
     val quickWords: QuickWordList
     val phoneCallWords: PhoneCallWords
+    val pictureWords: PictureWordList
     /** How a question, or the wish for an answer, ends without a question mark. */
     val questionEndings: List<String>
     /** What the main chat is called. */
@@ -49,4 +50,24 @@ internal class EndWordList(
     val tails: List<String> = emptyList(),
     /** Those of [goodbyes] that ask something when said as a question: "That's all?" */
     val askable: List<String> = emptyList(),
+)
+
+/** How a picture of the conversation is brought to the whole screen in one language; see `PictureWords`. Written as said. */
+internal class PictureWordList(
+    val open: List<String>,
+    // While one has the whole screen.
+    val next: List<String>,
+    val previous: List<String>,
+    val close: List<String>,
+    /** A picture or a video, with what ties it to the rest: 次の画像, 画像を大きくして. */
+    val things: List<String>,
+    val tails: List<String>,
+    /** The whole screen by its name: a request with it is about a picture, unless it has one of [others] in it. */
+    val full: List<String>,
+    /** With [full]: away from it. */
+    val leave: List<String>,
+    /** Somewhere in a short request while one has the screen: away with it. */
+    val shut: List<String>,
+    /** What else can be large, be closed or be asked for. */
+    val others: List<String>,
 )

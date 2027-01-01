@@ -1,7 +1,10 @@
 package io.github.muserooms.ui.call
 
+import android.graphics.Bitmap
 import android.os.SystemClock
+import android.text.SpannableStringBuilder
 import android.view.MotionEvent
+import io.github.muserooms.state.PICTURES_LINE
 import io.github.muserooms.ui.OnScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,5 +76,33 @@ class CaptionsViewTest {
         assertEquals(false, told.last())
         screen.pass(3_000)
         assertEquals(end, view.scrollY)
+    }
+
+    @Test
+    fun `a tap on a picture opens that one, a tap beside it does what a tap does`() {
+        val tapped = mutableListOf<String>()
+        view.onTaps({ tapped += it }, { tapped += "room" })
+        val picture = Bitmap.createBitmap(90, 90, Bitmap.Config.ARGB_8888)
+        view.show(emphasiseLatest("Two cats\n${PICTURES_LINE}a,b") { ids -> addPictures(ids.map { CaptionPicture(it, picture) }, 400, CAPTION_SPACING) })
+        screen.pass(3_000)
+        // Two squares of 190 beside each other, above the space at the end.
+        for (x in listOf(20f, 300f, 196f)) tapAt(x, 100f)
+        assertEquals(listOf("a", "b", "room"), tapped)
+    }
+
+    /** Until they have come, nothing of them shows: no empty line, no gap. */
+    @Test
+    fun `pictures on their way take no room`() {
+        val none: SpannableStringBuilder.(List<String>) -> Unit = {}
+        assertEquals("Two cats", emphasiseLatest("Two cats\n${PICTURES_LINE}a,b", none).toString())
+        assertEquals("Two cats", emphasiseLatest("Two cats\n\n${PICTURES_LINE}a,b", none).toString())
+    }
+
+    private fun tapAt(x: Float, y: Float) {
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0).let { view.dispatchTouchEvent(it); it.recycle() }
+        }
+        screen.settle()
     }
 }

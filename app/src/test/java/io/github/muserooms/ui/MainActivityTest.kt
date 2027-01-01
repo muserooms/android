@@ -273,6 +273,19 @@ class MainActivityTest {
         assertNull(state.setupOverrideStep)
     }
 
+    @Test
+    fun `the pictures of a conversation go through the whole screen, and back closes only them`() {
+        home()
+        show("picture_full")
+        val next = activity.getString(R.string.cd_full_next)
+        screen.until { has("2 / 3") }
+        screen.tap(next)
+        screen.until { has("3 / 3") }
+        back()
+        assertFalse(has("3 / 3"))
+        assertShows(samples.answer)
+    }
+
     /** The words stay where they are and the conversation comes up around them. */
     @Test
     fun `a conversation begun on the talk card takes its place`() {

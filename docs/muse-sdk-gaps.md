@@ -97,7 +97,7 @@ The official client leaves it to Muse to end a conversation. MuseRooms also look
 
 ## Only in MuseRooms
 
-- Muse can use 68 commands: for the room, widgets, notices, phone calls, music, the browser and more. They are listed in [commands.txt](../app/src/test/resources/golden/960x480/commands.txt).
+- Muse can use 69 commands: for the room, pictures, widgets, notices, phone calls, music, the browser and more. They are listed in [commands.txt](../app/src/test/resources/golden/960x480/commands.txt).
 - The description of the device has two parts: `device.guide`, within the official limit of 4096 bytes, and `muserooms.guide`, which gives the details of each feature.
 - Your words and Muse's show as text on the screen. In a conversation with video yours come from the chat, so they show later than by voice. A question on the screen, such as whether to make a call or let Muse read something, takes only words said to this Echo Show as its answer, not text typed on another device.
 - Some commands run only after you allow them, on the screen or by voice.

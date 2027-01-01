@@ -41,8 +41,11 @@ Create a side chat for voice and video calls on MuseRooms. Set select=true to us
 - required name: Exact local chat name, up to 32 characters.
 - required select: Use for calls if true.
 - required confirmed: User confirmed sending the initial message.
+## picture.full
+Pictures and videos you put in the chat during a conversation already show on the Echo Show, among its captions. This shows one as large as the screen: call it when the owner asks to see a picture of this conversation full screen or larger (全画面で見せて, 大きくして), to go to the next or previous one, or to close it. Do not send the picture again for that, and do not use display.set_scene: it replaces the background of your room. The Echo Show does plain requests itself; the result then just says what shows.
+- optional action: open (default): the newest picture; next, previous or close.
 ## display.set_scene
-Show a scene you made on this VM on the Echo Show standby screen (panel 960x480; scenes are 1440x480 panoramas that pan): a seamless looping video (a picture also works).
+Show a scene you made on this VM on the Echo Show standby screen (panel 960x480; scenes are 1440x480 panoramas that pan): a seamless looping video (a picture also works). It becomes the background of your room; to enlarge a picture from the chat use picture.full.
 - required path: Path on this VM, e.g. workspace/room.mp4. H.264 MP4 up to 24 MiB, or PNG/JPEG/WebP up to 8 MiB.
 - optional time: day (default) or night: the night version shows from 18:00 to 6:00.
 ## display.clear_scene

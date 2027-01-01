@@ -120,7 +120,7 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `ACTION_KIOSK_ON`, `ACTION_KIOSK_OFF`, `ACTION_KIOSK_REMOVE_OWNER` | The kiosk ([kiosk.md](kiosk.md)) |
 | `ACTION_RESET_PIN` | Clears the settings passcode |
 | `ACTION_CHECK_UPDATE` | Checks for a new version now. With `--ez install true`, also installs it if there is one (installing works in release builds only). Answers within 8 seconds; what takes longer goes on, and the log (`AppUpdater`) says how it ends |
-| `ACTION_PREVIEW_UI --es mode <name>` | Puts the screen into a sample state. `standby`, `clock` (fixed time), `conversation`, `side_chat`, `call_failed`, `chat_gone`, `video_call`, `now_playing`, `speaking`, `thinking`, `warning`, `phone_ringing`, `phone_talking`, `muse_calling` (sample calls), `setup1` to `setup4` and more. `reset` goes back |
+| `ACTION_PREVIEW_UI --es mode <name>` | Puts the screen into a sample state. `standby`, `clock` (fixed time), `conversation`, `side_chat`, `pictures`, `picture_full`, `call_failed`, `chat_gone`, `video_call`, `now_playing`, `speaking`, `thinking`, `warning`, `phone_ringing`, `phone_talking`, `muse_calling` (sample calls), `setup1` to `setup4` and more. `reset` goes back |
 | `ACTION_PREVIEW_LOCALE --es locale en-US` | Debug builds only. Sets the app's display language apart from the device and restarts the app. An empty value goes back to the device's language |
 | `ACTION_MIC_TAP`, `ACTION_WAKE_TEST` | Debug builds only. Writes the last 8 seconds of audio given to the wake word detector to a WAV file. Runs the detector on a WAV file and returns the score |
 | `ACTION_BROWSER`, `ACTION_OPEN_MUSE` | Try browser actions without going through Muse (`ACTION_BROWSER` is debug builds only) |

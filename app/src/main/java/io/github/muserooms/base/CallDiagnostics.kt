@@ -11,7 +11,7 @@ internal object CallDiagnostics {
         "chat.list", "chat.current", "chat.switch", "chat.create", "unknown",
     )
     /** What Muse puts on the screen or plays. The SDK names a command here only when it is one of the app's own. */
-    private val commands = Regex("""(widget|scene|display|sound)\.[a-z_]{1,24}""")
+    private val commands = Regex("""(widget|scene|display|sound|picture)\.[a-z_]{1,24}""")
     private val code = Regex("[a-z_]{1,32}")
     private val events = setOf(
         "registered", "wake", "manual", "voice_ready", "video_ready", "no_speech", "idle_timeout",

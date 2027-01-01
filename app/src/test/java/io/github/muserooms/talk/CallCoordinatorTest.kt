@@ -5,8 +5,10 @@ import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.state.partPictures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.*
@@ -17,6 +19,26 @@ class CallCoordinatorTest {
     private var active = true
     private var chimes = 0
     private val events = CallCoordinator(state, { active }, CallSilenceTimer {}) { chimes++ }
+
+    /** "次" while a picture is open is for the picture: not the next song, and no words of the talk. */
+    @Test fun wordsForThePicturesGoNowhereElse() {
+        val ran = mutableListOf<String>()
+        val talk = CallCoordinator(state, { active }, CallSilenceTimer {}, onEndWord = { ran += "end" }, onQuickAction = { ran += "quick"; true },
+            onPictureWords = { it == "次" }) {}
+        talk.onVoice(VoiceCallEvent.UserTranscript("a", "次"))
+        talk.onHeard(ThreadMessages.Heard("次", here = false), fromStart = true)
+        assertEquals(emptyList<String>(), ran)
+        assertEquals("", state.value.transcriptText)
+        talk.onVoice(VoiceCallEvent.UserTranscript("b", "次の曲"))
+        assertEquals(listOf("quick"), ran)
+    }
+
+    @Test fun aMessageOfPicturesShowsWithoutWords() {
+        val cat = ChatMedia("p-0", ChatMedia.Kind.IMAGE, "workspace/cat.webp")
+        assertTrue(events.onMessage(ThreadMessages.Message("p", "", listOf(cat))))
+        assertEquals("" to listOf("p-0"), partPictures(state.value.transcriptText))
+        assertFalse("only once", events.onMessage(ThreadMessages.Message("p", "")))
+    }
 
     @Test fun levelsDoNotSignalReadinessOrEndThinking() {
         events.onVideo(VideoCallEvent.AudioLevel(10, false))

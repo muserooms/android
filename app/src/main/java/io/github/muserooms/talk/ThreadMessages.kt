@@ -2,6 +2,8 @@ package io.github.muserooms.talk
 
 import io.github.muserooms.muse.protocol.LiveReplies
 import io.github.muserooms.muse.protocol.LiveUsers
+import io.github.muserooms.state.ChatMedia
+import io.github.muserooms.talk.pictures.PicturesInChat
 import org.json.JSONObject
 
 /**
@@ -18,7 +20,7 @@ internal class ThreadMessages(
     /** What the owner said. [here]: aloud, in a conversation with this device; else it may be typed on any other. */
     data class Heard(val text: String, val here: Boolean)
 
-    class Message(val id: String, val text: String)
+    class Message(val id: String, val text: String, val media: List<ChatMedia> = emptyList())
 
     private val main = thread == null
     private val replies = LiveReplies(thread)
@@ -27,6 +29,11 @@ internal class ThreadMessages(
 
     fun feed(event: JSONObject): Message? {
         val p = news(event) ?: return null
+        if (event.optString("event") == PicturesInChat.EVENT) {
+            val media = PicturesInChat.of(p).ifEmpty { return null }
+            val id = p.optString("id")
+            return if (told.add(id)) Message(id, "", media) else null
+        }
         // Muse's notes to itself.
         if (p.optJSONObject("metadata")?.optBoolean("is_commentary") == true || p.optString("recipient").trim().equals("commentary", true)) return null
         val reply = replies.feed(event)?.takeIf { it.done } ?: return null
@@ -58,14 +65,15 @@ internal class ThreadMessages(
         ?.takeUnless { event.optLong("ts_ms", since) < since || main && it.optBoolean("is_thread") }
 
     companion object {
-        /** As the captions show it: no widgets, no marks of emphasis, not endless. */
-        fun readable(raw: String): String = sanitizeDisplayText(raw.replace(WIDGET, " "))
+        /** As the captions show it: no widgets, no pictures (they come by themselves), no marks of emphasis, not endless. */
+        fun readable(raw: String): String = sanitizeDisplayText(raw.replace(WIDGET, " ").replace(PICTURE, " "))
             .replace("**", "").replace(HEADING, "").replace(BLANKS, "\n").trim()
             .let { if (it.length > MOST) it.take(MOST).trimEnd() + "…" else it }
 
         /** How a scheduled notice and the news of an update begin. */
         private val OWN = Regex("""^\[(Echo Show|MuseRooms) """)
         private val WIDGET = Regex("""\s*\[\[hatch_widget:.*?(]]|$)\s*""", RegexOption.DOT_MATCHES_ALL)
+        private val PICTURE = Regex("""!\[[^\]]*]\([^)]*\)""")
         private val HEADING = Regex("""(?m)^#{1,6}\s+""")
         /** The captions part their lines by an empty one. */
         private val BLANKS = Regex("""\n\s*\n+""")

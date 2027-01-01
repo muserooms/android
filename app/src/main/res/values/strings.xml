@@ -87,6 +87,8 @@
     <string name="browser_leave">Leave</string>
     <string name="browser_muse_working">Muse is working · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">Close</string>
+    <string name="cd_full_previous">Previous</string>
+    <string name="cd_full_next">Next</string>
     <string name="cd_mic_off">Microphone off</string>
     <string name="cd_mic_on">Microphone on</string>
 

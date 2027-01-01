@@ -1,5 +1,6 @@
 package io.github.muserooms.ui.call
 
+import io.github.muserooms.state.PICTURES_LINE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -11,6 +12,12 @@ class LastTalkTest {
         last.follow("owner", "Good morning")
         last.follow("owner", "")
         assertEquals("Good morning", last.words)
+    }
+
+    @Test fun thePicturesGoWithTheConversation() {
+        last.follow("owner", "")
+        last.follow("owner", "Here it is.\n${PICTURES_LINE}a\n\n${PICTURES_LINE}b\n\nAnother one?")
+        assertEquals("Here it is.\n\nAnother one?", last.words)
     }
 
     @Test fun theNextOwnerDoesNotReadThem() {

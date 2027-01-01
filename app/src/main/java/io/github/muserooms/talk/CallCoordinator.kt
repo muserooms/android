@@ -8,8 +8,10 @@ import io.github.muserooms.muse.protocol.VoiceCallEvent
 import io.github.muserooms.muse.rtc.VideoCallEvent
 import io.github.muserooms.phone.PhoneWords
 import io.github.muserooms.state.CallPhase
+import io.github.muserooms.state.ChatMedia
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.USER_LINE
+import io.github.muserooms.state.picturesLine
 import io.github.muserooms.words.EndWords
 import io.github.muserooms.words.Questions
 import io.github.muserooms.words.SameWords
@@ -24,6 +26,8 @@ internal class CallCoordinator(
     private val onEndWord: () -> Unit = {},
     /** The user's first words were only a quick action ("next song"); true when the device took it. */
     private val onQuickAction: (String) -> Boolean = { false },
+    /** The user wants a picture of this conversation on the whole screen, the next one, or none ("次"), at any point; true when it was done. */
+    private val onPictureWords: (String) -> Boolean = { false },
     /** The user asked for another chat ("back to main"), at any point; true when the device took it. */
     private val onChatWords: (String) -> Boolean = { false },
     /** Muse started speaking, or the user said more: the conversation shows. */
@@ -38,7 +42,7 @@ internal class CallCoordinator(
 
     /** A message Muse wrote in this chat; false when it was spoken. */
     fun onMessage(m: ThreadMessages.Message): Boolean {
-        val text = transcript.addMessage(m.id, m.text) ?: return false
+        val text = transcript.addMessage(m.id, m.text, m.media) ?: return false
         // Time to read it.
         waitAfter(m.text)
         updateCall { it.copy(transcriptText = text) }
@@ -105,6 +109,7 @@ internal class CallCoordinator(
                 val museAnswer = cleaned.isNotBlank() && _state.value.museCalling
                 // "Hey Muse, next song": the device runs it and the call closes without the card.
                 // In a phone call, "電話切って" ends that call also later in the talk.
+                if (!museAnswer && onPictureWords(cleaned)) return
                 val phoneHeld = _state.value.phoneHeld
                 val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(cleaned, first = false)
                 if (!museAnswer && early && cleaned.isNotBlank() && onQuickAction(cleaned)) {
@@ -152,7 +157,8 @@ internal class CallCoordinator(
 
     /**
      * The owner's words in a conversation with video, which has no words of its own: they come by the chat, later and
-     * perhaps typed on another device. So they show as captions and can end the talk, but run nothing, and only those said [ThreadMessages.Heard.here] answer a question.
+     * perhaps typed on another device. So they show as captions and can end the talk, but run nothing. Only those said
+     * [ThreadMessages.Heard.here] answer a question, and the pictures of the conversation go by all.
      * [fromStart]: nothing said before can have been missed.
      */
     fun onHeard(said: ThreadMessages.Heard, fromStart: Boolean) {
@@ -160,6 +166,11 @@ internal class CallCoordinator(
         if (!active() || _state.value.callPhase == CallPhase.IDLE || _state.value.museCalling) return
         // "発信" to the call card. "やめて" answers it too, and is then no goodbye.
         val answer = said.here && OwnerAsk.answerByVoice(text)
+        if (!answer && onPictureWords(text)) {
+            Log.i("MuseRoomsCall", "The owner's words were for the pictures")
+            heard = true
+            return
+        }
         val endWord = !answer && EndWords.matches(text, first = fromStart && !heard, phoneHeld = _state.value.phoneHeld, name = _state.value.museName)
         heard = true
         Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, here: ${said.here}, answer: $answer, end word: $endWord")
@@ -194,7 +205,7 @@ internal class CallCoordinator(
  */
 internal class CallTranscript {
     /** A user line without text is a place that is kept. */
-    private class Line(val user: Boolean, val key: String, var text: String)
+    private class Line(val user: Boolean, val key: String, var text: String, val pictures: String = "")
     private val lines = ArrayList<Line>()
     private var anonymous = 0L
 
@@ -211,7 +222,8 @@ internal class CallTranscript {
         line.text = (if (final) text else line.text + text).takeLast(2400)
         lastReply = line.text
         // Muse reads out what it wrote.
-        if (final) lines.removeAll { it.key.startsWith(WRITTEN) && SameWords.covered(it.text, listOf(line.text)) }
+        if (final) lines.filter { it.key.startsWith(WRITTEN) && SameWords.covered(it.text, listOf(line.text)) }
+            .forEach { if (it.pictures.isEmpty()) lines.remove(it) else it.text = "" }
         if (id == null && final) anonymous++
         return render()
     }
@@ -234,14 +246,20 @@ internal class CallTranscript {
     }
 
     /** What Muse wrote in the chat, unless it said the same. */
-    @Synchronized fun addMessage(id: String, text: String): String? {
+    @Synchronized fun addMessage(id: String, text: String, media: List<ChatMedia> = emptyList()): String? {
         val key = WRITTEN + id
+        // Its words may have been spoken; its pictures were not.
+        if (media.isNotEmpty() && lines.none { it.key == key }) {
+            val spoken = SameWords.covered(text, lines.filter { !it.user }.takeLast(8).map { it.text })
+            lines.add(Line(false, key, if (spoken) "" else text, picturesLine(media)))
+            return render()
+        }
         if (lines.any { it.key == key } || SameWords.covered(text, lines.filter { !it.user }.takeLast(8).map { it.text })) return null
         lines.add(Line(false, key, text))
         return render()
     }
 
-    private fun shown(l: Line) = if (l.user) "$USER_LINE${l.text}" else l.text
+    private fun shown(l: Line) = if (l.user) "$USER_LINE${l.text}" else listOf(l.text, l.pictures).filter { it.isNotEmpty() }.joinToString("\n")
 
     private fun render(): String {
         while (lines.size > 1 && lines.drop(1).sumOf { shown(it).length + 2 } >= 2400) lines.removeAt(0)

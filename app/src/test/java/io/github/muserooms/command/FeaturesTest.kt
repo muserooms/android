@@ -56,7 +56,7 @@ class FeaturesTest {
     @Test fun whatIsKeptOfTheOwnerIsKnown() {
         assertEquals(
             setOf("room", "widgets", "notices.json", "phone_notices.sealed", "phone_notices.json", "app_icons", "voice-samples", "wake-word.sealed",
-                "quick-actions.json", "sensors.sealed", "sensors.txt"),
+                "quick-actions.json", "sensors.sealed", "sensors.txt", "chat-pictures"),
             Features.ownerFiles(File("files")).map { it.name }.toSet(),
         )
     }

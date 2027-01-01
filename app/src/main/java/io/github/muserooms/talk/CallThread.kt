@@ -42,7 +42,7 @@ internal class CallThread(
                     failed = 0
                     work?.feed(event)
                     if (heard != null) for (said in messages.heard(event)) heard.invoke(said, unbroken)
-                    messages.feed(event)?.let { m -> launch { settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
+                    messages.feed(event)?.let { m -> launch { if (m.media.isEmpty()) settle(); Log.i(TAG, if (show(m)) "message shown" else "message was spoken") } }
                 }
             } catch (e: Exception) {
                 e.throwIfStopped()

@@ -84,6 +84,8 @@
     <string name="browser_leave">移動</string>
     <string name="browser_muse_working">Museが操作中 · <xliff:g id="site" example="example.com">%1$s</xliff:g></string>
     <string name="cd_close">閉じる</string>
+    <string name="cd_full_previous">前へ</string>
+    <string name="cd_full_next">次へ</string>
     <string name="cd_mic_off">マイクオフ</string>
     <string name="cd_mic_on">マイクオン</string>
 
