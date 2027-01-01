@@ -23,6 +23,7 @@ import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.partPictures
 import io.github.muserooms.talk.pictures.ChatPictures
+import io.github.muserooms.talk.quick.MusicOnce
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -79,7 +80,7 @@ class CallTalkTest {
         CallRequest(gen, pairing, store, null, chats, byWake, greeting, answering = false, startedAt = 0L, video = !greeting),
         scope, state, calls, links, { control },
         ends,
-        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, { 0L }),
+        QuickRequests(scope, state, calls, {}, { null }, { _, _, _ -> }, MusicOnce(), { 0L }),
         device, PreRollFrameBuffer(), Channel(),
         object : CallTalk.Words {
             override fun endPhoneCall(said: String, callGen: Long) = false

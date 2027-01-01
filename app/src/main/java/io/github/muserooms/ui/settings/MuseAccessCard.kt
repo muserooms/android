@@ -10,7 +10,6 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.phone.PhoneControls
 import io.github.muserooms.phone.contacts.ContactList
-import io.github.muserooms.phone.recording.CallSummary
 import io.github.muserooms.ui.common.MuseCards
 
 /** What of the iPhone Muse may see: each asked about when Muse wants it; "from now on" can be taken back here. */
@@ -64,7 +63,7 @@ internal class MuseAccessCard(private val activity: Activity, private val cards:
             state = cl.entry(activity.getString(title), words(count), forget, WRAP_CONTENT)
         }
         kept(R.string.dialog_muse_access_kept, R.plurals.dialog_muse_access_kept_count, PhoneNotices.logSize(), PhoneNotices::forgetLog)
-        if (phone.echo != null) CallSummary.recordings(activity).let { r ->
+        if (phone.echo != null) phone.recorded?.let { r ->
             kept(R.string.dialog_muse_access_recordings, R.plurals.dialog_muse_access_recordings_count, r.list().size, r::clear)
         }
 

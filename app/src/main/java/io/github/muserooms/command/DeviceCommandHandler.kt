@@ -10,7 +10,7 @@ import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.music.MediaControls
 import io.github.muserooms.music.Music
 import io.github.muserooms.state.MuseRoomsUiState
-import io.github.muserooms.talk.quick.QuickMusic
+import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.sanitizeDisplayText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,6 +22,7 @@ internal class DeviceCommandHandler(
     private val store: () -> GadgetStateStore?,
     private val appContext: () -> Context?,
     private val closeSoundPlayer: () -> Unit,
+    private val musicOnce: MusicOnce,
     private val savePinned: (ownerKey: String, text: String) -> Unit = { _, _ -> },
 ) {
     internal fun executeDeviceCommand(
@@ -50,7 +51,7 @@ internal class DeviceCommandHandler(
     private fun music(name: String, params: JSONObject, ownerKey: String?, quick: Boolean): JSONObject {
         paired(ownerKey)
         // The device already ran this for the user's own words ("Hey Muse, next song").
-        if (!quick && !QuickMusic.museMayRun(name)) return JSONObject().put("result", "already done on the device")
+        if (!quick && !musicOnce.museMayRun(name)) return JSONObject().put("result", "already done on the device")
         // The phone's music over Bluetooth first; it needs no notification access.
         Music.execute(name, params)?.let { return it }
         val ctx = ready()

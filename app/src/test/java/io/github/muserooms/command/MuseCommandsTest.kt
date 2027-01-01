@@ -21,6 +21,7 @@ import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.chat.ChatCommands
 import io.github.muserooms.talk.chat.ChatController
 import io.github.muserooms.talk.chat.ChatMove
+import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.update.forgetLastCheck
 import java.net.HttpURLConnection
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +70,7 @@ class MuseCommandsTest {
     private val home = FakeHome { steps += "ran $it" }
     private val made by lazy {
         MuseCommands({ store }, { app }, permissions, ChatCommands(state, chat, texts, noMove),
-            DeviceCommandHandler(state, { store }, { app }, {}, { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
+            DeviceCommandHandler(state, { store }, { app }, {}, MusicOnce(), { owner, text -> saved[owner] = text }), room, home, Features.of(home), { 0L }) { beforeMain(); Dispatchers.Unconfined }
     }
 
     private fun commandsOf(owner: String): List<Command> = made.build(closedSession(), owner, object : SoundPlayer {

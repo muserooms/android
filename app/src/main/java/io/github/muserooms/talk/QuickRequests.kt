@@ -7,10 +7,10 @@ import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.music.Music
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.quick.QuickAction
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickIntent
-import io.github.muserooms.talk.quick.QuickMusic
 import io.github.muserooms.talk.quick.WidgetRef
 import io.github.muserooms.widget.WidgetControls
 import io.github.muserooms.words.EndWords
@@ -33,6 +33,7 @@ internal class QuickRequests(
     private val context: () -> Context?,
     /** Runs a device command for the owner. */
     private val run: (name: String, params: JSONObject, ownerKey: String) -> Unit,
+    private val musicOnce: MusicOnce,
     private val elapsedMs: () -> Long = SystemClock::elapsedRealtime,
 ) {
     /**
@@ -60,7 +61,7 @@ internal class QuickRequests(
         }
         Log.i(TAG, "Quick action: ${steps.joinToString { it.command }}")
         // Muse hears the same words and may send the music command too: only one of them runs it.
-        val runs = steps.map { step -> !step.command.startsWith("media.") || QuickMusic.deviceMayRun(step.command, callStartedAt) }
+        val runs = steps.map { step -> !step.command.startsWith("media.") || musicOnce.deviceMayRun(step.command, callStartedAt) }
         scope.launch {
             hangUp(callGen)
             withContext(Dispatchers.IO) {

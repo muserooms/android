@@ -13,7 +13,6 @@ import io.github.muserooms.link.testPairing
 import io.github.muserooms.muse.protocol.Command
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.phone.recording.CallRecordings
-import io.github.muserooms.phone.recording.CallSummary
 import io.github.muserooms.room.PinnedNotes
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.voice.wakeFile
@@ -40,18 +39,13 @@ class OwnerDataTest {
     private val state = MutableStateFlow(MuseRoomsUiState(pinnedNotice = "Dentist at 10"))
     private val notes = PinnedNotes { app.prefs("pinned_notice") }
     private val recordings by lazy { CallRecordings(File(temp.root, "call-recordings"), FakeSealer()) }
-    private val kept = CallSummary::class.java.getDeclaredField("kept").apply { isAccessible = true }
-    private var keptBefore: Any? = null
 
     @Before fun start() {
-        keptBefore = kept.get(null)
-        kept.set(null, recordings)
         MuseReadGate.load(FakePrefs())
         WakeWords.attachForTest(app, FakeSealer())
     }
 
     @After fun stop() {
-        kept.set(null, keptBefore)
         MuseReadGate.load(FakePrefs())
         WakeWords.attachForTest(null)
     }
@@ -79,13 +73,20 @@ class OwnerDataTest {
         WakeWords.attachForTest(app, FakeSealer())
         assertTrue(WakeWords.use(true))
 
-        OwnerData(state, notes, testFeatures().all, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
+        val features = Features.of(FakeHome().apply { phone.recorded = recordings })
+        OwnerData(state, notes, features.all, pause = {}).let { it.begin(app); runBlocking { it.forget(app) }; assertFalse(it.unfinished(app)) }
         assertEquals("", notes.saved("owner"))
         assertEquals("", state.value.pinnedNotice)
         assertEquals(emptySet<MuseReads>(), MuseReadGate.always.value)
         assertEquals(0, recordings.list().size)
         assertEquals(WakeWords.HEY_MUSE, WakeWords.state.value.phrase)
         assertFalse(File(temp.root, WakeWords.FILE).exists())
+    }
+
+    /** Then it is tried again: they are not left behind without a word. */
+    @Test fun recordingsThatCannotBeReachedAreNotTakenForGone() {
+        val phone = testFeatures().all.single { it.topic == "phone" }
+        assertTrue(runCatching { runBlocking { phone.forgetOwner(app) } }.isFailure)
     }
 
     @Test fun whatTheOwnerAllowedIsKnownAfterARestart() {

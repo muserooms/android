@@ -1,6 +1,7 @@
 package io.github.muserooms.phone
 
 import io.github.muserooms.phone.nearby.BondedPhone
+import io.github.muserooms.phone.recording.CallRecordings
 
 /** What the screens ask of the owner's phone. */
 internal interface PhoneControls {
@@ -17,6 +18,8 @@ internal interface PhoneControls {
     /** Whether this device can reach out to the phone by itself. */
     fun canReach(): Boolean
     fun setRecordCalls(on: Boolean)
+    /** The calls recorded here; null before the app is ready. */
+    val recorded: CallRecordings?
     /** The button on the call card: a word with Muse in the middle of a phone call. */
     fun talkToMuse()
 }

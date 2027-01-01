@@ -23,7 +23,7 @@ class OwnersOnlyTest {
         override suspend fun sendToChat(text: String, mime: String, name: String, bytes: ByteArray) = error("must not be sent")
         override fun use(word: ByteArray) = error("must not change")
     }
-    private val recordings = RecordingCommands.commands(guard, { null }, FakeAskedPhone())
+    private val recordings = RecordingCommands.commands(guard, FakeAskedPhone())
     private val wakeWord = WakeWordCommands.commands(guard, { null }, nothing) { error("must not be fetched") }
     private val params = arrayOf<Pair<String, Any?>>("on" to true, "all" to true, "phrase" to "ねえミューズ", "reading" to "ねえ ミューズ", "path" to "a.mrwake")
 

@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
 import io.github.muserooms.base.oneRound
+import io.github.muserooms.link.ChatFile
+import io.github.muserooms.muse.protocol.AndroidKeystoreSealer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.phone.sound.CallTape
 import io.github.muserooms.state.MuseRoomsUiState
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -17,7 +20,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-/** Recording the phone calls taken here: the owner's switch, the tape of a call, and sending one to Muse. */
+/** Recording the phone calls taken here: the owner's switch, the tape of a call, what is [kept], and sending one to Muse. */
 internal class PhoneRecordings(
     private val scope: CoroutineScope,
     private val _state: MutableStateFlow<MuseRoomsUiState>,
@@ -27,7 +30,15 @@ internal class PhoneRecordings(
     private val takesCalls: () -> Boolean,
     /** The call's tape failed: it is not recorded any more. */
     private val lost: () -> Unit,
+    private val open: (Context) -> CallRecordings = {
+        CallRecordings(File(it.filesDir, "call-recordings"), AndroidKeystoreSealer("muserooms-recordings"))
+    },
 ) {
+    @Volatile private var opened: CallRecordings? = null
+
+    /** The recordings on this device; null before the app is ready. */
+    val kept: CallRecordings? get() = opened ?: synchronized(this) { opened ?: context()?.let(open)?.also { opened = it } }
+
     fun restore() {
         val on = prefs()?.getBoolean("record_calls", false) ?: false
         _state.update { it.copy(recordCalls = on) }
@@ -39,23 +50,25 @@ internal class PhoneRecordings(
         _state.update { it.copy(recordCalls = on) }
     }
 
-    fun openTape(): CallTape? = context()?.let { ctx ->
-        CallRecorder(CallSummary.recordings(ctx), { Log.i("MuseRoomsCall", it) }, onLost = lost)
+    fun openTape(): CallTape? = kept?.let {
+        CallRecorder(it, { line -> Log.i("MuseRoomsCall", line) }, onLost = lost)
     }
 
     /** Recordings go when their day is over, not only when someone looks. */
-    fun keepClearing(ctx: Context) {
+    fun keepClearing() {
         scope.launch(Dispatchers.IO) {
-            while (isActive) { oneRound(TAG, "clearing old recordings") { CallSummary.recordings(ctx).prune() }; delay(LOOK_MS) }
+            while (isActive) { oneRound(TAG, "clearing old recordings") { kept?.prune() }; delay(LOOK_MS) }
         }
     }
 
     /** Sends the recording of a call to the chat that is chosen now. */
     suspend fun send(session: LinkSession, number: Int): JSONObject {
-        val ctx = context() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
+        val ctx = context()
+        val kept = kept
+        if (ctx == null || kept == null) throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         if (!takesCalls()) throw CommandFailure("unavailable", "This Echo Show is not set up for phone calls.")
         val chats = _state.value.chats ?: throw CommandFailure("unavailable", "The Echo Show cannot read which chat the owner chose. Ask them to choose one in the settings (会話先).")
-        return CallSummary.send(ctx, number, session, chats.threadId)
+        return CallSummary.send(ctx, kept, number) { text, name, ogg -> ChatFile.send(session, chats.threadId, text, "audio/ogg", name, ogg) }
     }
 
     private companion object {

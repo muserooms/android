@@ -5,9 +5,9 @@ import io.github.muserooms.command.testFeatures
 import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
+import io.github.muserooms.talk.quick.MusicOnce
 import io.github.muserooms.talk.quick.QuickActions
 import io.github.muserooms.talk.quick.QuickCommands
-import io.github.muserooms.talk.quick.QuickMusic
 import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -36,21 +36,21 @@ class QuickRequestsTest {
     /** What was done, in order. */
     private val steps = mutableListOf<String>()
     private var failing = ""
+    private val musicOnce = MusicOnce { now }
     private val quick = QuickRequests(scope, state, calls, { closed += it; steps += "close" }, { null }, { name, params, owner ->
         steps += "$name $params $owner"
         if (name == failing) error("no player")
-    }, { now })
+    }, musicOnce, { now })
     private val call = calls.begin("owner") { true }
 
     @get:Rule val temp = TemporaryFolder()
 
-    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps); QuickMusic.resetForTest() }
+    @Before fun noPhrases() { QuickActions.load(FakeContext(temp.root), testFeatures().quickSteps) }
 
     @After fun clean() {
         scope.cancel()
         QuickActions.setEnabled(true)
         QuickActions.forget()
-        QuickMusic.resetForTest()
         WidgetControls.hideShown()
         WidgetControls.attachDirForTest(null)
     }
@@ -111,7 +111,7 @@ class QuickRequestsTest {
 
     @Test fun aStepMuseDidAlreadyIsLeftOutAndTheOthersRun() {
         goodNight("""[{"command":"media.next"},{"command":"display.set_brightness","params":{"percent":10}}]""")
-        assertTrue(QuickMusic.museMayRun("media.next", now = 0L))
+        assertTrue(musicOnce.museMayRun("media.next"))
         say("おやすみ")
         assertEquals(listOf("close", """display.set_brightness {"percent":10} owner"""), steps)
     }

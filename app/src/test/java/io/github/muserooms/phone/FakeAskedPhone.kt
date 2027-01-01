@@ -1,11 +1,14 @@
 package io.github.muserooms.phone
 
+import io.github.muserooms.phone.recording.CallRecordings
+
 /** A phone that is set, connected and ready for calls until a test says otherwise. */
 internal class FakeAskedPhone : AskedPhone {
     override var address: String? = "00:00:00:00:00:01"
     override var connected = true
     override val echo: EchoPhone? = null
     override var recordsCalls = false
+    override var recorded: CallRecordings? = null
     var problem: String? = null
     /** What the signal reads, one after the other; then it is gone. */
     val signal = ArrayDeque<Int>()
