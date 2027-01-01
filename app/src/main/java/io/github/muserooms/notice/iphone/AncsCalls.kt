@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 /** Hears from [AncsRouter] what the phone's notifications tell of its calls. An id stands for one call as long as it lasts. */
 internal interface AncsCalls {

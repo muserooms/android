@@ -1,7 +1,7 @@
 package io.github.muserooms.phone.calls
 
-import io.github.muserooms.notice.Ancs
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.NoticeApp
+import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.phone.calls.CallRecord.Outcome
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
@@ -26,10 +26,10 @@ class CallJournalTest {
 
     private fun phone(calls: PhoneCalls) { noticed = calls; journal.follow(noticed, line) }
     private fun line(state: HandsFreeState) { line = state; journal.follow(noticed, line) }
-    private fun notice(uid: Int, category: Int = 1, app: String = Ancs.PHONE_APP) =
+    private fun notice(uid: Int, category: Int = 1, app: String = NoticeApp.IPHONE_PHONE) =
         PhoneNotice(uid, app, "", "Hanako", "", category = category)
 
-    private fun ring(uid: Int = 1, app: String = Ancs.PHONE_APP) {
+    private fun ring(uid: Int = 1, app: String = NoticeApp.IPHONE_PHONE) {
         phone(PhoneCalls(hanako))
         journal.seen(notice(uid, app = app))
     }

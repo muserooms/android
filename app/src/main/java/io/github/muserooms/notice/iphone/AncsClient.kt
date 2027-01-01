@@ -1,10 +1,11 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.notice.PhoneNotices
 
 /**
  * Keeps a link to the set phone while it is connected, and reports what an iPhone says: its calls

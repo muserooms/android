@@ -1,5 +1,6 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.scheduled
 
+import io.github.muserooms.talk.chat.ChatFailure
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime

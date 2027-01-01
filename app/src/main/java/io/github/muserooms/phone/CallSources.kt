@@ -1,6 +1,6 @@
 package io.github.muserooms.phone
 
-import io.github.muserooms.notice.PhoneNotice
+import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.phone.calls.CallFaces
 import io.github.muserooms.phone.calls.CallJournal
 import io.github.muserooms.phone.calls.CallRecord

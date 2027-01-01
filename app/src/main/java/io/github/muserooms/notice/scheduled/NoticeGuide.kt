@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.scheduled
 
 /** What Muse reads about scheduled notices. */
 internal object NoticeGuide {

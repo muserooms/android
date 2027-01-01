@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 /**
  * Commands for the control point, written one at a time. A command the stack will not take now is tried again shortly,

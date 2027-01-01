@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 /**
  * The phone's notification service as [AncsLink] sees it, without Android's Bluetooth classes: [AncsBluetooth] on the

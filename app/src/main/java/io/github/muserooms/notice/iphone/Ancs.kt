@@ -1,4 +1,6 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
+
+import io.github.muserooms.notice.NoticeApp
 
 /**
  * Apple Notification Center Service: what an iPhone tells a paired accessory about its notifications.
@@ -14,7 +16,6 @@ internal object Ancs {
     const val CATEGORY_MISSED_CALL = 2
     /** Active call: an answered one, or one made from the phone. The Phone app sends it until the call ends. */
     const val CATEGORY_ACTIVE_CALL = 12
-    const val PHONE_APP = "com.apple.mobilephone"
     private const val CMD_NOTIFICATION = 0
     private const val CMD_APP = 1
     private const val ATTR_APP = 0
@@ -38,13 +39,6 @@ internal object Ancs {
     private fun uid(v: ByteArray, at: Int) = (v[at].toInt() and 0xff) or ((v[at + 1].toInt() and 0xff) shl 8) or
         ((v[at + 2].toInt() and 0xff) shl 16) or ((v[at + 3].toInt() and 0xff) shl 24)
 
-    private val KINDS = listOf(NoticeKind.OTHER, NoticeKind.INCOMING_CALL, NoticeKind.MISSED_CALL, NoticeKind.VOICEMAIL, NoticeKind.SOCIAL,
-        NoticeKind.SCHEDULE, NoticeKind.EMAIL, NoticeKind.NEWS, NoticeKind.HEALTH_AND_FITNESS, NoticeKind.BUSINESS_AND_FINANCE,
-        NoticeKind.LOCATION, NoticeKind.ENTERTAINMENT, NoticeKind.ACTIVE_CALL)
-
-    /** Apple's [category], by its number. */
-    fun kind(category: Int): NoticeKind = KINDS.getOrElse(category) { NoticeKind.OTHER }
-
     /** Whether an added notification may be a call, worth asking about. */
     fun mayBeCall(category: Int) = category == CATEGORY_INCOMING_CALL || category == CATEGORY_ACTIVE_CALL
 
@@ -52,7 +46,7 @@ internal object Ancs {
     fun isRinging(category: Int) = category == CATEGORY_INCOMING_CALL
 
     /** Whether a notification of [category] from [app] is a call going on. */
-    fun isTalking(category: Int, app: String) = category == CATEGORY_ACTIVE_CALL && app == PHONE_APP
+    fun isTalking(category: Int, app: String) = category == CATEGORY_ACTIVE_CALL && app == NoticeApp.IPHONE_PHONE
 
     /** One like [isNews], but from before the link came up. */
     fun isEarlierNews(e: Event) = e.flags and FLAG_PRE_EXISTING != 0 && isNews(e.copy(flags = e.flags and FLAG_PRE_EXISTING.inv()))

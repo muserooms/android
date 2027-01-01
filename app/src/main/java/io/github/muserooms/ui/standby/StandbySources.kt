@@ -3,7 +3,7 @@ package io.github.muserooms.ui.standby
 import android.graphics.Bitmap
 import io.github.muserooms.music.Music
 import io.github.muserooms.music.MusicState
-import io.github.muserooms.notice.NoticeControls
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.widget.Widget
 import io.github.muserooms.widget.WidgetControls
 import java.time.LocalDate

@@ -7,9 +7,9 @@ import android.os.Looper
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.notice.NoticeSource
-import io.github.muserooms.notice.PhoneNotice
 import io.github.muserooms.notice.PhoneNotices
-import io.github.muserooms.notice.toNotice
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.toNotice
 import io.github.muserooms.phone.nearby.BondedPhone
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller

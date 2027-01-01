@@ -1,4 +1,4 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback

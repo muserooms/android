@@ -3,6 +3,9 @@ package io.github.muserooms.notice
 import io.github.muserooms.FakeContext
 import io.github.muserooms.ask.MuseReadGate
 import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.notice.iphone.iPhoneNoticeId
+import io.github.muserooms.notice.iphone.toNotice
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking

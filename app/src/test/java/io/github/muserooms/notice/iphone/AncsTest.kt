@@ -1,5 +1,6 @@
-package io.github.muserooms.notice
+package io.github.muserooms.notice.iphone
 
+import io.github.muserooms.notice.NoticeApp
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,9 +34,9 @@ class AncsTest {
         assertTrue(Ancs.isRinging(1))
         assertFalse(Ancs.isRinging(12)) // answered, or made from the phone
         assertFalse(Ancs.isRinging(2)) // a missed call no longer rings
-        assertTrue(Ancs.isTalking(12, Ancs.PHONE_APP))
+        assertTrue(Ancs.isTalking(12, NoticeApp.IPHONE_PHONE))
         assertFalse(Ancs.isTalking(12, "jp.example.callerid"))
-        assertFalse(Ancs.isTalking(1, Ancs.PHONE_APP))
+        assertFalse(Ancs.isTalking(1, NoticeApp.IPHONE_PHONE))
         assertTrue(Ancs.mayBeCall(12))
         assertFalse(Ancs.mayBeCall(4))
     }
@@ -75,19 +76,19 @@ class AncsTest {
     }
 
     @Test fun putsASplitAnswerBackTogether() {
-        val whole = answer(7, Ancs.PHONE_APP, "090-1234-5678")
+        val whole = answer(7, NoticeApp.IPHONE_PHONE, "090-1234-5678")
         val a = Ancs.Answer()
         // Twenty bytes at a time, as on a link with the smallest packets.
         val parts = whole.toList().chunked(20).map { it.toByteArray() }
         parts.dropLast(1).forEach { assertNull(a.add(it)) }
         val got = attrs(a.add(parts.last()))
         assertEquals(7, got.uid)
-        assertEquals(Ancs.PHONE_APP, got.app)
+        assertEquals(NoticeApp.IPHONE_PHONE, got.app)
         assertEquals("090-1234-5678", got.title)
         // The next answer starts afresh.
-        assertEquals("非通知", attrs(a.add(answer(8, Ancs.PHONE_APP, "非通知"))).title)
+        assertEquals("非通知", attrs(a.add(answer(8, NoticeApp.IPHONE_PHONE, "非通知"))).title)
         assertEquals("帰りに寄るね", attrs(a.add(answer(9, "jp.example.chat", "Alice", "帰りに寄るね"))).message)
-        val full = attrs(a.add(answer(10, Ancs.PHONE_APP, "山田", "", "携帯", "20261228T081500")))
+        val full = attrs(a.add(answer(10, NoticeApp.IPHONE_PHONE, "山田", "", "携帯", "20261228T081500")))
         assertEquals("携帯", full.subtitle)
         assertEquals("20261228T081500", full.date)
     }
