@@ -116,6 +116,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - A widget you tapped away in a conversation comes back when you ask for it again.
 - In a conversation with video, you can answer a question on the screen by voice too, such as "yes" when Muse asks whether to make a phone call.
 - A long conversation with video keeps its captions and still ends when you say goodbye, even when the connection was lost several times.
+- When Muse sends several widgets or rooms at once, all of them are saved.
 
 ## 0.5.0 - 2026-12-30
 
