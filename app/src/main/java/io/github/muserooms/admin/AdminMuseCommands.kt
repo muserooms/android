@@ -6,7 +6,6 @@ import io.github.muserooms.browser.BrowserActions
 import io.github.muserooms.browser.BrowserControls
 import io.github.muserooms.browser.SpaceControls
 import io.github.muserooms.browser.WebAddress
-import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.room.RoomControls
 import io.github.muserooms.service.MuseRoomsRuntime
 import kotlinx.coroutines.launch
@@ -35,7 +34,7 @@ private fun BroadcastReceiver.showWidget(intent: Intent) {
 
 private fun BroadcastReceiver.sendNotice(intent: Intent) {
     // adb check without waiting for the time: --es name <notice>.
-    val n = NoticeControls.named(intent.getStringExtra("name") ?: "")
+    val n = MuseRoomsRuntime.scheduled.named(intent.getStringExtra("name") ?: "")
     if (n == null) { resultData = "ERROR: no such notice"; resultCode = 1 }
     else { MuseRoomsRuntime.sendNoticeNow(n); resultData = "OK: sending ${n.name}"; resultCode = 0 }
 }

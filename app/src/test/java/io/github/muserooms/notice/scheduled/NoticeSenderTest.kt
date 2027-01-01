@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -37,17 +36,18 @@ class NoticeSenderTest {
     private val store by lazy { GadgetStateStore(temp.newFolder("store")) }
     private val state = MutableStateFlow(MuseRoomsUiState(isPaired = true))
     private val link = FakeControlLink()
+    private val notices = NoticeControls()
     private var now = 0L
     private var whileWaiting = {}
     private var installed = 0L
     private val clock = RightClock({ installed })
     private val sender by lazy {
-        NoticeSender(CoroutineScope(Dispatchers.Unconfined), state, { store }, link, clock, { now }, { now += it; whileWaiting() })
+        NoticeSender(CoroutineScope(Dispatchers.Unconfined), notices, state, { store }, link, clock, { now }, { now += it; whileWaiting() })
     }
     private val today = LocalDate.of(2030, 1, 7)
     private val asked = ScheduledNotice("news", LocalTime.of(8, 0), LocalTime.of(9, 0), emptySet(), "left", "small", "The news", null)
     /** As takeDue gives it: not marked, while the kept one is marked as sent. */
-    private val kept get() = NoticeControls.all().single()
+    private val kept get() = notices.all().single()
 
     @Before fun start() = keepAsSent()
 
@@ -55,13 +55,8 @@ class NoticeSenderTest {
         val notice = JSONObject().put("name", "news").put("time", "08:00").put("until", "09:00").put("days", "")
             .put("side", "left").put("size", "small").put("request", "The news").put("last_run", today.toString())
         temp.root.resolve("notices.json").writeText(JSONObject().put("notices", JSONArray().put(notice)).toString())
-        NoticeControls.load(app)
+        notices.load(app)
         assertEquals(today, kept.lastRun)
-    }
-
-    @After fun forget() {
-        temp.root.resolve("notices.json").delete()
-        NoticeControls.load(app)
     }
 
     @Test fun withoutAPairingNothingIsTried() = runBlocking {
@@ -77,14 +72,14 @@ class NoticeSenderTest {
         val notice = JSONObject().put("name", "news").put("time", at(clock)).put("until", at(clock.plusHours(1))).put("days", "")
             .put("side", "left").put("size", "small").put("request", "The news")
         temp.root.resolve("notices.json").writeText(JSONObject().put("notices", JSONArray().put(notice)).toString())
-        NoticeControls.load(app)
+        notices.load(app)
     }
 
     @Test fun whatIsDueIsSentByItself() {
         store.saveNewPairing(testPairing("owner"))
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        val sender = NoticeSender(scope, state, { store }, link, clock, { now }, { now += it })
+        val sender = NoticeSender(scope, notices, state, { store }, link, clock, { now }, { now += it })
         repeat(2) { sender.ensureLoop() }
         scope.cancel()
         assertEquals("looked for the link its four minutes, once", 240_000L, now)
@@ -94,7 +89,7 @@ class NoticeSenderTest {
         state.value = MuseRoomsUiState(isPaired = false)
         dueNow()
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        NoticeSender(scope, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
+        NoticeSender(scope, notices, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
         scope.cancel()
         assertEquals(0, link.asked)
         assertNull("still to come", kept.lastRun)
@@ -106,7 +101,7 @@ class NoticeSenderTest {
         dueNow()
         installed = System.currentTimeMillis() + 3_600_000L
         val scope = CoroutineScope(Dispatchers.Unconfined)
-        NoticeSender(scope, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
+        NoticeSender(scope, notices, state, { store }, link, clock, { now }, { now += it }).ensureLoop()
         scope.cancel()
         assertEquals(0, link.asked)
         assertNull("still to come", kept.lastRun)
@@ -182,7 +177,7 @@ class NoticeSenderTest {
         return FakeMuse { FakeMuse.Reply(status, answer(JSONObject(it.text).getString("session_id"))) }.use { muse ->
             link.open = OwnedControlSession("owner", muse.session, 1)
             runBlocking { sender.send(asked.copy(lastRun = today.minusDays(day.toLong()))) }
-            Told(kept.lastRun, JSONObject(muse.asked.single().text).getString("session_id"), NoticeControls.chat())
+            Told(kept.lastRun, JSONObject(muse.asked.single().text).getString("session_id"), notices.chat())
         }
     }
 

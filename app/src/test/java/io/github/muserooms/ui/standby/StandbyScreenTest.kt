@@ -13,6 +13,7 @@ import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.notice.PhoneNotices
 import io.github.muserooms.notice.iphone.PhoneNotice
 import io.github.muserooms.notice.iphone.toNotice
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.Fades
@@ -65,6 +66,7 @@ class StandbyScreenTest {
         override val notices = PhoneNotices({ null }) { null }
         override val music = FakePlayer(phone = false)
         override val widgets = this@StandbyScreenTest.widgets
+        override val scheduled = NoticeControls()
         override val noticesAllowed get() = allowed
         override var lastUsedMs = 0L
         override val lastTalk = "明日は晴れるよ"

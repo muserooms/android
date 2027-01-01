@@ -54,6 +54,7 @@ import io.github.muserooms.muse.wakeword.PreRollFrameBuffer
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.music.bluetooth.BluetoothMusic
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.notice.scheduled.NoticeSender
 import io.github.muserooms.notice.scheduled.ScheduledNotice
 import io.github.muserooms.phone.AskedPhone
@@ -145,6 +146,7 @@ object MuseRoomsRuntime {
 
     internal val volume = CallVolume({ appContext })
     internal val music = BluetoothMusic({ appContext }, volume)
+    internal val scheduled = NoticeControls()
     internal val widgets = WidgetControls({ _state.value.callPhase != CallPhase.IDLE }, music)
     internal val phoneNotices = PhoneNotices({ appContext }, ::museLines)
     private val earcons = EarconPlayer(volume::chimeVolume)
@@ -169,6 +171,7 @@ object MuseRoomsRuntime {
         override val volume get() = this@MuseRoomsRuntime.volume
         override val notices get() = phoneNotices
         override val widgets get() = this@MuseRoomsRuntime.widgets
+        override val scheduled get() = this@MuseRoomsRuntime.scheduled
         override val phone get() = askedPhone
         override val wakeWord get() = wakeWordSetup
         override suspend fun sendRecording(session: LinkSession, number: Int) = this@MuseRoomsRuntime.phone.recordings.send(session, number)
@@ -195,8 +198,8 @@ object MuseRoomsRuntime {
     internal val link: MuseLink = MuseLink(scope, _state, this, { store }, { storeDir }, links, endCalls, texts, linkRoom())
     private val network: NetworkReturn = NetworkReturn(scope, _state, { appContext }, link)
     private val avatars = AvatarRounds(scope, _state, this, { store }, { storeDir }, { appContext != null }, link)
-    private val notices = NoticeSender(scope, _state, { store }, link, RightClock({ appContext?.installedAt() ?: 0L }))
-    private val updateNews = UpdateNews(scope) { appContext }
+    private val notices = NoticeSender(scope, scheduled, _state, { store }, link, RightClock({ appContext?.installedAt() ?: 0L }))
+    private val updateNews = UpdateNews(scope, scheduled) { appContext }
     private val rest = ScreenRest(_state, wakeCalls)
     private val voiceTaking = VoiceTaking(_state, { isCallActive }, rest, voiceRecorder.enrollment, museVoice)
 

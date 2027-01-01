@@ -7,7 +7,6 @@ import io.github.muserooms.link.closedSession
 import io.github.muserooms.notice.scheduled.NoticeControls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,16 +19,12 @@ import org.junit.rules.TemporaryFolder
 class UpdateNewsTest {
     @get:Rule val temp = TemporaryFolder()
     private val app by lazy { FakeContext(temp.root) }
-    private val news = UpdateNews(CoroutineScope(Dispatchers.Unconfined)) { app }
+    private val notices = NoticeControls()
+    private val news = UpdateNews(CoroutineScope(Dispatchers.Unconfined), notices) { app }
     private val told get() = app.prefs("muserooms_update").kept
     private val key = "told_" + "owner".hashCode()
 
-    @Before fun start() = NoticeControls.load(app)
-
-    @After fun forget() {
-        temp.root.resolve("notices.json").delete()
-        NoticeControls.load(app)
-    }
+    @Before fun start() = notices.load(app)
 
     @Test fun theMessageNamesBothVersions() {
         val m = UpdateNews.message("0.2.2", "0.3.0")
@@ -45,9 +40,9 @@ class UpdateNewsTest {
 
     @Test fun aMessageThatDidNotGoOutIsSentAtTheNextConnection() {
         told[key] = "0.0.1"
-        val chat = NoticeControls.chat()
+        val chat = notices.chat()
         news.tell(OpenSession().session, "owner")
         assertEquals("0.0.1", told[key])
-        assertEquals("the link was lost, not the chat", chat, NoticeControls.chat())
+        assertEquals("the link was lost, not the chat", chat, notices.chat())
     }
 }

@@ -52,7 +52,7 @@ internal interface WidgetSource {
     fun stack(right: Boolean): List<Widget>
 }
 
-internal class MuseWidgets(private val widgets: WidgetControls) : WidgetSource {
+internal class MuseWidgets(private val widgets: WidgetControls, private val notices: NoticeControls) : WidgetSource {
     override val all get() = widgets.widgets.value
     override val askedName get() = widgets.shown.value?.name
     override fun hideAsked() = widgets.hideShown()
@@ -61,5 +61,5 @@ internal class MuseWidgets(private val widgets: WidgetControls) : WidgetSource {
     override fun stack(right: Boolean) = widgets.stack(right)
 
     /** A widget of a notice for some days only holds another day's news on the others. */
-    private fun rests(w: Widget, now: LocalTime) = w.from?.let { NoticeControls.restsNow(w.name, it, LocalDate.now().atTime(now)) } ?: false
+    private fun rests(w: Widget, now: LocalTime) = w.from?.let { notices.restsNow(w.name, it, LocalDate.now().atTime(now)) } ?: false
 }

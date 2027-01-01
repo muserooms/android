@@ -481,6 +481,7 @@ class MainActivity : Activity() {
         override val notices get() = app.notices
         override val music get() = app.music
         override val widgets get() = app.widgets
+        override val scheduled get() = app.scheduled
         override val noticesAllowed get() = noticesAllowed(app.state.value.effectiveStage,
             homeBusy = standby.talkCard.open || ringCard.shown || standby.dragged, settingsOpen = owners.settingsOpen, pageOpen = covered)
         override var lastUsedMs

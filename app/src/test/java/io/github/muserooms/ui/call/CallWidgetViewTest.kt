@@ -9,6 +9,7 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.music.MusicState
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.ui.OnScreen
@@ -85,7 +86,7 @@ class CallWidgetViewTest {
     private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), song, scope, { 0L }) {}
     private val pages = WidgetPages(screen.activity, scope, 448, {}, {})
     private val standby = WidgetCard(screen.activity, noGlass, pages, player, {}, {}, {}).also { screen.show(it.view) }
-    private val music = MusicFront(song, MuseWidgets(widgets), home, HomeLook(), player, File("cache"), scope) { 0L }
+    private val music = MusicFront(song, MuseWidgets(widgets, NoticeControls()), home, HomeLook(), player, File("cache"), scope) { 0L }
     private val call = CallWidget(screen.activity, screen.geo, noGlass, Fades(), pages, standby, player, music, widgets, { inCall }, { dimmed++ })
         .also { screen.show(it.scrim); screen.show(it.view) }
 

@@ -3,6 +3,7 @@ package io.github.muserooms.command
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.notice.PhoneNotices
+import io.github.muserooms.notice.scheduled.NoticeControls
 import io.github.muserooms.phone.AskedPhone
 import io.github.muserooms.wake.WakeWordSetup
 import io.github.muserooms.widget.WidgetControls
@@ -16,6 +17,8 @@ internal interface FeatureHome {
     val widgets: WidgetControls
     /** The owner's phone, for what Muse asks of it. */
     val phone: AskedPhone
+    /** What Muse wants to be reminded of at a time of day. */
+    val scheduled: NoticeControls
     /** What the owner's phone notifies of. */
     val notices: PhoneNotices
     /** The setup of a wake word of the owner's own. */
