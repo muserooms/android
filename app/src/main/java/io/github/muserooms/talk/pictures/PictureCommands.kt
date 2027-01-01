@@ -16,9 +16,11 @@ internal class PictureCommands(
     fun all(): List<Command> = listOf(
         Command(
             name = "picture.full",
-            description = "Pictures and videos you put in the chat during a conversation already show on the Echo Show, among its captions. This shows one as large as the screen: " +
-                "call it when the owner asks to see a picture of this conversation full screen or larger (全画面で見せて, 大きくして), to go to the next or previous one, or to close it. " +
-                "Do not send the picture again for that, and do not use display.set_scene: it replaces the background of your room. The Echo Show does plain requests itself; the result then just says what shows.",
+            description = "Show a picture or video of this conversation as large as the screen. " +
+                "Call it when the owner asks to enlarge one or see it full screen (画像を拡大して, 全画面で見せて, 大きくして), to go to the next or previous one, or to close it. " +
+                "It takes the picture you put in the chat, which already shows among the captions: do not send it again, and do not use display.set_scene, " +
+                "which replaces the background of your room. The Echo Show does plain requests itself; the result then just says what shows. " +
+                "Either way keep it short, like はい: the owner sees it. Say more about the picture, or about what you did, only when asked.",
             optional = mapOf("action" to Parameter(JsonType.STRING, "open (default): the newest picture; next, previous or close.")),
         ) { params ->
             guard()

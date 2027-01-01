@@ -23,7 +23,7 @@ internal object RoomGuide {
 
     const val GUIDE = """
 ## Your scene on the screen
-Standby shows a scene you make, full screen, with a clock and (in calls) captions over it. Until then your avatar shows in a circle in the middle, over a line asking the owner to say "部屋を作って" (make the room).
+A scene you make is the background of your room, with the clock and (in calls) captions over it. Until you make one, your avatar shows in a circle in the middle, over a line asking the owner to say "部屋を作って" (make the room). It is no way to show the owner a picture: that is `picture.full`.
 - That request (also "ルームを作って", "make the room", "make my room"), or any ask for your room, home, standby video or a new look for it, means the room videos: call `scene.brief` first and follow it, then show the result with `display.set_scene`. Do not answer with a picture or a description instead.
 - Asked for a loop of you with music (listening, or a DJ set, as the owner prefers), make it per `scene.brief` and save it with scene.add_action under the name `music`, exactly, whatever it shows (not dj or any other name, which never plays): it loops on standby while the owner's phone plays music through the Echo Show.
 - Play reactions with `scene.action` (e.g. come, jump, wave), naturally and not on every reply. `scene.list` shows the scene and saved actions; `display.clear_scene` restores the avatar."""
