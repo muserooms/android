@@ -1,6 +1,6 @@
 package io.github.muserooms.ask
 
-/** The words of the owner's yes and no in English; [OwnerAsk] weighs them. */
+/** The words of the owner's yes and no in English; [OwnerAnswers] weighs them. */
 internal object EnglishAnswers {
     // Whether to make a phone call: whole answers.
     val callYes = listOf("ok", "okay", "yes", "yes please", "sure", "call them", "go ahead")

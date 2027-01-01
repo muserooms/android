@@ -1,6 +1,6 @@
 package io.github.muserooms.ask
 
-/** The words of the owner's yes and no in Japanese; [OwnerAsk] weighs them. Those for Muse's call are in hiragana, as it compares them. */
+/** The words of the owner's yes and no in Japanese; [OwnerAnswers] weighs them. Those for Muse's call are in hiragana, as it compares them. */
 internal object JapaneseAnswers {
     // Whether to make a phone call: whole answers.
     val callYes = listOf(
