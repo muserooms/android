@@ -2,7 +2,6 @@ package io.github.muserooms.music
 
 import android.media.session.PlaybackState
 import io.github.muserooms.muse.protocol.CommandFailure
-import io.github.muserooms.music.bluetooth.MusicOrders
 import org.json.JSONObject
 
 /** A player app on this device, for when no phone brings its music. */
@@ -27,7 +26,7 @@ internal interface OtherPlayer {
 
     companion object {
         /** Runs the media command [name] on [player]. */
-        fun run(player: OtherPlayer, name: String, params: JSONObject, fade: MusicOrders.Fade): JSONObject = when (name) {
+        fun run(player: OtherPlayer, name: String, params: JSONObject, fade: MusicFade): JSONObject = when (name) {
             "media.now_playing" -> told(player).put("state", playing(player.state)).put("title", player.title).put("artist", player.artist)
             "media.queue" -> player.queue.let { queue ->
                 MusicModel.queueJson(queue, MusicModel.currentIndex(queue, player.state?.activeItem, player.title, player.artist), player.queueTitle)
@@ -58,7 +57,7 @@ internal interface OtherPlayer {
             return told(player).put("index", index).put("title", entry.title).put("result", "sent")
         }
 
-        private fun press(player: OtherPlayer, name: String, fade: MusicOrders.Fade): JSONObject {
+        private fun press(player: OtherPlayer, name: String, fade: MusicFade): JSONObject {
             val state = player.state ?: throw CommandFailure("unavailable", "playback state unavailable")
             if ((name == "media.play" && state.playback == PlaybackState.STATE_PLAYING) ||
                 (name == "media.pause" && state.playback == PlaybackState.STATE_PAUSED)

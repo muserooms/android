@@ -2,7 +2,6 @@ package io.github.muserooms.music
 
 import android.media.session.PlaybackState
 import io.github.muserooms.assertRefused
-import io.github.muserooms.music.bluetooth.MusicOrders
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +28,7 @@ class OtherPlayerTest {
         override fun restart() { done += "restart" }
         override fun playItem(id: Long) { done += "item $id" }
     }
-    private val fade = object : MusicOrders.Fade {
+    private val fade = object : MusicFade {
         override fun out(playing: () -> Boolean, stop: () -> Unit) { done += "fade ${playing()}"; stop() }
         override fun cancel() { done += "no fade" }
     }

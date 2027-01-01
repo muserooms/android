@@ -11,7 +11,6 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.JsonType
 import io.github.muserooms.muse.protocol.Parameter
-import io.github.muserooms.music.bluetooth.MusicOrders
 import io.github.muserooms.service.MediaAccessService
 import org.json.JSONObject
 
@@ -48,7 +47,7 @@ internal object MediaControls {
         } catch (_: SecurityException) {
             throw CommandFailure(CommandPermissions.REQUIRED, "Allow notification access for MuseRooms in Android Settings")
         } ?: throw CommandFailure("no_active_media_session", "no active media session")
-        return OtherPlayer.run(AndroidPlayer(controller), name, params, object : MusicOrders.Fade {
+        return OtherPlayer.run(AndroidPlayer(controller), name, params, object : MusicFade {
             override fun out(playing: () -> Boolean, stop: () -> Unit) = CallVolume.fadeOut(context, playing, stop)
             override fun cancel() = CallVolume.cancelFade()
         })

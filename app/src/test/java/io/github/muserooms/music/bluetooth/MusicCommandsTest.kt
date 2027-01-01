@@ -1,7 +1,9 @@
-package io.github.muserooms.music
+package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.assertRefused
-import io.github.muserooms.music.bluetooth.AudioPhone
+import io.github.muserooms.music.MusicRig
+import io.github.muserooms.music.QueueEntry
+import io.github.muserooms.music.song
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
