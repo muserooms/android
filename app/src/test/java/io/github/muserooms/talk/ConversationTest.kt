@@ -96,6 +96,7 @@ class ConversationTest {
         override fun phoneAway() = away
         override fun refused() { refusals++ }
         override fun retryLink() { steps += "retry link" }
+        override fun endRing() { steps += "end ring"; state.update { it.copy(museCalling = false) } }
         override fun silence() { steps += "silence"; whileSilencing() }
         override fun failed(request: CallRequest, failure: CallFailure) { failures += failure }
         override fun prepareNext(delayMs: Long) { steps += "next in $delayMs" }
@@ -119,7 +120,7 @@ class ConversationTest {
 
     @Test fun aTalkThatEndsByItselfRunsItsStepsInOrder() {
         assertTrue(conversation.start())
-        assertEquals(listOf("silence", "wake screen", "start sound", "awake", "talk", "close", "end sound", "next in 500", "let sleep"), steps)
+        assertEquals(listOf("end ring", "silence", "wake screen", "start sound", "awake", "talk", "close", "end sound", "next in 500", "let sleep"), steps)
         assertEquals(CallPhase.IDLE, state.value.callPhase)
         assertFalse(calls.active)
         // The next one waits a second.
@@ -131,6 +132,7 @@ class ConversationTest {
     @Test fun afterTheWakeWordNoSoundCutsWhatIsSaid() {
         assertTrue(conversation.start(wakeGeneration = wakeCalls.generation))
         assertFalse("start sound" in steps)
+        assertFalse("it may be the answer to Muse's call", "end ring" in steps)
     }
 
     @Test fun aWakeWordHeardBeforeAChangeStartsNothing() {

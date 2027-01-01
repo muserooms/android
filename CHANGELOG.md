@@ -265,6 +265,7 @@ All notable changes to this fork are recorded here. The format follows
 - Unpairing deletes the recordings of the owner's voice that were still being written at that moment (`VoiceRecorder.forgetOwner`), and the plain copies made with `ACTION_VOICE` `--es op export`. Both stayed.
 - A phone call or a conversation that takes the passcode pad away while the owner allows something answers Muse's question with "no answer" (`PinPad.close`), no longer with a no. Muse was told not to ask again.
 - After an answered phone call, the iPhone's notice of the ring counts no more (`AnsweredRing`). Where it stayed longer than the call, the owner was taken to be on the phone until it went, 3 minutes after the ring at most: the music stayed off, and "Hey Muse" was not answered.
+- When the owner opens a conversation of their own while Muse calls them, `muserooms.call` answers "accepted" with a note, no longer "no_answer" (`MuseRing.takenByOwner`). Muse's call is refused at once while the owner is dialling (`ownerOnPhone`).
 
 ## [0.5.0] - 2026-12-30
 

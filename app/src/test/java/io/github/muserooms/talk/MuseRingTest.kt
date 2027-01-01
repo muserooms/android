@@ -39,7 +39,7 @@ class MuseRingTest {
         var closing = 0
         var recording = false
         override fun recordingVoice() = recording
-        override fun ownerOnPhone() = onPhone
+        override fun ownerOnPhone() = onPhone || state.value.phoneCalls.busy
         var away = false
         override fun phoneAway() = away
         override fun startTalk(greeting: Boolean, answering: Boolean): Boolean {
@@ -114,6 +114,25 @@ class MuseRingTest {
         room.sounding = 2
         onListening = { assertEquals(0, room.sounding); ring.answered(true, calls.gen) }
         assertEquals("accepted", ringAndAnswer())
+    }
+
+    /** Muse would take them for not there, and write to them while they talk to her. */
+    @Test fun theOwnersOwnConversationIsNotToldAsNoAnswer() {
+        val told = runBlocking { owner = this; ring.call("topic") { ring.takenByOwner() } }
+        assertEquals("accepted", told.getString("answer"))
+        assertTrue(told.getString("note"), "on their own" in told.getString("note"))
+        assertTrue("no second microphone", starts.isEmpty())
+        assertFalse(state.value.museCalling)
+        // Nothing rings: nothing to end.
+        ring.takenByOwner()
+        assertEquals("accepted", ringAndAnswer { onListening = { ring.answered(true, calls.gen) } })
+    }
+
+    /** Dialling, too: her call would ring into it. */
+    @Test fun itDoesNotRingWhileTheOwnerIsOnThePhone() {
+        room.onPhone = true
+        assertEquals("busy", (runCatching { ringAndAnswer { fail("spoke") } }.exceptionOrNull() as? CommandFailure)?.code)
+        assertFalse(state.value.museCalling)
     }
 
     /** The time runs from when the microphone listens, and silence hangs up. */
