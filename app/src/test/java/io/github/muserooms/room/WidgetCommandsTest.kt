@@ -300,6 +300,18 @@ class WidgetCommandsTest {
         assertTrue(dir.list()!!.none { it.startsWith(".") })
     }
 
+    @Test fun whenThereIsNoPlaceForANewOneThoseThereStillTakeUpdates() {
+        for (n in 4..12) widget("more$n", n * 1_000L)
+        WidgetControls.attachDirForTest(dir)
+        vm.has("w/a.html", "<p>new</p>")
+        assertRefused("full") { commands.run("widget.save", "name" to "another", "path" to "w/a.html") }
+        commands.run("widget.save", "name" to "weather", "path" to "w/a.html")
+        assertEquals("<p>new</p>", File(dir, "weather.html").readText())
+        commands.run("widget.remove", "name" to "night")
+        commands.run("widget.save", "name" to "another", "path" to "w/a.html")
+        assertEquals(12, names.size)
+    }
+
     @Test fun aPictureOfAnotherShapeIsTakenWithANote() {
         vm.has("w/a.png", "a picture")
         media.size = 100 to 100
