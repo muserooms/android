@@ -2,7 +2,6 @@ package io.github.muserooms.talk
 
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.audio.MuseVoice
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -33,7 +32,8 @@ internal class MuseRing(
         /** Opens a conversation: Muse speaks first ([greeting]), or it hears the answer to the ring ([answering]). */
         fun startTalk(greeting: Boolean = false, answering: Boolean = false): Boolean
         fun hangUp(reason: String, expectedCall: Long? = null, chime: Boolean = true)
-        /** Stops Muse's recorded voice. */
+        /** Muse's recorded voice sounds. */
+        fun voicePlaying(): Boolean
         fun stopVoice()
     }
 
@@ -74,7 +74,7 @@ internal class MuseRing(
             var wait = AnswerWait(MUSE_ANSWER_WAIT_MS)
             while (museAnswer.get() == null && _state.value.museCalling) {
                 if (room.ownerOnPhone()) { settle("phone"); break }
-                if (MuseVoice.playing || _state.value.museSpeaking) { delay(150L); continue }
+                if (room.voicePlaying() || _state.value.museSpeaking) { delay(150L); continue }
                 if (answeringGen == 0L) {
                     // The message is over: the microphone opens for the answer, the ring card still up.
                     // "Hey Muse" during the message opened it already.

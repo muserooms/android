@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothProfile
 import android.content.Intent
 import android.os.Looper
 import io.github.muserooms.FakePrefs
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.notice.NoticeSource
 import io.github.muserooms.notice.PhoneNotices
@@ -50,7 +51,7 @@ class OwnerPhoneTest {
         override fun hangUp(reason: String, expectedCall: Long?) { told += reason; inTalk = false }
         override fun stopVoice() { told += "voice stops" }
     }
-    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), room)
+    private val phone = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), room)
 
     @After
     fun done() { scope.cancel(); PhoneNotices.gone(NoticeSource.IPHONE) }
@@ -123,7 +124,7 @@ class OwnerPhoneTest {
         phone.chosen.setRequired(true)
         phone.recordCalls(true)
         state.value = MuseRoomsUiState(isPaired = true)
-        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), room)
+        val again = OwnerPhone(scope, state, { bluetooth.app }, { prefs }, MicLoan(), CallVolume({ bluetooth.app }), room)
         again.start(bluetooth.app)
         settle()
         assertEquals(PHONE, again.address)

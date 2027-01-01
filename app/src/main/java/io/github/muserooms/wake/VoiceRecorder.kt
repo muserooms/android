@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 /** The [VoiceEnrollment] of the app, with its recordings on the disk. */
 internal class VoiceRecorder(
     context: () -> Context?,
+    private val earcons: EarconPlayer,
     open: (Context) -> VoiceSamples = { VoiceSamples(File(it.filesDir, FOLDER), AndroidKeystoreSealer("muserooms-voice")) },
 ) {
     // One at a time: the recordings are numbered in the order they were spoken.
@@ -31,9 +32,9 @@ internal class VoiceRecorder(
     }
 
     private fun play(cue: VoiceEnrollment.Cue) = when (cue) {
-        VoiceEnrollment.Cue.BEGIN -> EarconPlayer.playWakeChime()
-        VoiceEnrollment.Cue.TAKEN -> EarconPlayer.playStepChime()
-        VoiceEnrollment.Cue.DONE -> EarconPlayer.playEndChime()
+        VoiceEnrollment.Cue.BEGIN -> earcons.playWakeChime()
+        VoiceEnrollment.Cue.TAKEN -> earcons.playStepChime()
+        VoiceEnrollment.Cue.DONE -> earcons.playEndChime()
     }
 
     /** How many recordings there are of these people. */

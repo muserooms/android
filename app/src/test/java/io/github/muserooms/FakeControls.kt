@@ -1,6 +1,8 @@
 package io.github.muserooms
 
 import android.view.Surface
+import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.link.PairingControls
 import io.github.muserooms.muse.wakeword.WakeSensitivity
 import io.github.muserooms.phone.PhoneControls
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneControls, PairingControls, WakeControls {
     val state = MutableStateFlow(start)
     val asked = mutableListOf<String>()
-    val all = ScreenControls(state, this, this, this, this, ChatPictures()) { asked += "update" }
+    val all = ScreenControls(state, this, this, this, this, ChatPictures(), CallVolume({ null })) { asked += "update" }
 
     override fun start(): Boolean { asked += "talk"; return true }
     override fun hangUp() { asked += "hang up" }
@@ -49,7 +51,7 @@ internal class FakeControls(start: MuseRoomsUiState) : TalkControls, PhoneContro
     override fun stop() { asked += "stop pairing" }
 
     override val word = MutableStateFlow(WakeWords.State())
-    override val enrollment = VoiceRecorder({ null }).enrollment
+    override val enrollment = VoiceRecorder({ null }, EarconPlayer { 1f }).enrollment
     override fun setSensitivity(next: WakeSensitivity) { asked += "sensitivity $next" }
     override fun useOwn(own: Boolean) { asked += "own word $own" }
 }

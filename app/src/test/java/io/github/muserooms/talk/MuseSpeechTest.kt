@@ -46,8 +46,8 @@ class MuseSpeechTest {
     private val voice = Voice()
     private val sound = MuseSound({ inCall }, voice, { recording }) { null }
     private val speech = MuseSpeech(state, sound, voice, object : MuseSpeech.Music {
-        override fun lower(ctx: Context) { steps += "music down" }
-        override fun raise(ctx: Context) { steps += "music up" }
+        override fun lower() { steps += "music down" }
+        override fun raise() { steps += "music up" }
     }, { app }, { inCall }, { onPhone }, { _, file, _ -> steps += "fetch $file"; whileDownloading(); ByteArray(3) })
 
     private fun speak(path: String = "/workspace/hello.mp3", onlyIf: (() -> Boolean)? = null): JSONObject =

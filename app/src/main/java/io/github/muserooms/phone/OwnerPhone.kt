@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
@@ -46,6 +47,7 @@ internal class OwnerPhone(
     /** The device's own settings for calls. */
     private val prefs: () -> SharedPreferences?,
     private val mic: MicLoan,
+    private val volume: CallVolume,
     private val room: Room,
 ) : AskedPhone {
     /** The conversation with Muse, as the phone needs it. */
@@ -97,12 +99,12 @@ internal class OwnerPhone(
         val sources = CallSources(_state, SystemClock::elapsedRealtime, System::currentTimeMillis, later,
             { echo?.recording == true }, { PhoneNotices.keep(it.toEntry()) }, calls::follow)
         onNoticed = { calls -> main.post { sources.noticed(calls) } }
-        echo = EchoPhone.install(ctx, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
+        echo = EchoPhone.install(ctx, volume, mic, { chosen.address }, ::openEar, { _state.value.recordCalls }, recordings::openTape) { now, muted ->
             main.post { sources.line(now, muted) }
         }
         // Also when calls are not taken here any more: what was recorded before must go in time.
         recordings.keepClearing()
-        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(ctx, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
+        quiet = prefs()?.let { prefs -> PhoneQuiet(PhoneQuietSpeaker(volume, prefs, ctx.getSystemService(AudioManager::class.java)), later).also { it.recover() } }
         signal = PhoneSignal(LeRadio(ctx), HandlerSteps { main },
             busy = { echo?.line?.inCall == true || Music.state.value.playing },
             onLink = { ancs?.onLeLink() })

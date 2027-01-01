@@ -420,7 +420,7 @@ class MainActivity : Activity() {
         // Centred under the button: the pill is up to MIC_HINT_W wide.
         layers.add(ScreenLayer.MARK, micHint.view, geo.scaledParams(micHint.view, MIC_BUTTON_X - MIC_HINT_W / 2, 2, MIC_HINT_W, 46))
         val volumeHud = VolumeHud(this)
-        volume = VolumeKeys(this, volumeHud, app.phone)
+        volume = VolumeKeys(this, volumeHud, app.phone, app.volume)
         layers.add(ScreenLayer.MARK, volumeHud.view, geo.scaledParams(volumeHud.view, (geo.designW - VOLUME_HUD_W) / 2, 20, VOLUME_HUD_W, 48))
         mark.view.setOnClickListener {
             if (app.state.value.effectiveStage == ScreenStage.CALL) return@setOnClickListener

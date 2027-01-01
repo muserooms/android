@@ -7,7 +7,6 @@ import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.music.FakePlayer
 import io.github.muserooms.music.FakeSteps
 import java.io.File
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,22 +16,21 @@ import org.junit.Test
 class PhoneQuietSpeakerTest {
     private val app = FakeContext(File("unused"))
     private val audio = FakeAudioManager()
+    private val volume = CallVolume({ app }, { audio })
     private val music = FakePlayer()
     private val steps = FakeSteps()
-    private fun quiet() = PhoneQuiet(PhoneQuietSpeaker(app, app.prefs("call"), audio, music)) { ms, step -> steps.after(ms) { step() } }
-
-    @After fun free() { CallVolume.mutedForPhone = false }
+    private fun quiet() = PhoneQuiet(PhoneQuietSpeaker(volume, app.prefs("call"), audio, music)) { ms, step -> steps.after(ms) { step() } }
 
     @Test fun theMusicStopsForTheCallAndPlaysOnAfterIt() {
         val quiet = quiet()
         quiet.follow(true)
-        assertTrue(audio.musicMuted && CallVolume.mutedForPhone)
+        assertTrue(audio.musicMuted && volume.mutedForPhone)
         assertEquals(listOf("pause for the phone"), music.done)
         quiet.follow(false)
         steps.pass(1_000)
         assertTrue("an answered call is a new notice a moment later", audio.musicMuted)
         steps.pass(1_000)
-        assertFalse(audio.musicMuted || CallVolume.mutedForPhone)
+        assertFalse(audio.musicMuted || volume.mutedForPhone)
         assertEquals(listOf("pause for the phone", "resume"), music.done)
     }
 

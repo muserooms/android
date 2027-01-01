@@ -1,6 +1,6 @@
 package io.github.muserooms.wake
 
-import io.github.muserooms.audio.MuseVoice
+import io.github.muserooms.audio.RecordedVoice
 import io.github.muserooms.room.ScreenRest
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -14,11 +14,12 @@ internal class VoiceTaking(
     private val inCall: () -> Boolean,
     private val rest: ScreenRest,
     private val enrollment: VoiceEnrollment,
+    private val museVoice: RecordedVoice,
 ) {
     /** Nothing else wants the microphone or the screen. */
     val possible: Boolean
         get() = state.value.let { s ->
-            !inCall() && state.value.callPhase == CallPhase.IDLE && !s.museCalling && !MuseVoice.playing && !s.phoneCalls.busy &&
+            !inCall() && state.value.callPhase == CallPhase.IDLE && !s.museCalling && !museVoice.playing && !s.phoneCalls.busy &&
                 s.hasMicPermission && s.effectiveStage == ScreenStage.STANDBY
         }
 

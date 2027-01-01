@@ -19,15 +19,13 @@ import org.robolectric.RobolectricTestRunner
 class VolumeShownTest {
     private val screen = OnScreen()
     private val hud = VolumeHud(screen.activity).also { screen.show(it.view, w = VOLUME_HUD_W, h = 48) }
-    private val keys = VolumeKeys(screen.activity, hud, FakeControls(homeState))
+    private val volume = CallVolume({ screen.activity })
+    private val keys = VolumeKeys(screen.activity, hud, FakeControls(homeState), volume)
     private val audio = screen.activity.getSystemService(AudioManager::class.java)
     private val bar get() = (hud.view as ViewGroup).getChildAt(2).layoutParams.width
     private val shown get() = hud.view.alpha == 1f
 
     init {
-        // One for the whole app: another test may have left its music fading out or muted.
-        CallVolume.finishFade()
-        CallVolume.mutedForPhone = false
         screen.pass(5_000)
     }
 

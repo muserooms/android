@@ -7,9 +7,14 @@ import android.media.AudioTrack
 import java.util.concurrent.Executors
 
 /** The short sounds around a conversation: the clips of res/raw, or [Chimes] without them. */
-object EarconPlayer {
-    /** Playback volume of the res/raw earcon clips (0.0 to 1.0); the clips are mastered loud. */
-    private const val CLIP_VOLUME = 0.4f
+internal class EarconPlayer(
+    /** The volume of a chime's player, from 0 to 1. */
+    private val volume: () -> Float,
+) {
+    private companion object {
+        /** Playback volume of the res/raw earcon clips (0.0 to 1.0); the clips are mastered loud. */
+        const val CLIP_VOLUME = 0.4f
+    }
 
     private val executor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "muserooms-earcon").apply { isDaemon = true }
@@ -43,7 +48,7 @@ object EarconPlayer {
     }
 
     /** One short note: something was taken, go on. */
-    fun playStepChime() = play(Chimes.ready, volume = 0.6f)
+    fun playStepChime() = play(Chimes.ready, share = 0.6f)
 
     fun playEndChime() = play(disconnectClip) { Chimes.end }
 
@@ -53,7 +58,7 @@ object EarconPlayer {
     /** [chime] is made only when it is needed: making it takes time, and the wake word waits for its sound. */
     private inline fun play(clip: Clip?, chime: () -> Clip) = if (clip != null) play(clip, CLIP_VOLUME) else play(chime())
 
-    private fun play(clip: Clip, volume: Float = 1f) {
+    private fun play(clip: Clip, share: Float = 1f) {
         executor.execute {
             var track: AudioTrack? = null
             try {
@@ -76,7 +81,7 @@ object EarconPlayer {
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
                 track.write(clip.pcm, 0, clip.pcm.size)
-                track.setVolume(volume * CallVolume.chimeVolume())
+                track.setVolume(share * volume())
                 track.play()
                 Thread.sleep(clip.ms + 90L)
             } catch (_: Exception) {

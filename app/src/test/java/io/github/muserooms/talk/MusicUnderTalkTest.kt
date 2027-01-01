@@ -26,52 +26,50 @@ class MusicUnderTalkTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val state = MutableStateFlow(MuseRoomsUiState())
     private val music = MutableStateFlow(MusicState())
-    private val under = MusicUnderTalk(state, music)
+    private val volume = CallVolume({ app })
+    private val under = MusicUnderTalk(state, volume, music)
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
     @Before
     fun loud() {
-        // One for the whole app: another test may have left its music fading out or muted.
-        CallVolume.finishFade()
-        CallVolume.mutedForPhone = false
         app.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, 10, 0)
     }
 
     @After
-    fun done() { scope.cancel(); CallVolume.restore(app) }
+    fun done() { scope.cancel() }
 
-    private fun talk(phase: CallPhase) { state.value = MuseRoomsUiState(callPhase = phase); under.follow(app, state.value) }
+    private fun talk(phase: CallPhase) { state.value = MuseRoomsUiState(callPhase = phase); under.follow(state.value) }
     private fun plays(on: Boolean) { music.value = MusicState(session = true, phoneConnected = true, playback = if (on) "playing" else "paused") }
 
     @Test
     fun `what plays goes down for the whole conversation`() {
         plays(true)
         talk(CallPhase.CONNECTING)
-        assertTrue(CallVolume.ducked)
+        assertTrue(volume.ducked)
         talk(CallPhase.LISTENING)
-        assertTrue(CallVolume.ducked)
+        assertTrue(volume.ducked)
         talk(CallPhase.IDLE)
-        assertFalse(CallVolume.ducked)
+        assertFalse(volume.ducked)
     }
 
     @Test
     fun `with nothing playing the volume stays`() {
         plays(false)
         talk(CallPhase.LISTENING)
-        assertFalse(CallVolume.ducked)
+        assertFalse(volume.ducked)
     }
 
     @Test
     fun `music that starts in the conversation goes down too, and outside one it does not`() {
-        scope.launch { under.followMusic(app) }
+        scope.launch { under.followMusic() }
         plays(true)
-        assertFalse(CallVolume.ducked)
+        assertFalse(volume.ducked)
         plays(false)
         talk(CallPhase.LISTENING)
-        assertFalse(CallVolume.ducked)
+        assertFalse(volume.ducked)
         plays(true)
-        assertTrue(CallVolume.ducked)
+        assertTrue(volume.ducked)
         talk(CallPhase.IDLE)
-        assertFalse(CallVolume.ducked)
+        assertFalse(volume.ducked)
     }
 }

@@ -5,12 +5,12 @@ import android.os.SystemClock
 import android.view.View
 import io.github.muserooms.FakeControls
 import io.github.muserooms.R
+import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.phone.CallOut
 import io.github.muserooms.phone.EchoPhone
 import io.github.muserooms.phone.PhoneControls
-import io.github.muserooms.phone.calls.HandsFreeState
 import io.github.muserooms.phone.contacts.Callee
 import io.github.muserooms.screen.Box
 import io.github.muserooms.state.CallFace
@@ -196,8 +196,7 @@ class RingCardTest {
     @Test
     fun `during a call the buttons go to the phone, and Muse can be asked`() {
         val now = mutableListOf<Boolean>()
-        val echo = EchoPhone::class.java.declaredConstructors.single { it.parameterCount == 7 }.apply { isAccessible = true }.newInstance(
-            screen.activity, MicLoan(), { null as String? }, { _: HandsFreeState, muted: Boolean -> now += muted }, { null }, { false }, { null }) as EchoPhone
+        val echo = EchoPhone(screen.activity, CallVolume({ screen.activity }), MicLoan(), { null }, { _, muted -> now += muted }, { null }, { false }, { null })
         var talks = 0
         val phone = object : PhoneControls by controls {
             override val echo = echo

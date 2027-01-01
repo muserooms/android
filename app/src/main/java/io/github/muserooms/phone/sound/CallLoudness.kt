@@ -14,11 +14,11 @@ import io.github.muserooms.audio.CallVolume
  * voice. The keys move it by the music's small steps. Android's Bluetooth sets the call volume to what the phone last had, at the
  * ring, just after the answer, and at times in the middle of a call, often close to nothing: the level here is put back each time.
  */
-internal class CallLoudness(private val context: Context) {
+internal class CallLoudness(private val context: Context, private val volume: CallVolume) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val prefs = context.getSharedPreferences("phone_call_volume", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
-    private val settle = Runnable { CallVolume.syncVoice(context) }
+    private val settle = Runnable { volume.syncVoice() }
     private var listening = false
     private var putBack = 0
 
@@ -26,7 +26,7 @@ internal class CallLoudness(private val context: Context) {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_VOICE_CALL) return
             // A phone that insists must not be argued with for a whole call.
-            if (!CallVolume.callerMoved(context) || putBack >= MOST_PUT_BACK) return
+            if (!volume.callerMoved() || putBack >= MOST_PUT_BACK) return
             putBack++
             main.removeCallbacks(settle)
             main.postDelayed(settle, PUT_BACK_MS)
@@ -36,11 +36,11 @@ internal class CallLoudness(private val context: Context) {
     /** From 0 to 1. */
     val level: Float
         get() {
-            return (CallVolume.callLevel ?: CallVolume.musicIndex(audio)).toFloat() / CallVolume.top(audio)
+            return (volume.callLevel ?: volume.musicIndex(audio)).toFloat() / CallVolume.top(audio)
         }
 
     fun begin() {
-        if (CallVolume.callLevel == null) set(prefs.getInt(KEY_LEVEL, CallVolume.musicIndex(audio)))
+        if (volume.callLevel == null) set(prefs.getInt(KEY_LEVEL, volume.musicIndex(audio)))
         settle.run()
         main.postDelayed(settle, AFTER_PHONE_MS)
         if (listening) return
@@ -50,7 +50,7 @@ internal class CallLoudness(private val context: Context) {
 
     /** A volume key. */
     fun step(up: Boolean) {
-        val now = CallVolume.callLevel ?: return
+        val now = volume.callLevel ?: return
         set(now + if (up) 1 else -1)
         settle.run()
     }
@@ -60,14 +60,14 @@ internal class CallLoudness(private val context: Context) {
         if (listening) context.unregisterReceiver(changed)
         listening = false
         main.removeCallbacks(settle)
-        CallVolume.callLevel = null
+        volume.callLevel = null
         settle.run()
     }
 
     private fun set(level: Int) {
         val l = level.coerceIn(1, CallVolume.top(audio))
         putBack = 0
-        CallVolume.callLevel = l
+        volume.callLevel = l
         prefs.edit().putInt(KEY_LEVEL, l).apply()
     }
 

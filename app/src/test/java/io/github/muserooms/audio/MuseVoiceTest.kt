@@ -25,6 +25,7 @@ class MuseVoiceTest {
     private val scope = CoroutineScope(Dispatchers.Main)
     private val players = mutableListOf<MediaPlayer>()
     private val lengths = mutableListOf<Result<Int>>()
+    private val voice = MuseVoice(CallVolume({ null }))
     private var ends = 0
     private var preparesMs = 0
 
@@ -36,7 +37,7 @@ class MuseVoiceTest {
 
     @After
     fun done() {
-        MuseVoice.stop()
+        voice.stop()
         pass(0)
         scope.cancel()
         ShadowMediaPlayer.resetStaticState()
@@ -45,7 +46,7 @@ class MuseVoiceTest {
     private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
 
     private fun play(limitMs: Int = 30_000) {
-        scope.launch { lengths += runCatching { MuseVoice.play(ByteArray(8), limitMs) { ends++ } } }
+        scope.launch { lengths += runCatching { voice.play(ByteArray(8), limitMs) { ends++ } } }
         pass(1)
     }
 
@@ -55,10 +56,10 @@ class MuseVoiceTest {
     fun `a message plays to its end and says so once`() {
         play()
         assertEquals(listOf(Result.success(4_000)), lengths)
-        assertTrue(MuseVoice.playing)
+        assertTrue(voice.playing)
         assertTrue(sounds(0))
         pass(5_000)
-        assertFalse(MuseVoice.playing)
+        assertFalse(voice.playing)
         assertEquals(1, ends)
         // The limit passes later and ends nothing more.
         pass(60_000)
@@ -69,9 +70,9 @@ class MuseVoiceTest {
     fun `one that is too long is cut off`() {
         play(limitMs = 1_000)
         pass(900)
-        assertTrue(MuseVoice.playing)
+        assertTrue(voice.playing)
         pass(200)
-        assertFalse(MuseVoice.playing)
+        assertFalse(voice.playing)
         assertEquals(ShadowMediaPlayer.State.END, shadowOf(players[0]).state)
         assertEquals(1, ends)
     }
@@ -80,8 +81,8 @@ class MuseVoiceTest {
     @Test
     fun `stopped, it is silent at once and tells of no end`() {
         play()
-        MuseVoice.stop()
-        assertFalse(MuseVoice.playing)
+        voice.stop()
+        assertFalse(voice.playing)
         pass(60_000)
         assertEquals(ShadowMediaPlayer.State.END, shadowOf(players[0]).state)
         assertEquals(0, ends)
@@ -91,11 +92,11 @@ class MuseVoiceTest {
     fun `stopped while it prepares, it never sounds`() {
         preparesMs = 500
         play()
-        assertFalse(MuseVoice.playing)
-        MuseVoice.stop()
+        assertFalse(voice.playing)
+        voice.stop()
         pass(1_000)
         assertEquals(listOf(Result.success(0)), lengths)
-        assertFalse(MuseVoice.playing)
+        assertFalse(voice.playing)
         assertEquals(0, ends)
     }
 
@@ -117,7 +118,7 @@ class MuseVoiceTest {
         shadowOf(players[0]).invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0)
         pass(1)
         assertTrue(lengths.single().exceptionOrNull() is IOException)
-        assertFalse(MuseVoice.playing)
+        assertFalse(voice.playing)
         assertEquals(ShadowMediaPlayer.State.END, shadowOf(players[0]).state)
     }
 }

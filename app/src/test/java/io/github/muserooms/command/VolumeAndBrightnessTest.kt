@@ -32,13 +32,10 @@ class VolumeAndBrightnessTest {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val store by lazy { GadgetStateStore(temp.root) }
     private var silenced = 0
-    private val device by lazy { DeviceCommandHandler(MutableStateFlow(MuseRoomsUiState()), { store }, { app }, { silenced++ }, MusicOnce()) }
+    private val device by lazy { DeviceCommandHandler(MutableStateFlow(MuseRoomsUiState()), { store }, { app }, { silenced++ }, MusicOnce(), CallVolume({ app })) }
 
     @Before
     fun paired() {
-        // One for the whole app: another test may have left its music fading out or muted.
-        CallVolume.finishFade()
-        CallVolume.mutedForPhone = false
         store.saveNewPairing(testPairing("owner"))
     }
 

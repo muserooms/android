@@ -29,8 +29,8 @@ internal class MuseSpeech(
 ) {
     /** The phone's music, while Muse talks over it. */
     interface Music {
-        fun lower(ctx: Context)
-        fun raise(ctx: Context)
+        fun lower()
+        fun raise()
     }
 
     private val one = Mutex()
@@ -65,7 +65,7 @@ internal class MuseSpeech(
         sound.notWhileRecording()
         soundFirst()
         // The phone's music goes down under Muse's voice, as in a conversation.
-        music.lower(ctx)
+        music.lower()
         _state.update { it.copy(museSpeaking = true) }
         val duration = try {
             voice.play(bytes, SPEAK_MAX_MS) { voiceEnded() }
@@ -95,7 +95,7 @@ internal class MuseSpeech(
     /** The voice ended or was stopped: Muse stops talking, and the music comes back up unless a call holds it down. */
     private fun voiceEnded() {
         _state.update { it.copy(museSpeaking = false) }
-        if (!inCall()) context()?.let { music.raise(it) }
+        if (!inCall()) music.raise()
     }
 
     fun stop() {

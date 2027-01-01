@@ -1,5 +1,7 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.audio.LoudVoice
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.link.EndCallSender
@@ -52,6 +54,7 @@ internal class FakeCallDevice(private val steps: MutableList<String>) : CallDevi
     override fun playEnd() { steps += "end sound" }
     override fun wakeDisplayAndBringToFront() { steps += "wake screen" }
     override fun keepAwake(): () -> Unit { steps += "awake"; return { steps += "let sleep" } }
+    override fun louder(sink: VoicePcmSink) = LoudVoice(sink, CallVolume({ null }))
     override fun openSpeaker(): CallDevice.Speaker {
         steps += "open speaker"
         onOpenSpeaker()

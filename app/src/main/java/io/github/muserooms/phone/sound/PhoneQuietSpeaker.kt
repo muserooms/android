@@ -1,6 +1,5 @@
 package io.github.muserooms.phone.sound
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.media.AudioManager
 import android.util.Log
@@ -11,7 +10,7 @@ import io.github.muserooms.music.MusicPlayer
 
 /** The Echo Show's music stream and the phone's player, for [PhoneQuiet]. */
 internal class PhoneQuietSpeaker(
-    private val context: Context,
+    private val volume: CallVolume,
     private val prefs: SharedPreferences,
     private val audio: AudioManager?,
     private val music: MusicPlayer = Music,
@@ -20,15 +19,15 @@ internal class PhoneQuietSpeaker(
         get() = prefs.getBoolean(KEY, false)
         set(on) {
             // A fade that is under way would unmute the music again when its level comes back.
-            if (on) CallVolume.finishFade()
+            if (on) volume.finishFade()
             prefs.edit().putBoolean(KEY, on).apply()
-            CallVolume.mutedForPhone = on
+            volume.mutedForPhone = on
             Log.i(TAG, if (on) "phone busy; music off" else "phone free; music back")
             runCatching {
                 audio?.adjustStreamVolume(AudioManager.STREAM_MUSIC,
                     if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0)
             }
-            if (!on) CallVolume.unmuted(context)
+            if (!on) volume.unmuted()
         }
 
     private var orders = 0

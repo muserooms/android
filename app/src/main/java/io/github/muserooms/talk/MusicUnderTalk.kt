@@ -1,6 +1,5 @@
 package io.github.muserooms.talk
 
-import android.content.Context
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.oneRound
 import io.github.muserooms.music.Music
@@ -12,31 +11,32 @@ import kotlinx.coroutines.flow.StateFlow
 /** The phone's music plays on, quieter, while Muse talks. */
 internal class MusicUnderTalk(
     private val state: StateFlow<MuseRoomsUiState>,
+    private val volume: CallVolume,
     private val music: StateFlow<MusicState> = Music.state,
 ) : MuseSpeech.Music {
     private var wasInCall = false
 
-    override fun lower(ctx: Context) {
-        if (music.value.playing) CallVolume.duck(ctx) else CallVolume.syncVoice(ctx)
+    override fun lower() {
+        if (music.value.playing) volume.duck() else volume.syncVoice()
     }
 
-    override fun raise(ctx: Context) = CallVolume.restore(ctx)
+    override fun raise() = volume.restore()
 
     /** A conversation began or ended; from one coroutine. */
-    fun follow(ctx: Context, s: MuseRoomsUiState) {
+    fun follow(s: MuseRoomsUiState) {
         val inCall = s.callPhase != CallPhase.IDLE
         if (inCall != wasInCall) {
             wasInCall = inCall
-            if (!inCall) raise(ctx) else lower(ctx)
+            if (!inCall) raise() else lower()
         }
     }
 
     /** Music started during the call (Muse played it, or the phone did) goes down too. */
-    suspend fun followMusic(ctx: Context) {
+    suspend fun followMusic() {
         music.collect { m ->
             oneRound("MuseRooms", "turning the music down") {
                 val inCall = state.value.callPhase != CallPhase.IDLE
-                if (inCall && m.playing && !CallVolume.ducked) CallVolume.duck(ctx)
+                if (inCall && m.playing && !volume.ducked) volume.duck()
             }
         }
     }

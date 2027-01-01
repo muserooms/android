@@ -2,6 +2,8 @@ package io.github.muserooms.talk
 
 import android.app.Application
 import android.content.Intent
+import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.base.AppScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,7 +21,7 @@ import org.robolectric.shadows.ShadowPowerManager
 @RunWith(RobolectricTestRunner::class)
 class AndroidCallDeviceTest {
     private val app: Application = RuntimeEnvironment.getApplication()
-    private val device = AndroidCallDevice { app }
+    private val device = AndroidCallDevice(EarconPlayer { 1f }, CallVolume({ null })) { app }
 
     @Test
     fun `the screen stays on until the conversation lets go, also when it does so twice`() {
@@ -45,7 +47,7 @@ class AndroidCallDeviceTest {
     @Test
     fun `before the app is ready nothing is held`() {
         ShadowPowerManager.clearWakeLocks()
-        val early = AndroidCallDevice { null }
+        val early = AndroidCallDevice(EarconPlayer { 1f }, CallVolume({ null })) { null }
         early.wakeDisplayAndBringToFront()
         early.keepAwake()()
         assertNull(ShadowPowerManager.getLatestWakeLock())

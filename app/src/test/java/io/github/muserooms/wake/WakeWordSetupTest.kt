@@ -3,6 +3,7 @@ package io.github.muserooms.wake
 import android.content.Context
 import io.github.muserooms.FakeContext
 import io.github.muserooms.FakeSealer
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.voice.SpeechModelFile
 import io.github.muserooms.voice.VoiceEnrollment
@@ -45,7 +46,7 @@ class WakeWordSetupTest {
         override fun use(word: ByteArray) { used += word }
     }
 
-    private val recorder = VoiceRecorder({ app })
+    private val recorder = VoiceRecorder({ app }, EarconPlayer { 1f })
     private val wakeWords = with { _ -> SpeechModelFile(File(dir, "model"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") { _, _ -> "abc".toByteArray() } }
     private val words = WakeWordSetup(recorder, wakeWords, room)
 

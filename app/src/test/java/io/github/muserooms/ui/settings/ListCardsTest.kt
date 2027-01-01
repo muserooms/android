@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
 import io.github.muserooms.R
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.talk.quick.BuiltInPhrases
 import io.github.muserooms.talk.quick.QuickActions
@@ -117,7 +118,7 @@ class ListCardsTest {
 
     @Test
     fun `the voice card says what to say, from where, and how it went`() {
-        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }).enrollment)
+        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }, EarconPlayer { 1f }).enrollment)
         card.follow(Session(lines)); screen.settle()
         fun shows(vararg ids: String) = ids.forEach { assertTrue("$it in ${screen.texts()}", it in screen.texts()) }
         shows(text(R.string.voice_phrase, "ねえテスト"), text(R.string.voice_near), text(R.string.voice_count, 0, 2), text(R.string.voice_say_it))
@@ -136,7 +137,7 @@ class ListCardsTest {
 
     @Test
     fun `with other words next, it says so`() {
-        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }).enrollment)
+        val card = VoiceCard(screen.activity, cards, scope, VoiceRecorder({ null }, EarconPlayer { 1f }).enrollment)
         card.follow(Session(lines + Line("others", "おはよう", Place.NEAR), 2, Hint.HEARD)); screen.settle()
         assertTrue(text(R.string.voice_heard_next) in screen.texts())
         assertTrue(text(R.string.voice_varied) in screen.texts())

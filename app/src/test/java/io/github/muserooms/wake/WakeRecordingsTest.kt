@@ -1,6 +1,7 @@
 package io.github.muserooms.wake
 
 import io.github.muserooms.FakeSealer
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.voice.VoiceEnrollment
 import io.github.muserooms.voice.VoiceSamples
@@ -30,7 +31,7 @@ class WakeRecordingsTest {
     private val folder = File(app.filesDir, "recordings-of-this-test")
     /** With a keystore of the test's own, as Android's is not here. */
     private val samples = VoiceSamples(folder, FakeSealer())
-    private val recorder = VoiceRecorder({ app }) { samples }
+    private val recorder = VoiceRecorder({ app }, EarconPlayer { 1f }) { samples }
     private val sent = mutableListOf<Sent>()
     private val room = object : WakeWordSetup.Room {
         override val readyToRecord = false

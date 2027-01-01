@@ -127,7 +127,7 @@ internal class CallTalk(
         val created = device.openSpeaker()
         if (!calls.choose(callGen, on = { speaker = created }, off = { created.closer.close() })) return null
         // On a phone too: beside the chimes and the media the voice is quiet as it comes.
-        val louder = LoudVoice(created.sink).also { loudVoice = it }
+        val louder = device.louder(created.sink).also { loudVoice = it }
 
         val pcmSource = CallInput(preRollBuffer, frameReady) { calls.isOn(callGen) }
         val silenceTimer = silenceTimer()

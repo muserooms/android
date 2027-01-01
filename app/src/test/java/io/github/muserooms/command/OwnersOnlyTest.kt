@@ -1,6 +1,7 @@
 package io.github.muserooms.command
 
 import io.github.muserooms.assertRefused
+import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.FakeAskedPhone
 import io.github.muserooms.phone.RecordingCommands
@@ -26,7 +27,7 @@ class OwnersOnlyTest {
         override fun use(word: ByteArray) = error("must not change")
     }
     private val recordings = RecordingCommands.commands(guard, FakeAskedPhone())
-    private val wakeWord = WakeWordCommands.commands(guard, { null }, WakeWordSetup(VoiceRecorder({ null }), WakeWords({ null }), nothing)) { error("must not be fetched") }
+    private val wakeWord = WakeWordCommands.commands(guard, { null }, WakeWordSetup(VoiceRecorder({ null }, EarconPlayer { 1f }), WakeWords({ null }), nothing)) { error("must not be fetched") }
     private val params = arrayOf<Pair<String, Any?>>("on" to true, "all" to true, "phrase" to "ねえミューズ", "reading" to "ねえ ミューズ", "path" to "a.mrwake")
 
     @Test
