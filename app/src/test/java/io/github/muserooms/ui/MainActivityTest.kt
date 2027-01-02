@@ -15,6 +15,8 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.ImageView
 import io.github.muserooms.R
+import io.github.muserooms.ask.MuseReads
+import io.github.muserooms.ask.OwnerAsk
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.base.PreviewSamples
 import io.github.muserooms.service.MuseRoomsRuntime
@@ -177,6 +179,49 @@ class MainActivityTest {
         assertFalse(line in screen.texts())
         show("call_failed")
         assertTrue("its card is up", screen.dialog != null)
+    }
+
+    /** Muse's question to the owner, as its card shows it. */
+    private fun whileAsked(test: () -> Unit) {
+        val asking = CoroutineScope(Dispatchers.IO).launch { runCatching { MuseRoomsRuntime.readGate.pass(MuseReads.CONTACTS, "Hanako") } }
+        try {
+            screen.until { screen.dialog != null }
+            test()
+        } finally {
+            MuseRoomsRuntime.readGate.question.value?.answer(OwnerAsk.Answer.DENY)
+            screen.until { asking.isCompleted }
+        }
+    }
+
+    /** A card has a window of its own, which gets the keys. */
+    private fun cardKey(code: Int) {
+        val at = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) ShadowDialog.getLatestDialog().dispatchKeyEvent(KeyEvent(at, at + 50, action, code, 0))
+        screen.pass(1_000)
+    }
+
+    @Test
+    fun `the volume keys work while a question shows`() {
+        home()
+        val audio = activity.getSystemService(AudioManager::class.java)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        whileAsked {
+            cardKey(KeyEvent.KEYCODE_VOLUME_UP)
+            assertEquals(6, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+            cardKey(KeyEvent.KEYCODE_VOLUME_DOWN)
+            assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+            assertTrue("it still asks", screen.dialog != null)
+        }
+    }
+
+    @Test
+    fun `the top button rests the screen while a question shows, and no card stays over it`() {
+        home()
+        whileAsked {
+            cardKey(KeyEvent.KEYCODE_F12)
+            assertTrue(state.resting)
+            assertNull(screen.dialog)
+        }
     }
 
     /** The touch that wakes it must not open anything. */

@@ -132,6 +132,9 @@ internal class OwnerScreens(
         cards.dismissAll()
     }
 
+    /** The owner sends the screen to rest: a card would shine on over it, and take the touch that wakes it. */
+    fun restBegins() = cards.dismissAll()
+
     /** The home screen has gone: so have the lists of the settings. */
     fun dismissPickers() = pickers.dismiss()
 

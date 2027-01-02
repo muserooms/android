@@ -123,6 +123,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - The widget of a notice for some days of the week no longer shows on the other days.
 - Muse no longer gets a password or a PIN that a page shows as plain text. Unpairing also deletes the pages the browser had kept.
 - Pictures and videos that Muse sends in a conversation show among the captions. Tap one or say "full screen" to see it on the whole screen, and say "next" for the next one.
+- The volume buttons and the top button work while a question of Muse or another card shows. Resting the screen with the top button closes the card.
 
 ## 0.5.0 - 2026-12-30
 
