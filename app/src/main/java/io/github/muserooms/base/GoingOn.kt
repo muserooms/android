@@ -29,6 +29,16 @@ internal suspend fun oneRound(tag: String, what: String, work: suspend () -> Uni
     }
 }
 
+/** What came of [work], or why it failed. Unlike `runCatching` it does not take a stop for a failure: that ends the work around it, too. */
+internal suspend fun <T> tried(work: suspend () -> T): Result<T> = try {
+    Result.success(work())
+} catch (e: Exception) {
+    e.throwIfStopped()
+    // Stopped meanwhile, and then failed for another reason: nobody waits for that.
+    currentCoroutineContext().ensureActive()
+    Result.failure(e)
+}
+
 /** Does every step, also when one before it fails; then throws the first failure. */
 internal suspend fun forgetEach(vararg steps: suspend () -> Unit) {
     var failed: Exception? = null

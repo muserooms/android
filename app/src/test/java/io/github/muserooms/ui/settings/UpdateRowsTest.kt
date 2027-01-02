@@ -11,6 +11,8 @@ import io.github.muserooms.update.noUpdates
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -63,6 +65,20 @@ class UpdateRowsTest {
     fun done() {
         HttpsFiles.connect = network
         scope.cancel()
+    }
+
+    /** The screen is gone: there is nobody to tell, and nothing to tell it on. */
+    @Test
+    fun `a check that the screen does not wait for says nothing`() {
+        val asked = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        HttpsFiles.connect = { asked.countDown(); answer.await(); throw IOException("no network") }
+        screen.tap(screen.activity.getString(R.string.settings_action_check))
+        assertTrue(asked.await(5, TimeUnit.SECONDS))
+        scope.cancel()
+        answer.countDown()
+        for (i in 1..20) { Thread.sleep(10); screen.settle() }
+        assertEquals(emptyList<String>(), told)
     }
 
     private fun check(): String {

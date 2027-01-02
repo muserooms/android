@@ -3,7 +3,7 @@ package io.github.muserooms.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import kotlinx.coroutines.flow.update
+import android.util.Log
 import io.github.muserooms.ui.MainActivity
 
 class BootReceiver : BroadcastReceiver() {
@@ -15,7 +15,8 @@ class BootReceiver : BroadcastReceiver() {
                 context.startActivity(
                     Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w("MuseRooms", "the screen did not open after the start", e)
             }
         }
     }
