@@ -134,6 +134,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed part of a longer message you typed in the Muse app showing as Muse's words in the captions.
 - When the pairing ends, something Muse was just saving, such as a widget, can no longer stay for the next owner.
 - The room keeps its shape when you come back from the Android settings or another app. It could be stretched and off to one side.
+- MuseRooms uses less memory until you open the browser or a widget for the first time. That first one appears a little later.
 
 ## 0.5.0 - 2026-12-30
 

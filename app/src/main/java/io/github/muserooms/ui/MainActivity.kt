@@ -78,7 +78,6 @@ import io.github.muserooms.ui.standby.StandbyHost
 import io.github.muserooms.ui.standby.StandbyNotice
 import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.ui.standby.TalkCard
-import io.github.muserooms.ui.standby.blockLocalServiceWorkers
 import io.github.muserooms.ui.status.EdgeLight
 import io.github.muserooms.ui.status.MIC_BUTTON_X
 import io.github.muserooms.ui.status.MIC_HINT_W
@@ -190,7 +189,6 @@ class MainActivity : Activity() {
         MuseRoomsRuntime.initialize(this)
         MuseRoomsService.start(this)
 
-        blockLocalServiceWorkers()
         buildLayout()
         fullScreen.hideBars()
         window.decorView.post { fullScreen.hideBars() }

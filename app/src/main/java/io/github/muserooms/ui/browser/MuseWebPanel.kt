@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
-import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -86,7 +85,6 @@ internal class MuseWebPanel(
         }
         addView(museFrame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { topMargin = bar.tall })
         showControl(browser.allowed.value)
-        CookieManager.getInstance().setAcceptCookie(true)
     }
 
     /** Whether sites are asked for their pages for computers; the page shown loads anew when it changes. */
