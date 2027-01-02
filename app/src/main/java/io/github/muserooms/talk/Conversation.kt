@@ -27,21 +27,37 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** How a conversation begins, which decides what it does first. */
+internal sealed interface Opening {
+    /** When the guard of the wake word heard it: what was heard before a change starts nothing. Null: not by voice. */
+    val wakeGeneration: Long? get() = null
+
+    /** By the owner at the screen. [threadId]: the chat an admin command named, or null for the one that is chosen. */
+    data class Tap(val threadId: String? = null) : Opening
+    data class WakeWord(override val wakeGeneration: Long) : Opening
+    /** The answer button on Muse's call: Muse speaks first. */
+    data object MuseFirst : Opening
+    /** It listens for the answer to Muse's call, under the ring card. */
+    data object Answer : Opening
+    /** In the owner's phone call, which is held for it ([CallAside]). */
+    data class InPhoneCall(override val wakeGeneration: Long) : Opening
+}
+
 /** One conversation as it was asked for. What is chosen on the screen while it connects applies to the next one. */
 internal class CallRequest(
     val gen: Long,
     val pairing: SavedPairing,
     val store: GadgetStateStore,
-    /** The chat an admin command named; null for the one that is chosen in the app ([chats]). */
-    val threadId: String?,
+    val opening: Opening,
+    /** The chats of the app; the chosen one counts unless [threadId] names another. */
     val chats: ChatTargets?,
-    val byWake: Boolean,
-    val greeting: Boolean,
-    val answering: Boolean,
     val startedAt: Long,
     val video: Boolean,
 ) {
     val ownerKey: String get() = pairing.pairingId
+    val threadId: String? = (opening as? Opening.Tap)?.threadId
+    /** The owner may still be speaking when it opens. */
+    val byWake: Boolean get() = opening.wakeGeneration != null
     /** The chat it runs in; null for the main one. */
     val destination: String? = threadId ?: chats?.threadId
 }
@@ -94,13 +110,11 @@ internal class Conversation(
         fun close()
     }
 
-    /**
-     * Starts a conversation. With [greeting] Muse speaks first: the owner answered Muse's call
-     * with the button while its message played. With [answering] it is the call that listens for
-     * the answer to Muse's call, under the ring card. [inPhoneCall]: the owner's phone call is held for it ([CallAside]).
-     */
-    fun start(threadId: String? = null, wakeGeneration: Long? = null, greeting: Boolean = false, answering: Boolean = false, inPhoneCall: Boolean = false): Boolean {
+    /** False when it cannot start now; the screen says why where the owner can do something about it. */
+    fun start(opening: Opening = Opening.Tap()): Boolean {
+        val threadId = (opening as? Opening.Tap)?.threadId
         if (threadId != null && threadId.isBlank()) return false
+        val inPhoneCall = opening is Opening.InPhoneCall
         if (refuses(inPhoneCall)) return false
         val st = store() ?: return false
         val pairing = readyPairing(st) ?: return false
@@ -114,12 +128,12 @@ internal class Conversation(
                 problem = Problem(Problem.Kind.NOTE, texts.get(R.string.error_cannot_load_chats, "Cannot start call because chat destinations could not be loaded"))) }
             return false
         }
-        val callGen = calls.begin(pairing.pairingId) { armCapture(wakeGeneration) }
+        val callGen = calls.begin(pairing.pairingId) { armCapture(opening.wakeGeneration) }
         if (callGen == 0L) return false
         // "Hey Muse" while Muse's call rings answers it: the ring card stays until a clear yes.
         // A tap opens the owner's own conversation, so the ring ends. The call listening for the
         // answer keeps it too.
-        if (!answering && wakeGeneration == null) room.endRing()
+        if (opening is Opening.Tap || opening == Opening.MuseFirst) room.endRing()
         // Muse's recorded voice gives way to the conversation; the call keeps the music down.
         room.silence()
 
@@ -129,14 +143,13 @@ internal class Conversation(
             hangUp(EndReason.PHONE_RINGING, expectedCall = callGen, chime = false)
             return false
         }
-        CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
-        val byWake = wakeGeneration != null
+        CallDiagnostics.record("call", if (opening.wakeGeneration != null) "wake" else "manual")
         // Muse's first words come on the voice call, which can ask for them. The one that hears the answer to Muse's call
         // is by voice too: it reads the owner's words. In a phone call the call's card keeps the screen, so the video had no place.
-        val video = _state.value.run { videoCallEnabled && !museCalling } && !greeting && !answering && !inPhoneCall
-        val request = CallRequest(callGen, pairing, st, threadId, chats, byWake, greeting, answering, startedAt = elapsedMs(), video)
+        val video = _state.value.run { videoCallEnabled && !museCalling } && (opening is Opening.Tap || opening is Opening.WakeWord)
+        val request = CallRequest(callGen, pairing, st, opening, chats, startedAt = elapsedMs(), video)
         device.wakeDisplayAndBringToFront()
-        if (!byWake) device.playStart()
+        if (!request.byWake) device.playStart()
         showConnecting(request)
 
         var ended = EndReason.CANCELLED
@@ -209,7 +222,7 @@ internal class Conversation(
         if (calls.isOn(request.gen)) {
             s.copy(
                 callPhase = CallPhase.CONNECTING,
-                museCallTalk = request.greeting,
+                museCallTalk = request.opening == Opening.MuseFirst,
                 talkHasVideo = request.video,
                 museConnecting = false,
                 activeChatName = if (request.threadId != null) texts.get(R.string.chat_temporary, "Temporary") else requireNotNull(request.chats).selected,

@@ -24,7 +24,7 @@ internal class CallFailures(
     fun failed(request: CallRequest, failure: CallFailure) {
         val st = _state.value
         // Nobody could close a card that does not show, and with the warning left a tap would start nothing.
-        if (request.greeting || request.answering || st.museCalling || st.phoneHeld) return _state.update(::withoutWarning)
+        if (request.opening == Opening.MuseFirst || request.opening == Opening.Answer || st.museCalling || st.phoneHeld) return _state.update(::withoutWarning)
         val chat = request.chats?.selected?.takeIf { request.threadId == null && request.destination != null }
         scope.launch {
             var shown = failure

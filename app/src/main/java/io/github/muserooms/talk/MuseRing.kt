@@ -31,8 +31,7 @@ internal class MuseRing(
         fun phoneAway(): Boolean
         /** The owner says their wake word for the training. */
         fun recordingVoice(): Boolean
-        /** Opens a conversation: Muse speaks first ([greeting]), or it hears the answer to the ring ([answering]). */
-        fun startTalk(greeting: Boolean = false, answering: Boolean = false): Boolean
+        fun startTalk(opening: Opening): Boolean
         fun hangUp(reason: EndReason, expectedCall: Long? = null, chime: Boolean = true)
         /** Muse's recorded voice sounds. */
         fun voicePlaying(): Boolean
@@ -143,7 +142,7 @@ internal class MuseRing(
 
         /** The ring card stays up. "Hey Muse" during the message opened the microphone already. */
         private fun open(): Boolean {
-            if (!calls.active && !room.startTalk(answering = true)) return false
+            if (!calls.active && !room.startTalk(Opening.Answer)) return false
             gen = calls.gen
             return true
         }
@@ -235,7 +234,7 @@ internal class MuseRing(
             try {
                 val until = elapsedMs() + ActiveCall.CLOSED_BY_MS
                 while (elapsedMs() < until) {
-                    if (room.startTalk(greeting = true)) { conversation.complete(true); return@launch }
+                    if (room.startTalk(Opening.MuseFirst)) { conversation.complete(true); return@launch }
                     // The owner began a conversation of their own meanwhile.
                     if (calls.active) { conversation.complete(true); return@launch }
                     delay(150L)

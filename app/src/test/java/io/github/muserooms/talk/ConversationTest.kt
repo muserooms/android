@@ -132,7 +132,7 @@ class ConversationTest {
     }
 
     @Test fun afterTheWakeWordNoSoundCutsWhatIsSaid() {
-        assertTrue(conversation.start(wakeGeneration = wakeCalls.generation))
+        assertTrue(conversation.start(Opening.WakeWord(wakeCalls.generation)))
         assertFalse("start sound" in steps)
         assertFalse("it may be the answer to Muse's call", "end ring" in steps)
     }
@@ -140,7 +140,7 @@ class ConversationTest {
     @Test fun aWakeWordHeardBeforeAChangeStartsNothing() {
         val heard = wakeCalls.generation
         wakeCalls.reset()
-        assertFalse(conversation.start(wakeGeneration = heard))
+        assertFalse(conversation.start(Opening.WakeWord(heard)))
         assertFalse(calls.active)
         assertTrue(steps.isEmpty())
     }
@@ -258,10 +258,10 @@ class ConversationTest {
         room.onPhone = true
         assertFalse(conversation.start())
         assertEquals(1, room.refusals)
-        assertTrue(conversation.start(inPhoneCall = true))
+        assertTrue(conversation.start(Opening.InPhoneCall(wakeCalls.generation)))
         now += 1_000L
         room.away = true
-        assertFalse(conversation.start(inPhoneCall = true))
+        assertFalse(conversation.start(Opening.InPhoneCall(wakeCalls.generation)))
         assertEquals(2, room.refusals)
     }
 
@@ -288,7 +288,7 @@ class ConversationTest {
     @Test fun insideAPhoneCallItIsByVoiceAlsoWithVideoOn() {
         state.update { it.copy(videoCallEnabled = true) }
         talk = { CompletableDeferred<Unit>().await() }
-        assertTrue(conversation.start(inPhoneCall = true))
+        assertTrue(conversation.start(Opening.InPhoneCall(wakeCalls.generation)))
         assertFalse(state.value.talkHasVideo)
         conversation.hangUp()
         now += 1_000L
@@ -314,10 +314,10 @@ class ConversationTest {
 
     @Test fun aTapEndsMusesRingAndTheWakeWordKeepsIt() {
         state.update { it.copy(museCalling = true) }
-        conversation.start(wakeGeneration = wakeCalls.generation)
+        conversation.start(Opening.WakeWord(wakeCalls.generation))
         assertTrue(state.value.museCalling)
         now += 1_000L
-        conversation.start(answering = true)
+        conversation.start(Opening.Answer)
         assertTrue(state.value.museCalling)
         now += 1_000L
         conversation.start()
@@ -401,19 +401,19 @@ class ConversationTest {
     }
 
     @Test fun aTalkThatMuseBeganIsByVoiceAlsoWithCallModeOnVideo() {
-        fun video(greeting: Boolean = false, answering: Boolean = false, ringing: Boolean = false): Boolean {
+        fun video(opening: Opening = Opening.Tap(), ringing: Boolean = false): Boolean {
             state.update { it.copy(videoCallEnabled = true, museCalling = ringing) }
             var asked: Boolean? = null
             talk = { asked = it.video; CompletableDeferred<Unit>().await() }
-            assertTrue(conversation.start(greeting = greeting, answering = answering))
+            assertTrue(conversation.start(opening))
             assertEquals("the screen shows what it is", asked, state.value.talkHasVideo)
             conversation.hangUp()
             state.update { it.copy(postHangupGuardUntilElapsedMs = 0L) }
             return asked!!
         }
         assertTrue(video())
-        assertFalse(video(greeting = true))
-        assertFalse(video(answering = true, ringing = true))
+        assertFalse(video(Opening.MuseFirst))
+        assertFalse(video(Opening.Answer, ringing = true))
         assertTrue(video())
     }
 }

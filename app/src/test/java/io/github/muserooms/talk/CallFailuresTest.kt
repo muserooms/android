@@ -39,7 +39,7 @@ class CallFailuresTest {
     private fun drop(name: String) { state.value = state.value.copy(chats = listed.without(setOf(name))) }
 
     private fun request(chats: ChatTargets = ChatTargets(), threadId: String? = null, answering: Boolean = false) =
-        CallRequest(1L, pairing, GadgetStateStore(dir), threadId, chats, byWake = true, greeting = false, answering = answering, startedAt = 0L, video = false)
+        CallRequest(1L, pairing, GadgetStateStore(dir), if (answering) Opening.Answer else Opening.Tap(threadId), chats, startedAt = 0L, video = false)
 
     @After fun clean() {
         scope.cancel()
