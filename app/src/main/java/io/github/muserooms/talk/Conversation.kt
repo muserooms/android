@@ -77,6 +77,8 @@ internal class Conversation(
         fun retryLink()
         /** Stops Muse's recorded voice and any sound it plays. */
         fun silence()
+        /** The owner talks to Muse on their own: her call, if it rings, is over. */
+        fun endRing()
         /** The conversation of [request] is over because of [failure], not because somebody ended it. */
         fun failed(request: CallRequest, failure: CallFailure)
         /** Gets ready for the next conversation, [delayMs] after this one. */
@@ -116,7 +118,7 @@ internal class Conversation(
         // "Hey Muse" while Muse's call rings answers it: the ring card stays until a clear yes.
         // A tap opens the owner's own conversation, so the ring ends. The call listening for the
         // answer keeps it too.
-        if (!answering && wakeGeneration == null && _state.value.museCalling) _state.update { it.copy(museCalling = false) }
+        if (!answering && wakeGeneration == null) room.endRing()
         // Muse's recorded voice gives way to the conversation; the call keeps the music down.
         room.silence()
 

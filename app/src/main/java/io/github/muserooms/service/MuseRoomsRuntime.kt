@@ -263,6 +263,7 @@ object MuseRoomsRuntime {
         override fun refused() { _talkRefused.tryEmit(Unit) }
         override fun retryLink() = link.retryNow()
         override fun silence() { speech.stop(); sound.close() }
+        override fun endRing() = ring.takenByOwner()
         override fun failed(request: CallRequest, failure: CallFailure) = failures.failed(request, failure)
         override fun prepareNext(delayMs: Long) = resumeAfterCall(delayMs)
     }

@@ -37,7 +37,7 @@ internal class MuseRing(
         fun stopVoice()
     }
 
-    /** How Muse's call was answered: accepted, declined, unclear, phone (the owner's phone needs them), no_answer or cancelled; null while it rings. */
+    /** How Muse's call was answered: accepted, talking (the owner opened a conversation of their own), declined, unclear, phone (the owner's phone needs them), no_answer or cancelled; null while it rings. */
     private val museAnswer = java.util.concurrent.atomic.AtomicReference<String?>()
 
     /** Takes [answer] when there is none yet: a press on the button and the end of the time can come together, and only the first counts. */
@@ -147,7 +147,7 @@ internal class MuseRing(
         if (calls.active) busy("a conversation is on")
         if (room.recordingVoice()) busy("the owner is recording their wake word, which takes about 3 minutes")
         if (st.phoneCalls.ringing != null) busy("the owner's phone is ringing")
-        if (st.phoneCalls.talking) busy("the owner is on the phone")
+        if (room.ownerOnPhone()) busy("the owner is on the phone")
         if (room.phoneAway()) busy("the owner's phone is away")
         if (st.museCalling || st.museConnecting) busy("it is already calling")
         // The owner chose not to be heard: no ring that opens the microphone.
@@ -159,6 +159,8 @@ internal class MuseRing(
         return when (answer) {
             "accepted" -> ended("accepted", "They said yes and the conversation is on: go on to your point. " +
                 "They have heard your call, so do not ask again.")
+            "talking" -> ended("accepted", "The owner began to talk to you on their own while you called: that conversation is on. " +
+                "Hear them first, then come to your point.")
             "declined" -> ended("declined", "The owner cannot talk now.")
             "unclear" -> ended("unclear", "They said something, but not whether it is a yes or a no, so the conversation did not start. " +
                 "Take it as neither: write to them in the chat, or try later.")
@@ -186,6 +188,13 @@ internal class MuseRing(
         // The conversation opens on the right at once, as one answered by the button.
         _state.update { it.copy(museCalling = false, museCallTalk = yes) }
         if (!yes) room.hangUp("muse_call_declined")
+    }
+
+    /** The owner opens a conversation of their own instead of answering. */
+    fun takenByOwner() {
+        if (!_state.value.museCalling) return
+        settle("talking")
+        _state.update { it.copy(museCalling = false) }
     }
 
     /** The answer button on Muse's call: a conversation where Muse speaks first. */
