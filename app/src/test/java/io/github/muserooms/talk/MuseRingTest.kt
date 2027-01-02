@@ -1,6 +1,7 @@
 package io.github.muserooms.talk
 
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.PhoneCaller
 import io.github.muserooms.state.PhoneCalls
@@ -34,12 +35,15 @@ class MuseRingTest {
         var onPhone = false
         /** The conversation after the answer button does not open. */
         var closed = false
+        /** For how many more tries the call before is not closed yet. */
+        var closing = 0
         var recording = false
         override fun recordingVoice() = recording
         override fun ownerOnPhone() = onPhone
         var away = false
         override fun phoneAway() = away
         override fun startTalk(greeting: Boolean, answering: Boolean): Boolean {
+            if (closing > 0) { closing--; return false }
             starts += if (greeting) "greeting" else "answering"
             if (greeting && closed) { now += 1_000L; return false }
             calls.begin("owner") { true }
@@ -110,6 +114,31 @@ class MuseRingTest {
         room.sounding = 2
         onListening = { assertEquals(0, room.sounding); ring.answered(true, calls.gen) }
         assertEquals("accepted", ringAndAnswer())
+    }
+
+    /** The time runs from when the microphone listens, and silence hangs up. */
+    @Test fun silenceEndsIt() {
+        onListening = {
+            now += 60 * 60_000L
+            state.value = state.value.copy(callPhase = CallPhase.LISTENING)
+            owner.launch { delay(400L); now += 60 * 60_000L }
+        }
+        assertEquals("no_answer", ringAndAnswer())
+        assertEquals(listOf("no_answer"), hangUps)
+        assertEquals(1, starts.size)
+    }
+
+    @Test fun afterAnUnclearAnswerItWaitsForTheCallToClose() {
+        onListening = { if (starts.size == 1) { room.closing = 2; ring.answered(null, calls.gen) } else ring.answered(true, calls.gen) }
+        assertEquals("accepted", ringAndAnswer())
+        assertEquals(0, room.closing)
+        assertEquals(2, starts.size)
+    }
+
+    @Test fun withoutAMicrophoneTheFirstTimeItIsOver() {
+        room.closing = 2
+        assertEquals("no_answer", ringAndAnswer())
+        assertEquals(1, room.closing)
     }
 
     @Test fun hangingUpWhileItWaitsIsNoAnswer() = runBlocking {
