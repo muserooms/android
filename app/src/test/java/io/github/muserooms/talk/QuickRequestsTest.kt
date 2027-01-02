@@ -4,6 +4,7 @@ import io.github.muserooms.FakeContext
 import io.github.muserooms.command.noWidgets
 import io.github.muserooms.command.testFeatures
 import io.github.muserooms.music.FakePlayer
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.run
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -109,7 +110,7 @@ class QuickRequestsTest {
 
     @Test fun aStepMuseDidAlreadyIsLeftOutAndTheOthersRun() {
         goodNight("""[{"command":"media.next"},{"command":"display.set_brightness","params":{"percent":10}}]""")
-        assertTrue(musicOnce.museMayRun("media.next"))
+        assertTrue(musicOnce.museMayRun(MediaCommand.NEXT))
         say("おやすみ")
         assertEquals(listOf("close", """display.set_brightness {"percent":10} owner"""), steps)
     }

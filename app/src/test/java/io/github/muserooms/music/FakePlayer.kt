@@ -17,9 +17,9 @@ internal class FakePlayer(private val phone: Boolean = true) : MusicPlayer {
     override var orders = 0
     val done = mutableListOf<String>()
 
-    override fun execute(name: String, params: JSONObject): JSONObject? {
+    override fun execute(command: MediaCommand, params: JSONObject): JSONObject? {
         if (!phone) return null
-        done += name
+        done += command.wire
         return JSONObject()
     }
     override fun showPlayer(ms: Long?): Boolean { done += "show"; return state.value.active }

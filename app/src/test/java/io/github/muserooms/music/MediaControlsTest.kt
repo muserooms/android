@@ -34,7 +34,7 @@ class MediaControlsTest {
 
     @Test
     fun `without a player Muse is told so`() {
-        assertRefused("no_active_media_session") { MediaControls.execute(app, PlayerFade(CallVolume({ app })), "media.play") }
+        assertRefused("no_active_media_session") { MediaControls.execute(app, PlayerFade(CallVolume({ app })), MediaCommand.PLAY) }
     }
 
     /** What the player does with it is the player's; that it can be pressed at all is seen here. */
@@ -47,9 +47,9 @@ class MediaControlsTest {
             setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PAUSED, 0, 0f).setActions(can).build())
         }
         shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(controller)
-        for (name in listOf("media.play", "media.next", "media.previous", "media.restart"))
-            assertEquals(name, "sent", MediaControls.execute(app, PlayerFade(CallVolume({ app })), name).getString("result"))
-        assertFalse(MediaControls.execute(app, PlayerFade(CallVolume({ app })), "media.queue").getBoolean("available"))
+        for (command in listOf(MediaCommand.PLAY, MediaCommand.NEXT, MediaCommand.PREVIOUS, MediaCommand.RESTART))
+            assertEquals(command.wire, "sent", MediaControls.execute(app, PlayerFade(CallVolume({ app })), command).getString("result"))
+        assertFalse(MediaControls.execute(app, PlayerFade(CallVolume({ app })), MediaCommand.QUEUE).getBoolean("available"))
     }
 
     @Test
@@ -62,9 +62,9 @@ class MediaControlsTest {
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, "Sample Artist").build())
         }
         shadowOf(app.getSystemService(MediaSessionManager::class.java)).addController(controller)
-        val told = MediaControls.execute(app, PlayerFade(CallVolume({ app })), "media.now_playing")
+        val told = MediaControls.execute(app, PlayerFade(CallVolume({ app })), MediaCommand.NOW_PLAYING)
         assertEquals(listOf("org.example.player", "playing", "First Snow", "Sample Artist"),
             listOf("package", "state", "title", "artist").map(told::getString))
-        assertRefused("unsupported") { MediaControls.execute(app, PlayerFade(CallVolume({ app })), "media.next") }
+        assertRefused("unsupported") { MediaControls.execute(app, PlayerFade(CallVolume({ app })), MediaCommand.NEXT) }
     }
 }

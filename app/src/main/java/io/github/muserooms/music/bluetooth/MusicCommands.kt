@@ -1,6 +1,7 @@
 package io.github.muserooms.music.bluetooth
 
 import io.github.muserooms.muse.protocol.CommandFailure
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MusicAsked
 import io.github.muserooms.music.MusicModel
 import io.github.muserooms.music.MusicState
@@ -17,18 +18,23 @@ internal class MusicCommands(
     private val sleep: (Long) -> Unit,
 ) {
     /**
-     * Runs media command [name] on the phone's music. Returns null when no phone is connected,
+     * Runs [command] on the phone's music. Returns null when no phone is connected,
      * so the caller can use the Android media player instead.
      */
-    fun execute(name: String, params: JSONObject): JSONObject? {
+    fun execute(command: MediaCommand, params: JSONObject): JSONObject? {
         val s = state.value
         val c = session()
         if (!s.active || c == null) return null
-        return when (name) {
-            "media.now_playing" -> MusicModel.nowPlayingJson(s, now())
-            "media.queue" -> MusicModel.queueJson(s.queue, current(s), s.queueTitle).fromPhone(s)
-            "media.show_queue" -> showQueue(s)
-            else -> order(name, params, s, c)
+        return when (command) {
+            MediaCommand.NOW_PLAYING -> MusicModel.nowPlayingJson(s, now())
+            MediaCommand.QUEUE -> MusicModel.queueJson(s.queue, current(s), s.queueTitle).fromPhone(s)
+            MediaCommand.SHOW_QUEUE -> showQueue(s)
+            MediaCommand.PLAY -> order(s) { play(s, c) }
+            MediaCommand.PAUSE -> order(s) { pause(s, c) }
+            MediaCommand.RESTART -> order(s) { told -> restart(s, c.controls, told) }
+            MediaCommand.NEXT -> toTrack(s) { told -> next(s, c.controls, told) }
+            MediaCommand.PREVIOUS -> toTrack(s) { told -> previous(s, c.controls, told) }
+            MediaCommand.PLAY_ITEM -> toTrack(s) { told -> playItem(s, c.controls, params, told) }
         }
     }
 
@@ -41,20 +47,11 @@ internal class MusicCommands(
         return out.put("result", "shown").put("count", s.queue.size)
     }
 
-    /** Muse wants the music to do something, other than only to look at it. */
-    private fun order(name: String, params: JSONObject, s: MusicState, c: MusicSession): JSONObject? {
+    /** Muse wants the music to do something, other than only to look at it. [run] adds to what she is told, and returns the result. */
+    private fun order(s: MusicState, run: (told: JSONObject) -> String): JSONObject {
         orders.counted()
         val told = JSONObject().fromPhone(s)
-        val result = when (name) {
-            "media.play" -> play(s, c)
-            "media.pause" -> pause(s, c)
-            "media.restart" -> restart(s, c.controls, told)
-            "media.next" -> toTrack(s, told) { next(s, c.controls, told) }
-            "media.previous" -> toTrack(s, told) { previous(s, c.controls, told) }
-            "media.play_item" -> toTrack(s, told) { playItem(s, c.controls, params, told) }
-            else -> return null
-        }
-        return told.put("result", result)
+        return told.put("result", run(told))
     }
 
     private fun play(s: MusicState, c: MusicSession): String {
@@ -87,14 +84,14 @@ internal class MusicCommands(
      * After [go] the phone plays another track. It takes a moment to report it; then Muse can name its title and artist
      * (the queue often holds titles only).
      */
-    private fun toTrack(s: MusicState, told: JSONObject, go: () -> Unit): String {
-        go()
+    private fun toTrack(s: MusicState, go: (told: JSONObject) -> Unit): JSONObject = order(s) { told ->
+        go(told)
         showPlayer()
         awaitTrackChange(s.title)?.let { changed ->
             told.put("title", changed.title)
             changed.artist?.takeIf { it.isNotBlank() }?.let { told.put("artist", it) }
         }
-        return SENT
+        SENT
     }
 
     private fun next(s: MusicState, controls: MusicControls, told: JSONObject) {

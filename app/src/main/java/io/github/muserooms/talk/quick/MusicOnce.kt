@@ -1,6 +1,7 @@
 package io.github.muserooms.talk.quick
 
 import android.os.SystemClock
+import io.github.muserooms.music.MediaCommand
 
 /**
  * "Hey Muse, next song": the device runs it for the owner's own words, and Muse, who hears the same words, may send the
@@ -13,16 +14,16 @@ internal class MusicOnce(private val elapsedMs: () -> Long = SystemClock::elapse
     private var museName: String? = null
 
     /**
-     * Called before Muse's music command [name] runs. False when the device just ran the
+     * Called before Muse's music [command] runs. False when the device just ran the
      * same kind of change for the user's words, so Muse's copy is answered without acting.
      */
     @Synchronized
-    fun museMayRun(name: String): Boolean {
-        if (name == "media.now_playing" || name == "media.queue" || name == "media.show_queue") return true
+    fun museMayRun(command: MediaCommand): Boolean {
+        if (command.onlyLooks) return true
         val now = elapsedMs()
         if (ranName != null && now - ranAt < GUARD_MS) return false
         museAt = now
-        museName = name
+        museName = command.wire
         return true
     }
 

@@ -8,6 +8,7 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.muse.protocol.GadgetStateStore
+import io.github.muserooms.music.MediaCommand
 import io.github.muserooms.music.MediaControls
 import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.music.PlayerFade
@@ -36,12 +37,11 @@ internal class DeviceCommandHandler(
         /** A quick action the device runs itself: not Muse's copy of it, so never skipped as one. */
         quick: Boolean = false,
     ): JSONObject = when (name) {
-        in MediaControls.descriptions -> music(name, params, ownerKey, quick)
         "audio.set_volume" -> level(params, ownerKey) { ctx, percent -> DeviceLevels.setVolume(ctx, volume, percent, closeSoundPlayer) }
         "display.set_brightness" -> level(params, ownerKey, DeviceLevels::setBrightness)
         "muserooms.health" -> health()
         "display.card" -> pin(sanitizeDisplayText(params.optString("text", "")).trim().take(200), ownerKey)
-        else -> throw CommandFailure("unsupported", "unknown command: $name")
+        else -> music(MediaCommand.of(name) ?: throw CommandFailure("unsupported", "unknown command: $name"), params, ownerKey, quick)
     }
 
     private fun paired(ownerKey: String?) {
@@ -52,20 +52,20 @@ internal class DeviceCommandHandler(
 
     private fun ready(): Context = appContext() ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
 
-    private fun music(name: String, params: JSONObject, ownerKey: String?, quick: Boolean): JSONObject {
+    private fun music(command: MediaCommand, params: JSONObject, ownerKey: String?, quick: Boolean): JSONObject {
         paired(ownerKey)
         // The device already ran this for the user's own words ("Hey Muse, next song").
-        if (!quick && !musicOnce.museMayRun(name)) return JSONObject().put("result", "already done on the device")
+        if (!quick && !musicOnce.museMayRun(command)) return JSONObject().put("result", "already done on the device")
         // The phone's music over Bluetooth first; it needs no notification access.
-        player.execute(name, params)?.let { return it }
+        player.execute(command, params)?.let { return it }
         val ctx = ready()
         if (!MediaControls.hasAccess(ctx)) {
-            if (name in MediaControls.queueCommands || name == "media.show_queue") {
+            if (command.needsList) {
                 throw CommandFailure("no_active_media_session", "No phone is connected over Bluetooth and no player is active")
             }
             throw CommandPermissions.missingAccess()
         }
-        return MediaControls.execute(ctx, PlayerFade(volume), name, params)
+        return MediaControls.execute(ctx, PlayerFade(volume), command, params)
     }
 
     private fun level(params: JSONObject, ownerKey: String?, set: (Context, Int) -> JSONObject): JSONObject {
