@@ -74,6 +74,13 @@ class QuickIntentTest {
         }
     }
 
+    /** Which of the two is meant is for Muse to ask. */
+    @Test fun aWidgetBesideTheMusicIsNotGuessedAt() {
+        for (said in listOf("次のニュース", "天気を再生して", "play the weather", "ニュースのプレイリストを見せて", "プレイリストのウィジェットを見せて", "show the weather playlist")) {
+            assertNull(said, act(said))
+        }
+    }
+
     @Test fun timesAreNotTracks() {
         for (said in listOf("この前の", "この前の曲", "その前に", "次は", "次は？", "前は？")) assertNull(said, act(said))
         for (said in listOf("次", "次の曲", "次にして")) assertEquals(said, Act.NEXT, act(said)?.act)
