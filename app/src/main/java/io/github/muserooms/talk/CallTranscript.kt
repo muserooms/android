@@ -46,7 +46,7 @@ internal class CallTranscript {
 
     @Synchronized fun addUser(id: String?, text: String): String {
         hasUserLine = true
-        val said = Line(true, "user:$id", text)
+        val said = Line(true, "user:$id", oneParagraph(text))
         val at = lines.indexOfLast { it.isKept }
         if (at >= 0) lines[at] = said else lines.add(said)
         // An older place was for a sound that was no words.
@@ -72,8 +72,15 @@ internal class CallTranscript {
 
     private fun render(): String {
         while (lines.size > 1 && lines.drop(1).sumOf { shown(it).length + 2 } >= 2400) lines.removeAt(0)
-        return lines.filterNot { it.isKept }.joinToString("\n\n") { shown(it) }.takeLast(2400)
+        // One alone can still be too long. Its marks stay: who said it, and its pictures.
+        lines.singleOrNull()?.let { it.text = it.text.takeLast(2400 - 1 - it.pictures.length) }
+        return lines.filterNot { it.isKept }.joinToString("\n\n") { shown(it) }
     }
 
     private companion object { const val WRITTEN = "chat:" }
 }
+
+private val EMPTY_LINES = Regex("""\n\s*\n+""")
+
+/** [text] without empty lines: those part one speaker from the next. */
+internal fun oneParagraph(text: String): String = text.replace(EMPTY_LINES, "\n")

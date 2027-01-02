@@ -67,7 +67,7 @@ internal class ThreadMessages(
     companion object {
         /** As the captions show it: no widgets, no pictures (they come by themselves), no marks of emphasis, not endless. */
         fun readable(raw: String): String = sanitizeDisplayText(raw.replace(WIDGET, " ").replace(PICTURE, " "))
-            .replace("**", "").replace(HEADING, "").replace(BLANKS, "\n").trim()
+            .replace("**", "").replace(HEADING, "").let(::oneParagraph).trim()
             .let { if (it.length > MOST) it.take(MOST).trimEnd() + "…" else it }
 
         /** How a scheduled notice and the news of an update begin. */
@@ -75,8 +75,6 @@ internal class ThreadMessages(
         private val WIDGET = Regex("""\s*\[\[hatch_widget:.*?(]]|$)\s*""", RegexOption.DOT_MATCHES_ALL)
         private val PICTURE = Regex("""!\[[^\]]*]\([^)]*\)""")
         private val HEADING = Regex("""(?m)^#{1,6}\s+""")
-        /** The captions part their lines by an empty one. */
-        private val BLANKS = Regex("""\n\s*\n+""")
         private const val MOST = 600
     }
 }
