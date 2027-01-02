@@ -266,6 +266,7 @@ All notable changes to this fork are recorded here. The format follows
 - A phone call or a conversation that takes the passcode pad away while the owner allows something answers Muse's question with "no answer" (`PinPad.close`), no longer with a no. Muse was told not to ask again.
 - After an answered phone call, the iPhone's notice of the ring counts no more (`AnsweredRing`). Where it stayed longer than the call, the owner was taken to be on the phone until it went, 3 minutes after the ring at most: the music stayed off, and "Hey Muse" was not answered.
 - When the owner opens a conversation of their own while Muse calls them, `muserooms.call` answers "accepted" with a note, no longer "no_answer" (`MuseRing.takenByOwner`). Muse's call is refused at once while the owner is dialling (`ownerOnPhone`).
+- "Hey Muse, never mind", said in one breath, closes the conversation (`EndWords.matches`). The words were compared together with the wake word, so only a goodbye worked there.
 
 ## [0.5.0] - 2026-12-30
 
