@@ -254,56 +254,12 @@ internal class MuseLink(
         resolvedMuseName: String?,
         sessionSeq: Long = nextSessionSeq.incrementAndGet(),
     ) {
-        val st = store()
-        if (ownerKey.isEmpty() || !session.isReadyAndOpen) return
-        if (st != null && !st.matchesPairing(ownerKey)) return
-        val link = active.updateAndGet { cur ->
-            when {
-                cur == null -> OwnedControlSession(ownerKey, session, sessionSeq)
-                cur.ownerKey == ownerKey && cur.session === session -> cur
-                cur.ownerKey == ownerKey && cur.session.isReadyAndOpen && cur.seq > sessionSeq -> cur
-                else -> OwnedControlSession(ownerKey, session, sessionSeq)
-            }
-        }
-        if (link == null || link.session !== session || !session.isReadyAndOpen) {
-            if (link?.session === session && !session.isReadyAndOpen) {
-                active.compareAndSet(link, null)
-            }
-            return
-        }
-        if (st != null && !st.matchesPairing(ownerKey)) {
-            active.compareAndSet(link, null)
-            return
-        }
+        val link = claim(ownerKey, session, sessionSeq) ?: return
         links.cacheVmTarget(ownerKey, vmId, vmAuthToken, noiseHost)
-        val baseDir = storeDir()
-        val diskAvatar = if (st != null && baseDir != null) {
-            val (liveOwner, loaded) = AvatarSync.reconcileAndLoadCache(baseDir) {
-                st.loadPairing()?.pairingId ?: ""
-            }
-            if (liveOwner == ownerKey) loaded else return
-        } else {
-            AvatarAssets()
-        }
-        val keptChats = ChatTargets.takeOver(baseDir, ownerKey, vmId, room.mainChatNames())
-        _state.update { prev ->
-            if (active.get() !== link || !session.isReadyAndOpen || (st != null && !st.matchesPairing(ownerKey))) {
-                prev
-            } else {
-                val own = prev.shownTo(OwnersOwn(ownerKey, diskAvatar, { ChatTargets.load(baseDir, ownerKey, room.mainChatNames()) }, { room.savedPinned(ownerKey) }))
-                // Not told this time: her name has not changed by that.
-                val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: own.museName.ifBlank { "Muse" }
-                endCalls.withoutError(own.copy(
-                    isPaired = true,
-                    chats = keptChats ?: own.chats,
-                    pairedUsername = pairingUsername,
-                    museName = name,
-                    linkConnected = true,
-                    linkStatusText = texts.format(R.string.status_connected, "%1\$s connected", name),
-                    vmUnreachable = false,
-                ))
-            }
-        }
+        val avatar = savedAvatar(ownerKey) ?: return
+        val keptChats = ChatTargets.takeOver(storeDir(), ownerKey, vmId, room.mainChatNames())
+        val own = OwnersOwn(ownerKey, avatar, { ChatTargets.load(storeDir(), ownerKey, room.mainChatNames()) }, { room.savedPinned(ownerKey) })
+        _state.update { if (holds(link)) connected(it.shownTo(own), keptChats, pairingUsername, resolvedMuseName) else it }
         if (endCalls.hasPending(ownerKey)) {
             scope.launch {
                 endCalls.flush(ownerKey)
@@ -311,6 +267,52 @@ internal class MuseLink(
         }
         if (!room.inCall) links.ensurePrewarmedVoiceLink()
         room.connected(session, ownerKey)
+    }
+
+    /** Makes [session] the control link, or null when the owner has a newer one, is another by now, or it closed already. */
+    private fun claim(ownerKey: String, session: LinkSession, seq: Long): OwnedControlSession? {
+        if (ownerKey.isEmpty() || !session.isReadyAndOpen || !isPairedTo(ownerKey)) return null
+        val link = active.updateAndGet { cur ->
+            when {
+                cur == null -> OwnedControlSession(ownerKey, session, seq)
+                cur.ownerKey == ownerKey && cur.session === session -> cur
+                cur.ownerKey == ownerKey && cur.session.isReadyAndOpen && cur.seq > seq -> cur
+                else -> OwnedControlSession(ownerKey, session, seq)
+            }
+        }
+        if (link == null || link.session !== session) return null
+        // It may have closed, or the owner unpaired, in between.
+        if (holds(link)) return link
+        active.compareAndSet(link, null)
+        return null
+    }
+
+    private fun holds(link: OwnedControlSession) = active.get() === link && link.session.isReadyAndOpen && isPairedTo(link.ownerKey)
+
+    /** Without a store nothing says otherwise. */
+    private fun isPairedTo(ownerKey: String) = store()?.matchesPairing(ownerKey) != false
+
+    /** The avatar on the disk, or null when it is another owner's by now. */
+    private fun savedAvatar(ownerKey: String): AvatarAssets? {
+        val st = store()
+        val dir = storeDir()
+        if (st == null || dir == null) return AvatarAssets()
+        val (liveOwner, loaded) = AvatarSync.reconcileAndLoadCache(dir) { st.loadPairing()?.pairingId ?: "" }
+        return loaded.takeIf { liveOwner == ownerKey }
+    }
+
+    private fun connected(own: MuseRoomsUiState, keptChats: ChatTargets?, username: String, toldName: String?): MuseRoomsUiState {
+        // Not told this time: her name has not changed by that.
+        val name = toldName?.takeIf { it.isNotBlank() } ?: own.museName.ifBlank { "Muse" }
+        return endCalls.withoutError(own.copy(
+            isPaired = true,
+            chats = keptChats ?: own.chats,
+            pairedUsername = username,
+            museName = name,
+            linkConnected = true,
+            linkStatusText = texts.format(R.string.status_connected, "%1\$s connected", name),
+            vmUnreachable = false,
+        ))
     }
 
     /** Refreshes the device's tokens: whether it worked, and the server's answer. */
