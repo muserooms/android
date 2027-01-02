@@ -261,6 +261,7 @@ All notable changes to this fork are recorded here. The format follows
 - Over ADB, the export of the wake word's recordings (`ACTION_VOICE`) checks the name before it deletes the last export: `..` could delete other files of the app. `ACTION_WAKE_TEST` (debug builds) only opens files that are in the cache.
 - The volume buttons and the top button work while a question of Muse or another card shows. Resting the screen with the top button closes the card.
 - While you pair with the Muse app, the screen tells what happens in the language you chose, no longer in Japanese only.
+- A page or a picture left open closes after 15 minutes without waking the screen from rest (`RestKeeper.gone`). Its closing counted as use, so the screen came on with nobody there.
 
 ## [0.5.0] - 2026-12-30
 

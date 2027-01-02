@@ -51,6 +51,9 @@ internal class RestKeeper(private val host: RestHost, private val clock: () -> L
         if (idleRest) endIdleRest()
     }
 
+    /** Something that showed on the screen goes. With nothing new to see, a rest goes on. */
+    fun gone() { if (!host.state.resting) used() }
+
     /** A finger comes down. True when it only wakes the screen, and must do nothing else. */
     fun touched(): Boolean {
         if (host.state.resting) {
