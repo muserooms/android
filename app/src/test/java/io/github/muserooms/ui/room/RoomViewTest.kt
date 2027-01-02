@@ -81,6 +81,33 @@ class RoomViewTest {
         assertFalse(room.hasScene)
     }
 
+    /** What was last seen is held over the room while the next clip starts. With no clip it must not stay. */
+    private val held get() = room.getChildAt(3).visibility == View.VISIBLE
+
+    @Test
+    fun `a room that is taken away does not stay on the screen`() {
+        room.setScene(picture(Color.BLACK), isVideo = false)
+        screen.until { room.sceneBox() != null }
+        screen.pass(1_000)
+        assertFalse(held)
+        room.setScene(null, isVideo = false)
+        assertTrue("it fades", held)
+        screen.pass(1_000)
+        assertFalse(held)
+    }
+
+    @Test
+    fun `what Muse was about to do when the room went away does not stay over it`() {
+        room.setScene(picture(Color.BLACK), isVideo = false)
+        screen.until { room.sceneBox() != null }
+        screen.pass(1_000)
+        room.playAction(clip("wave.mp4"))
+        assertTrue(held)
+        room.setActive(false); room.setActive(true)
+        screen.pass(1_000)
+        assertFalse(held)
+    }
+
     @Test
     fun `the room's video plays on and on, and stops with the screen`() {
         val loop = clip("loop.mp4")

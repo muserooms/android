@@ -127,6 +127,7 @@ internal class WebPages(private val context: Context, private val place: FrameLa
 
     private fun pop() {
         discard(stack.last())
+        loading = false
         host.loaded(100)
         host.pageChanged()
     }

@@ -138,6 +138,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - While Muse asks for your permission, talk about something else no longer counts as a no.
 - A call you answered no longer shows as ringing again after someone else called during it.
 - Several quick actions that Muse adds at once are all kept.
+- A room you remove no longer stays on the screen, and a web page's question no longer stays lit while the screen rests.
 
 ## 0.5.0 - 2026-12-30
 

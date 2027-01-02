@@ -193,6 +193,18 @@ class WebPagesTest {
     }
 
     @Test
+    fun `a popup closed while it loads is not waited for`() {
+        pages.open("https://a.example/")
+        popup(byPerson = true)
+        top.client.onPageStarted(top, "https://b.example/", null)
+        assertTrue(pages.back())
+        var settled = false
+        scope.launch { pages.settle(5_000) { true }; settled = true }
+        screen.pass(1_000)
+        assertTrue(settled)
+    }
+
+    @Test
     fun `a page behind a popup does not move the bar`() {
         pages.open("https://a.example/")
         val page = top
