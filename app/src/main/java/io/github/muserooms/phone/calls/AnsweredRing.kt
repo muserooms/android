@@ -8,14 +8,20 @@ import io.github.muserooms.state.PhoneCalls
  * as its notice stays; another one does. Every part of the app gets the calls from here, and sees the same. Pure.
  */
 internal class AnsweredRing {
-    private var answered: PhoneCaller? = null
+    /** More than one when somebody rang during the call and was taken, too. */
+    private val answered = HashSet<PhoneCaller>()
     private var active = false
+    /** The other end of the call; empty when not known. */
+    private var number = ""
 
     /** The calls by the notices alone, [noticed], without the ring that became the call on the [line]. */
     fun without(noticed: PhoneCalls, line: HandsFreeState): PhoneCalls {
-        if (line.active && !active) answered = noticed.ringing
+        val switched = line.active && !line.ringing && number.isNotEmpty() && line.number.isNotEmpty() && line.number != number
+        if (line.active && !active || switched) noticed.ringing?.let(answered::add)
         active = line.active
-        if (noticed.ringing != answered) answered = null
-        return if (answered == null) noticed else noticed.copy(ringing = null)
+        number = line.number
+        // Not already when another one rings: that one can go and leave the notice of the answered one.
+        if (noticed.ringing == null) answered.clear()
+        return if (noticed.ringing in answered) noticed.copy(ringing = null) else noticed
     }
 }

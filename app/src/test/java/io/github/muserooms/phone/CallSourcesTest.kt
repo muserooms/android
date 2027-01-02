@@ -87,6 +87,38 @@ class CallSourcesTest {
         assertEquals(hanako, told.last().ringing)
     }
 
+    /** Nor does it come back as a ring when somebody else rang meanwhile and gave up. */
+    @Test fun anAnsweredRingDoesNotComeBackAfterAnotherOne() {
+        val taro = PhoneCaller("Taro Suzuki")
+        sources.line(atRest, muted = false)
+        sources.noticed(PhoneCalls(hanako))
+        sources.line(atRest.copy(ringing = true), muted = false)
+        sources.line(talksHere, muted = false)
+        sources.noticed(PhoneCalls(taro))
+        assertEquals(taro, told.last().ringing)
+        sources.noticed(PhoneCalls(hanako))
+        assertNull("Hanako was answered", told.last().ringing)
+        goesBy(60_000)
+        sources.line(atRest, muted = false)
+        assertFalse(told.last().busy)
+        goesBy(5_000)
+        assertNull(state.value.callFace)
+    }
+
+    /** The same for the one who rang during the call and was taken then. */
+    @Test fun aRingTakenDuringACallCountsNoMoreEither() {
+        val taro = PhoneCaller("Taro Suzuki")
+        sources.noticed(PhoneCalls(hanako))
+        sources.line(talksHere.copy(number = "090-0000-0001"), muted = false)
+        sources.noticed(PhoneCalls(taro))
+        sources.line(talksHere.copy(number = "090-0000-0001", ringing = true), muted = false)
+        assertEquals(taro, told.last().ringing)
+        sources.line(talksHere.copy(number = "090-0000-0002"), muted = false)
+        assertNull(told.last().ringing)
+        sources.line(atRest, muted = false)
+        assertFalse(told.last().busy)
+    }
+
     /** An iPhone that shares no notifications still stops Muse and the music. */
     @Test fun aRingWithoutANotificationIsToldOfToo() {
         sources.line(atRest.copy(ringing = true), muted = false)
