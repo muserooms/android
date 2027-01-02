@@ -46,6 +46,15 @@ class HomeClockTest {
     private val middle get() = layer.width / 2
     private fun View.centre() = (left + right) / 2
 
+    /** Else each frame drawn takes some of the time, more on a busy computer, and what is due later comes too soon. */
+    private fun exactFrames() {
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(15))
+    }
+
+    /** Lets [ms] pass frame by frame, after [exactFrames]. */
+    private fun pass(ms: Long) = repeat((ms / 15).toInt()) { screen.pass(15) }
+
     private fun widget(right: Boolean, full: Boolean = false) =
         Widget("memo", File("memo"), html = true, from = null, to = null, stamp = 0, right = right, full = full)
 
@@ -63,12 +72,13 @@ class HomeClockTest {
     @Test
     fun `for a widget on the right all of it moves there, faded out on the way`() {
         host.widget = widget(right = true)
+        exactFrames()
         clock.move(right = true, full = false)
-        // It moves at 360 ms; drawing takes some of the time, too.
-        screen.pass(300)
+        // It moves at 360 ms.
+        pass(330)
         assertFalse("not yet moved", clock.right)
         assertTrue("it cannot be seen", time.alpha < 0.05f)
-        screen.pass(1_000)
+        pass(1_000)
         assertTrue(clock.right)
         assertTrue(time.centre() > middle && date.centre() > middle && mic.centre() < middle)
         assertEquals(1f, time.alpha)
@@ -120,10 +130,7 @@ class HomeClockTest {
 
     @Test
     fun `during a drag the date changes its place only once it has faded out`() {
-        // Else each frame drawn takes some of the time, and the 100 ms here could pass the 200 ms the date waits.
-        ShadowChoreographer.setPaused(true)
-        ShadowChoreographer.setFrameDelay(Duration.ofMillis(15))
-        fun pass(ms: Long) = repeat((ms / 15).toInt()) { screen.pass(15) }
+        exactFrames()
         val under = date.top
         host.dragging = true; clock.stepAside()
         host.widgetUp = true; clock.placeDate()
