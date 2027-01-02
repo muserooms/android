@@ -13,6 +13,8 @@ internal object EnglishAnswers {
     val deny = listOf("deny", "don't")
     /** What may stand around an answer without making it something else. */
     val around = listOf("hey muse", "once", "it", "please", "this time", "from now on")
+    /** What may stand around a no, besides those. */
+    val aroundNo = listOf("no", "thanks", "thank you", "allow", "read", "that")
 
     // Whether to talk with Muse, who calls. Words are read whole, in the text with its spaces: "yesterday" and "Tokyo" say nothing.
     val yes = Regex("^(?:(?:あ+|お+|うん|はい|oh|well|hey|muse|of course)[\\s、。，,.!！?？]*)*(?:okay|ok|yeah|sure|yes)(?![a-z])")

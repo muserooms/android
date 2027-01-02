@@ -22,8 +22,9 @@ internal object OwnerAnswers {
         val t = said.filterNot { it.isWhitespace() || it in "、。，,.!！?？「」" }.lowercase()
         if (t.isEmpty() || t.length > 24) return null
         ChineseAnswers.permission(t)?.let { return it }
-        if (t == "no" || t.startsWith("no,") || DENY_WORDS.any { it in t }) return Answer.DENY
-        // Nothing but the answer: "これから出かけるね", or the request itself ("通知読んで") coming late, is no yes.
+        // Nothing but the answer: "結構いいね" and "いや、もっと大きくして" are about something else, and "これから出かけるね", or the
+        // request itself ("通知読んで") coming late, is no yes.
+        if (ONLY_A_NO.matches(t) && (t.startsWith("no") || DENY_WORDS.any { it in t })) return Answer.DENY
         if (!ONLY_AN_ANSWER.matches(t) || ONCE_WORDS.none { it in t }) return null
         return if (ALWAYS_WORDS.any { it in t }) Answer.ALWAYS else Answer.ONCE
     }
@@ -56,12 +57,15 @@ internal object OwnerAnswers {
     private val DENY_WORDS = plain(JapaneseAnswers.deny + EnglishAnswers.deny)
     private val ALWAYS_WORDS = plain(JapaneseAnswers.always + EnglishAnswers.always)
     private val ONCE_WORDS = plain(JapaneseAnswers.once + EnglishAnswers.once)
-    private val ONLY_AN_ANSWER = Regex((ALWAYS_WORDS + ONCE_WORDS + plain(JapaneseAnswers.around + EnglishAnswers.around))
-        .joinToString("|", "(?:", ")+", transform = Regex::escape))
+    private val AROUND = plain(JapaneseAnswers.around + EnglishAnswers.around)
+    private val ONLY_AN_ANSWER = only(ALWAYS_WORDS + ONCE_WORDS + AROUND)
+    private val ONLY_A_NO = only(DENY_WORDS + ALWAYS_WORDS + AROUND + plain(JapaneseAnswers.aroundNo + EnglishAnswers.aroundNo))
 
     private val YES_WORDS = JapaneseAnswers.yes + JapaneseAnswers.noObjection
     private val YES = Regex(plain(JapaneseAnswers.beforeYes + EnglishAnswers.beforeYes).joinToString("|", "^(?:", ")*(?:") + YES_WORDS.joinToString("|") + ")")
     private val EITHER_WAY = plain(JapaneseAnswers.eitherWay + EnglishAnswers.eitherWay)
+
+    private fun only(words: List<String>) = Regex(words.joinToString("|", "(?:", ")+", transform = Regex::escape))
 
     /** Without spaces, as the answers are compared. */
     private fun plain(words: List<String>) = words.map { it.replace(" ", "") }

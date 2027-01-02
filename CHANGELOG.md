@@ -273,6 +273,7 @@ All notable changes to this fork are recorded here. The format follows
 - When the pairing ends, something Muse was just saving, such as a widget, can no longer stay for the next owner.
 - The room is no longer stretched and off to one side after another app or the Android settings were on the screen.
 - Android's web engine is loaded with the first web page or widget, not at the start of the app. Until then it takes no memory; the first page after a start appears a little later.
+- A question of Muse's is refused by voice only with words that say nothing but no. "結構いいね" or "いや、もっと大きくして" in a conversation counted as a no, and for a widget's sites it was kept (`OwnerAnswers`). "No, thanks" is understood.
 
 ## [0.5.0] - 2026-12-30
 
