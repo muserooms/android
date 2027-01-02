@@ -11,12 +11,20 @@ import android.os.Looper
 internal class OwnerAsk {
     enum class Answer { ONCE, ALWAYS, DENY }
 
+    /**
+     * What takes an answer said aloud. Anyone in the room can speak: all but a [no] counts only while the owner needs no
+     * passcode ([trusted]). The question stays on the screen then, for a press.
+     */
+    class Spoken<A>(private val no: A, private val trusted: () -> Boolean, private val onAnswer: (A) -> Unit) {
+        fun take(answer: A) { if (answer == no || trusted()) onAnswer(answer) }
+    }
+
     /** The question on screen, which takes an answer said aloud; null when none shows. */
-    @Volatile var voiceTarget: ((Answer) -> Unit)? = null
+    @Volatile var voiceTarget: Spoken<Answer>? = null
         set(value) { field = value; if (value != null) timing.asked() }
 
     /** The question whether to make a phone call, which takes a yes or a no said aloud; null when none shows. */
-    @Volatile var callTarget: ((Boolean) -> Unit)? = null
+    @Volatile var callTarget: Spoken<Boolean>? = null
         set(value) { field = value; if (value != null) timing.asked() }
 
     /** Words from before a question came up do not answer it. */
@@ -26,12 +34,12 @@ internal class OwnerAsk {
     fun answerByVoice(said: String): Boolean {
         callTarget?.let { target ->
             val yes = OwnerAnswers.phoneCall(said)?.takeIf { timing.counts() } ?: return false
-            Handler(Looper.getMainLooper()).post { target(yes) }
+            Handler(Looper.getMainLooper()).post { target.take(yes) }
             return true
         }
         val target = voiceTarget ?: return false
         val answer = OwnerAnswers.permission(said)?.takeIf { timing.counts() } ?: return false
-        Handler(Looper.getMainLooper()).post { target(answer) }
+        Handler(Looper.getMainLooper()).post { target.take(answer) }
         return true
     }
 }

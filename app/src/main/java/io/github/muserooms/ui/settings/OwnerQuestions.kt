@@ -59,47 +59,36 @@ internal class OwnerQuestions(
             MuseReads.RECORDINGS -> activity.getString(R.string.dialog_muse_recording_title) to activity.getString(R.string.dialog_muse_recording_lead, question.detail)
         }
         dialog = ownerQuestion(title, lead,
-            onDismiss = { if (readsDialog === dialog) readsDialog = null; askWidgetHosts() },
-            question = question, onPinLeft = { byOwner -> question.answer(if (byOwner) OwnerAsk.Answer.DENY else null) }) { question.answer(it) }
+            onGone = { if (readsDialog === dialog) readsDialog = null; askWidgetHosts() },
+            question = question, padClosed = OwnerAsk.Answer.DENY, onAnswer = question::answer)
         readsDialog = dialog
     }
 
     /**
      * A question for the owner with three answers: no, yes this time, yes from now on. Words said
-     * in a conversation answer it too ([OwnerAsk]). A yes on the screen goes through [OwnerGate.withOwner];
-     * a yes said aloud counts only when no PIN is needed then, as anyone in the room can speak.
+     * in a conversation answer it too ([OwnerAsk.Spoken]). What the answers do is in [CardAnswer].
      */
     private fun ownerQuestion(
-        title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onDismiss: () -> Unit = {},
-        question: Any? = null, onPinLeft: (byOwner: Boolean) -> Unit = {}, onAnswer: (OwnerAsk.Answer) -> Unit,
+        title: String, lead: CharSequence, extra: ((MuseCard) -> View)? = null, onGone: () -> Unit,
+        question: Any? = null, padClosed: OwnerAsk.Answer? = null, onAnswer: (OwnerAsk.Answer?) -> Unit,
     ): Dialog {
         val card = cards.card(680)
-        var answered = false
-        val voice: (OwnerAsk.Answer) -> Unit = { a ->
-            if (!answered && (a == OwnerAsk.Answer.DENY || owner.trusted())) {
-                answered = true
-                card.dialog.dismiss()
-                onAnswer(a)
-            }
-        }
-        fun tap(a: OwnerAsk.Answer) {
-            if (answered) return
-            answered = true
-            // The PIN pad covers the screen, so this card closes first.
-            card.dialog.dismiss()
-            if (a == OwnerAsk.Answer.DENY) onAnswer(a) else owner.withOwner(question, onPinLeft) { onAnswer(a) }
-        }
+        lateinit var voice: OwnerAsk.Spoken<OwnerAsk.Answer>
+        val answers = CardAnswer(card.dialog, owner, { question }, padClosed, onGone = {
+            if (ask.voiceTarget === voice) ask.voiceTarget = null
+            onGone()
+        }) { _, answer: OwnerAsk.Answer? -> onAnswer(answer) }
+        voice = OwnerAsk.Spoken(no = OwnerAsk.Answer.DENY, owner::trusted, answers::give)
         card.text(title, 26, bold = true)
         card.text(lead, 19, 0xD9FFFFFF.toInt(), top = 14)
         extra?.let { card.body.addView(it(card), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(8) }) }
         card.text(activity.getText(R.string.dialog_owner_ask_voice), 17, 0x99FFFFFF.toInt(), top = 18)
         card.buttons(
-            card.button(activity.getString(R.string.dialog_owner_ask_deny), false) { tap(OwnerAsk.Answer.DENY) },
-            card.button(activity.getString(R.string.dialog_owner_ask_once), false) { tap(OwnerAsk.Answer.ONCE) },
-            card.button(activity.getString(R.string.dialog_owner_ask_always), true) { tap(OwnerAsk.Answer.ALWAYS) },
+            card.button(activity.getString(R.string.dialog_owner_ask_deny), false) { answers.give(OwnerAsk.Answer.DENY) },
+            card.button(activity.getString(R.string.dialog_owner_ask_once), false) { answers.allow(OwnerAsk.Answer.ONCE) },
+            card.button(activity.getString(R.string.dialog_owner_ask_always), true) { answers.allow(OwnerAsk.Answer.ALWAYS) },
         )
         ask.voiceTarget = voice
-        card.dialog.setOnDismissListener { if (ask.voiceTarget === voice) ask.voiceTarget = null; onDismiss() }
         return card.show(cancelable = false).also { onAsked() }
     }
 
@@ -128,9 +117,10 @@ internal class OwnerQuestions(
                     }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = card.s(18) })
                 }
             },
-            onDismiss = { if (hostsDialog === dialog) hostsDialog = null },
+            onGone = { if (hostsDialog === dialog) hostsDialog = null },
         ) { a ->
-            scope.launch(Dispatchers.IO) {
+            // Without an answer they wait to be asked for again.
+            if (a != null) scope.launch(Dispatchers.IO) {
                 widgets.decideHosts(w.name, hosts, a != OwnerAsk.Answer.DENY, once = a == OwnerAsk.Answer.ONCE)
             }
         }

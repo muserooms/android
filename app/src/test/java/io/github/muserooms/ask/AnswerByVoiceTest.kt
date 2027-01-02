@@ -21,12 +21,14 @@ import org.robolectric.Shadows.shadowOf
 class AnswerByVoiceTest {
     private val ask = OwnerAsk()
     private val answers = mutableListOf<Any>()
+    /** The owner needs no passcode now. */
+    private var trusted = true
     private val askedAt = AnswerTiming::class.java.getDeclaredField("askedAt").apply { isAccessible = true }
 
     /** The question has been on the screen for a while. */
     private fun timeToRead() = askedAt.setLong(ask.timing, askedAt.getLong(ask.timing) - 2_500L)
-    private fun mayRead() { ask.voiceTarget = { answers += it } }
-    private fun mayCall() { ask.callTarget = { answers += it } }
+    private fun mayRead() { ask.voiceTarget = OwnerAsk.Spoken(Answer.DENY, { trusted }) { answers += it } }
+    private fun mayCall() { ask.callTarget = OwnerAsk.Spoken(false, { trusted }) { answers += it } }
     private fun say(words: String) = ask.answerByVoice(words).also { shadowOf(Looper.getMainLooper()).idle() }
 
     @Test
@@ -51,6 +53,18 @@ class AnswerByVoiceTest {
         assertTrue(say("今後も許可"))
         assertTrue(say("だめ"))
         assertEquals(listOf<Any>(Answer.ALWAYS, Answer.DENY), answers)
+    }
+
+    /** Anyone in the room can speak. */
+    @Test
+    fun `where a passcode is needed only a no counts`() {
+        trusted = false
+        mayRead(); timeToRead()
+        assertTrue("it was for the question, all the same", say("今後も許可"))
+        assertTrue(say("だめ"))
+        mayCall(); timeToRead()
+        assertTrue(say("はい")); assertTrue(say("いいえ"))
+        assertEquals(listOf<Any>(Answer.DENY, false), answers)
     }
 
     /** Both show when Muse wants to read something while she asks whether to call: a phone rings at the other end, so that one goes first. */
@@ -82,7 +96,7 @@ class AnswerByVoiceTest {
     fun `an answer reaches the question it was given to, not the one that came meanwhile`() {
         mayRead(); timeToRead()
         assertTrue(ask.answerByVoice("いいよ"))
-        ask.voiceTarget = { answers += "the next question" }
+        ask.voiceTarget = OwnerAsk.Spoken(Answer.DENY, { true }) { answers += "the next question" }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(listOf<Any>(Answer.ONCE), answers)
     }

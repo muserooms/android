@@ -47,7 +47,8 @@ class OwnerQuestionsTest {
     private val gate = OwnerGate(screen.activity, pin, pad, { state.value }) {}
     private val widgets = noWidgets()
     private val voice = OwnerAsk()
-    private val questions = OwnerQuestions(screen.activity, MuseCards(screen.activity, screen.geo.scale) {}, gate, pad, scope, state, widgets, CallOut(scope), voice, { false }, {})
+    private val cards = MuseCards(screen.activity, screen.geo.scale) {}
+    private val questions = OwnerQuestions(screen.activity, cards, gate, pad, scope, state, widgets, CallOut(scope), voice, { false }, {})
 
     @After
     fun done() {
@@ -56,7 +57,7 @@ class OwnerQuestionsTest {
 
     private fun ask(name: String = "Hanako") = MuseReadGate.Question(MuseReads.CONTACTS, name).also { questions.askMuseReads(it); screen.settle() }
     private fun MuseReadGate.Question.answered() = runBlocking { awaitAnswer(1) }
-    private fun say(answer: OwnerAsk.Answer) { voice.voiceTarget?.invoke(answer); screen.settle() }
+    private fun say(answer: OwnerAsk.Answer) { voice.voiceTarget?.take(answer); screen.settle() }
 
     @Test
     fun `each button is its own answer, and the card goes`() {
@@ -102,6 +103,17 @@ class OwnerQuestionsTest {
         val question = ask()
         screen.tap("今後も許可")
         pad.close()
+        runBlocking { assertNull(question.awaitAnswer(1)) }
+        question.answer(OwnerAsk.Answer.ONCE)
+        assertNull("it is over, not only waiting", question.answered())
+    }
+
+    /** As a phone call does. Muse is told at once, not when the time to answer is over. */
+    @Test
+    fun `a card that is taken away is no answer`() {
+        val question = ask()
+        cards.dismissAll()
+        screen.settle()
         runBlocking { assertNull(question.awaitAnswer(1)) }
         question.answer(OwnerAsk.Answer.ONCE)
         assertNull("it is over, not only waiting", question.answered())
