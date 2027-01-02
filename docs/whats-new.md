@@ -137,6 +137,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - MuseRooms uses less memory until you open the browser or a widget for the first time. That first one appears a little later.
 - While Muse asks for your permission, talk about something else no longer counts as a no.
 - A call you answered no longer shows as ringing again after someone else called during it.
+- Several quick actions that Muse adds at once are all kept.
 
 ## 0.5.0 - 2026-12-30
 

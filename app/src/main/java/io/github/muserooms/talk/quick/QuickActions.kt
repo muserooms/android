@@ -52,6 +52,7 @@ internal class QuickActions {
     }
 
     /** The owner's registered phrases go with the owner (a new pairing starts empty). */
+    @Synchronized
     fun forget() {
         store?.delete()
         _actions.value = emptyList()
@@ -67,7 +68,8 @@ internal class QuickActions {
         prefs?.edit()?.putStringSet("off", _off.value)?.apply()
     }
 
-    /** Registers [action], in place of the one with its phrase. */
+    /** Registers [action], in place of the one with its phrase. One at a time: Muse can ask for several at once. */
+    @Synchronized
     fun add(action: QuickAction) {
         val rest = _actions.value.filterNot { it.isFor(action.phrase) }
         if (rest.size >= MAX_ACTIONS) throw CommandFailure("invalid_params", "up to $MAX_ACTIONS quick actions; remove one first")
@@ -75,6 +77,7 @@ internal class QuickActions {
     }
 
     /** False when there is none for [phrase], or the list could not be saved. */
+    @Synchronized
     fun remove(phrase: String): Boolean {
         val before = _actions.value
         val after = before.filterNot { it.isFor(phrase) }

@@ -27,6 +27,19 @@ class QuickActionsTest {
         assertEquals("widget.show", home.quickActions.inPhrase("widget.show")?.command)
     }
 
+    /** Muse can ask for several at once; each of them was told to be saved. */
+    @Test fun severalAddedAtOnceAreAllKept() {
+        val start = java.util.concurrent.CountDownLatch(1)
+        val all = (1..40).map { n ->
+            kotlin.concurrent.thread { start.await(); quickActions.add(QuickAction("phrase number $n", listOf(QuickAction.Step("widget.show", org.json.JSONObject())))) }
+        }
+        start.countDown()
+        all.forEach { it.join() }
+        assertEquals(40, quickActions.actions.value.size)
+        val again = QuickActions().also { it.load(FakeContext(temp.root), testFeatures().quickSteps) }
+        assertEquals(40, again.actions.value.size)
+    }
+
     private val widgets = listOf(WidgetRef("morning-news", listOf("ニュース")), WidgetRef("weather-week", listOf("天気予報", "天気", "週間天気")),
         WidgetRef("tv-guide", listOf("番組表", "テレビ欄")))
 
