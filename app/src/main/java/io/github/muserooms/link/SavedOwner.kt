@@ -48,7 +48,7 @@ internal class SavedOwner(
             st.loadPairing()
         }
         val ownerKey = pairing?.pairingId ?: ""
-        val effectiveCachedAvatar = if (cachedAvatar.ownerKey == ownerKey) cachedAvatar else AvatarAssets()
+        val savedAvatar = if (cachedAvatar.ownerKey == ownerKey) cachedAvatar else AvatarAssets()
         val hasMic = micAllowed() ?: _state.value.hasMicPermission
         val masked = if (!token.isNullOrBlank() && token.length >= 16) {
             "mgst_••••${token.takeLast(4)}"
@@ -60,11 +60,10 @@ internal class SavedOwner(
             if ((st.loadPairing()?.pairingId ?: "") != ownerKey) {
                 return@update prev
             }
-            val sameOwner = ownerKey.isNotEmpty() && prev.pairedOwnerKey == ownerKey
-            val hasLiveSession = ownerKey.isNotEmpty() && isLive(ownerKey)
-            val effectiveConnected = sameOwner && hasLiveSession && prev.linkConnected
-            val effectiveName = if (sameOwner) prev.museName else "Muse"
-            prev.copy(
+            val sameOwner = prev.isOf(ownerKey)
+            val connected = sameOwner && isLive(ownerKey) && prev.linkConnected
+            val own = prev.shownTo(OwnersOwn(ownerKey, savedAvatar, { ChatTargets.load(baseDir, ownerKey, mainChatNames()) }, { notes.saved(ownerKey) }))
+            own.copy(
                 initialized = true,
                 hasMicPermission = hasMic,
                 bleName = ident.bleName,
@@ -78,29 +77,15 @@ internal class SavedOwner(
                 sdkTokenMasked = masked,
                 isPaired = pairing != null,
                 needsPairingRepair = pairing == null && st.hasUnreadablePairing(),
-                pairedOwnerKey = ownerKey,
-                chats = if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, mainChatNames()),
                 pairedUsername = pairing?.username ?: "",
-                museName = effectiveName,
-                linkConnected = effectiveConnected,
+                linkConnected = connected,
                 vmUnreachable = sameOwner && prev.vmUnreachable,
-                avatarAssets = if (!sameOwner) {
-                    effectiveCachedAvatar
-                } else if (prev.avatarAssets.ownerKey == ownerKey && prev.avatarAssets.hasAnyMedia) {
-                    prev.avatarAssets
-                } else if (effectiveCachedAvatar.hasAnyMedia) {
-                    effectiveCachedAvatar
-                } else {
-                    prev.avatarAssets
-                },
-                pinnedNotice = if (sameOwner) prev.pinnedNotice else notes.saved(ownerKey),
-                transcriptText = if (sameOwner) prev.transcriptText else "",
                 linkStatusText = if (pairing == null) {
                     texts.get(R.string.status_unpaired, "Unpaired")
-                } else if (effectiveConnected) {
-                    texts.format(R.string.status_connected, "%1\$s connected", effectiveName)
+                } else if (connected) {
+                    texts.format(R.string.status_connected, "%1\$s connected", own.museName)
                 } else {
-                    texts.format(R.string.status_waiting_connection, "%1\$s waiting to connect", effectiveName)
+                    texts.format(R.string.status_waiting_connection, "%1\$s waiting to connect", own.museName)
                 },
                 problem = prev.problem.takeUnless { pairing != null && it?.kind == Problem.Kind.PAIR_AGAIN },
             )

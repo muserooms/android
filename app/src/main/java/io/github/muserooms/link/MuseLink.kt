@@ -290,27 +290,17 @@ internal class MuseLink(
             if (active.get() !== link || !session.isReadyAndOpen || (st != null && !st.matchesPairing(ownerKey))) {
                 prev
             } else {
-                val sameOwner = prev.pairedOwnerKey == ownerKey
+                val own = prev.shownTo(OwnersOwn(ownerKey, diskAvatar, { ChatTargets.load(baseDir, ownerKey, room.mainChatNames()) }, { room.savedPinned(ownerKey) }))
                 // Not told this time: her name has not changed by that.
-                val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: prev.museName.takeIf { sameOwner && it.isNotBlank() } ?: "Muse"
-                endCalls.withoutError(prev.copy(
+                val name = resolvedMuseName?.takeIf { it.isNotBlank() } ?: own.museName.ifBlank { "Muse" }
+                endCalls.withoutError(own.copy(
                     isPaired = true,
-                    pairedOwnerKey = ownerKey,
-                    chats = keptChats ?: if (sameOwner) prev.chats else ChatTargets.load(baseDir, ownerKey, room.mainChatNames()),
+                    chats = keptChats ?: own.chats,
                     pairedUsername = pairingUsername,
                     museName = name,
                     linkConnected = true,
                     linkStatusText = texts.format(R.string.status_connected, "%1\$s connected", name),
                     vmUnreachable = false,
-                    avatarAssets = if (!sameOwner) {
-                        diskAvatar
-                    } else if (prev.avatarAssets.ownerKey == ownerKey && prev.avatarAssets.hasAnyMedia) {
-                        prev.avatarAssets
-                    } else {
-                        diskAvatar
-                    },
-                    pinnedNotice = if (sameOwner) prev.pinnedNotice else room.savedPinned(ownerKey),
-                    transcriptText = if (sameOwner) prev.transcriptText else "",
                 ))
             }
         }
