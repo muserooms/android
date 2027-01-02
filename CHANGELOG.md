@@ -276,6 +276,7 @@ All notable changes to this fork are recorded here. The format follows
 - A question of Muse's is refused by voice only with words that say nothing but no. "結構いいね" or "いや、もっと大きくして" in a conversation counted as a no, and for a widget's sites it was kept (`OwnerAnswers`). "No, thanks" is understood.
 - A call that was answered does not ring again on the screen after somebody else rang during it (`AnsweredRing`).
 - Quick actions that Muse adds at the same time are all kept (`QuickActions`).
+- A room that is taken away leaves the screen also when no clip of the avatar follows; a web page's question goes when the screen rests; going back from a popup that still loads does not wait 8 seconds; a widget flipped while it slides in comes to its place.
 
 ## [0.5.0] - 2026-12-30
 

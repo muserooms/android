@@ -157,6 +157,9 @@ internal class MuseWebPanel(
         return pages.back()
     }
 
+    /** The screen goes to rest: a page's question would shine on over it, and take the touch that wakes it. */
+    fun restBegins() = pages.dropQuestions()
+
     /**
      * Closes the browser; the sign-in cookies are kept. The pages stay while the panel fades out
      * ([fadeMs]), then go, unless it opens again meanwhile; 0 frees them at once.

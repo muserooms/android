@@ -170,7 +170,8 @@ internal class WidgetCard(
     fun flip(dir: Int, change: () -> Unit) {
         val shift = 36f * dir
         view.animate().cancel()
-        view.animate().translationY(-shift).alpha(0f).setDuration(150L)
+        // To its place from the side, too: it may still be sliding in.
+        view.animate().translationX(0f).translationY(-shift).alpha(0f).setStartDelay(0L).setDuration(150L)
             .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction {
                 change()
                 view.translationY = shift

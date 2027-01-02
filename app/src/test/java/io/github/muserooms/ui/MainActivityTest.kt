@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.JsResult
 import android.webkit.WebView
 import android.widget.ImageView
 import io.github.muserooms.R
@@ -31,6 +32,7 @@ import io.github.muserooms.ui.standby.StandbyScreen
 import io.github.muserooms.update.AppUpdater
 import io.github.muserooms.update.findsNow
 import java.io.File
+import java.lang.reflect.Proxy
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -307,6 +309,36 @@ class MainActivityTest {
         // A page that comes has.
         MuseRoomsRuntime.pages.show(); screen.pass(1_000)
         assertFalse(state.resting)
+    }
+
+    private fun webView(v: View): WebView? = when (v) {
+        is WebView -> v
+        is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { webView(v.getChildAt(it)) }
+        else -> null
+    }
+
+    /** It would shine over the resting screen, and the touch that wakes the Echo Show would answer the page. */
+    @Test
+    fun `a page's question does not stay over the resting screen`() {
+        home()
+        for (rests in listOf({ cardKey(KeyEvent.KEYCODE_F12) }, { screen.pass(11 * 60_000L) })) {
+            MuseRoomsRuntime.pages.show(); screen.pass(1_000)
+            val page = webView(activity.window.decorView)!!
+            var told = 0
+            val result = JsResult::class.java.constructors.single { it.parameterCount == 1 }.let { c ->
+                c.newInstance(Proxy.newProxyInstance(javaClass.classLoader, arrayOf(c.parameterTypes.single())) { _, _, _ -> told++; null }) as JsResult
+            }
+            shadowOf(page).webChromeClient!!.onJsAlert(page, "https://a.example/", "Hello", result)
+            screen.pass(1_000)
+            assertTrue(screen.dialog != null)
+            rests()
+            assertTrue(state.resting)
+            assertNull(screen.dialog)
+            assertTrue("the page does not wait for ever", told > 0 || shadowOf(result).wasCancelled())
+            MuseRoomsRuntime.pages.close(); screen.pass(2_000)
+            tapAt(56f)
+            assertFalse(state.resting)
+        }
     }
 
     @Test

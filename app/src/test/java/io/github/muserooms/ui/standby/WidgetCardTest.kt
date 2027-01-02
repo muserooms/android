@@ -119,6 +119,14 @@ class WidgetCardTest {
     }
 
     @Test
+    fun `a flip while the card still comes in does not leave it beside its place`() {
+        card.put(widget("memo")); card.slide(true)
+        card.flip(1) { card.put(widget("weather")) }
+        screen.pass(2_000)
+        assertEquals(listOf(0f, 0f, 1f), listOf(card.view.translationX, card.view.translationY, card.view.alpha))
+    }
+
+    @Test
     fun `the music card takes the page's place`() {
         shows(widget("memo"))
         phone.state.value = MusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")

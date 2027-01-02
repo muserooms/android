@@ -169,6 +169,7 @@ class MainActivity : Activity() {
         override fun setResting(on: Boolean, listens: Boolean) {
             MuseRoomsRuntime.setResting(on, listens)
             if (on && !listens) owners.restBegins()
+            if (on) browser.panel.restBegins()
         }
         override fun closePage() { full.close(); app.pages.close() }
         override fun closeCovers() = owners.closeAll()

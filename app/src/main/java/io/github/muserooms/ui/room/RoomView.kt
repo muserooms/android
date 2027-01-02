@@ -63,6 +63,8 @@ internal class RoomView @JvmOverloads constructor(
     private val retry = RetryWait()
     /** A new scene blends in slowly; clips swap almost at once. */
     private var slowBlend = false
+    /** The room's picture is still being read. */
+    private var pictureComes = false
     private val decoder = Executors.newSingleThreadExecutor()
 
     private val playsVideo: Boolean get() = player.view === video
@@ -142,6 +144,7 @@ internal class RoomView @JvmOverloads constructor(
         if (!clips.setScene(file, isVideo, stamp)) return
         holdFrame()
         slowBlend = true
+        pictureComes = file != null && !isVideo
         edgeSide = 0
         player.stop()
         if (file != null && !isVideo) loadPicture(file, stamp) else picture.setImageDrawable(null)
@@ -161,6 +164,7 @@ internal class RoomView @JvmOverloads constructor(
                 picture.setImageBitmap(bitmap)
                 if (bitmap != null) pan.showPicture(bitmap.width.toFloat() / bitmap.height)
                 applyTransforms()
+                pictureComes = false
                 refresh()
                 held.release()
             }
@@ -236,7 +240,11 @@ internal class RoomView @JvmOverloads constructor(
         val target = if (clip?.inFrame == true) circle.video else video
         if (clip != null && player.present && clip.file == player.file && target === player.view) return
         player.stop()
-        if (clip == null) return
+        if (clip == null) {
+            // Nothing will play and take the held frame away.
+            if (!pictureComes) held.release()
+            return
+        }
         val texture = (if (target === video && !scene.failed) scene.input else target.surfaceTexture) ?: return
         player.start(clip.file, target, texture, clip.loops)
     }
