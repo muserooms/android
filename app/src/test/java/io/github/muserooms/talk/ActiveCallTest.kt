@@ -73,6 +73,15 @@ class ActiveCallTest {
         assertTrue(calls.stop(null, EndReason.USER_HANGUP) { true }!!.wasActive)
     }
 
+    /** Or it would be logged as ended for the reason of the one before. */
+    @Test fun theReasonOfAHangUpIsThatCallsOnly() {
+        val first = begin()
+        calls.stop(first, EndReason.END_WORD) { true }
+        val second = begin()
+        assertEquals(EndReason.END_WORD, calls.whyStopped(first))
+        assertNull(calls.whyStopped(second))
+    }
+
     @Test fun aCallStillClosingHoldsTheNextOneForEightSeconds() {
         val job = Job()
         now = 1_000L

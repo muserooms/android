@@ -400,6 +400,28 @@ class ConversationTest {
         assertTrue(steps.isEmpty())
     }
 
+    /** The captions open at once for what Muse began. */
+    @Test fun theScreenKnowsWhenMuseSpeaksFirst() {
+        talk = { CompletableDeferred<Unit>().await() }
+        for ((opening, first) in listOf(Opening.MuseFirst to true, Opening.Tap() to false)) {
+            assertTrue(conversation.start(opening))
+            assertEquals(first, state.value.museCallTalk)
+            conversation.hangUp()
+            state.update { it.copy(postHangupGuardUntilElapsedMs = 0L) }
+        }
+    }
+
+    /** An admin command names one; it needs no list of them. */
+    @Test fun aChatThatIsNamedOpensWithoutTheList() {
+        state.update { it.copy(chats = null) }
+        assertFalse(conversation.start())
+        var opened: String? = null
+        talk = { opened = it.destination; CompletableDeferred<Unit>().await() }
+        assertFalse(conversation.start(Opening.Tap(" ")))
+        assertTrue(conversation.start(Opening.Tap("cooking")))
+        assertEquals("cooking", opened)
+    }
+
     @Test fun aTalkThatMuseBeganIsByVoiceAlsoWithCallModeOnVideo() {
         fun video(opening: Opening = Opening.Tap(), ringing: Boolean = false): Boolean {
             state.update { it.copy(videoCallEnabled = true, museCalling = ringing) }

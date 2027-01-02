@@ -205,6 +205,19 @@ class CallWidgetViewTest {
         assertTrue("asked for again it is back", call.playerShown)
     }
 
+    /** Or it would stand on the home screen after the conversation. */
+    @Test
+    fun `the player tapped away has used up the time Muse gave it`() {
+        song.askedMs = 60_000L
+        music.onAsked(1L)
+        call.showPlayer()
+        screen.pass(1_000)
+        assertSame(SideCard.Player, music.entry())
+        touch(player.buttonsTop - 20f)
+        assertFalse(call.playerShown)
+        assertNull(music.entry())
+    }
+
     /** The row of buttons is the player's only: on a page it would be a part that cannot be tapped away. */
     @Test
     fun `a page goes wherever it is tapped`() {
