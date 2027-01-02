@@ -2,6 +2,7 @@ package io.github.muserooms.voice
 
 import io.github.muserooms.muse.protocol.SecretSealer
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -29,6 +30,12 @@ internal class VoiceSamples(private val dir: File, private val sealer: SecretSea
 
     @Synchronized
     fun delete(person: String) { File(dir, checked(person)).deleteRecursively() }
+
+    @Synchronized
+    fun deleteAll() {
+        dir.deleteRecursively()
+        if (dir.exists()) throw IOException("recordings are still there")
+    }
 
     private fun files(person: String) =
         File(dir, checked(person)).listFiles().orEmpty().filter { NAME.matches(it.name) }.sortedBy { it.nameWithoutExtension.toInt() }

@@ -165,8 +165,8 @@ internal class WakeWordSetup(private val recorder: VoiceRecorder, private val wa
                 "The recordings on the Echo Show are deleted. Now tell the owner to try the new word once this conversation ends, and delete the ZIP, its copies and the .mrwake file on your side.")
     }
 
-    /** What the owner says now is not recorded any more. */
-    fun stopRecording() = recorder.enrollment.end()
+    /** The owner is gone, with their voice. */
+    suspend fun forgetRecordings() = recorder.forgetOwner()
 
     /** For a new owner, too. */
     fun forget(ctx: Context) {

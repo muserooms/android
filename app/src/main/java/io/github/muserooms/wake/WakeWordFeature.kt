@@ -16,8 +16,8 @@ internal class WakeWordFeature(private val setup: () -> WakeWordSetup, private v
         val dir = scope.context()?.cacheDir ?: throw CommandFailure("unavailable", "The device is not ready yet. Try again shortly.")
         VmFiles.fetch(VmFiles.on(scope.session), path, WakeWords.MOST_BYTES, dir)
     }
-    override fun ownerFiles(filesDir: File) = listOf(VoiceRecorder.FOLDER, WakeWords.FILE).map { File(filesDir, it) }
+    override fun ownerFiles(filesDir: File) = listOf(VoiceRecorder.FOLDER, VoiceRecorder.EXPORT, WakeWords.FILE).map { File(filesDir, it) }
     override suspend fun forgetOwner(context: Context) = forgetEach(
-        { setup().stopRecording() }, { setup().forget(context) }, { deleteOwn() },
+        { setup().forget(context) }, { setup().forgetRecordings() }, { deleteOwn() },
     )
 }

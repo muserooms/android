@@ -57,6 +57,19 @@ class WakeRecordingsTest {
         folder.deleteRecursively()
     }
 
+    /** The store has deleted the folder by then; a phrase said just before is written only now. */
+    @Test
+    fun `nothing of the last owner's voice comes back after they are gone`() {
+        recorder.enrollment.begin(listOf(VoiceEnrollment.Line(WakeCourse.WORD, "ねえミューズ", VoiceEnrollment.Place.entries.first())))
+        folder.deleteRecursively()
+        samples.add(WakeCourse.WORD, ByteArray(4_800))
+        val feature = WakeWordFeature({ words }) {}
+        runBlocking { feature.forgetOwner(app) }
+        assertEquals(false, recorder.enrollment.active)
+        assertEquals(false, folder.exists())
+        assertTrue("the plain copies for adb go, too", feature.ownerFiles(File("files")).any { it.name == "voice-export" })
+    }
+
     private fun sendWithAYes(): Throwable? = runBlocking {
         withTimeout(10_000) {
             val run = async { runCatching { words.send(app) } }

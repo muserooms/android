@@ -16,7 +16,7 @@ internal class RecordedVoices(
 ) {
     fun run(op: String, who: String, phrase: String, count: Int): String {
         val samples = recorder.samples ?: return "ERROR: not ready"
-        val export = File(filesDir, "voice-export")
+        val export = File(filesDir, VoiceRecorder.EXPORT)
         return when (op) {
             "record" -> if (record(who, phrase.split('|').map { it.trim() }, count)) "OK: recording" else "ERROR: busy, or wrong values"
             "cancel" -> { recorder.enrollment.end(); "OK" }
