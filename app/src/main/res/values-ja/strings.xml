@@ -48,6 +48,40 @@
     <string name="status_waiting_vm">VMの取得を待っています</string>
     <string name="ble_starting">BLEのアドバタイズを開始しています…</string>
     <string name="ble_start_error">BLEを開始できません：<xliff:g id="reason" example="2">%1$s</xliff:g></string>
+    <string name="pairing_waiting">BLEペアリング待機中（スマホのMuseアプリから追加してください）</string>
+    <string name="pairing_without_name">Bluetoothの端末名を含めずにペアリングを開始します</string>
+    <string name="pairing_connected">スマホがBLE接続しました。認証を開始しています…</string>
+    <string name="pairing_securing">スマホと暗号化ハンドシェイク中…</string>
+    <string name="pairing_confirmed">Museアプリの接続確認が完了しました。認証情報を待機中…</string>
+    <string name="pairing_done">ペアリング完了！</string>
+    <string name="pairing_finished">ペアリングが完了しました</string>
+    <string name="pairing_time_over">ペアリング受付時間が終了しました</string>
+    <string name="pairing_no_adapter">Bluetoothアダプターが見つかりません</string>
+    <string name="pairing_no_advertising">この端末ではBLE Peripheralアドバタイズが利用できません</string>
+    <string name="pairing_no_server">GATTサーバーの起動に失敗しました</string>
+    <string name="pairing_no_service">GATTサービスを登録できませんでした</string>
+    <string name="pairing_not_started">BLEアドバタイズを開始できませんでした</string>
+    <string name="pairing_no_network">ネットワーク未接続です。Wi-Fiの接続を確認してください</string>
+    <string name="pairing_api_dns">APIの名前解決に失敗しました</string>
+    <string name="pairing_api_dns_timeout">APIの名前解決がタイムアウトしました</string>
+    <string name="pairing_api_tcp">APIへのTCP接続に失敗しました</string>
+    <string name="pairing_api_no_route">APIへのネットワーク経路がありません</string>
+    <string name="pairing_api_timeout">APIへのTCP接続がタイムアウトしました</string>
+    <string name="pairing_api_proxy">プロキシ経由でAPIに接続できません</string>
+    <string name="pairing_not_saved">登録情報を保存できませんでした</string>
+    <string name="pairing_changed">受付中に登録が変わったため設定を中止しました</string>
+    <string name="pairing_expired">ペアリングの有効期限が切れました</string>
+    <string name="pairing_vm_tls">VM取得時にTLS接続に失敗しました</string>
+    <string name="pairing_vm_dns">VM取得先の名前解決に失敗しました</string>
+    <string name="pairing_vm_timeout">VM取得がタイムアウトしました</string>
+    <string name="pairing_vm_tcp">VM取得先へのTCP接続に失敗しました</string>
+    <string name="pairing_vm_unreadable">VM一覧を受信できないか、応答を読み取れませんでした</string>
+    <string name="pairing_vm_none">利用できるVMが見つかりませんでした</string>
+    <string name="pairing_advertising_error">BLEアドバタイズ開始失敗（error=<xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_refused">認証またはアクセスが拒否されました（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_too_many">要求が多すぎます。時間を置いて再試行してください（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_vm_failed">VM一覧を取得できませんでした（HTTP <xliff:g id="code" example="503">%1$d</xliff:g>）</string>
+    <string name="pairing_failed">設定に失敗しました。<xliff:g id="reason" example="No VM is available.">%1$s</xliff:g></string>
     <string name="error_end_call_pending">通話の終了を確認できないため、「Hey Muse」の待ち受けを停止しています</string>
     <string name="error_mic_permission">マイクの権限が許可されていません</string>
     <string name="error_cannot_load_chats">会話先を読み込めないため発信できません</string>

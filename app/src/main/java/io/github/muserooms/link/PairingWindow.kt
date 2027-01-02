@@ -52,11 +52,12 @@ internal class PairingWindow(
         fun paired(ownerKey: String)
     }
 
+    private val words = PairingWords(texts)
     private var server: Server? = null
     private var countdown: Job? = null
 
     private val events = object : Events {
-        override fun status(message: String) { _state.update { it.copy(pairingStatusText = message) } }
+        override fun status(message: String) { _state.update { it.copy(pairingStatusText = words.of(message)) } }
         override fun committed() = owner.committed()
         override fun paired(ownerKey: String) = owner.paired(ownerKey)
         override fun closed(reason: String) = onClosed(reason)
@@ -92,7 +93,7 @@ internal class PairingWindow(
             _state.update {
                 it.copy(
                     pairingWindowOpen = false,
-                    pairingStatusText = texts.format(R.string.ble_start_error, "BLE start error: %1\$s", e.message ?: e.javaClass.simpleName),
+                    pairingStatusText = texts.format(R.string.ble_start_error, "BLE start error: %1\$s", e.message?.let(words::of) ?: e.javaClass.simpleName),
                 )
             }
         }
@@ -104,7 +105,7 @@ internal class PairingWindow(
             it.copy(
                 pairingWindowOpen = false,
                 pairingRemainingSec = 0,
-                pairingStatusText = if (reason.isNotEmpty()) reason else it.pairingStatusText,
+                pairingStatusText = if (reason.isNotEmpty()) words.of(reason) else it.pairingStatusText,
             )
         }
     }
