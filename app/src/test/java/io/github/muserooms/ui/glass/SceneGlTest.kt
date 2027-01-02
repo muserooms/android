@@ -29,8 +29,8 @@ class SceneGlTest {
     @After
     fun done() = scene.release()
 
-    /** Returns once all that was asked before is done. */
-    private fun drawn() = scene.leave(SurfaceTexture(0))
+    /** Returns once all that was asked before is done. Twice, as the word of a frame only puts its drawing in the queue. */
+    private fun drawn() = repeat(2) { scene.leave(SurfaceTexture(0)) }
 
     /** The player has drawn a frame of the video. */
     private fun frame() {
