@@ -1,4 +1,4 @@
-package io.github.muserooms.talk.chat
+package io.github.muserooms.link
 
 /** What the error of a message the device sent to a chat of its own says about it: the notices and the word of an update go that way. */
 internal object ChatFailure {

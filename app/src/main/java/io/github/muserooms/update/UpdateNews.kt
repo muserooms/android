@@ -7,7 +7,7 @@ import io.github.muserooms.base.throwIfStopped
 import io.github.muserooms.muse.protocol.LinkSession
 import io.github.muserooms.muse.protocol.sendChat
 import io.github.muserooms.notice.scheduled.NoticeControls
-import io.github.muserooms.talk.chat.ChatFailure
+import io.github.muserooms.link.ChatFailure
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

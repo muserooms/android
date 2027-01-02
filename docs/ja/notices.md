@@ -64,6 +64,6 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `app/.../notice/NoticeControls.kt` | 今の予定の一覧。どれを送る時刻か、送ったものがどうなったか |
 | `app/.../notice/NoticeStore.kt` | 予定の保存と読み出し |
 | `app/.../notice/NoticeCommands.kt`、`NoticeGuide.kt` | Muse向けのコマンドと、Museが読む説明 |
-| `app/.../notice/ChatFailure.kt` | 送れなかったメッセージをもう一度送ってよいか、チャットを作り直すかの判定 |
+| `app/.../link/ChatFailure.kt` | 送れなかったメッセージをもう一度送ってよいか、チャットを作り直すかの判定 |
 | `app/.../notice/NoticeSender.kt` | `ensureLoop`（30秒ごとに確認）と`send`（接続を待って送信） |
 | `app/src/test/.../NoticeScheduleTest.kt` | 時刻の判定のテスト |

@@ -66,6 +66,6 @@ adb shell am broadcast -n io.github.muserooms/io.github.muserooms.service.AdminC
 | `app/.../notice/NoticeControls.kt` | The schedules now: which are due, and what became of each one sent |
 | `app/.../notice/NoticeStore.kt` | Saving and reading them |
 | `app/.../notice/NoticeCommands.kt`, `NoticeGuide.kt` | Commands for Muse, and what Muse reads about them |
-| `app/.../notice/ChatFailure.kt` | Whether a message that failed may be sent again, and whether its chat is in doubt |
+| `app/.../link/ChatFailure.kt` | Whether a message that failed may be sent again, and whether its chat is in doubt |
 | `app/.../notice/NoticeSender.kt` | `ensureLoop` (checks every 30 seconds) and `send` (waits for the connection and sends) |
 | `app/src/test/.../NoticeScheduleTest.kt` | Tests for deciding the times |
