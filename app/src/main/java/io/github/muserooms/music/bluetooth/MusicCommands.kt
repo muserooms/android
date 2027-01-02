@@ -24,80 +24,104 @@ internal class MusicCommands(
         val s = state.value
         val c = session()
         if (!s.active || c == null) return null
-        val now = now()
-        when (name) {
-            "media.now_playing" -> return MusicModel.nowPlayingJson(s, now)
-            "media.queue" -> return MusicModel.queueJson(s.queue, current(s), s.queueTitle)
-                .put("source", "bluetooth").put("device", s.device)
-            "media.show_queue" -> {
-                val out = JSONObject().put("source", "bluetooth").put("device", s.device)
-                if (s.queue.isEmpty()) return out.put("available", false).put("result", "the phone shares no list")
-                asked.showQueue(now)
-                return out.put("result", "shown").put("count", s.queue.size)
-            }
+        return when (name) {
+            "media.now_playing" -> MusicModel.nowPlayingJson(s, now())
+            "media.queue" -> MusicModel.queueJson(s.queue, current(s), s.queueTitle).fromPhone(s)
+            "media.show_queue" -> showQueue(s)
+            else -> order(name, params, s, c)
         }
+    }
+
+    private fun JSONObject.fromPhone(s: MusicState) = put("source", "bluetooth").put("device", s.device)
+
+    private fun showQueue(s: MusicState): JSONObject {
+        val out = JSONObject().fromPhone(s)
+        if (s.queue.isEmpty()) return out.put("available", false).put("result", "the phone shares no list")
+        asked.showQueue(now())
+        return out.put("result", "shown").put("count", s.queue.size)
+    }
+
+    /** Muse wants the music to do something, other than only to look at it. */
+    private fun order(name: String, params: JSONObject, s: MusicState, c: MusicSession): JSONObject? {
         orders.counted()
-        val payload = JSONObject().put("source", "bluetooth").put("device", s.device)
-        val controls = c.controls
-        when (name) {
-            "media.play" -> {
-                if (s.playback == "playing" && !orders.stopping.value) {
-                    // Asked for all the same: the screen shows it.
-                    showPlayer()
-                    return payload.put("result", "already in requested state")
-                }
-                orders.play(c)
-            }
-            "media.pause" -> {
-                if (s.playback == "paused") {
-                    asked.voicePaused.value = true
-                    return payload.put("result", "already in requested state")
-                }
-                orders.pause(c)
-            }
-            "media.next" -> {
-                controls.next()
-                queueTitle(s, +1)?.let { payload.put("title", it) }
-            }
-            "media.previous" -> {
-                // The phone takes "previous" as "from the start" a few seconds into a track; then a
-                // second one goes to the track before, so "前の曲" never just replays this one.
-                val sentAt = now()
-                val startPos = MusicModel.position(s, now)
-                controls.previous()
-                if (restartedInstead(s.title, startPos, sentAt)) controls.previous()
-                queueTitle(s, -1)?.let { payload.put("title", it) }
-            }
-            "media.restart" -> {
-                val pos = MusicModel.position(s, now)
-                // Near the start the phone's "previous" would go to the track before.
-                if (pos != null && pos < PHONE_RESTART_MS) return payload.put("result", "already at the start")
-                controls.previous()
-                s.title?.let { payload.put("title", it) }
-                s.artist?.takeIf { it.isNotBlank() }?.let { payload.put("artist", it) }
-            }
-            "media.play_item" -> {
-                val (index, entry) = MusicModel.pickEntry(s.queue, params)
-                when {
-                    entry.queueId != null -> controls.playQueueItem(entry.queueId)
-                    entry.mediaId != null -> controls.playMediaId(entry.mediaId)
-                    else -> throw CommandFailure("unsupported", "the phone cannot play this item")
-                }
-                payload.put("index", index).put("title", entry.title)
-            }
+        val told = JSONObject().fromPhone(s)
+        val result = when (name) {
+            "media.play" -> play(s, c)
+            "media.pause" -> pause(s, c)
+            "media.restart" -> restart(s, c.controls, told)
+            "media.next" -> toTrack(s, told) { next(s, c.controls, told) }
+            "media.previous" -> toTrack(s, told) { previous(s, c.controls, told) }
+            "media.play_item" -> toTrack(s, told) { playItem(s, c.controls, params, told) }
             else -> return null
         }
-        if (name == "media.pause") asked.voicePaused.value = true else showPlayer()
-        // A track change: wait a moment for the phone to report the new track, so Muse can name its
-        // title and artist (the queue often holds titles only). Off the main thread, as all callers are.
-        if (name == "media.next" || name == "media.previous" || name == "media.play_item") {
-            val changed = awaitTrackChange(s.title)
-            if (changed != null) {
-                payload.put("title", changed.title)
-                changed.artist?.takeIf { it.isNotBlank() }?.let { payload.put("artist", it) }
-            }
+        return told.put("result", result)
+    }
+
+    private fun play(s: MusicState, c: MusicSession): String {
+        val plays = s.playback == "playing" && !orders.stopping.value
+        if (!plays) orders.play(c)
+        // Asked for all the same when it plays already: the screen shows it.
+        showPlayer()
+        return if (plays) ALREADY else SENT
+    }
+
+    private fun pause(s: MusicState, c: MusicSession): String {
+        val paused = s.playback == "paused"
+        if (!paused) orders.pause(c)
+        asked.voicePaused.value = true
+        return if (paused) ALREADY else SENT
+    }
+
+    private fun restart(s: MusicState, controls: MusicControls, told: JSONObject): String {
+        val pos = MusicModel.position(s, now())
+        // Near the start the phone's "previous" would go to the track before.
+        if (pos != null && pos < PHONE_RESTART_MS) return "already at the start"
+        controls.previous()
+        s.title?.let { told.put("title", it) }
+        s.artist?.takeIf { it.isNotBlank() }?.let { told.put("artist", it) }
+        showPlayer()
+        return SENT
+    }
+
+    /**
+     * After [go] the phone plays another track. It takes a moment to report it; then Muse can name its title and artist
+     * (the queue often holds titles only).
+     */
+    private fun toTrack(s: MusicState, told: JSONObject, go: () -> Unit): String {
+        go()
+        showPlayer()
+        awaitTrackChange(s.title)?.let { changed ->
+            told.put("title", changed.title)
+            changed.artist?.takeIf { it.isNotBlank() }?.let { told.put("artist", it) }
         }
-        return payload.put("result", "sent")
+        return SENT
+    }
+
+    private fun next(s: MusicState, controls: MusicControls, told: JSONObject) {
+        controls.next()
+        queueTitle(s, +1)?.let { told.put("title", it) }
+    }
+
+    /**
+     * The phone takes "previous" as "from the start" a few seconds into a track; then a second one goes to the track
+     * before, so "前の曲" never just replays this one.
+     */
+    private fun previous(s: MusicState, controls: MusicControls, told: JSONObject) {
+        val sentAt = now()
+        val startPos = MusicModel.position(s, sentAt)
+        controls.previous()
+        if (restartedInstead(s.title, startPos, sentAt)) controls.previous()
+        queueTitle(s, -1)?.let { told.put("title", it) }
+    }
+
+    private fun playItem(s: MusicState, controls: MusicControls, params: JSONObject, told: JSONObject) {
+        val (index, entry) = MusicModel.pickEntry(s.queue, params)
+        when {
+            entry.queueId != null -> controls.playQueueItem(entry.queueId)
+            entry.mediaId != null -> controls.playMediaId(entry.mediaId)
+            else -> throw CommandFailure("unsupported", "the phone cannot play this item")
+        }
+        told.put("index", index).put("title", entry.title)
     }
 
     /** Shows the player for [ms] (its usual time when null), in a conversation too. False when no phone's music is there. */
@@ -144,6 +168,9 @@ internal class MusicCommands(
         MusicModel.currentIndex(s.queue, s.activeQueueId, s.title, s.artist)
 
     private companion object {
+        const val SENT = "sent"
+        const val ALREADY = "already in requested state"
+
         /** A phone's "previous" goes to the start of the track after about this far into it. */
         const val PHONE_RESTART_MS = 3_000L
         const val RESTART_WAIT_MS = 1_500L

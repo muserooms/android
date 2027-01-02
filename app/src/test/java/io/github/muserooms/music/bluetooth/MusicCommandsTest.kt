@@ -157,6 +157,20 @@ class MusicCommandsTest {
         assertEquals(0, music.orders.count)
     }
 
+    @Test fun whatGoesOnPlayingIsShownAndCountsAsAnOrder() {
+        device.player.queue = listOf(QueueEntry("Song", queueId = 1), QueueEntry("Two", queueId = 2))
+        for (name in listOf("media.next", "media.previous", "media.restart", "media.play_item")) {
+            playsSong()
+            val before = music.orders.count
+            rig.pass(1_000)
+            val asked = rig.steps.now
+            assertEquals(name, "sent", run(name, "index" to 2).getString("result"))
+            assertTrue(name, music.asked.asked.value >= asked)
+            assertEquals(name, before + 1, music.orders.count)
+        }
+        assertNull(music.commands.execute("media.unknown", JSONObject()))
+    }
+
     @Test fun withoutAPhoneThereIsNothingToDoOrShow() {
         playsSong()
         device.connectedPhone = AudioPhone(false)
