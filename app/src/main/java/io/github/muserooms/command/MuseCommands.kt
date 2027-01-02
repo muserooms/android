@@ -94,7 +94,7 @@ internal class MuseCommands(
                 name = "muserooms.health",
                 description = "Report muse-gadget-android sdk_version, uptime, JVM memory usage, and Hey Muse wake-word status on Echo Show 5.",
             ) { params -> invokeGuarded("muserooms.health", params) }
-        ) + UpdateCommands.commands(stillPaired, context, takesCalls = { home.phone.echo != null }, room.updater, updateApp = room::updateApp) + listOf(
+        ) + UpdateCommands.commands(stillPaired, context, takesCalls = { home.phone.line != null }, room.updater, updateApp = room::updateApp) + listOf(
             Command(
                 name = "display.card",
                 description = "Pin or clear a short text note on the Echo Show 5 home screen. It shows as a memo card at the front of the left widget stack until cleared. For richer or daily content (news, weather), make a widget and a notice instead (muserooms.guide topics widgets, notices).",

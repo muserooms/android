@@ -21,15 +21,6 @@ import org.junit.Test
 class OwnerCallsTest {
     private val steps = mutableListOf<String>()
 
-    private inner class Line : OwnerCalls.Line {
-        override var connected = true
-        override var talking = false
-        override var held = false
-            set(on) { field = on; steps += if (on) "hold" else "go on" }
-        override fun dial(digits: String) { steps += "dial $digits" }
-        override fun hangUp() { steps += "end phone call" }
-    }
-
     private inner class Room : OwnerCalls.Room {
         override var inTalk = false
         var canTalk = true
@@ -44,7 +35,7 @@ class OwnerCallsTest {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val state = MutableStateFlow(MuseRoomsUiState())
-    private var line: Line? = Line()
+    private var line: FakeCallLine? = FakeCallLine(steps)
     private val room = Room()
     private val pauses = Pauses()
     private val calls = OwnerCalls(scope, state, { line }, room, pauses::wait)

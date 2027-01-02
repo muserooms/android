@@ -191,7 +191,7 @@ class OwnerPhoneTest {
     @Test
     fun `without the set-up for calls none is made here, and Muse is told why`() {
         start()
-        assertNull(phone.echo)
+        assertNull(phone.line)
         assertEquals("This Echo Show is not set up for phone calls.", phone.outProblem())
         assertFalse("only a system app may ask the phone to connect", phone.canReach())
         assertTrue(phone.bonded().isEmpty())

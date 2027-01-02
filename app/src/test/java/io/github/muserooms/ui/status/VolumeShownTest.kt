@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.view.ViewGroup
 import io.github.muserooms.FakeControls
 import io.github.muserooms.audio.CallVolume
+import io.github.muserooms.phone.FakeCallLine
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.homeState
 import org.junit.After
@@ -20,7 +21,8 @@ class VolumeShownTest {
     private val screen = OnScreen()
     private val hud = VolumeHud(screen.activity).also { screen.show(it.view, w = VOLUME_HUD_W, h = 48) }
     private val volume = CallVolume({ screen.activity })
-    private val keys = VolumeKeys(screen.activity, hud, FakeControls(homeState), volume)
+    private val controls = FakeControls(homeState)
+    private val keys = VolumeKeys(screen.activity, hud, controls, volume)
     private val audio = screen.activity.getSystemService(AudioManager::class.java)
     private val bar get() = (hud.view as ViewGroup).getChildAt(2).layoutParams.width
     private val shown get() = hud.view.alpha == 1f
@@ -63,6 +65,26 @@ class VolumeShownTest {
         keys.stopListening()
         volumeChanged(AudioManager.STREAM_MUSIC)
         assertEquals("nobody listens any more", 0f, hud.view.alpha, 0f)
+    }
+
+    @Test
+    fun `while the owner talks on the phone the keys are the caller's`() {
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        val steps = mutableListOf<String>()
+        val line = FakeCallLine(steps).also { it.talking = true }
+        controls.line = line
+        keys.press(up = true); keys.press(up = false)
+        screen.pass(300)
+        assertEquals(listOf("louder", "quieter"), steps)
+        assertEquals("the music stays as it was", 5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        val half = bar
+        line.loudness = 1f
+        keys.press(up = true)
+        screen.pass(300)
+        assertEquals("the bar is the caller's", half * 2, bar)
+        line.talking = false
+        keys.press(up = true)
+        assertEquals("it rings or is over", 6, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
     }
 
     @Test

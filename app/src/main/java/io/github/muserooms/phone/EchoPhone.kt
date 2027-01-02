@@ -16,12 +16,12 @@ import io.github.muserooms.phone.sound.EchoSpeaker
 
 /**
  * Phone calls on the Echo Show: the set phone's calls ([line]), their sound ([voice]) and how loud
- * it is ([loudness]). Only on an Echo Show with callaudio; elsewhere [install] gives null and
+ * it is ([volume]). Only on an Echo Show with callaudio; elsewhere [install] gives null and
  * MuseRooms only shows who is calling.
  */
 internal class EchoPhone(
     context: Context,
-    volume: CallVolume,
+    callVolume: CallVolume,
     mic: MicLoan,
     chosen: () -> String?,
     /** The call or [muted] changed. Comes from other threads. */
@@ -29,24 +29,34 @@ internal class EchoPhone(
     openEar: () -> CallEar?,
     recordsAll: () -> Boolean,
     openTape: () -> CallTape?,
-) {
-    private val voice = CallVoice(::CallAudioSocket, { EchoSpeaker(volume) }, { EchoMic(mic) }, ::noSound, { Log.i(TAG, it) }, openEar, recordsAll, openTape)
-    val loudness = CallLoudness(context, volume)
+) : CallLine {
+    private val voice = CallVoice(::CallAudioSocket, { EchoSpeaker(callVolume) }, { EchoMic(mic) }, ::noSound, { Log.i(TAG, it) }, openEar, recordsAll, openTape)
+    private val volume = CallLoudness(context, callVolume)
     val line = HandsFree(context, chosen, ::follow)
     @Volatile private var state = HandsFreeState()
 
-    /** The owner talks through the Echo Show now. */
-    val talking: Boolean get() = voice.running
+    override val connected get() = line.connected
+    override val calls get() = line.count
+    override val ringing get() = line.ringing
+    override val talking: Boolean get() = voice.running
+    override val loudness get() = volume.level
 
-    var muted: Boolean
+    override fun turn(up: Boolean) { volume.step(up) }
+    override fun dial(digits: String) = line.dial(digits)
+    override fun answer() = line.answer()
+    override fun decline() = line.decline()
+    override fun hangUp() = line.hangUp()
+    override fun moveToPhone() = line.moveToPhone()
+
+    override var muted: Boolean
         get() = voice.muted
         set(on) {
             voice.muted = on
             onChange(state, on)
         }
 
-    /** This call is recorded now; at its start as the owner set it for all calls. */
-    var recording: Boolean
+    /** At the start of a call as the owner set it for all calls. */
+    override var recording: Boolean
         get() = voice.running && voice.recording
         set(on) {
             Log.i(TAG, if (on) "recording" else "not recording")
@@ -54,8 +64,8 @@ internal class EchoPhone(
             onChange(state, voice.muted)
         }
 
-    /** The call waits while the owner talks to Muse, see [CallVoice.held]. */
-    var held: Boolean
+    /** See [CallVoice.held]. */
+    override var held: Boolean
         get() = voice.held
         set(on) {
             Log.i(TAG, if (on) "call held for Muse" else "call goes on")
@@ -71,13 +81,13 @@ internal class EchoPhone(
         if (talksHere(now)) {
             if (!voice.running) {
                 voice.start()
-                loudness.begin()
+                volume.begin()
             }
         } else {
             voice.stop()
             if (!now.inCall) {
                 voice.callEnded()
-                loudness.end()
+                volume.end()
             }
         }
         onChange(now, voice.muted)

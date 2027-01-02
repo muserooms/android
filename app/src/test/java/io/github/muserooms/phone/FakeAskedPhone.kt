@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 internal class FakeAskedPhone : AskedPhone {
     override var address: String? = "00:00:00:00:00:01"
     override var connected = true
-    override val echo: EchoPhone? = null
+    override var line: CallLine? = null
     override var recordsCalls = false
     override var recorded: CallRecordings? = null
     override val callOut = CallOut(CoroutineScope(Dispatchers.Default))
