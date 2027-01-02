@@ -7,6 +7,7 @@ import io.github.muserooms.ask.MuseReads
 import io.github.muserooms.ask.OwnerQuestion
 import io.github.muserooms.ask.alreadyAsked
 import io.github.muserooms.base.PreviewSamples
+import io.github.muserooms.base.tried
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.contacts.Callee
 import io.github.muserooms.phone.contacts.CallerNumber
@@ -66,7 +67,7 @@ internal class CallOut(private val scope: CoroutineScope) {
 
     /** Shows the card with a made-up person, to check the screen; calls nobody. */
     suspend fun sample(samples: PreviewSamples) {
-        runCatching { ask(Callee(samples.people.first(), samples.number(1), "mobile")) }
+        tried { ask(Callee(samples.people.first(), samples.number(1), "mobile")) }
     }
 
     /** Whom Muse has to tell apart. */

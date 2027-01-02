@@ -1,5 +1,6 @@
 package io.github.muserooms.update
 
+import io.github.muserooms.base.tried
 import java.io.IOException
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -38,13 +39,13 @@ internal class AutoUpdate(private val room: Room, private val pause: suspend (Lo
         val now = room.clock()
         val held = room.elapsed() < holdUntil
         if (!held && now - lastCheck >= CHECK_EVERY_MS) {
-            if (runCatching { room.check() }.isSuccess) lastCheck = now else hold()
+            if (tried { room.check() }.isSuccess) lastCheck = now else hold()
         }
         val time = room.now()
         val today = time.toLocalDate().toString()
         if (held || !due(room.hour, time.toLocalTime(), room.doneDay, today)) return
         room.doneDay = today
-        runCatching { room.update() }.onFailure {
+        tried { room.update() }.onFailure {
             room.note("update failed: ${it.message}")
             // Not done today: once more while the hour lasts.
             if (it is IOException) {

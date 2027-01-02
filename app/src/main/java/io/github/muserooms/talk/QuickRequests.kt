@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.QuickStep
+import io.github.muserooms.base.tried
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.talk.quick.MusicOnce
@@ -70,7 +71,7 @@ internal class QuickRequests(
             withContext(Dispatchers.IO) {
                 steps.forEachIndexed { i, step ->
                     if (!runs[i]) return@forEachIndexed
-                    runCatching { runStep(step, ownerKey) }.onFailure { Log.w(TAG, "Quick step ${step.command} failed: ${it.message}") }
+                    tried { runStep(step, ownerKey) }.onFailure { Log.w(TAG, "Quick step ${step.command} failed: ${it.message}") }
                 }
             }
         }

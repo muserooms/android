@@ -3,6 +3,7 @@ package io.github.muserooms.talk
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import android.util.Log
 import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.EarconPlayer
 import io.github.muserooms.audio.LoudVoice
@@ -48,11 +49,13 @@ internal class AndroidCallDevice(private val earcons: EarconPlayer, private val 
                 "muserooms:wakeword_wakeup",
             )
             pulse?.acquire(10_000L)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("MuseRoomsCall", "the screen is not woken", e)
         }
         try {
             ctx.startActivity(AppScreen.intent(ctx).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w("MuseRoomsCall", "the app does not come to the front", e)
         }
     }
 

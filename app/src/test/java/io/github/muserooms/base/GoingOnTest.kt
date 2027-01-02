@@ -43,6 +43,22 @@ class GoingOnTest {
         assertTrue(passed is CancellationException)
     }
 
+    @Test fun whatIsTriedTellsItsFailureButStopsWithTheWorkAroundIt() = runBlocking {
+        assertEquals(3, tried { 3 }.getOrNull())
+        assertEquals("full disk", tried { error("full disk") }.exceptionOrNull()?.message)
+        assertTrue("a time limit of its own", tried { withTimeout(1) { delay(60_000) } }.isFailure)
+        var after = false
+        val job = launch { tried { delay(60_000) }; after = true }
+        delay(20)
+        job.cancelAndJoin()
+        assertTrue(!after)
+        // A download notices the stop only by its broken connection.
+        val failsLate = launch { tried { try { delay(60_000) } finally { error("no network") } }; after = true }
+        delay(20)
+        failsLate.cancelAndJoin()
+        assertTrue(!after)
+    }
+
     /** A request that runs out of time ends with the same kind of exception as a stop. */
     @Test fun aTimeLimitThatRanOutIsAFailureNotAStop() = runBlocking {
         var rounds = 0

@@ -6,6 +6,7 @@ import android.view.View
 import android.widget.TextView
 import io.github.muserooms.BuildConfig
 import io.github.muserooms.R
+import io.github.muserooms.base.tried
 import io.github.muserooms.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +84,7 @@ internal class UpdateRows(
 
     private fun onCheckButton() {
         scope.launch {
-            val r = runCatching { withContext(Dispatchers.IO) { updater.check() } }
+            val r = tried { withContext(Dispatchers.IO) { updater.check() } }
             onMessage(when {
                 r.isFailure -> activity.getString(R.string.settings_update_failed)
                 r.getOrNull() == null -> activity.getString(R.string.settings_update_none)
