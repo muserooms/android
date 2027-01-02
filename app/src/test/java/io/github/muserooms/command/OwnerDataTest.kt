@@ -151,6 +151,21 @@ class OwnerDataTest {
         assertEquals(listOf(1_000L, 10_000L), waits)
     }
 
+    /** As a widget whose files were still on their way from Muse when the owner left. */
+    @Test fun whatWasWrittenAfterThePairingWentGoesToo() {
+        val late = File(temp.root, "late")
+        var found: Boolean? = null
+        val feature = object : Feature {
+            override fun commands(scope: FeatureScope) = emptyList<Command>()
+            override fun ownerFiles(filesDir: File) = listOf(File(filesDir, "late"))
+            override suspend fun forgetOwner(context: Context) { found = late.exists() }
+        }
+        late.mkdirs(); File(late, "weather.html").writeText("<p>Sunny</p>")
+        runBlocking { OwnerData(state, notes, listOf(feature)) { }.forget(app) }
+        assertEquals("gone before the feature reads its files again", false, found)
+        assertFalse(late.exists())
+    }
+
     @Test fun killedMeanwhileItIsFinishedAtTheNextStart() = runBlocking {
         val before = OwnerData(state, notes, emptyList())
         assertFalse(before.unfinished(app))

@@ -132,6 +132,7 @@ What changed in MuseRooms, for the people who use it. The same list is under "Wh
 - Fixed Muse being told that nobody answered when you tapped Muse and began to talk while it was calling you.
 - Fixed "Hey Muse, never mind" not ending the conversation when you said it in one breath.
 - Fixed part of a longer message you typed in the Muse app showing as Muse's words in the captions.
+- When the pairing ends, something Muse was just saving, such as a widget, can no longer stay for the next owner.
 
 ## 0.5.0 - 2026-12-30
 

@@ -19,7 +19,7 @@ internal interface Feature {
     fun commands(scope: FeatureScope): List<Command>
     /** Those of its commands that work in quick actions. */
     val quickSteps: List<QuickStep> get() = emptyList()
-    /** What it keeps of the owner under [filesDir]: the store deletes it with the pairing, before [forgetOwner]. Settings of the device are not the owner's. */
+    /** What it keeps of the owner under [filesDir]: the store deletes it with the pairing, and it is deleted again right before [forgetOwner]. Settings of the device are not the owner's. */
     fun ownerFiles(filesDir: File): List<File> = emptyList()
     /** The owner is gone: deletes what was theirs. It has no default, so that nobody forgets it: say so when there is nothing. It is called again when it throws. */
     suspend fun forgetOwner(context: Context)
