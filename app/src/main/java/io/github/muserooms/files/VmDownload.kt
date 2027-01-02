@@ -19,50 +19,66 @@ internal object VmDownload {
 
     /** Writes the file to [out] and returns its size. [free]: the room on the storage. */
     suspend fun receive(max: Int, free: () -> Long, out: OutputStream, source: Source): Long {
-        var written = 0L
-        var total = -1L
-        while (total < 0 || written < total) {
-            val start = written
-            val end = start + CHUNK - 1
-            val more = source.ask("bytes=$start-$end", CHUNK * 2) { reply ->
-                val status = reply.status
-                when {
-                    status == 404 -> throw CommandFailure("not_found", "Check the file path on this VM")
-                    status == 416 && total == written -> return@ask false
-                    status != 200 && status != 206 -> throw CommandFailure("download_failed", "Download failed with HTTP $status")
-                }
-                if (status == 206) {
-                    val m = reply.range?.let { CONTENT_RANGE.matchEntire(it.trim()) }
-                        ?: throw CommandFailure("download_failed", "The VM sent an unexpected range")
-                    if (m.groupValues[1].toLong() != start) throw CommandFailure("changed", "The file changed while downloading")
-                    val size = m.groupValues[3].toLong()
-                    // A different size mid-way means the VM rewrote the file; never mix old and new bytes.
-                    if (total >= 0 && size != total) throw CommandFailure("changed", "The file changed while downloading")
-                    if (total < 0 && free() < size + FREE_MARGIN) throw CommandFailure("no_space", "The device is low on storage")
-                    total = size
-                } else if (start != 0L) {
-                    throw CommandFailure("download_failed", "The VM does not support partial downloads")
-                }
-                if (total > max) throw CommandFailure("too_large", "The file is larger than ${max / (1024 * 1024)} MiB")
-                var got = 0
-                while (true) {
-                    val chunk = reply.next() ?: break
-                    got += chunk.size
-                    if (written + chunk.size > max) throw CommandFailure("too_large", "The file is too large")
-                    // A full reply gives no size up front, so watch the room as it arrives.
-                    if (status == 200 && free() < chunk.size + FREE_MARGIN) throw CommandFailure("no_space", "The device is low on storage")
-                    out.write(chunk)
-                    written += chunk.size
-                }
-                if (status == 200) total = written
-                got > 0
-            }
+        val file = Incoming(max, free, out)
+        while (file.wantsMore) {
+            val start = file.written
+            val more = source.ask("bytes=$start-${start + CHUNK - 1}", CHUNK * 2, file::take)
             if (!more) break
         }
-        if (written == 0L) throw CommandFailure("empty", "The file is empty")
-        // An empty partial reply ends the loop early; a cut-off file must not be saved as complete.
-        if (written != total) throw CommandFailure("download_failed", "The download ended early; try again")
-        return written
+        return file.whole()
+    }
+
+    /** The file as far as it has come. */
+    private class Incoming(private val max: Int, private val free: () -> Long, private val out: OutputStream) {
+        var written = 0L
+            private set
+        /** The file's size, or null before the VM has told it. */
+        private var total: Long? = null
+
+        val wantsMore: Boolean get() = total.let { it == null || written < it }
+
+        /** Saves the part in [reply]; false when nothing more comes. */
+        suspend fun take(reply: Reply): Boolean {
+            when (reply.status) {
+                200 -> if (written != 0L) throw CommandFailure("download_failed", "The VM does not support partial downloads")
+                206 -> follow(reply.range)
+                404 -> throw CommandFailure("not_found", "Check the file path on this VM")
+                else -> throw CommandFailure("download_failed", "Download failed with HTTP ${reply.status}")
+            }
+            val before = written
+            while (true) save(reply.next() ?: break, sizeKnown = reply.status == 206)
+            if (reply.status == 200) total = written
+            return written > before
+        }
+
+        /** The size of the file, once all of it is here. */
+        fun whole(): Long {
+            if (written == 0L) throw CommandFailure("empty", "The file is empty")
+            // An empty partial reply ends the loop early; a cut-off file must not be saved as complete.
+            if (written != total) throw CommandFailure("download_failed", "The download ended early; try again")
+            return written
+        }
+
+        /** Checks that the part is the next one, of the same file as before, and that the file has room here. */
+        private fun follow(range: String?) {
+            val m = range?.let { CONTENT_RANGE.matchEntire(it.trim()) }
+                ?: throw CommandFailure("download_failed", "The VM sent an unexpected range")
+            if (m.groupValues[1].toLong() != written) throw CommandFailure("changed", "The file changed while downloading")
+            val size = m.groupValues[3].toLong()
+            // A different size mid-way means the VM rewrote the file; never mix old and new bytes.
+            if (total != null && size != total) throw CommandFailure("changed", "The file changed while downloading")
+            if (total == null && free() < size + FREE_MARGIN) throw CommandFailure("no_space", "The device is low on storage")
+            if (size > max) throw CommandFailure("too_large", "The file is larger than ${max / (1024 * 1024)} MiB")
+            total = size
+        }
+
+        private fun save(chunk: ByteArray, sizeKnown: Boolean) {
+            if (written + chunk.size > max) throw CommandFailure("too_large", "The file is too large")
+            // A full reply gives no size up front, so watch the room as it arrives.
+            if (!sizeKnown && free() < chunk.size + FREE_MARGIN) throw CommandFailure("no_space", "The device is low on storage")
+            out.write(chunk)
+            written += chunk.size
+        }
     }
 
     /** [path] as it goes into the address. */

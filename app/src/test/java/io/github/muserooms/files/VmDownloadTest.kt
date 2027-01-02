@@ -80,6 +80,7 @@ class VmDownloadTest {
     @Test fun aMissingOrEmptyFileIsSaid() {
         assertRefused("not_found") { receive { _, _ -> reply(404, null) } }
         assertRefused("download_failed") { receive { _, _ -> reply(500, null) } }
+        assertRefused("download_failed") { receive { _, range -> if (range.startsWith("bytes=0-")) part(range) else reply(416, null) } }
         assertRefused("empty") { receive { _, _ -> reply(200, null) } }
     }
 
