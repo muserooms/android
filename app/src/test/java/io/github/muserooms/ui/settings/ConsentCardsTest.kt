@@ -3,6 +3,7 @@ package io.github.muserooms.ui.settings
 import android.graphics.Bitmap
 import io.github.muserooms.FakeControls
 import io.github.muserooms.ask.OwnerPin
+import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.phone.recording.RecordAsk
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.common.MuseCards
@@ -95,6 +96,16 @@ class ConsentCardsTest {
         answerTo({ RecordAsk.set(on = true, isOn = false) { set += it } }, consents::askRecordCalls) { screen.tap("オンにする") }
         assertEquals(listOf(true), set)
         assertTrue(controls.asked.isEmpty())
+    }
+
+    @Test
+    fun `a PIN pad that a call takes away is no answer about the recording`() {
+        pin.set("1234")
+        fun code(act: () -> Unit) = runCatching {
+            answerTo({ RecordAsk.set(on = true, isOn = false) {} }, consents::askRecordCalls) { screen.tap("オンにする"); act() }
+        }.exceptionOrNull().let { (it as CommandFailure).code }
+        assertEquals("no_answer", code { pad.close() })
+        assertEquals("declined", code { screen.tap("キャンセル") })
     }
 
     @Test

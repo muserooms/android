@@ -121,7 +121,7 @@ internal class OwnerScreens(
     fun setNewPin(onSet: () -> Unit) = gate.setNewPin(onSet)
 
     /** The Back key: what lies on top goes. */
-    fun closePin() = pinPad.close()
+    fun closePin() = pinPad.cancel()
     fun closeSettings() = showSettings(false)
 
     /** The settings, the passcode pad and open questions; a question left like this counts as not answered. */

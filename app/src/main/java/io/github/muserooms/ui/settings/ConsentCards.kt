@@ -32,7 +32,7 @@ internal class ConsentCards(
             card.button(activity.getString(if (send) R.string.wake_send_yes else R.string.wake_use_yes), true) {
                 pressed = true
                 card.dialog.dismiss()
-                owner.withOwner(question, onCancel = { question.answer(null) }) { question.answer(true) }
+                owner.withOwner(question, onLeft = { question.answer(null) }) { question.answer(true) }
             })
         card.show(cancelable = false)
         onAsked()
@@ -58,7 +58,7 @@ internal class ConsentCards(
                 val question = RecordAsk.question.value
                 pressed = true
                 card.dialog.dismiss()
-                owner.withOwner(question, onCancel = { question?.let { it.answer(false) } }) {
+                owner.withOwner(question, onLeft = { byOwner -> question?.let { it.answer(if (byOwner) false else null) } }) {
                     if (question != null) question.answer(true) else phone.setRecordCalls(true)
                 }
             })

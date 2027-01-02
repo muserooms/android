@@ -33,7 +33,7 @@ class PinPadTest {
     fun done() = scope.cancel()
 
     private fun type(digits: String) = digits.forEach { screen.tap(it.toString()) }
-    private fun ask() = gate.withOwner(onCancel = { cancelled++ }) { ran++ }.also { screen.settle() }
+    private fun ask() = gate.withOwner(null, { cancelled++ }) { ran++ }.also { screen.settle() }
 
     @Test
     fun `only the right PIN lets through`() {
