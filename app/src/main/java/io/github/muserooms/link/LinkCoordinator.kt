@@ -95,10 +95,7 @@ internal class LinkCoordinator(
         synchronized(prewarmLock) {
             prewarmLauncherJob?.cancel()
             prewarmLauncherJob = null
-            prewarmedVoiceLink?.let { link ->
-                link.stopSignal.complete(Unit)
-                link.job.cancel()
-            }
+            prewarmedVoiceLink?.end()
             prewarmedVoiceLink = null
             if (clearVmCache) {
                 cachedVmTarget = null
@@ -119,8 +116,7 @@ internal class LinkCoordinator(
             ) {
                 return existing
             }
-            existing.stopSignal.complete(Unit)
-            existing.job.cancel()
+            existing.end()
             return null
         }
     }
@@ -130,75 +126,73 @@ internal class LinkCoordinator(
         val st = store() ?: return
         val pairing = st.loadPairing() ?: return
         val target = cachedTarget(pairing.pairingId) ?: return
-        if (isCallActive() && !duringCall || !isNetworkOnline()) return
+        if (!mayPrewarm(duringCall)) return
 
         synchronized(prewarmLock) {
-            val existing = prewarmedVoiceLink
-            if (existing != null &&
-                existing.target.usableBy(target.ownerKey, target.vmId, elapsedMs()) &&
-                existing.job.isActive &&
-                (elapsedMs() - existing.createdAtElapsedMs) < TARGET_MAX_AGE_MS
-            ) {
-                return
-            }
+            if (prewarmedVoiceLink?.stillServes(target) == true) return
             prewarmLauncherJob?.cancel()
             prewarmLauncherJob = scope.launch {
                 if (delayMs > 0L) pause(delayMs)
-                if (isCallActive() && !duringCall || !isNetworkOnline()) return@launch
-                val curPairing = st.loadPairing() ?: return@launch
-                val ownerKey = curPairing.pairingId
-                val curTarget = cachedTarget(ownerKey) ?: return@launch
-
-                val stopDef = CompletableDeferred<Unit>()
-                val candidate = callSession(curTarget, curPairing.nodeId, st)
-                val startedAt = elapsedMs()
-                lateinit var holder: PrewarmedVoiceLink
-                val runJob = scope.launch(start = CoroutineStart.LAZY) {
-                    val outcome = candidate.run(stopDef)
-                    var shouldRewarm = false
-                    synchronized(prewarmLock) {
-                        if (prewarmedVoiceLink === holder) {
-                            prewarmedVoiceLink = null
-                            shouldRewarm = outcome == LinkOutcome.CLOSED &&
-                                connected() &&
-                                !isCallActive() &&
-                                (elapsedMs() - startedAt) >= 15_000L
-                        }
-                    }
-                    if (shouldRewarm) {
-                        ensurePrewarmedVoiceLink(delayMs = 5_000L)
-                    }
-                }
-                holder = PrewarmedVoiceLink(
-                    target = curTarget,
-                    session = candidate,
-                    stopSignal = stopDef,
-                    job = runJob,
-                    createdAtElapsedMs = startedAt,
-                )
-                synchronized(prewarmLock) {
-                    prewarmedVoiceLink?.let { prev ->
-                        prev.stopSignal.complete(Unit)
-                        prev.job.cancel()
-                    }
-                    prewarmedVoiceLink = holder
-                }
-                runJob.start()
-                try {
-                    candidate.waitTransportReady(20_000L)
-                    Log.i("MuseRooms", "Voice Noise session prewarmed in ${elapsedMs() - startedAt}ms (vm=${curTarget.vmId})")
-                } catch (e: Exception) {
-                    synchronized(prewarmLock) {
-                        // A call may have taken ownership while this launcher was being cancelled.
-                        if (prewarmedVoiceLink === holder) {
-                            prewarmedVoiceLink = null
-                            stopDef.complete(Unit)
-                            runJob.cancel()
-                        }
-                    }
-                    if (e is CancellationException) throw e
-                }
+                if (mayPrewarm(duringCall)) prewarm(st)
             }
         }
+    }
+
+    private fun mayPrewarm(duringCall: Boolean) = (duringCall || !isCallActive()) && isNetworkOnline()
+
+    private fun PrewarmedVoiceLink.stillServes(wanted: CachedVmTarget): Boolean {
+        val now = elapsedMs()
+        return target.usableBy(wanted.ownerKey, wanted.vmId, now) && job.isActive && now - createdAtElapsedMs < TARGET_MAX_AGE_MS
+    }
+
+    /** Opens a link to the VM of whoever is paired by now, and waits until it is ready. */
+    private suspend fun prewarm(st: GadgetStateStore) {
+        val pairing = st.loadPairing() ?: return
+        val target = cachedTarget(pairing.pairingId) ?: return
+        val link = newLink(target, callSession(target, pairing.nodeId, st))
+        putInPlace(link)
+        link.job.start()
+        try {
+            link.session.waitTransportReady(20_000L)
+            Log.i("MuseRooms", "Voice Noise session prewarmed in ${elapsedMs() - link.createdAtElapsedMs}ms (vm=${target.vmId})")
+        } catch (e: Exception) {
+            synchronized(prewarmLock) {
+                // A call may have taken ownership while this launcher was being cancelled.
+                if (prewarmedVoiceLink === link) {
+                    prewarmedVoiceLink = null
+                    link.end()
+                }
+            }
+            if (e is CancellationException) throw e
+        }
+    }
+
+    /** The job runs [session] once it is started. */
+    private fun newLink(target: CachedVmTarget, session: LinkSession): PrewarmedVoiceLink {
+        val stop = CompletableDeferred<Unit>()
+        lateinit var link: PrewarmedVoiceLink
+        val job = scope.launch(start = CoroutineStart.LAZY) { ended(link, session.run(stop)) }
+        link = PrewarmedVoiceLink(target, session, stop, job, createdAtElapsedMs = elapsedMs())
+        return link
+    }
+
+    private fun putInPlace(link: PrewarmedVoiceLink) = synchronized(prewarmLock) {
+        prewarmedVoiceLink?.end()
+        prewarmedVoiceLink = link
+    }
+
+    /** The server closes links that idle: another one is made, unless this one was turned away at once. */
+    private fun ended(link: PrewarmedVoiceLink, outcome: LinkOutcome) {
+        val again = synchronized(prewarmLock) {
+            if (prewarmedVoiceLink !== link) return
+            prewarmedVoiceLink = null
+            outcome == LinkOutcome.CLOSED && connected() && !isCallActive() && elapsedMs() - link.createdAtElapsedMs >= 15_000L
+        }
+        if (again) ensurePrewarmedVoiceLink(delayMs = 5_000L)
+    }
+
+    private fun PrewarmedVoiceLink.end() {
+        stopSignal.complete(Unit)
+        job.cancel()
     }
 }
