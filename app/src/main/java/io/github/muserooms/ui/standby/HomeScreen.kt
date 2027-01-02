@@ -15,7 +15,7 @@ internal interface HomeScreen {
     /** No page and no notice keeps the widgets away. */
     val clear: Boolean
     /** The widget on the card now. */
-    val widgetShown: Widget?
+    val widgetShown: SideCard?
     /** When the owner last used the screen (elapsedRealtime). */
     var lastInteractionMs: Long
     /** What the notice pill shows, for the debug log. */

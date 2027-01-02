@@ -18,7 +18,6 @@ import io.github.muserooms.ui.common.SIDE_CARD_SHIFT_PX
 import io.github.muserooms.ui.common.WIDGET_GLASS_TINT
 import io.github.muserooms.ui.common.roundedBg
 import io.github.muserooms.ui.glass.CardGlass
-import io.github.muserooms.widget.Widget
 
 /** The widget card of the home screen with the dots of its stack: shows a page, a picture or the music card. */
 internal class WidgetCard(
@@ -42,8 +41,8 @@ internal class WidgetCard(
     }
     private val image = ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     private var web: WebView? = null
-    /** The widget on the card. */
-    var shown: Widget? = null
+    /** What is on the card. */
+    var shown: SideCard? = null
         private set
     /** The card is on the screen or coming in. */
     var up = false
@@ -72,24 +71,24 @@ internal class WidgetCard(
         view.addView(player.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
-    /** Puts [w] on the card; null leaves the old one there while the card goes away. */
-    fun put(w: Widget?) {
-        shown = w
-        if (w != null) load(w)
+    /** Puts [what] on the card; null leaves the old one there while the card goes away. */
+    fun put(what: SideCard?) {
+        shown = what
+        if (what != null) load(what)
     }
 
-    private fun load(w: Widget) {
-        val music = w.name == NOW_PLAYING_NAME
-        player.view.visibility = if (music) View.VISIBLE else View.GONE
-        if (!music) {
-            web = pages.bind(view, image, web, w)
-            return
+    private fun load(what: SideCard) {
+        player.view.visibility = if (what == SideCard.Player) View.VISIBLE else View.GONE
+        when (what) {
+            is SideCard.Page -> web = pages.bind(view, image, web, what.widget)
+            SideCard.Player -> {
+                // Put away the page or picture the card showed before.
+                web?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
+                image.tag = null
+                image.setImageDrawable(null)
+                player.bind()
+            }
         }
-        // Drawn natively: put away the page or picture the card showed before.
-        web?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
-        image.tag = null
-        image.setImageDrawable(null)
-        player.bind()
     }
 
     /** The page is of no use any more. True when it was this card's: [reload] it after a moment. */
@@ -100,7 +99,7 @@ internal class WidgetCard(
     }
 
     fun reload() {
-        if (web == null) shown?.takeIf { it.html }?.let(::load)
+        if (web == null) (shown as? SideCard.Page)?.takeIf { it.widget.html }?.let(::load)
     }
 
     fun destroy() {
@@ -181,7 +180,7 @@ internal class WidgetCard(
     }
 
     /** Small dots beside the card, one per widget on its side ([list]), when there is more than one. */
-    fun updateDots(due: Widget?, list: List<Widget>) {
+    fun updateDots(due: SideCard?, list: List<SideCard>) {
         if (list.size < 2) { dots.visibility = View.GONE; return }
         val lp = view.layoutParams as FrameLayout.LayoutParams
         (dots.layoutParams as FrameLayout.LayoutParams).apply {

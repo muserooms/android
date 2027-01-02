@@ -16,8 +16,8 @@ import io.github.muserooms.ui.common.Fades
 import io.github.muserooms.ui.common.WIDGET_GLASS_TINT
 import io.github.muserooms.ui.glass.CardGlass
 import io.github.muserooms.ui.standby.MusicFront
-import io.github.muserooms.ui.standby.NOW_PLAYING_NAME
 import io.github.muserooms.ui.standby.NowPlayingCard
+import io.github.muserooms.ui.standby.SideCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetInCall
 import io.github.muserooms.ui.standby.WidgetPages
@@ -29,8 +29,8 @@ private const val CALL_MUSIC_CARD_MS = 8_000L
 private const val CALL_MUSIC_TOUCHED_MS = 20_000L
 
 /** The widget due beside a conversation: the [music] card if asked for, else the one [shown] by name, unless it was [dismissed]. */
-internal fun widgetInCall(inCall: Boolean, music: Widget?, shown: String?, all: List<Widget>, dismissed: String?): Widget? =
-    (music ?: if (!inCall || shown == null) null else all.firstOrNull { it.name == shown })
+internal fun widgetInCall(inCall: Boolean, music: SideCard?, shown: String?, all: List<Widget>, dismissed: String?): SideCard? =
+    (music ?: if (!inCall || shown == null) null else all.firstOrNull { it.name == shown }?.let(SideCard::Page))
         ?.takeIf { it.name != dismissed }
 
 /**
@@ -56,7 +56,7 @@ internal class CallWidget(
         visibility = View.GONE
         setBackgroundColor(0x80000000.toInt())
     }
-    var shown: Widget? = null
+    var shown: SideCard? = null
         private set
     /** The widget the owner tapped away in this call; it stays away until it is asked for again or the call ends. */
     private var dismissed: String? = null
@@ -66,7 +66,7 @@ internal class CallWidget(
     private val musicAway = Runnable { putPlayerAway() }
 
     /** The player is what shows beside the conversation. */
-    override val playerShown get() = shown?.name == NOW_PLAYING_NAME
+    override val playerShown get() = shown == SideCard.Player
 
     // A page takes no touches: a tap anywhere on it closes it for the rest of the call. The player's
     // buttons work as on the home screen; a tap beside them closes it, but not one in their row,
@@ -120,7 +120,7 @@ internal class CallWidget(
     override fun letGo(gone: WebView): Boolean = (gone === web).also { if (it) web = null }
 
     override fun reload() {
-        if (web == null) shown?.takeIf { it.html }?.let { web = pages.bind(view, image, null, it) }
+        if (web == null) (shown as? SideCard.Page)?.widget?.takeIf { it.html }?.let { web = pages.bind(view, image, null, it) }
     }
 
     fun destroy() {
@@ -139,13 +139,13 @@ internal class CallWidget(
         if (asked?.asked == true && asked.name == dismissed) dismissed = null
         val player = if (inCall && musicAsked && !music.hidden) music.entry(front = false) else null
         val due = widgetInCall(inCall, player, asked?.name, widgets.widgets.value, dismissed)
-        if (due?.name == shown?.name && due?.stamp == shown?.stamp) return
+        if (if (due == null) shown == null else due.same(shown)) return
         if ((due != null) != (shown != null)) dimRoom(due != null)
         shown = due
         if (due != null) bring(due) else takeAway()
     }
 
-    private fun bring(due: Widget) {
+    private fun bring(due: SideCard) {
         // Where and how big it is on standby, so it neither moves nor reflows as a call opens.
         val box = geo.widgetBox(due.full)
         view.layoutParams = (view.layoutParams as FrameLayout.LayoutParams).apply {
@@ -153,18 +153,21 @@ internal class CallWidget(
             leftMargin = box.x
             topMargin = box.y
         }
-        if (due.name == NOW_PLAYING_NAME) {
-            // The same card as on standby, moved into the call's slot while it shows there.
-            web?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
-            image.setImageDrawable(null)
-            movePlayer(view)
-            nowPlaying.bind()
-        } else {
-            movePlayer(standbyCard.view)
-            web = pages.bind(view, image, web, due)
+        when (due) {
+            is SideCard.Page -> {
+                movePlayer(standbyCard.view)
+                web = pages.bind(view, image, web, due.widget)
+            }
+            SideCard.Player -> {
+                // The same card as on standby, moved into the call's slot while it shows there.
+                web?.let { it.loadUrl("about:blank"); it.visibility = View.GONE }
+                image.setImageDrawable(null)
+                movePlayer(view)
+                nowPlaying.bind()
+            }
         }
         slide(true, box.x + box.w)
-        if (due.name == NOW_PLAYING_NAME) scheduleMusicAway()
+        if (due == SideCard.Player) scheduleMusicAway()
     }
 
     private fun takeAway() {
@@ -182,7 +185,7 @@ internal class CallWidget(
     private fun dismiss() {
         val w = shown ?: return
         dismissed = w.name
-        if (w.name == NOW_PLAYING_NAME) music.endCallTime()
+        if (w == SideCard.Player) music.endCallTime()
         if (widgets.shown.value?.name == w.name) widgets.hideShown()
         update(true)
     }
@@ -228,7 +231,7 @@ internal class CallWidget(
         if (card.parent === parent) return
         (card.parent as? ViewGroup)?.removeView(card)
         parent.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        card.visibility = if (parent === view || standbyCard.shown?.name == NOW_PLAYING_NAME) View.VISIBLE else View.GONE
+        card.visibility = if (parent === view || standbyCard.shown == SideCard.Player) View.VISIBLE else View.GONE
     }
 
     companion object {

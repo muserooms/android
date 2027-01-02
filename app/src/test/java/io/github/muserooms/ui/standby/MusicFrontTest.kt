@@ -41,7 +41,7 @@ class MusicFrontTest {
         override var ringShown = false
         override var talkLook = false
         override val clear = true
-        override var widgetShown: Widget? = null
+        override var widgetShown: SideCard? = null
         override var lastInteractionMs = 0L
         override val pillTrace = ""
         var renders = 0
@@ -61,7 +61,7 @@ class MusicFrontTest {
         override fun bind() = Unit
     }
     private val scope = CoroutineScope(Job() + kotlinx.coroutines.Dispatchers.Unconfined)
-    private val music = MusicFront(source, widgets, home, look, page, File("cache"), scope) { now }
+    private val music = MusicFront(source, widgets, home, look, page, scope) { now }
 
     @After fun stop() = scope.cancel()
 
@@ -81,7 +81,7 @@ class MusicFrontTest {
         assertEquals(HomeLook.Place.USUAL, look.place)
         assertNull(look.pick)
         assertFalse(home.talkLook)
-        assertEquals(NOW_PLAYING_NAME, music.entry()?.name)
+        assertEquals(SideCard.Player, music.entry())
         home.widgetShown = music.entry()
         waitOver()
         assertNull(music.entry())

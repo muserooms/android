@@ -21,9 +21,9 @@ import io.github.muserooms.ui.standby.MuseWidgets
 import io.github.muserooms.ui.standby.MusicFront
 import io.github.muserooms.ui.standby.MusicSource
 import io.github.muserooms.ui.standby.NowPlayingCard
+import io.github.muserooms.ui.standby.SideCard
 import io.github.muserooms.ui.standby.WidgetCard
 import io.github.muserooms.ui.standby.WidgetPages
-import io.github.muserooms.widget.Widget
 import io.github.muserooms.widget.WidgetControls
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +60,7 @@ class CallWidgetViewTest {
         override val ringShown = false
         override val talkLook = false
         override val clear = true
-        override val widgetShown: Widget? = null
+        override val widgetShown: SideCard? = null
         override var lastInteractionMs = 0L
         override val pillTrace = ""
         override fun leaveTalkLook() = Unit
@@ -86,7 +86,7 @@ class CallWidgetViewTest {
     private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), song, scope, { 0L }) {}
     private val pages = WidgetPages(screen.activity, scope, 448, {}, {})
     private val standby = WidgetCard(screen.activity, noGlass, pages, player, {}, {}, {}).also { screen.show(it.view) }
-    private val music = MusicFront(song, MuseWidgets(widgets, NoticeControls()), home, HomeLook(), player, File("cache"), scope) { 0L }
+    private val music = MusicFront(song, MuseWidgets(widgets, NoticeControls()), home, HomeLook(), player, scope) { 0L }
     private val call = CallWidget(screen.activity, screen.geo, noGlass, Fades(), pages, standby, player, music, widgets, { inCall }, { dimmed++ })
         .also { screen.show(it.scrim); screen.show(it.view) }
 

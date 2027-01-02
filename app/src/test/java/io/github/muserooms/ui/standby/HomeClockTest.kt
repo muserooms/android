@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowChoreographer
 class HomeClockTest {
     private val screen = OnScreen()
     private val host = object : ClockHost {
-        override var widget: Widget? = null
+        override var widget: SideCard? = null
         override var widgetUp = false
         override var dragging = false
         override var talkLook = false
@@ -56,7 +56,7 @@ class HomeClockTest {
     private fun pass(ms: Long) = repeat((ms / 15).toInt()) { screen.pass(15) }
 
     private fun widget(right: Boolean, full: Boolean = false) =
-        Widget("memo", File("memo"), html = true, from = null, to = null, stamp = 0, right = right, full = full)
+        SideCard.Page(Widget("memo", File("memo"), html = true, from = null, to = null, stamp = 0, right = right, full = full))
 
     @Test
     fun `the time is at the left with the date under it`() {

@@ -34,7 +34,7 @@ private val TIME_FMT = DateTimeFormatter.ofPattern("HH:mm")
 /** What the clock makes room for on the home screen. */
 internal interface ClockHost {
     /** The widget on the card, or null. */
-    val widget: Widget?
+    val widget: SideCard?
     /** The card is on the screen or coming in. */
     val widgetUp: Boolean
     /** The owner drags the scene. */
