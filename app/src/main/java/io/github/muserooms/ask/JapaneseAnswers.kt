@@ -19,6 +19,10 @@ internal object JapaneseAnswers {
         "ヘイミューズ", "あ", "じゃあ", "まあ", "もちろん", "今回", "一度", "のみ", "だけ", "は", "も", "で", "なら", "ね", "よ", "です", "します", "する",
         "して", "ください",
     )
+    /** What may stand around a no, besides those. */
+    val aroundNo = listOf(
+        "許可", "て", "だ", "る", "ります", "お断り", "おく", "おきます", "とく", "いえ", "それ", "これ", "今", "やっぱり", "絶対", "ミューズ", "通知", "連絡先", "録音",
+    )
 
     // Whether to talk with Muse, who calls.
     /** They hold a "ない", but say yes. */

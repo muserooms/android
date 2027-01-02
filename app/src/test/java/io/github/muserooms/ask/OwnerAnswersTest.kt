@@ -22,7 +22,9 @@ class OwnerAnswersTest {
     }
 
     @Test fun noWinsOverYesWords() {
-        for (said in listOf("拒否", "だめ", "いいえ", "ううん", "許可しない", "今後は読まないで", "やめて", "No", "Deny")) {
+        for (said in listOf("拒否", "だめ", "いいえ", "ううん", "許可しない", "今後は読まないで", "やめて", "No", "Deny",
+            "いや", "いやです", "今回はやめておく", "それは見ないで", "通知は読まないでください", "結構です", "断る", "お断りします", "だめだよ", "No, thanks",
+            "Don't allow it", "ヘイミューズ、やめて")) {
             assertEquals(said, Answer.DENY, answer(said))
         }
     }
@@ -37,6 +39,12 @@ class OwnerAnswersTest {
     @Test fun wordsOfAnAnswerInOtherTalkAreNoAnswer() {
         for (said in listOf("これから出かけるね", "いつも通りだよ", "ずっと雨だね", "I always forget", "Tokyoの天気", "book a table",
             "はい、それで明日の天気は？", "もういいよ", "いつも", "always")) {
+            assertNull(said, answer(said))
+        }
+    }
+
+    @Test fun wordsOfANoInOtherTalkAreNoAnswer() {
+        for (said in listOf("結構いいね", "いや、もっと大きくして", "背景は白やめて", "結構いいよ", "いや、昨日の話だけど", "I don't like the color", "それ嫌いじゃない")) {
             assertNull(said, answer(said))
         }
     }
