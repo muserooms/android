@@ -70,6 +70,28 @@ class SceneGlTest {
         assertFalse(scene.failed)
     }
 
+    /** A view's texture, and the size its next picture will have. */
+    private class ViewTexture : SurfaceTexture(0) {
+        @Volatile var size = 0 to 0
+        override fun setDefaultBufferSize(width: Int, height: Int) { size = width to height }
+    }
+
+    @Test
+    fun `a view that takes its own size when it comes back gets the right one with the next frame`() {
+        val room = ViewTexture()
+        val card = ViewTexture()
+        scene.showOn(room)
+        scene.setVideoSize(1440, 480)
+        scene.setPanes(listOf(SceneGl.Pane(card, 75, 50, ScenePart(0f, 0f, 0.5f, 0.5f))))
+        frame(); drawn()
+        // Android does this, and tells nobody, when the app was behind another one.
+        room.setDefaultBufferSize(960, 480)
+        card.setDefaultBufferSize(150, 100)
+        frame(); drawn()
+        assertEquals(1440 to 480, room.size)
+        assertEquals(75 to 50, card.size)
+    }
+
     @Test
     fun `after its end there is no place for a video, and nothing waits for it`() {
         scene.release()

@@ -35,7 +35,7 @@ internal class SceneGl(private val ready: () -> Unit) {
     private val gl = Handler(thread.looper)
 
     // The rest belongs to the GL thread.
-    private class Output(val surface: EGLSurface, val w: Int, val h: Int)
+    private class Output(val texture: SurfaceTexture, val surface: EGLSurface, val w: Int, val h: Int)
 
     private lateinit var egl: Egl
     private lateinit var video: Shader
@@ -179,12 +179,21 @@ internal class SceneGl(private val ready: () -> Unit) {
         if (videoW <= 0 || videoH <= 0) return
         roomOutput?.let { egl.drop(it.surface) }
         texture.setDefaultBufferSize(videoW, videoH)
-        roomOutput = egl.surface(texture)?.let { Output(it, videoW, videoH) }
+        roomOutput = egl.surface(texture)?.let { Output(texture, it, videoW, videoH) }
+    }
+
+    /**
+     * What is drawn next goes to [to]. Its size is said each time: a view sets its own, and tells nobody, when the app
+     * comes back from behind another one.
+     */
+    private fun begin(to: Output): Boolean {
+        to.texture.setDefaultBufferSize(to.w, to.h)
+        return egl.use(to.surface)
     }
 
     private fun drawRoom() {
         val to = roomOutput ?: return
-        if (!hasFrame || !egl.use(to.surface)) return
+        if (!hasFrame || !begin(to)) return
         video.draw(videoTexture, to.w, to.h, videoMatrix)
         egl.show(to.surface)
     }
@@ -193,7 +202,7 @@ internal class SceneGl(private val ready: () -> Unit) {
         if (panes.isEmpty() || !freshen()) return
         for (pane in panes) {
             val to = output(pane) ?: continue
-            if (!egl.use(to.surface)) continue
+            if (!begin(to)) continue
             paneShader.draw(blur.texture, to.w, to.h, pane.part.matrix())
             egl.show(to.surface)
         }
@@ -216,7 +225,7 @@ internal class SceneGl(private val ready: () -> Unit) {
         if (now != null && now.w == pane.w && now.h == pane.h) return now
         now?.let { egl.drop(it.surface) }
         pane.texture.setDefaultBufferSize(pane.w, pane.h)
-        val made = egl.surface(pane.texture)?.let { Output(it, pane.w, pane.h) }
+        val made = egl.surface(pane.texture)?.let { Output(pane.texture, it, pane.w, pane.h) }
         if (made == null) outputs.remove(pane.texture) else outputs[pane.texture] = made
         return made
     }
