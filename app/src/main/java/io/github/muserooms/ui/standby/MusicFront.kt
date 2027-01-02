@@ -71,7 +71,7 @@ internal class MusicFront(
         if (home.widgetShown != null || hidden) return ""
         val now = clock()
         // The card is due: no track on the line meanwhile, even in a gap between its updates.
-        if (now < frontUntil && !look.centre) return ""
+        if (now < frontUntil && look.place != HomeLook.Place.CENTRE) return ""
         val s = music.state
         if (!MusicModel.playingNow(s, now)) return ""
         val title = s.title?.trim().orEmpty().ifEmpty { return "" }
@@ -82,7 +82,7 @@ internal class MusicFront(
     fun bring(ms: Long = MusicModel.CARD_FRONT_MS) {
         frontUntil = clock() + ms
         fromCall = false
-        look.centre = false; look.side = null; look.pick = null
+        look.turnAnew(HomeLook.Place.USUAL)
         if (home.talkLook) home.leaveTalkLook()
         home.removeCallbacks(away)
         home.postDelayed(away, ms + 50)
@@ -109,7 +109,7 @@ internal class MusicFront(
             return
         }
         page.queueShown = false
-        look.centre = true
+        look.turn(HomeLook.Place.CENTRE)
         home.lastInteractionMs = now
         home.updateWidget()
     }
@@ -139,7 +139,7 @@ internal class MusicFront(
         endCallTime()
         if (home.callEngaged) home.putPlayerAwayInCall()
         else if (home.widgetShown?.name == NOW_PLAYING_NAME) {
-            look.pick = null; page.queueShown = false; look.centre = true; home.lastInteractionMs = at
+            look.turnAnew(HomeLook.Place.CENTRE); page.queueShown = false; home.lastInteractionMs = at
         }
         home.updateWidget()
     }
@@ -152,7 +152,7 @@ internal class MusicFront(
         val newTrack = playing && wasPlaying && track != null && lastTrack != null && track != lastTrack
         hold.onMusic(playing)
         if ((playing && !wasPlaying || newTrack) && !hidden) {
-            look.pick = null; page.queueShown = false
+            look.unflip(); page.queueShown = false
             // Started from the phone too: the card comes forward over a centre look left by a voice pause,
             // for a while; then the scene comes back to the centre.
             if (!home.callEngaged && music.voicePaused.not()) bring()
@@ -189,11 +189,9 @@ internal class MusicFront(
     /** Muse paused the music: the card goes and the scene comes back to the centre. */
     fun onVoicePaused(paused: Boolean) {
         if (paused && home.widgetShown?.name == NOW_PLAYING_NAME) {
-            look.pick = null
-            look.side = null
             if (home.talkLook) home.leaveTalkLook()
             // The centre, not the next widget in line, for a while (as after a drag there).
-            look.centre = true
+            look.turnAnew(HomeLook.Place.CENTRE)
             home.lastInteractionMs = clock()
         }
         home.updateWidget()
@@ -203,7 +201,7 @@ internal class MusicFront(
     fun onAsked(at: Long) {
         if (at == 0L) return
         hold.release()
-        look.pick = null
+        look.unflip()
         page.queueShown = false
         // A look the owner chose earlier (centre, the talk card) gives way to the card,
         // and so does a left widget shown by name before: the music was asked for last.

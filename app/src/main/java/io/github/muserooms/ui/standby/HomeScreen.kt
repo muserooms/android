@@ -40,13 +40,3 @@ internal interface HomeChrome {
 
 /** How long a side the owner tapped stays in view untouched. */
 internal const val SIDE_LOOK_MS = 60_000L
-
-/** What was chosen to look at on the home screen, over what would show by itself. */
-internal class HomeLook {
-    /** The side the owner tapped to look at (true: right), or null for the usual view. */
-    var side: Boolean? = null
-    /** The owner dragged Muse back to the centre: no widget, even one scheduled now, for a while. */
-    var centre = false
-    /** The widget picked by flipping the stack, until the owner leaves it for a while. */
-    var pick: String? = null
-}

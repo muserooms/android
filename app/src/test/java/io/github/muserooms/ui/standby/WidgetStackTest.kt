@@ -30,15 +30,15 @@ class WidgetStackTest {
         memo = widget("memo")
         assertNull(base(home = false))
         assertNull(base(aside = true))
-        look.centre = true
+        look.turn(HomeLook.Place.CENTRE)
         assertNull(base())
     }
 
     @Test fun `a side that was tapped shows its own widget`() {
         widgets.all = listOf(widget("weather"), widget("news", right = true))
-        look.side = true
+        look.turn(HomeLook.Place.RIGHT)
         assertEquals("news", base())
-        look.side = false
+        look.turn(HomeLook.Place.LEFT)
         assertEquals("weather", base())
         musicThere = widget("music")
         assertEquals("music", base())

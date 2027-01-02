@@ -14,9 +14,9 @@ internal class WidgetStack(
     /** The widget for this [look], before the owner's pick in the stack. */
     fun base(look: HomeLook, home: Boolean, cardAside: Boolean, nowMs: Long, now: LocalTime): Widget? = when {
         !home -> null
-        look.centre || cardAside -> null
-        look.side == true -> widgets.forSide(true, nowMs, now)
-        look.side == false -> left(nowMs, now)
+        look.place == HomeLook.Place.CENTRE || cardAside -> null
+        look.place == HomeLook.Place.RIGHT -> widgets.forSide(true, nowMs, now)
+        look.place == HomeLook.Place.LEFT -> left(nowMs, now)
         // What was asked for last comes first: a widget shown by name, then the music.
         else -> asked(nowMs, now) ?: music(true) ?: widgets.current(nowMs, now) ?: memo()
     }
