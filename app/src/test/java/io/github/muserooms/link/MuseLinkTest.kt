@@ -13,6 +13,7 @@ import io.github.muserooms.muse.protocol.ServicePolicy
 import io.github.muserooms.muse.protocol.WaitReason
 import io.github.muserooms.service.MuseRoomsRuntime
 import io.github.muserooms.service.ServiceEventsTest
+import io.github.muserooms.state.ChatTargets
 import io.github.muserooms.state.MuseRoomsUiState
 import io.github.muserooms.state.Problem
 import kotlinx.coroutines.CoroutineScope
@@ -310,6 +311,18 @@ class MuseLinkTest {
         assertEquals("", state.value.transcriptText)
         assertEquals("Note of owner", state.value.pinnedNotice)
         assertEquals("owner", state.value.pairedOwnerKey)
+    }
+
+    /** Pairing again gives a new key for the same owner and Muse: the chats made here are still theirs. */
+    @Test fun theChatsOfTheLastPairingWithThisMuseAreThereAgain() {
+        val chats = runBlocking { ChatTargets().create("Cooking", true, "vm") { _, _ -> } }
+        chats.save(temp.root, "last-pairing")
+        state.value = state.value.copy(pairedOwnerKey = "last-pairing", chats = ChatTargets())
+        register(link, OpenSession())
+        assertEquals(chats, state.value.chats)
+        // And stay when it only connects again.
+        register(link, OpenSession(), seq = 2)
+        assertEquals(chats, state.value.chats)
     }
 
     @Test fun aConnectionThatDoesNotTellTheNameKeepsTheOneKnown() {
