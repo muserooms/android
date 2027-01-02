@@ -1,6 +1,7 @@
 package io.github.muserooms.ui.settings
 
 import android.graphics.Bitmap
+import android.view.View
 import io.github.muserooms.FakeControls
 import io.github.muserooms.ask.OwnerPin
 import io.github.muserooms.muse.protocol.CommandFailure
@@ -88,6 +89,17 @@ class ConsentCardsTest {
         assertFalse("record true" in controls.asked)
         screen.tap("オンにする")
         assertTrue("record true" in controls.asked)
+    }
+
+    /** Two quick taps: the card is still there for the second. */
+    @Test
+    fun `only the first press counts`() {
+        consents.askRecordCalls()
+        screen.settle()
+        val button = generateSequence(screen.named("オンにする")) { it.parent as? View }.first { it.isClickable }
+        repeat(2) { button.performClick() }
+        screen.settle()
+        assertEquals(listOf("record true"), controls.asked)
     }
 
     @Test

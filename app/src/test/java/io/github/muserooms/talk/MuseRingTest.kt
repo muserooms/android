@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.*
@@ -65,7 +66,10 @@ class MuseRingTest {
 
     @After fun clean() = scope.cancel()
 
-    private fun ringAndAnswer(speak: suspend (() -> Boolean) -> Unit = {}) = runBlocking { owner = this; ring.call("topic", speak).getString("answer") }
+    private fun ringAndAnswer(speak: suspend (() -> Boolean) -> Unit = {}) = rung(speak).getString("answer")
+
+    /** A ring that never ends fails here, and does not hold up the other tests. */
+    private fun rung(speak: suspend (() -> Boolean) -> Unit = {}) = runBlocking { owner = this; withTimeout(30_000) { ring.call("topic", speak) } }
 
     @Test fun aYesGoesOnInTheSameCall() {
         onListening = { ring.answered(true, calls.gen) }
@@ -89,6 +93,17 @@ class MuseRingTest {
         assertEquals(List(3) { "muse_call_unclear" }, hangUps)
     }
 
+    /** The call that heard them is closing: an answer taken from it would open a conversation that is over. */
+    @Test fun wordsAfterAnUnclearAnswerInTheSameCallAreNoAnswer() {
+        onListening = {
+            val heard = calls.gen
+            if (starts.size == 1) { ring.answered(null, heard); ring.answered(true, heard) } else ring.answered(false, heard)
+        }
+        assertEquals("declined", ringAndAnswer())
+        assertEquals(2, starts.size)
+        assertEquals(listOf("muse_call_unclear", "muse_call_declined"), hangUps)
+    }
+
     @Test fun theButtonClosesTheListeningCallAndMuseSpeaksFirst() {
         onListening = { if (starts.last() == "answering") ring.accept() }
         assertEquals("accepted", ringAndAnswer())
@@ -100,7 +115,7 @@ class MuseRingTest {
     @Test fun aConversationThatCannotOpenIsNotToldAsAccepted() {
         room.closed = true
         onListening = { ring.accept() }
-        val told = runBlocking { owner = this; ring.call("topic") {} }
+        val told = rung {}
         assertEquals("no_answer", told.getString("answer"))
         assertTrue(told.getString("note"), "could not open" in told.getString("note"))
         assertTrue(starts.count { it == "greeting" } > 1)
@@ -120,7 +135,7 @@ class MuseRingTest {
 
     /** Muse would take them for not there, and write to them while they talk to her. */
     @Test fun theOwnersOwnConversationIsNotToldAsNoAnswer() {
-        val told = runBlocking { owner = this; ring.call("topic") { ring.takenByOwner() } }
+        val told = rung { ring.takenByOwner() }
         assertEquals("accepted", told.getString("answer"))
         assertTrue(told.getString("note"), "on their own" in told.getString("note"))
         assertTrue("no second microphone", starts.isEmpty())

@@ -226,6 +226,29 @@ class StandbyScreenTest {
         host.lastUsedMs = SystemClock.elapsedRealtime() - SIDE_LOOK_MS - 1
         standby.updateWidget(); screen.pass(1_000)
         assertEquals("a minute untouched ends it", null, standby.side)
+        host.lastUsedMs = SystemClock.elapsedRealtime()
+        standby.lookAt(false); screen.pass(1_000)
+        fling(200f, 40f)
+        assertEquals(second, standby.widget?.name)
+        host.lastUsedMs = SystemClock.elapsedRealtime() - SIDE_LOOK_MS - 1
+        standby.updateWidget(); screen.pass(1_000)
+        host.lastUsedMs = SystemClock.elapsedRealtime()
+        standby.lookAt(false); screen.pass(1_000)
+        assertEquals("the next look begins with the first", first, standby.widget?.name)
+    }
+
+    /** Only a minute without a touch, or something new to show, ends it. */
+    @Test
+    fun `Muse chosen in the middle stays there, with no widget beside`() {
+        widgets(disk.root)
+        widgets.showFor("weather", 600)
+        host.lastUsedMs = SystemClock.elapsedRealtime()
+        standby.updateWidget(); screen.pass(1_000)
+        assertEquals("weather", standby.widget?.name)
+        standby.lookAtTalk(false); screen.pass(1_000)
+        assertFalse(standby.card.up)
+        standby.lookAt(null); screen.pass(1_000)
+        assertFalse(standby.card.up)
     }
 
     @Test

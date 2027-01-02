@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
 import io.github.muserooms.music.FakePlayer
+import io.github.muserooms.music.MusicState
 import io.github.muserooms.screen.Box
 import io.github.muserooms.ui.OnScreen
 import io.github.muserooms.ui.glass.CardGlass
@@ -35,7 +36,8 @@ class WidgetCardTest {
         override fun frost(card: FrameLayout, radius: Float, tint: Int) = card
         override fun forget(card: FrameLayout) = Unit
     }
-    private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), PlayerMusic(FakePlayer(phone = false)), scope, { 0L }) {}
+    private val phone = FakePlayer(phone = false)
+    private val player = NowPlayingCard(screen.activity, Box(0, 0, 448, 280), PlayerMusic(phone), scope, { 0L }) {}
     private val card = WidgetCard(screen.activity, noGlass, WidgetPages(screen.activity, scope, 448, {}, {}), player, { taps += it }, { flips += it }, { moves++ })
         .also { c ->
             screen.root.addView(c.view, FrameLayout.LayoutParams(448, 280).apply { leftMargin = 22; topMargin = 178 })
@@ -119,7 +121,9 @@ class WidgetCardTest {
     @Test
     fun `the music card takes the page's place`() {
         shows(widget("memo"))
+        phone.state.value = MusicState(session = true, phoneConnected = true, playback = "playing", title = "Song", artist = "Singer")
         card.put(SideCard.Player)
+        assertTrue("with the track of now: ${screen.texts()}", "Song" in screen.texts())
         assertEquals(View.VISIBLE to View.GONE, player.view.visibility to web!!.visibility)
         card.put(widget("memo"))
         assertEquals(View.GONE to View.VISIBLE, player.view.visibility to web!!.visibility)
