@@ -272,6 +272,7 @@ All notable changes to this fork are recorded here. The format follows
 - When a phone call or the rest of the screen takes a question of Muse's away, Muse is told at once that nobody answered (`CardAnswer`), not after 40 seconds.
 - When the pairing ends, something Muse was just saving, such as a widget, can no longer stay for the next owner.
 - The room is no longer stretched and off to one side after another app or the Android settings were on the screen.
+- Android's web engine is loaded with the first web page or widget, not at the start of the app. Until then it takes no memory; the first page after a start appears a little later.
 
 ## [0.5.0] - 2026-12-30
 

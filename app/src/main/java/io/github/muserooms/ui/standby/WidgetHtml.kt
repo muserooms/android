@@ -1,10 +1,8 @@
 package io.github.muserooms.ui.standby
 
+import io.github.muserooms.ui.common.WIDGET_DOMAIN
 import io.github.muserooms.widget.WidgetHosts
 import java.io.File
-
-/** Widget pages live under this made-up domain, one host per widget; it never reaches the network. */
-internal const val WIDGET_DOMAIN = "widget.local"
 
 /**
  * Removes WebRTC from a widget page before its code runs, and from every frame it makes:

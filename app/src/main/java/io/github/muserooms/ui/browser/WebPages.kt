@@ -21,6 +21,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import io.github.muserooms.browser.WebAddress
+import io.github.muserooms.ui.common.WebViews
 import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -53,6 +54,8 @@ internal class WebPages(private val context: Context, private val place: FrameLa
     private var loading = false
     /** Scripts that wait for their answer: a page that crashed never gives one. */
     private val asked = ArrayList<(String?) -> Unit>()
+    /** There was a page since the last [free], also one that crashed. */
+    private var used = false
     private var crashedAt = Long.MIN_VALUE / 2
 
     val isEmpty get() = stack.isEmpty()
@@ -109,11 +112,15 @@ internal class WebPages(private val context: Context, private val place: FrameLa
     fun dropQuestions() = questions.values.toList().forEach { it() }
 
     fun free() {
+        // Without a page there is nothing to keep, and asking would load the web engine.
+        if (!used) return
+        used = false
         while (stack.isNotEmpty()) pop()
         CookieManager.getInstance().flush()
     }
 
     private fun push(view: WebView) {
+        used = true
         stack.add(view)
         place.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
@@ -170,7 +177,7 @@ internal class WebPages(private val context: Context, private val place: FrameLa
         return true
     }
 
-    private fun newWebView(): WebView = WebView(context).apply {
+    private fun newWebView(): WebView = WebViews.make(context).apply {
         setBackgroundColor(Color.WHITE)
         settings.apply {
             javaScriptEnabled = true

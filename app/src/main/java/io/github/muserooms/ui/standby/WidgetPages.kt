@@ -13,6 +13,9 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
 import io.github.muserooms.files.Pictures
+import io.github.muserooms.ui.common.WIDGET_DOMAIN
+import io.github.muserooms.ui.common.WebViews
+import io.github.muserooms.ui.common.blockedResponse
 import io.github.muserooms.widget.Widget
 import io.github.muserooms.widget.WidgetHosts
 import java.io.File
@@ -61,7 +64,7 @@ internal class WidgetPages(
     }
 
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private fun newPage() = WebView(context).also { v ->
+    private fun newPage() = WebViews.make(context).also { v ->
         v.setBackgroundColor(Color.TRANSPARENT)
         v.isVerticalScrollBarEnabled = false
         v.isHorizontalScrollBarEnabled = false
@@ -150,22 +153,4 @@ internal class WidgetPages(
         return WebResourceResponse(mime, if (text) "utf-8" else null, 200, "OK",
             mapOf("Cache-Control" to "no-store", "Content-Security-Policy" to WidgetHosts.csp(allowed)), body)
     }
-}
-
-private fun blockedResponse() =
-    WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null, java.io.ByteArrayInputStream(ByteArray(0)))
-
-/**
- * Service workers' requests skip the WebViews' request hooks. A widget or room page could
- * register one to reach any host, so their scripts are refused for the made-up local hosts.
- * muse.ai's own workers are left alone.
- */
-internal fun blockLocalServiceWorkers() = runCatching {
-    android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(object : android.webkit.ServiceWorkerClient() {
-        override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? {
-            val host = request.url.host.orEmpty()
-            val local = host == WIDGET_DOMAIN || host.endsWith(".$WIDGET_DOMAIN") || host == "room.local"
-            return if (local) blockedResponse() else null
-        }
-    })
 }
