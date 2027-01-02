@@ -3,6 +3,7 @@ package io.github.muserooms.link
 import io.github.muserooms.FakePrefs
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.GadgetService
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.LinkSession
@@ -67,7 +68,7 @@ class PairingTest {
         override fun mainChatNames() = emptySet<String>()
         override fun savedPinned(ownerKey: String) = notes.saved(ownerKey)
         override fun connected(session: LinkSession, ownerKey: String) = Unit
-        override fun unpaired(hangupReason: String, message: String) = Unit
+        override fun unpaired(hangupReason: EndReason, message: String) = Unit
     }
     private val links = LinkCoordinator(scope, { store }, { true }, { false }, { false }, MuseRoomsRuntime::buildDeviceDescription)
     private val endCalls = EndCallSender(scope, state, { store }, { null }, WakeCallGuard(), texts, {})
@@ -85,7 +86,7 @@ class PairingTest {
         object : Pairing.Room {
             override val talkingOwner get() = if (calls.active) calls.ownerKey else null
             override fun closeSoundPlayer() { steps += "sound off" }
-            override fun hangUp(reason: String) { steps += "end talk: $reason" }
+            override fun hangUp(reason: EndReason) { steps += "end talk: ${reason.code}" }
         }, radio)
 
     /** Hanako's device, in the middle of a conversation, with things of hers on it and on the screen. */
@@ -191,7 +192,7 @@ class PairingTest {
     @Test fun withoutAPairingTheDeviceGoesBackToTheSetup() {
         pairing.window.open(600, force = true)
         store.unpair()
-        pairing.unpaired("remote_unpair", "Unpaired from Muse")
+        pairing.unpaired(EndReason.REMOTE_UNPAIR, "Unpaired from Muse")
         assertNothingOfHanako()
         assertEquals("", state.value.pairedOwnerKey)
         assertEquals(ErrorSeverity.AUTH_REQUIRED, state.value.errorSeverity)
@@ -204,12 +205,12 @@ class PairingTest {
     @Test fun withoutATokenTheSetupBeginsWithIt() {
         store.clearSdkToken()
         store.unpair()
-        pairing.unpaired("remote_unpair", "Unpaired from Muse")
+        pairing.unpaired(EndReason.REMOTE_UNPAIR, "Unpaired from Muse")
         assertEquals(1, state.value.setupOverrideStep)
     }
 
     @Test fun aLateWordOfAnUnpairingDoesNotTouchTheNewPairing() {
-        pairing.unpaired("remote_unpair", "Unpaired from Muse")
+        pairing.unpaired(EndReason.REMOTE_UNPAIR, "Unpaired from Muse")
         assertEquals(emptyList<String>(), steps)
         assertTrue(state.value.isPaired)
         assertEquals("What Hanako said", state.value.transcriptText)

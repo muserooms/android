@@ -6,6 +6,7 @@ import io.github.muserooms.R
 import io.github.muserooms.audio.WakeCallGuard
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.link.EndCallSender
 import io.github.muserooms.muse.protocol.GadgetStateStore
 import io.github.muserooms.muse.protocol.SavedPairing
@@ -87,8 +88,8 @@ internal class Conversation(
 
     /** The conversation itself, from the connection to the last word. */
     interface Talk {
-        /** Returns when it is over. What it launches in [scope] ends with it. */
-        suspend fun run(scope: CoroutineScope)
+        /** Returns when it is over, with the reason. What it launches in [scope] ends with it. */
+        suspend fun run(scope: CoroutineScope): EndReason
         /** Closes the connection and the speaker. */
         fun close()
     }
@@ -125,7 +126,7 @@ internal class Conversation(
         if (!calls.isOn(callGen)) return false
         // It may have rung since [refuses] looked, when there was no conversation to end yet.
         if (!inPhoneCall && room.ownerOnPhone()) {
-            hangUp("phone_ringing", expectedCall = callGen, chime = false)
+            hangUp(EndReason.PHONE_RINGING, expectedCall = callGen, chime = false)
             return false
         }
         CallDiagnostics.record("call", if (wakeGeneration != null) "wake" else "manual")
@@ -138,7 +139,10 @@ internal class Conversation(
         if (!byWake) device.playStart()
         showConnecting(request)
 
-        val launchedJob = scope.launch { converse(this, request) }
+        var ended = EndReason.CANCELLED
+        val launchedJob = scope.launch { converse(this, request) { ended = it } }
+        // Also when it is hung up before it began. What the owner or the app asked for counts, not how the call took it.
+        launchedJob.invokeOnCompletion { CallDiagnostics.record("call", (calls.whyStopped(callGen) ?: ended).code) }
         calls.attach(callGen, launchedJob)
         return true
     }
@@ -219,18 +223,18 @@ internal class Conversation(
         } else s
     }
 
-    private suspend fun converse(scope: CoroutineScope, request: CallRequest) {
+    private suspend fun converse(scope: CoroutineScope, request: CallRequest, ended: (EndReason) -> Unit) {
         val callGen = request.gen
         val release = device.keepAwake()
         val talk = newTalk(request)
         var failure: CallFailure? = null
         try {
-            talk.run(scope)
+            ended(talk.run(scope))
             if (!opened()) failure = CallFailure.of(opened = false, error = null)
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             failure = CallFailure.of(opened(), e)
-            CallDiagnostics.record("call", "timeout")
+            ended(EndReason.TIMEOUT)
             if (calls.isOn(callGen)) _state.update {
                 if (ends.showsWarning(it)) it else it.copy(
                     problem = Problem(Problem.Kind.OTHER, texts.get(R.string.error_call_timeout, "Call processing timed out")),
@@ -239,7 +243,7 @@ internal class Conversation(
         } catch (_: CancellationException) {
         } catch (e: Exception) {
             failure = CallFailure.of(opened(), e)
-            CallDiagnostics.record("call", "failed")
+            ended(EndReason.FAILED)
             Log.w(TAG, "Call failed: ${e.javaClass.simpleName}: ${e.message}")
             if (calls.isOn(callGen)) {
                 _state.update {
@@ -277,15 +281,15 @@ internal class Conversation(
     }
 
     /** [movingTo]: the chat a next conversation opens in right away; the screen shows it connecting. */
-    fun hangUp(reason: String = "user_hangup", expectedCall: Long? = null, chime: Boolean = true, movingTo: String? = null) {
+    fun hangUp(reason: EndReason = EndReason.USER_HANGUP, expectedCall: Long? = null, chime: Boolean = true, movingTo: String? = null) {
         val guardUntil = elapsedMs() + ActiveCall.POST_HANGUP_GUARD_MS
-        val stopped = calls.stop(expectedCall) { _state.value.callPhase != CallPhase.IDLE } ?: return
+        val stopped = calls.stop(expectedCall, reason) { _state.value.callPhase != CallPhase.IDLE } ?: return
 
         resetCallState(if (movingTo == null) guardUntil else 0L, movingTo)
         if (stopped.wasActive && chime) device.playEnd()
 
         // Leave the transport and playback owner alive until end-call completes.
-        stopped.session?.requestHangup(reason) ?: stopped.job?.cancel()
+        stopped.session?.requestHangup(reason.code) ?: stopped.job?.cancel()
         if (stopped.wasActive && movingTo == null) room.prepareNext(700L)
     }
 

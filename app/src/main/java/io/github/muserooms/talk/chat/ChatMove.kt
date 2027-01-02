@@ -1,5 +1,6 @@
 package io.github.muserooms.talk.chat
 
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.link.LinkCoordinator
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -80,6 +81,6 @@ internal class ChatMoveRoom(
     override fun giveUp() = conversation.hangUp(REASON, chime = false)
 
     private companion object {
-        const val REASON = "chat_switch"
+        val REASON = EndReason.CHAT_SWITCH
     }
 }

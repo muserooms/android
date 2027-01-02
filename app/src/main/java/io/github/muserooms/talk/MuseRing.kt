@@ -2,6 +2,7 @@ package io.github.muserooms.talk
 
 import android.os.SystemClock
 import android.util.Log
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -31,7 +32,7 @@ internal class MuseRing(
         fun recordingVoice(): Boolean
         /** Opens a conversation: Muse speaks first ([greeting]), or it hears the answer to the ring ([answering]). */
         fun startTalk(greeting: Boolean = false, answering: Boolean = false): Boolean
-        fun hangUp(reason: String, expectedCall: Long? = null, chime: Boolean = true)
+        fun hangUp(reason: EndReason, expectedCall: Long? = null, chime: Boolean = true)
         /** Muse's recorded voice sounds. */
         fun voicePlaying(): Boolean
         fun stopVoice()
@@ -107,7 +108,7 @@ internal class MuseRing(
         }
 
         fun close() {
-            if (gen != 0L && calls.isOn(gen)) room.hangUp("muse_call_cancelled", expectedCall = gen)
+            if (gen != 0L && calls.isOn(gen)) room.hangUp(EndReason.MUSE_CALL_CANCELLED, expectedCall = gen)
         }
 
         private fun over(answer: String): Boolean {
@@ -136,7 +137,7 @@ internal class MuseRing(
             val heard = _state.value
             if (!wait.over(elapsedMs(), heard.callPhase == CallPhase.LISTENING, heard.micRms, heard.callPhase == CallPhase.THINKING)) return true
             // Unless the owner answered in this very moment.
-            if (settle("no_answer")) room.hangUp("no_answer", expectedCall = gen)
+            if (settle("no_answer")) room.hangUp(EndReason.NO_ANSWER, expectedCall = gen)
             return false
         }
     }
@@ -179,7 +180,7 @@ internal class MuseRing(
             _state.update { it.copy(museUnclear = true) }
             museUnclearGen = callGen
             // Muse heard the words as talk: this call closes before it replies to them.
-            room.hangUp("muse_call_unclear", expectedCall = callGen, chime = false)
+            room.hangUp(EndReason.MUSE_CALL_UNCLEAR, expectedCall = callGen, chime = false)
             return
         }
         if (!settle(if (yes) "accepted" else "declined")) return
@@ -187,7 +188,7 @@ internal class MuseRing(
         Log.i(TAG, "Muse's call: ${if (yes) "accepted" else "declined"} by voice")
         // The conversation opens on the right at once, as one answered by the button.
         _state.update { it.copy(museCalling = false, museCallTalk = yes) }
-        if (!yes) room.hangUp("muse_call_declined")
+        if (!yes) room.hangUp(EndReason.MUSE_CALL_DECLINED)
     }
 
     /** The owner opens a conversation of their own instead of answering. */
@@ -210,7 +211,7 @@ internal class MuseRing(
     fun decline() {
         if (!_state.value.museCalling || !settle("declined")) return
         _state.update { it.copy(museCalling = false) }
-        if (calls.active) room.hangUp("muse_call_declined") else room.stopVoice()
+        if (calls.active) room.hangUp(EndReason.MUSE_CALL_DECLINED) else room.stopVoice()
     }
 
     /**
@@ -219,7 +220,7 @@ internal class MuseRing(
      * [conversation] learns whether one is on, so [call] does not tell Muse of one that never opened.
      */
     private fun openConversation(conversation: CompletableDeferred<Boolean>) {
-        if (calls.active) room.hangUp("muse_call_answered")
+        if (calls.active) room.hangUp(EndReason.MUSE_CALL_ANSWERED)
         room.stopVoice()
         scope.launch {
             try {

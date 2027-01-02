@@ -2,6 +2,7 @@ package io.github.muserooms.link
 
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -40,7 +41,7 @@ internal class Pairing(
         /** Whose conversation is on, or null when there is none. */
         val talkingOwner: String?
         fun closeSoundPlayer()
-        fun hangUp(reason: String)
+        fun hangUp(reason: EndReason)
     }
 
     val window = PairingWindow(scope, _state, texts, radio, this, pause)
@@ -54,7 +55,7 @@ internal class Pairing(
         }
         avatars.keepOnly(newOwnerKey)
         if (room.talkingOwner.let { it != null && it != newOwnerKey }) {
-            room.hangUp("owner_switched")
+            room.hangUp(EndReason.OWNER_SWITCHED)
         }
         val liveOwner = store()?.loadPairing()?.pairingId ?: newOwnerKey
         val cachedOwner = links.cachedVmTarget?.ownerKey
@@ -104,7 +105,7 @@ internal class Pairing(
     }
 
     /** The pairing is gone, or Muse says so; nothing stops when it is still there. */
-    fun unpaired(hangupReason: String, message: String) {
+    fun unpaired(hangupReason: EndReason, message: String) {
         val st = store()
         val stillPaired = st?.loadPairing() != null
         if (!stillPaired) {
@@ -159,7 +160,7 @@ internal class Pairing(
             // phrases belong to the old owner. Unpair now (that wipes them) and pair again.
             if (before != null && tokenChangesOwner(before.sdkTokenHint, rawToken)) {
                 st.unpair()
-                unpaired("sdk_token_changed", texts.get(R.string.status_token_changed, "The SDK token changed. Pair again."))
+                unpaired(EndReason.SDK_TOKEN_CHANGED, texts.get(R.string.status_token_changed, "The SDK token changed. Pair again."))
             }
             saved.show()
             _state.update {

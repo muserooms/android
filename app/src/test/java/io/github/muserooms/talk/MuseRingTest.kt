@@ -1,5 +1,6 @@
 package io.github.muserooms.talk
 
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.CommandFailure
 import io.github.muserooms.state.CallPhase
 import io.github.muserooms.state.MuseRoomsUiState
@@ -50,8 +51,8 @@ class MuseRingTest {
             owner.launch { delay(20L); onListening() }
             return true
         }
-        override fun hangUp(reason: String, expectedCall: Long?, chime: Boolean) {
-            if (calls.stop(expectedCall) { false } != null) hangUps += reason
+        override fun hangUp(reason: EndReason, expectedCall: Long?, chime: Boolean) {
+            if (calls.stop(expectedCall, reason) { false } != null) hangUps += reason.code
         }
         /** For how many more looks Muse's message sounds. */
         var sounding = 0
@@ -165,7 +166,7 @@ class MuseRingTest {
         val answer = async { ring.call("topic") {}.getString("answer") }
         // It has opened the microphone and waits.
         while (!calls.active) yield()
-        calls.stop(null) { true }
+        calls.stop(null, EndReason.USER_HANGUP) { true }
         assertEquals("no_answer", answer.await())
         assertTrue(hangUps.isEmpty())
     }

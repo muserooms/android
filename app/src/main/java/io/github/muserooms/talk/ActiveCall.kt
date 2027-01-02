@@ -3,6 +3,7 @@ package io.github.muserooms.talk
 import android.os.SystemClock
 import android.util.Log
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.muse.protocol.CallSilenceTimer
 import io.github.muserooms.muse.protocol.RealtimeCall
 import kotlinx.coroutines.Job
@@ -30,6 +31,7 @@ internal class ActiveCall(private val elapsedMs: () -> Long = SystemClock::elaps
     @Volatile
     private var closingJob: Job? = null
     @Volatile private var closingSinceMs = 0L
+    @Volatile private var lastStop: Pair<Long, EndReason>? = null
     @Volatile
     var session: RealtimeCall? = null
         private set
@@ -82,14 +84,18 @@ internal class ActiveCall(private val elapsedMs: () -> Long = SystemClock::elaps
         }
     }
 
-    /** Takes the conversation down; null when [expected] is not on any more. [shown]: the screen still shows one. */
-    fun stop(expected: Long?, shown: () -> Boolean): Stopped? = synchronized(lock) {
+    /** Takes the conversation down because of [reason]; null when [expected] is not on any more. [shown]: the screen still shows one. */
+    fun stop(expected: Long?, reason: EndReason, shown: () -> Boolean): Stopped? = synchronized(lock) {
         if (expected != null && gen != expected) return null
         if (gen == 0L && !shown()) return Stopped(false, null, null)
+        if (gen != 0L) lastStop = gen to reason
         val stopped = Stopped(true, job, session)
         clear()
         stopped
     }
+
+    /** Why [call] was hung up; null when it was not. */
+    fun whyStopped(call: Long): EndReason? = lastStop?.takeIf { it.first == call }?.second
 
     /** [call] ended by itself; false when it was hung up before. */
     fun finish(call: Long): Boolean = synchronized(lock) {

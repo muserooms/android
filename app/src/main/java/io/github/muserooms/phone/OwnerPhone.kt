@@ -12,6 +12,7 @@ import io.github.muserooms.audio.CallVolume
 import io.github.muserooms.audio.MicLoan
 import io.github.muserooms.audio.PhoneQuiet
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.HandlerSteps
 import io.github.muserooms.music.MusicPlayer
 import io.github.muserooms.notice.NoticeSource
@@ -62,7 +63,7 @@ internal class OwnerPhone(
         fun openWakeWord(): WakeEar
         /** The owner does not say their wake word for the training any more. */
         fun stopRecordingVoice()
-        fun hangUp(reason: String, expectedCall: Long? = null)
+        fun hangUp(reason: EndReason, expectedCall: Long? = null)
         /** Stops Muse's recorded voice. */
         fun stopVoice()
     }
@@ -80,7 +81,7 @@ internal class OwnerPhone(
         override val inTalk get() = room.inTalk
         override fun startTalk() = room.startTalk()
         override fun stopRecordingVoice() = room.stopRecordingVoice()
-        override fun hangUp(reason: String, expectedCall: Long?) = room.hangUp(reason, expectedCall)
+        override fun hangUp(reason: EndReason, expectedCall: Long?) = room.hangUp(reason, expectedCall)
         override fun stopVoice() = room.stopVoice()
         override fun ringing(on: Boolean) = notices.setRinging(on)
         override fun quiet(busy: Boolean) { this@OwnerPhone.quiet?.follow(busy) }
@@ -163,7 +164,7 @@ internal class OwnerPhone(
             signal?.follow(address, connected)
             if (!connected) notices.gone(NoticeSource.IPHONE)
         }
-        override fun wentAway() = room.hangUp("phone_away")
+        override fun wentAway() = room.hangUp(EndReason.PHONE_AWAY)
     }
 
     private class EchoLine(private val phone: EchoPhone) : OwnerCalls.Line {

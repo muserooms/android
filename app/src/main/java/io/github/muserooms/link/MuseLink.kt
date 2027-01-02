@@ -4,6 +4,7 @@ import android.util.Log
 import io.github.muserooms.R
 import io.github.muserooms.base.AppTexts
 import io.github.muserooms.base.CallDiagnostics
+import io.github.muserooms.base.EndReason
 import io.github.muserooms.base.matchesPairing
 import io.github.muserooms.muse.protocol.AvatarAssets
 import io.github.muserooms.muse.protocol.AvatarSync
@@ -64,7 +65,7 @@ internal class MuseLink(
         /** The link is up, and the screen shows it. */
         fun connected(session: LinkSession, ownerKey: String)
         /** The pairing is gone, or Muse says so. */
-        fun unpaired(hangupReason: String, message: String)
+        fun unpaired(hangupReason: EndReason, message: String)
     }
 
     /**
@@ -180,9 +181,9 @@ internal class MuseLink(
             }
             is ServiceEvent.Disconnected -> onControlLinkClosed(owner, event.outcome)
             is ServiceEvent.TokenRefused ->
-                room.unpaired("refresh_rejected", texts.get(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
+                room.unpaired(EndReason.REFRESH_REJECTED, texts.get(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
             ServiceEvent.Unpaired -> if (_state.value.isPaired && st.loadPairing() == null) {
-                room.unpaired("remote_unpair", texts.get(R.string.error_remote_unpaired, "Unpaired from Muse"))
+                room.unpaired(EndReason.REMOTE_UNPAIR, texts.get(R.string.error_remote_unpaired, "Unpaired from Muse"))
             }
             is ServiceEvent.CommandsOmitted -> Log.w(TAG, "Commands left out of the registration: ${event.names}")
             ServiceEvent.SdkTokenChanged -> Log.w(TAG, "The SDK token changed since pairing; pair again if Muse refuses")
@@ -226,7 +227,7 @@ internal class MuseLink(
         active.updateAndGet { cur -> if (cur != null && !cur.session.isReadyAndOpen) null else cur }
         if (outcome == LinkOutcome.UNPAIRED) {
             // The service already marked and removed the pairing.
-            room.unpaired("remote_unpair", texts.get(R.string.error_remote_unpaired, "Unpaired from Muse"))
+            room.unpaired(EndReason.REMOTE_UNPAIR, texts.get(R.string.error_remote_unpaired, "Unpaired from Muse"))
             return
         }
         if (outcome == LinkOutcome.STOPPED || store()?.matchesPairing(ownerKey) != true) return
@@ -321,7 +322,7 @@ internal class MuseLink(
         val result = st.refresh(pairing)
         if (result.first || result.second == 401) links.clearPrewarmedVoiceLink(clearVmCache = true)
         if (result.second == 401 && st.loadPairing() == null) {
-            room.unpaired("refresh_rejected", texts.get(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
+            room.unpaired(EndReason.REFRESH_REJECTED, texts.get(R.string.error_device_token_rejected, "Device token rejected. Please pair again."))
         }
         return result
     }

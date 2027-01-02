@@ -138,7 +138,6 @@ internal class CallCoordinator(
         val yes = OwnerAnswers.museCall(said)
         Log.i("MuseRoomsCall", "Muse's call answered: ${when (yes) { true -> "yes"; false -> "no"; null -> "unclear" }} (${said.length} chars)")
         onMuseAnswer(yes)
-        if (yes != true) CallDiagnostics.record("call", if (yes == false) "muse_call_declined" else "muse_call_unclear")
         return yes == true
     }
 
@@ -149,17 +148,13 @@ internal class CallCoordinator(
         // "Hey Muse, next song": the device runs it and the call closes without the card.
         // In a phone call, "電話切って" ends that call also later in the talk.
         val early = !transcript.hasUserLine || phoneHeld && PhoneWords.endCall(said, first = false)
-        if (early && onQuickAction(said)) {
-            CallDiagnostics.record("call", "quick_action")
-            return true
-        }
+        if (early && onQuickAction(said)) return true
         if (onChatWords(said)) return true
         // A question on screen (Muse reading the notices, a widget's hosts): "いいよ", "今後も許可" or "だめ" answers it. Muse hears it too.
         onAnswer(said)
         // "Hey Muse ... never mind": the first words being only an end word close
         // the call before the conversation card opens for nothing.
         if (!EndWords.matches(said, first = !transcript.hasUserLine, phoneHeld = phoneHeld, name = _state.value.museName)) return false
-        CallDiagnostics.record("call", "end_word")
         onEndWord()
         return true
     }
@@ -191,7 +186,6 @@ internal class CallCoordinator(
         heard = true
         Log.i("MuseRoomsCall", "The owner's words came by the chat: ${text.length} chars, here: ${said.here}, answer: $answer, end word: $endWord")
         if (endWord) {
-            CallDiagnostics.record("call", "end_word")
             onEndWord()
         } else {
             val shown = transcript.addUser(null, text)

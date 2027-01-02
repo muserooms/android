@@ -3,7 +3,6 @@ package io.github.muserooms.talk
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
-import io.github.muserooms.base.CallDiagnostics
 import io.github.muserooms.base.QuickStep
 import io.github.muserooms.music.MusicState
 import io.github.muserooms.state.MuseRoomsUiState
@@ -112,7 +111,6 @@ internal class QuickRequests(
         if (gen != calls.gen || elapsedMs() > quickCandidateUntil) { quickCandidateGen = 0L; return }
         quickCandidateGen = 0L
         Log.i(TAG, "Quick action by Muse: $name")
-        CallDiagnostics.record("call", "quick_action")
         scope.launch { hangUp(gen) }
     }
 
