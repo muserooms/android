@@ -4,11 +4,13 @@ import io.github.muserooms.notice.NoticeApp
 import io.github.muserooms.notice.iphone.Ancs
 import io.github.muserooms.notice.iphone.AncsRouter
 import io.github.muserooms.notice.iphone.PhoneNotice
+import io.github.muserooms.phone.calls.AnsweredRing
 import io.github.muserooms.phone.calls.CallFaces
 import io.github.muserooms.phone.calls.HandsFreeState
 import io.github.muserooms.phone.calls.PhoneCallList
 import io.github.muserooms.state.CallFace
 import io.github.muserooms.state.PhoneCaller
+import io.github.muserooms.state.PhoneCalls
 import io.github.muserooms.ui.call.CallArrival
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -28,7 +30,11 @@ class IncomingCallPathTest {
     private val arrival = CallArrival()
     private fun later(ms: Long, step: () -> Unit) { steps += now + ms to step }
     private val card = CallFaces({ now }, ::later) { faces += it; arrivals += arrival.follow(it) }
-    private val router = AncsRouter({ asked += it }, ::later, calls = PhoneCallList(card::phone), onNews = { news += it }, wantsNews = { true })
+    private val answered = AnsweredRing()
+    private var noticed = PhoneCalls()
+    private var atLine = HandsFreeState()
+    private fun both() = card.follow(answered.without(noticed, atLine), atLine, muted = false)
+    private val router = AncsRouter({ asked += it }, ::later, calls = PhoneCallList { noticed = it; both() }, onNews = { news += it }, wantsNews = { true })
     private val reply = Ancs.Answer()
 
     private fun pass(ms: Long) {
@@ -58,7 +64,7 @@ class IncomingCallPathTest {
     }
 
     private fun line(ringing: Boolean = false, active: Boolean = false) =
-        card.line(HandsFreeState(connected = true, ringing = ringing, active = active, soundHere = active), muted = false)
+        HandsFreeState(connected = true, ringing = ringing, active = active, soundHere = active).let { atLine = it; both() }
 
     private val hanako = PhoneCaller("山田花子")
 
