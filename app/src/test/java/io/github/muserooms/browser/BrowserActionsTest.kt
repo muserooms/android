@@ -20,7 +20,7 @@ class BrowserActionsTest {
             override suspend fun back() = false
             override suspend fun settle(maxMs: Long) = Unit
             override suspend fun desktop() = false
-            override suspend fun setDesktop(on: Boolean) = Unit
+            override suspend fun setDesktop(on: Boolean) = false
         }
         try { runBlocking { actions.perform("read", JSONObject()) } } finally { browser.bridge = null }
     }
@@ -55,7 +55,7 @@ class BrowserActionsTest {
         override suspend fun settle(maxMs: Long) { steps += "settle" }
         private var computers = false
         override suspend fun desktop() = computers
-        override suspend fun setDesktop(on: Boolean) { steps += "desktop $on"; computers = on }
+        override suspend fun setDesktop(on: Boolean): Boolean { steps += "desktop $on"; computers = on; return true }
     }
 
     private fun on(page: BrowserControls.Bridge?, name: String, params: String = "{}"): JSONObject {
